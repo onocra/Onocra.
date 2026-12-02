@@ -19,6 +19,7 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
   <main
     id="main-content"
     class="dg-step-page"
+    data-dg-step="4"
     data-step3-path={step3Path}
     data-step5-path={step5Path}
   >
@@ -90,13 +91,13 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
         </fieldset>
 
         <div class="dg-footer-row dg-step2-footer">
-          <a class="dg-back" id="dg-back-link" href={step3Path}>
+          <a class="dg-back" id="dg-back-link" data-astro-reload href={step3Path}>
             <span aria-hidden="true">←</span>
             Back to Step 3
           </a>
 
           <a
-            id="dg-step5-link"
+            id="dg-step5-link" data-astro-reload
             class="dg-continue is-disabled"
             href={step5Path}
             aria-disabled="true"
@@ -140,7 +141,7 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     "it-support": "IT Support & Troubleshooting",
     "networking-wifi": "Networking & Wi-Fi",
     "cybersecurity": "Digital Safety & Cybersecurity",
-    "learning-certification": "Learning & Certification",
+    "learning-certification": "Career & Certification Guidance",
     "general-tech": "General Technology",
   };
 
@@ -725,16 +726,16 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     "quick-help": "Fix a Problem",
     "read-learn": "Read and Learn",
     "watch-learn": "Watch and Learn",
-    "build-skills": "Build My Skills",
     "peer-guidance": "Peer Guidance",
+    "build-skills": "Build My Skills",
   };
   const TECH_AREAS = ["phones", "tablets", "home-internet", "home-wifi", "computers", "laptops", "digital-security", "digital-parenting"];
   const ROUTE_AREAS: Record<string, string[]> = {
     "quick-help": TECH_AREAS,
     "read-learn": TECH_AREAS,
     "watch-learn": TECH_AREAS,
-    "build-skills": ["digital-skills-ai", "it-support", "networking-wifi", "cybersecurity"],
     "peer-guidance": ["phones", "home-internet", "computers", "digital-security", "learning-certification", "general-tech"],
+    "build-skills": ["digital-skills-ai", "it-support", "networking-wifi", "cybersecurity"],
   };
 
   // Exact category IDs from the corrected Step 3.
@@ -838,7 +839,7 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
   };
 
   const initStep4 = (): void => {
-    const page = document.querySelector<HTMLElement>(".dg-step-page[data-step5-path]");
+    const page = document.querySelector<HTMLElement>('.dg-step-page[data-dg-step="4"]');
     if (!page || page.dataset.dgStep4Ready === "true") return;
     page.dataset.dgStep4Ready = "true";
     const form = page.querySelector<HTMLFormElement>("#dg-step-one-form")!;
@@ -858,14 +859,14 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
       storedCategory = sessionStorage.getItem("onocra-dg-category") || "";
       storedIssue = sessionStorage.getItem("onocra-dg-issue") || "";
     } catch { /* URL parameters work without session storage. */ }
-    const zone = params.get("zone") || storedZone || "quick-help";
+    const zone = (params.get("zone") ?? params.get("dg-zone")) || storedZone || "quick-help";
     const validZone = Object.prototype.hasOwnProperty.call(ROUTE_LABELS, zone);
-    const area = params.get("area") || (storedZone === zone ? storedArea : "");
+    const area = (params.get("area") ?? params.get("dg-area")) || (storedZone === zone ? storedArea : "");
     const validArea = validZone && ROUTE_AREAS[zone].includes(area);
-    const category = params.get("category") || (storedZone === zone && storedArea === area ? storedCategory : "");
+    const category = (params.get("category") ?? params.get("dg-category")) || (storedZone === zone && storedArea === area ? storedCategory : "");
     const validCategory = validArea && (AREA_CATEGORIES[area] || []).includes(category);
     const data = validCategory ? resolveIssueData(category) : undefined;
-    const savedIssue = params.get("issue") || (storedZone === zone && storedArea === area && storedCategory === category ? storedIssue : "");
+    const savedIssue = (params.get("issue") ?? params.get("dg-issue")) || (storedZone === zone && storedArea === area && storedCategory === category ? storedIssue : "");
     const step5Path = page.getAttribute("data-step5-path") || "/guides/step-5/";
     const step3Path = page.getAttribute("data-step3-path") || "/guides/step-3/";
     const isQuickHelp = zone === "quick-help";
