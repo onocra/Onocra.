@@ -11,15 +11,15 @@ const philosophyPath = getRelativeLocaleUrl(locale, "philosophy");
 const guidesPath = getRelativeLocaleUrl(locale, "guides");
 const skillsPath = `${getRelativeLocaleUrl(locale, "guides/step-2")}?zone=build-skills`;
 
-// Set this to the verified, monitored ONOCRA public mailbox when available.
-// Leave blank until confirmed. No unverified email or non-functional form is shown.
-const contactEmail: string = "";
-const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail);
+// Official public contact details supplied by ONOCRA.
+const contactEmail = "onocra.tech@gmail.com";
+const whatsappNumber = "923192844710";
+const whatsappDisplay = "+92 319 2844710";
 const youtubeUrl = "https://www.youtube.com/@OnocraTech";
 const tiktokUrl = "https://www.tiktok.com/@onocratech";
-// Add the verified official Facebook page URL here when confirmed.
-const facebookUrl: string = "";
-const hasFacebook = /^https:\/\/(www\.)?facebook\.com\/.+/.test(facebookUrl);
+const facebookUrl = "https://www.facebook.com/profile.php?id=61597266112188";
+const xUrl = "https://x.com/onocratech";
+const pinterestUrl = "https://pin.it/3oKFzhhv8";
 
 const enquiries: { id: string; number: string; icon: string; title: string; description: string; subject: string; path?: string; link?: string }[] = [
   { id: "general", number: "01", icon: "message", title: "General enquiries", description: "Questions about ONOCRA, our purpose, our technology hubs and how to navigate the platform.", subject: "General enquiry", path: philosophyPath, link: "About & Philosophy" },
@@ -30,9 +30,10 @@ const enquiries: { id: string; number: string; icon: string; title: string; desc
   { id: "feedback", number: "06", icon: "feedback", title: "Feedback & corrections", description: "Help us improve. Tell us about inaccurate information, broken links, accessibility barriers or other website issues.", subject: "Feedback and corrections" },
 ];
 const mailLink = (subject: string) => `mailto:${contactEmail}?subject=${encodeURIComponent(`ONOCRA | ${subject}`)}`;
+const whatsappLink = (subject: string) => `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello ONOCRA, I would like to ask about: ${subject}.\n\nMy enquiry: `)}`;
 ---
 
-<!-- ONOCRA Contact V1.0 — shared website layout and verified public channels -->
+<!-- ONOCRA Contact V1.1 — official email, WhatsApp and five social channels -->
 <Layout title="Contact ONOCRA — TechnoNavigation Made Easy" description="Connect with ONOCRA about technology guidance, Build My Skills, research opportunities, partnerships and feedback.">
   <Header />
   <main id="main-content" class="oc-contact">
@@ -106,7 +107,7 @@ const mailLink = (subject: string) => `mailto:${contactEmail}?subject=${encodeUR
       <header class="oc-section-head">
         <p class="oc-kicker">FIND THE RIGHT DIRECTION</p>
         <h2 id="oc-enquiries-title">How can we help?</h2>
-        <p>Six ways to connect with our work. {hasEmail ? "Choose an enquiry to open your email application with the subject already filled in." : "Explore the relevant guidance below while our direct contact channel is being prepared."}</p>
+        <p>Six ways to connect with our work. Choose an enquiry and contact us by email or WhatsApp. The relevant subject or message will be filled in for you to review before sending.</p>
       </header>
       <div class="oc-grid">
         {enquiries.map((item) => (
@@ -127,9 +128,9 @@ const mailLink = (subject: string) => `mailto:${contactEmail}?subject=${encodeUR
             <h3>{item.title}</h3>
             <p>{item.description}</p>
             <div class="oc-card-actions">
-              {hasEmail && <a class="oc-text-link" href={mailLink(item.subject)}>Email this enquiry <span aria-hidden="true">→</span></a>}
+              <a class="oc-text-link" href={mailLink(item.subject)} aria-label={`Email ONOCRA about ${item.title}`}>Email <span aria-hidden="true">→</span></a>
+              <a class="oc-text-link oc-whatsapp-link" href={whatsappLink(item.subject)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ONOCRA about ${item.title}`}>WhatsApp <span aria-hidden="true">↗</span></a>
               {item.path && <a class="oc-text-link" href={item.path}>{item.link} <span aria-hidden="true">→</span></a>}
-              {!hasEmail && !item.path && <span class="oc-pending">Direct enquiries not yet available</span>}
             </div>
           </article>
         ))}
@@ -140,18 +141,21 @@ const mailLink = (subject: string) => `mailto:${contactEmail}?subject=${encodeUR
       <div class="oc-contact-channel">
         <p class="oc-kicker">DIRECT CORRESPONDENCE</p>
         <h2 id="oc-connect-title">Get in touch</h2>
-        {hasEmail ? (
-          <>
-            <p>For direct enquiries, use our official email address. Include the relevant topic and a short description so we can understand your request.</p>
-            <a class="oc-email" href={mailLink("General enquiry")}>{contactEmail}</a>
-            <p class="oc-small">This link opens your email application. Messages are sent only when you send them from that application.</p>
-          </>
-        ) : (
-          <p>Our direct email contact channel is being prepared. Until it is published here, please use the available guidance resources and follow our official channels for announcements.</p>
-        )}
+        <p>Use our official email address or WhatsApp number for direct enquiries. Include the relevant topic and a short description so we can understand your request.</p>
+        <div class="oc-direct-links">
+          <a class="oc-direct oc-direct--email" href={mailLink("General enquiry")}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            <span><small>Email ONOCRA</small><strong>{contactEmail}</strong></span><b aria-hidden="true">→</b>
+          </a>
+          <a class="oc-direct oc-direct--whatsapp" href={whatsappLink("General enquiry")} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.5L3 20.5l1.3-4.7A8.5 8.5 0 1 1 20.5 11.8Z"/><path d="M9 8c-1 0-1.5 1-1 2.5 1 2.5 3 4.5 5.5 5 1.5.3 2.5-.4 2.5-1.5l-2.5-1.3-1 1c-1.3-.5-2.3-1.5-2.8-2.8l1-1L9 8Z"/></svg>
+            <span><small>WhatsApp ONOCRA</small><strong>{whatsappDisplay}</strong></span><b aria-hidden="true">↗</b>
+          </a>
+        </div>
+        <p class="oc-small">These links open your email application or WhatsApp. You can review and edit your message before sending it. No message is sent automatically by this website.</p>
         <div class="oc-safety-note">
           <strong>Protect your personal information.</strong>
-          <p>Never share passwords, one-time codes, banking details, identity documents or confidential assessment recordings through public comments. This page is not an emergency or account-recovery service.</p>
+          <p>Never share passwords, one-time codes, banking details, identity documents or confidential assessment recordings through email, WhatsApp or public comments. This page is not an emergency or account-recovery service.</p>
         </div>
       </div>
       <div class="oc-social-channel">
@@ -167,7 +171,18 @@ const mailLink = (subject: string) => `mailto:${contactEmail}?subject=${encodeUR
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14 3h3c.4 2.7 2 4.3 5 4.6v3a8.3 8.3 0 0 1-5-1.7v7a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3V3Z"/></svg>
             <span><strong>TikTok</strong><small>@onocratech</small></span><b aria-hidden="true">↗</b>
           </a>
-          {hasFacebook && <a class="oc-social oc-social--facebook" href={facebookUrl} target="_blank" rel="noopener noreferrer"><span><strong>Facebook</strong><small>ONOCRA official page</small></span><b aria-hidden="true">↗</b></a>}
+          <a class="oc-social oc-social--facebook" href={facebookUrl} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14 21v-8h2.8l.4-3H14V8.1c0-.9.3-1.6 1.6-1.6h1.7V3.8c-.3 0-1.3-.2-2.5-.2-2.5 0-4.2 1.5-4.2 4.3V10H8v3h2.6v8H14Z"/></svg>
+            <span><strong>Facebook</strong><small>ONOCRA official page</small></span><b aria-hidden="true">↗</b>
+          </a>
+          <a class="oc-social oc-social--x" href={xUrl} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M18.9 2H22l-6.8 7.8L23.2 22H17l-4.9-7.4L5.7 22H2.5l7.4-8.5L1.5 2h6.4l4.4 6.7L18.9 2ZM17.8 20h1.7L7 4H5.2l12.6 16Z"/></svg>
+            <span><strong>X</strong><small>@onocratech</small></span><b aria-hidden="true">↗</b>
+          </a>
+          <a class="oc-social oc-social--pinterest" href={pinterestUrl} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-3.6 19.3c-.1-1.6 0-3 .4-4.5l1.3-5.5s-.3-.7-.3-1.7c0-1.6.9-2.8 2-2.8 1 0 1.4.7 1.4 1.6 0 1-.6 2.5-1 3.9-.3 1.2.6 2.1 1.7 2.1 2 0 3.4-2.6 3.4-5.5 0-2.3-1.5-4-4.3-4-3.2 0-5.1 2.4-5.1 5 0 .9.3 1.5.7 2 .2.2.2.3.1.6l-.2.8c-.1.3-.3.4-.6.3-1.5-.6-2.2-2.2-2.2-4 0-3 2.6-6.6 7.7-6.6 4.1 0 6.8 3 6.8 6.2 0 4.2-2.3 7.4-5.7 7.4-1.1 0-2.1-.6-2.5-1.3l-.7 2.7c-.3 1.2-.9 2.4-1.5 3.3A10 10 0 1 0 12 2Z"/></svg>
+            <span><strong>Pinterest</strong><small>Explore ONOCRA</small></span><b aria-hidden="true">↗</b>
+          </a>
         </div>
         <p class="oc-small">These are public social channels, not private support or application-submission services.</p>
       </div>
@@ -227,10 +242,18 @@ const mailLink = (subject: string) => `mailto:${contactEmail}?subject=${encodeUR
   .oc-card h3 {margin:12px 0 0;color:var(--accent);font-size:1.18rem;font-weight:850;line-height:1.3;}
   .oc-card p {flex:1;}
   .oc-card-actions {display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:16px;padding-top:12px;border-top:1px solid var(--oc-line);}
-  .oc-pending {font-size:.8rem;color:var(--oc-muted);}
+  .oc-whatsapp-link {color:#166b43;}
   .oc-connect {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
   .oc-contact-channel,.oc-social-channel {min-width:0;padding:clamp(14px,2vw,24px);border:1px solid var(--oc-line);border-radius:10px;background:#fffdf8;}
-  .oc-email {display:inline-block;margin-top:14px;color:#245e43;font-size:1.15rem;font-weight:800;overflow-wrap:anywhere;}
+  .oc-direct-links {display:grid;gap:10px;margin-top:18px;}
+  .oc-direct {display:flex;align-items:center;gap:12px;min-width:0;padding:14px;border:1px solid #cddfd0;border-radius:9px;background:#f3f8ef;color:#245e43;text-decoration:none;}
+  .oc-direct--whatsapp {background:#eaf7ed;color:#166b43;}
+  .oc-direct:hover {border-color:#72947b;background:#e6f2e5;}
+  .oc-direct svg {width:28px;height:28px;flex:none;}
+  .oc-direct span {flex:1;min-width:0;}
+  .oc-direct small,.oc-direct strong {display:block;overflow-wrap:anywhere;}
+  .oc-direct small {font-size:.8rem;font-weight:700;}
+  .oc-direct strong {font-size:clamp(.95rem,1.5vw,1.15rem);font-weight:800;}
   .oc-contact .oc-small {font-size:.82rem!important;}
   .oc-safety-note {margin-top:20px;border-left:3px solid #b7853c;background:#f8f1e2;border-radius:0 8px 8px 0;padding:14px;color:#634b2c;}
   .oc-safety-note p {font-size:.84rem!important;}
@@ -240,6 +263,9 @@ const mailLink = (subject: string) => `mailto:${contactEmail}?subject=${encodeUR
   .oc-social svg {width:30px;height:30px;flex:none;}
   .oc-social--youtube svg {color:#c92026;}
   .oc-social--tiktok svg {color:#152c28;}
+  .oc-social--facebook svg {color:#1877f2;}
+  .oc-social--x svg {color:#171717;}
+  .oc-social--pinterest svg {color:#bd081c;}
   .oc-social span {flex:1;min-width:0;}
   .oc-social strong,.oc-social small {display:block;overflow-wrap:anywhere;}
   .oc-social small {color:var(--oc-muted);font-size:.82rem;}
