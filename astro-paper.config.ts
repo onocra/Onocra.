@@ -2,12 +2,12 @@ import { defineAstroPaperConfig } from "./src/types/config";
 
 export default defineAstroPaperConfig({
   site: {
-    url: "https://onocra.pages.dev/",
+    url: "https://onocra.com/",
     title: "ONOCRA.",
     description:
       "TechnoNavigation Made Easy. Consumer technology troubleshooting, know-how, comparisons and smarter solutions.",
     author: "ONOCRA.",
-    profile: "https://onocra.pages.dev/",
+    profile: "https://onocra.com/",
     ogImage: "default-og.jpg",
     lang: "en",
     timezone: "Asia/Karachi",
