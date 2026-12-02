@@ -1,6 +1,6 @@
 ---
 /**
- * ONOCRA Header BP08 — controlled hub typography, retaining approved BP07 design.
+ * ONOCRA Header — navigation alignment; approved BP08 design retained.
  *  - Fixed, full-viewport-width header: horizontal brand on left.
  *  - Search and Theme in upper-right; four glossy hub pills grouped lower-right.
  *  - No duplicated brand in the sidebar; mobile adapts to two hub rows.
@@ -27,6 +27,31 @@ const localeKey = locale === "de" ? "de" : "en";
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
 const homeURL = url("");
 const searchURL = url("search");
+
+// Navigation alignment: keep the existing SITE_NAV order and icon artwork.
+// Dedicated pages replace the former homepage-only anchors.
+const directNavPaths: Record<string, string> = {
+  guides: "guides/",
+  philosophy: "philosophy/",
+  contacts: "contact/",
+  contact: "contact/",
+  policy: "policies/",
+};
+const siteNavHref = (item: (typeof SITE_NAV)[number]) => {
+  const directPath = directNavPaths[item.id];
+  return directPath
+    ? getRelativeLocaleUrl(locale, directPath)
+    : `${homeURL}${item.hash}`;
+};
+const siteNavLabel = (item: (typeof SITE_NAV)[number]) => {
+  if (item.id === "philosophy") {
+    return locale === "de" ? "Über ONOCRA & Philosophie" : "About & Philosophy";
+  }
+  if (item.id === "policy") {
+    return locale === "de" ? "Richtlinien & Website-Infos" : "Policies & Site Information";
+  }
+  return locale === "de" ? item.labelDe : item.label;
+};
 
 // Real language navigation: keep the same page path while switching locale.
 const localeFreePath = Astro.url.pathname
@@ -453,9 +478,9 @@ const hubs = HUBS.map((h) => {
   <nav class="hb-panel hb-menu" id="hb-menu" aria-label="ONOCRA navigation" hidden>
     {
       SITE_NAV.map((item) => (
-        <a href={`${homeURL}${item.hash}`}>
+        <a href={siteNavHref(item)}>
           <svg viewBox="0 0 24 24" aria-hidden="true" set:html={item.icon} />
-          <span>{localeKey === "de" ? item.labelDe : item.label}</span>
+          <span>{siteNavLabel(item)}</span>
         </a>
       ))
     }
@@ -2589,5 +2614,54 @@ html:is(.dark,[data-theme="dark"]) .hubbar .hb-leaves .wifi-flower ellipse {
   align-items: center !important;
   justify-content: center !important;
   text-decoration: none !important;
+}
+</style>
+
+<style is:global>
+/* Mobile final pass: undo desktop-only forced flex geometry on small screens. */
+@media(max-width:899px) {
+  :root {--onocra-header-height:146px!important;}
+  .hubbar .hb-utility-row {height:52px!important;padding:4px 8px 0!important;}
+  .hubbar .hb-logo {max-width:calc(100% - 224px)!important;}
+  .hubbar .hb-logo img {width:min(100%,260px)!important;max-height:48px!important;}
+  .hubbar .hb-utility-row .hb-tools {position:absolute!important;top:4px!important;right:8px!important;left:auto!important;height:44px!important;min-height:44px!important;align-items:center!important;gap:5px!important;margin:0!important;}
+  .hubbar .hb-utility-row .hb-icon {width:40px!important;height:44px!important;min-height:44px!important;flex-basis:40px!important;}
+  .hubbar .hb-menu-button {display:inline-grid!important;}
+  .hubbar .hb-language {height:44px!important;}
+  .hubbar .hb-language-choice {min-width:28px!important;}
+  .hubbar .hb-search,.hubbar .hb-search input {height:44px!important;min-height:44px!important;}
+  .hubbar .hb-search {width:36px!important;flex-basis:36px!important;}
+  .hubbar .hb-search input {width:36px!important;padding:0 8px 0 30px!important;}
+  .hubbar .hb-search:focus-within {width:36px!important;flex-basis:36px!important;}
+  .hubbar .hb-search input:focus {width:min(150px,38vw)!important;}
+  .hubbar .hb-nav-row {left:8px!important;right:8px!important;top:53px!important;bottom:auto!important;width:auto!important;}
+  .hubbar .hb-hubs {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;width:100%!important;align-items:stretch!important;}
+  .hubbar .hb-hub {position:static!important;min-width:0!important;}
+  .hubbar button.hb-pill {width:100%!important;height:40px!important;min-height:40px!important;justify-content:flex-start!important;font-size:11px!important;padding:4px 8px!important;}
+  .hubbar .hb-name {max-width:none!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.15;}
+  .hubbar .hb-chev {margin-left:auto!important;}
+  .hubbar .hb-drop {left:0!important;right:0!important;top:calc(100% + 5px)!important;width:auto!important;max-height:calc(100dvh - var(--onocra-header-height) - 8px)!important;overflow-y:auto!important;overscroll-behavior:contain;}
+  .hubbar .hb-menu {position:absolute;top:100%;left:8px;right:8px;z-index:50;max-height:calc(100vh - var(--onocra-header-height) - 8px);max-height:calc(100dvh - var(--onocra-header-height) - 8px);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--hb-border);border-radius:0 0 12px 12px;box-shadow:var(--on-shadow-pop);}
+  .hubbar .hb-menu a {min-height:44px;overflow-wrap:anywhere;}
+  html:is(.dark,[data-theme="dark"]) .hubbar :is(.hb-utility-row .hb-icon,.hb-search input,.hb-language) {color:#edf6f0!important;background:#253b33!important;border-color:#60766b!important;box-shadow:0 2px 5px #0005!important;}
+  html:is(.dark,[data-theme="dark"]) .hubbar .hb-language-choice {color:#edf6f0!important;}
+  html:is(.dark,[data-theme="dark"]) .hubbar .hb-language-choice.is-current {color:#ffe58b!important;}
+  html:is(.dark,[data-theme="dark"]) .hubbar .hb-search input:focus::placeholder {color:#c4d7cc!important;}
+  html:is(.dark,[data-theme="dark"]) .hubbar button.hb-pill {color:#edf4ec!important;background:linear-gradient(180deg,#30483f,#263b34)!important;border-color:#60766b!important;box-shadow:0 3px 0 #6e6347,0 7px 12px -8px #000!important;}
+  html:is(.dark,[data-theme="dark"]) .hubbar button.hb-pill:is(:hover,:focus-visible,[aria-expanded="true"]) {color:#ffe58b!important;border-color:#f08a32!important;}
+  html:is(.dark,[data-theme="dark"]) .hubbar :is(.hb-menu,.hb-drop) {background:#20342e!important;color:#e6f2e9!important;border-color:#60766b!important;}
+  html:is(.dark,[data-theme="dark"]) .hubbar .hb-menu a {color:#e6f2e9!important;}
+  html:is(.dark,[data-theme="dark"]) .hubbar .hb-menu a:is(:hover,:focus-visible) {background:#345045!important;color:#ffe0a4!important;}
+}
+@media(max-width:420px) {
+  :root {--onocra-header-height:190px!important;}
+  .hubbar .hb-utility-row {height:96px!important;}
+  .hubbar .hb-logo {max-width:100%!important;width:190px!important;}
+  .hubbar .hb-logo img {width:190px!important;max-height:44px!important;}
+  .hubbar .hb-utility-row .hb-tools {top:48px!important;left:8px!important;right:8px!important;justify-content:flex-end!important;}
+  .hubbar .hb-search,.hubbar .hb-search:focus-within {flex:1 1 auto!important;width:auto!important;min-width:0!important;}
+  .hubbar .hb-search input,.hubbar .hb-search input:focus {width:100%!important;min-width:0!important;}
+  .hubbar .hb-search input::placeholder {color:var(--hb-muted)!important;}
+  .hubbar .hb-nav-row {top:97px!important;}
 }
 </style>
