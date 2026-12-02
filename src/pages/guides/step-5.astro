@@ -6,14 +6,16 @@ import Footer from "@/components/Footer.astro";
 import config from "@/config";
 
 const locale = Astro.currentLocale ?? config.site.lang;
+const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
+const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
 const step4Path = getRelativeLocaleUrl(locale, "guides/step-4");
 const step2Path = getRelativeLocaleUrl(locale, "guides/step-2");
 const step1Path = getRelativeLocaleUrl(locale, "guides");
 ---
 
 <Layout
-  title="Quick Help Matrix — Step 5 | ONOCRA"
-  description="ONOCRA Quick Help Matrix: immediate practical actions based on your selected technology area, category and issue."
+  title="Diagnostics & Guides — Step 5 | ONOCRA"
+  description="Your selected ONOCRA Diagnostics & Guides route, topic and next steps."
 >
   <Header />
 
@@ -21,16 +23,19 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
     id="main-content"
     class="dg-step-page"
     data-step4-path={step4Path}
+    data-step3-path={step3Path}
+    data-step5-path={step5Path}
+    data-dg-step="5"
     data-step2-path={step2Path}
     data-step1-path={step1Path}
   >
     <section class="dg-shell" aria-labelledby="dg-step5-title">
       <header class="dg-hero">
         <div>
-          <p class="dg-eyebrow">Interactive D&amp;G Platform · Quick Help</p>
-          <h1 id="dg-step5-title"><span class="dg-title-number">5.</span> Your Quick Help Matrix</h1>
-          <p class="dg-subtitle">
-            A focused action plan based on the choices you made in Steps 1–4.
+          <p class="dg-eyebrow" id="dg-route-label">Interactive D&amp;G Platform</p>
+          <h1 id="dg-step5-title"><span class="dg-title-number">5.</span> <span id="dg-result-heading">Your guidance</span></h1>
+          <p class="dg-subtitle" id="dg-result-subtitle">
+            Your selected route and next steps.
           </p>
         </div>
 
@@ -47,7 +52,7 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
             />
           </div>
           <div class="dg-guide-copy">
-            <p>Start at the left and move across only as needed. The quickest, lowest-risk actions come first.</p>
+            <p id="dg-guide-copy">Review the guidance for your selected topic.</p>
           </div>
         </aside>
       </header>
@@ -55,7 +60,7 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
       <nav class="dg-progress" aria-label="Diagnostics and Guidance progress">
         <div class="dg-step is-complete">
           <span class="dg-step-number">✓</span>
-          <span><strong>1 · Main purpose</strong><small>Fix a Problem</small></span>
+          <span><strong>1 · Main purpose</strong><small id="dg-purpose-label">Selected purpose</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
 
@@ -73,13 +78,13 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
 
         <div class="dg-step is-complete">
           <span class="dg-step-number">✓</span>
-          <span><strong>4 · Issue</strong><small id="dg-issue-progress">Selected issue</small></span>
+          <span><strong id="dg-progress4-title">4 · Topic</strong><small id="dg-issue-progress">Selected issue</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
 
         <div class="dg-step is-active" aria-current="step">
           <span class="dg-step-number">5</span>
-          <span><strong>Quick Help Matrix</strong><small>Your action plan</small></span>
+          <span><strong id="dg-progress5-title">Relevant guidance</strong><small id="dg-progress5-note">Next steps</small></span>
         </div>
       </nav>
 
@@ -88,18 +93,18 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
           <div class="qh-brand">
             <span class="qh-live-dot" aria-hidden="true"></span>
             <div>
-              <p class="qh-kicker">ONOCRA QUICK HELP</p>
-              <h2 id="qh-title">Your action matrix is ready</h2>
+              <p class="qh-kicker" id="qh-kicker">ONOCRA GUIDANCE</p>
+              <h2 id="qh-title">Checking your selections</h2>
             </div>
           </div>
 
-          <div class="qh-ready">
-            <span>READY</span>
+          <div class="qh-ready" id="qh-ready" hidden>
+            <span id="qh-status-label">SELECTED</span>
             <strong id="qh-issue-title">Selected issue</strong>
           </div>
         </div>
 
-        <div class="qh-route" aria-label="Your selected route">
+        <div class="qh-route" id="qh-route" aria-label="Your selected route" hidden>
           <span class="qh-route-chip qh-route-chip--area" id="qh-area-chip">Area</span>
           <span class="qh-route-arrow" aria-hidden="true">→</span>
           <span class="qh-route-chip qh-route-chip--category" id="qh-category-chip">Category</span>
@@ -107,24 +112,92 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
           <span class="qh-route-chip qh-route-chip--issue" id="qh-issue-chip">Issue</span>
         </div>
 
-        <div class="qh-command-strip">
+        <div class="qh-command-strip" id="qh-command-strip" hidden>
           <div>
             <span class="qh-command-number">01</span>
-            <strong>Start with the simplest fix.</strong>
+            <strong id="qh-command-1">Start with the simplest fix.</strong>
           </div>
           <div>
             <span class="qh-command-number">02</span>
-            <strong>Check before changing more settings.</strong>
+            <strong id="qh-command-2">Check before changing more settings.</strong>
           </div>
           <div>
             <span class="qh-command-number">03</span>
-            <strong>Escalate only when the basics fail.</strong>
+            <strong id="qh-command-3">Escalate only when the basics fail.</strong>
           </div>
         </div>
 
-        <div class="qh-matrix" id="qh-matrix" aria-live="polite"></div>
+        <p id="qh-message" class="qh-message" role="status">Checking your selected route. If this message remains, return to the previous step and try again.</p>
+        <section class="bms-training" id="bms-training" aria-labelledby="bms-training-title" hidden>
+          <div class="bms-training-intro">
+            <p class="bms-training-kicker">LEARN &amp; CERTIFY · BUILD MY SKILLS</p>
+            <h3 id="bms-training-title">Your selected training topic</h3>
+            <p id="bms-training-category"></p>
+            <p class="bms-training-status">Training not yet published</p>
+          </div>
+          <h4 class="bms-training-subheading">Planned training journey</h4>
+          <p class="bms-training-description">The following is the proposed structure for this topic, not an active course. The modules and assessment requirements will be defined when the course is published.</p>
+          <ol class="bms-training-stages">
+            <li><span class="bms-stage-number">01</span><h4>Learn</h4><p>Structured lessons, explanations, examples and demonstrations relevant to the selected topic.</p></li>
+            <li><span class="bms-stage-number">02</span><h4>Practise</h4><p>Interactive exercises and practical scenarios to develop and apply your skills.</p></li>
+            <li><span class="bms-stage-number">03</span><h4>Assess</h4><p>Knowledge checks and practical competency assessments, with feedback where appropriate.</p></li>
+            <li><span class="bms-stage-number">04</span><h4>Learn &amp; Certify</h4><p>Review your results and qualify for certification where the published course offers it.</p></li>
+          </ol>
+          <p class="bms-training-description">You can change your selected topic below. Course access will be enabled when the corresponding training is available.</p>
+        </section>
 
-        <section class="qh-media-panel" aria-labelledby="qh-media-title">
+        <div class="qh-matrix" id="qh-matrix" aria-live="polite" hidden>
+          <article class="qh-lane qh-lane--blue">
+            <header class="qh-lane-head">
+              <div class="qh-lane-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2 5 13h6l-.2 9L19 11h-6l.2-9Z"/></svg></div>
+              <div><span id="qh-lane-0-eyebrow"></span><h3 id="qh-lane-0-title"></h3></div>
+            </header>
+            <ol class="qh-actions">
+              <li><span class="qh-action-number">01</span><p id="qh-lane-0-item-0"></p></li>
+              <li><span class="qh-action-number">02</span><p id="qh-lane-0-item-1"></p></li>
+              <li><span class="qh-action-number">03</span><p id="qh-lane-0-item-2"></p></li>
+            </ol>
+            <div class="qh-lane-foot"><span>Lane 01</span><i aria-hidden="true"></i><span id="qh-lane-0-foot"></span></div>
+          </article>
+          <article class="qh-lane qh-lane--green">
+            <header class="qh-lane-head">
+              <div class="qh-lane-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.6L16.5 9"/></svg></div>
+              <div><span id="qh-lane-1-eyebrow"></span><h3 id="qh-lane-1-title"></h3></div>
+            </header>
+            <ol class="qh-actions">
+              <li><span class="qh-action-number">01</span><p id="qh-lane-1-item-0"></p></li>
+              <li><span class="qh-action-number">02</span><p id="qh-lane-1-item-1"></p></li>
+              <li><span class="qh-action-number">03</span><p id="qh-lane-1-item-2"></p></li>
+            </ol>
+            <div class="qh-lane-foot"><span>Lane 02</span><i aria-hidden="true"></i><span id="qh-lane-1-foot"></span></div>
+          </article>
+          <article class="qh-lane qh-lane--purple">
+            <header class="qh-lane-head">
+              <div class="qh-lane-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h14M13 7l5 5-5 5"/></svg></div>
+              <div><span id="qh-lane-2-eyebrow"></span><h3 id="qh-lane-2-title"></h3></div>
+            </header>
+            <ol class="qh-actions">
+              <li><span class="qh-action-number">01</span><p id="qh-lane-2-item-0"></p></li>
+              <li><span class="qh-action-number">02</span><p id="qh-lane-2-item-1"></p></li>
+              <li><span class="qh-action-number">03</span><p id="qh-lane-2-item-2"></p></li>
+            </ol>
+            <div class="qh-lane-foot"><span>Lane 03</span><i aria-hidden="true"></i><span id="qh-lane-2-foot"></span></div>
+          </article>
+          <article class="qh-lane qh-lane--orange">
+            <header class="qh-lane-head">
+              <div class="qh-lane-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5M12 17.2v.2"/></svg></div>
+              <div><span id="qh-lane-3-eyebrow"></span><h3 id="qh-lane-3-title"></h3></div>
+            </header>
+            <ol class="qh-actions">
+              <li><span class="qh-action-number">01</span><p id="qh-lane-3-item-0"></p></li>
+              <li><span class="qh-action-number">02</span><p id="qh-lane-3-item-1"></p></li>
+              <li><span class="qh-action-number">03</span><p id="qh-lane-3-item-2"></p></li>
+            </ol>
+            <div class="qh-lane-foot"><span>Lane 04</span><i aria-hidden="true"></i><span id="qh-lane-3-foot"></span></div>
+          </article>
+        </div>
+
+        <section class="qh-media-panel" id="qh-media-panel" aria-labelledby="qh-media-title" hidden>
           <div class="qh-media-head">
             <div class="qh-media-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
@@ -133,9 +206,9 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
               </svg>
             </div>
             <div>
-              <p>WATCH &amp; LEARN</p>
+              <p id="qh-media-kicker">WATCH &amp; LEARN</p>
               <h3 id="qh-media-title">Videos &amp; Tutorials</h3>
-              <span>Open a visual walkthrough for the issue you selected.</span>
+              <span id="qh-media-description">Find external resources for your selected topic.</span>
             </div>
           </div>
 
@@ -143,8 +216,8 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
             <a id="qh-video-fix" class="qh-media-link qh-media-link--video" href="#" target="_blank" rel="noopener noreferrer">
               <span class="qh-media-link-icon" aria-hidden="true">▶</span>
               <span>
-                <strong>Quick Fix Videos</strong>
-                <small>Watch practical visual fixes</small>
+                <strong id="qh-video-fix-title">Quick Fix Videos</strong>
+                <small id="qh-video-fix-note">Search for practical visual fixes</small>
               </span>
               <b aria-hidden="true">↗</b>
             </a>
@@ -152,8 +225,8 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
             <a id="qh-video-tutorial" class="qh-media-link qh-media-link--tutorial" href="#" target="_blank" rel="noopener noreferrer">
               <span class="qh-media-link-icon" aria-hidden="true">▤</span>
               <span>
-                <strong>Step-by-Step Tutorials</strong>
-                <small>See the full process visually</small>
+                <strong id="qh-video-tutorial-title">Step-by-Step Tutorials</strong>
+                <small id="qh-video-tutorial-note">Search for visual walkthroughs</small>
               </span>
               <b aria-hidden="true">↗</b>
             </a>
@@ -161,8 +234,8 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
             <a id="qh-watch-learn" class="qh-media-link qh-media-link--onocra" href="#">
               <span class="qh-media-link-icon" aria-hidden="true">◎</span>
               <span>
-                <strong>ONOCRA Watch &amp; Learn</strong>
-                <small>Continue in ONOCRA’s visual-learning route</small>
+                <strong id="qh-watch-learn-title">ONOCRA Watch &amp; Learn</strong>
+                <small id="qh-watch-learn-note">Continue in ONOCRA’s visual-learning route</small>
               </span>
               <b aria-hidden="true">→</b>
             </a>
@@ -172,10 +245,10 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
         <div class="qh-footer qh-footer--lower">
           <a class="qh-back" id="qh-back-link" href={step4Path}>
             <span aria-hidden="true">←</span>
-            Change the issue
+            <span id="qh-back-label">Return to your selection</span>
           </a>
 
-          <a class="qh-restart" href={step1Path}>
+          <a class="qh-restart" id="qh-restart-link" href={step1Path}>
             Start again
             <span aria-hidden="true">↻</span>
           </a>
@@ -189,556 +262,196 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
 
 <script>
   const AREA_LABELS: Record<string, string> = {
-    phones: "Phones",
-    tablets: "Tablets",
+    "phones": "Phones & Tablets",
+    "tablets": "Tablets",
     "home-internet": "Home Internet",
     "home-wifi": "Home Wi‑Fi",
-    computers: "Computers",
-    laptops: "Laptops",
+    "computers": "Computers",
+    "laptops": "Laptops",
     "digital-security": "Digital Security",
     "digital-parenting": "Digital Parenting",
+    "digital-skills-ai": "Digital Skills & AI",
+    "it-support": "IT Support & Troubleshooting",
+    "networking-wifi": "Networking & Wi-Fi",
+    "cybersecurity": "Digital Safety & Cybersecurity",
+    "learning-certification": "Learning & Certification",
+    "general-tech": "General Technology"
   };
 
   const CATEGORY_LABELS: Record<string, string> = {
-    ios: "iOS",
-    android: "Android",
-    ipad: "iPad",
+    "ios": "iOS",
+    "android": "Android",
+    "ipad": "iPad",
     "samsung-tablet": "Samsung Galaxy Tab",
     "android-tablet": "Other Android Tablets",
-    "windows-tablet": "Windows Tablets & 2‑in‑1s",
+    "windows-tablet": "Windows Tablets & 2-in-1s",
     "tablet-software": "Software & Apps",
-
     "fiber-internet": "Fibre / Full Fibre",
     "cable-internet": "Cable Internet",
     "dsl-internet": "DSL / Copper Broadband",
     "mobile-home-internet": "4G / 5G Home Internet",
     "isp-modem": "ISP / Modem Issues",
-
     "wifi-router": "Wi‑Fi Router",
     "mesh-wifi": "Mesh Wi‑Fi",
     "wifi-extender": "Wi‑Fi Extender",
     "access-point": "Access Point",
     "wifi-devices": "Connected Devices",
-
     "windows-pc": "Windows PCs",
     "mac-computers": "Mac Computers",
     "all-in-one-pc": "All‑in‑One PCs",
     "mini-pc": "Mini PCs & Small Form",
     "gaming-pc": "Gaming PCs",
     "computer-software": "Software & Applications",
-
     "windows-laptop": "Windows Laptops",
-    macbook: "MacBooks",
-    chromebook: "Chromebooks",
+    "macbook": "MacBooks",
+    "chromebook": "Chromebooks",
     "gaming-laptop": "Gaming Laptops",
     "two-in-one": "2‑in‑1 & Convertible Laptops",
     "laptop-software": "Software & Applications",
-
     "scams-phishing": "Scams & Phishing",
     "passwords-accounts": "Passwords & Accounts",
     "malware-antivirus": "Malware & Antivirus",
     "privacy-permissions": "Privacy & Permissions",
     "safe-browsing": "Safe Browsing & Online Accounts",
     "family-security": "Family & Parental Safety",
-
     "child-device-setup": "Child Device Setup",
     "screen-time": "Screen Time & Schedules",
     "content-app-controls": "Content & App Controls",
     "family-accounts": "Family Accounts & Access",
     "privacy-location": "Privacy & Location",
     "online-safety": "Safer Online Habits",
+    "digital-skills-ai": "Digital Skills & AI",
+    "it-support-learning": "IT Support & Troubleshooting",
+    "networking-learning": "Networking & Wi‑Fi",
+    "cybersecurity-learning": "Digital Safety & Cybersecurity",
+    "certification-path": "Certification & Learning Path",
+    "tech-basics": "Technology Basics",
+    "device-setup-general": "Device Setup & Everyday Use",
+    "internet-wifi-general": "Internet & Wi‑Fi",
+    "apps-software-general": "Apps & Software",
+    "security-privacy-general": "Security & Privacy",
+    "buying-choosing": "Buying & Choosing Technology",
+    "digital-foundations": "Digital Foundations",
+    "ai-foundations": "AI Foundations",
+    "ai-prompting": "AI Tools & Prompting",
+    "digital-productivity": "Digital Productivity",
+    "mobile-support-skills": "Phones & Tablets Support",
+    "computer-support-skills": "Computer & Laptop Support",
+    "software-support-skills": "Software & Applications Support",
+    "customer-support-skills": "Diagnostics & Customer Support",
+    "networking-foundations": "Networking Foundations",
+    "wifi-setup-skills": "Wi-Fi Setup & Configuration",
+    "network-troubleshooting-skills": "Network Troubleshooting",
+    "network-security-skills": "Network Security",
+    "cybersecurity-foundations": "Cybersecurity Foundations",
+    "account-security-skills": "Account & Password Security",
+    "scam-awareness-skills": "Scam & Phishing Awareness",
+    "privacy-safety-skills": "Privacy & Device Safety"
   };
 
-  const ISSUE_LOOKUP: Record<string, { title: string; icon: string }> = {
-  "setup-transfer": {
-    "title": "Setup & Transfer",
-    "icon": "setup"
-  },
-  "battery-charging": {
-    "title": "Battery & Charging",
-    "icon": "battery"
-  },
-  "slow-performance": {
-    "title": "Slow Performance",
-    "icon": "performance"
-  },
-  "calls-network": {
-    "title": "Calls, Messages & Connectivity",
-    "icon": "network"
-  },
-  "apps-updates": {
-    "title": "Apps & Updates",
-    "icon": "software"
-  },
-  "camera-media": {
-    "title": "Camera, Photos & Media",
-    "icon": "camera"
-  },
-  "security-privacy": {
-    "title": "Security & Privacy",
-    "icon": "shield"
-  },
-  "screen-audio": {
-    "title": "Screen, Touch & Audio",
-    "icon": "display"
-  },
-  "accounts-backup": {
-    "title": "Accounts & Backup",
-    "icon": "account"
-  },
-  "no-connection": {
-    "title": "No Internet Connection",
-    "icon": "outage"
-  },
-  "slow-speed": {
-    "title": "Slow Speed",
-    "icon": "speed"
-  },
-  "intermittent": {
-    "title": "Connection Keeps Dropping",
-    "icon": "warning"
-  },
-  "modem-ont": {
-    "title": "Modem / ONT Lights & Status",
-    "icon": "modem"
-  },
-  "setup-activation": {
-    "title": "Setup & Activation",
-    "icon": "setup"
-  },
-  "latency-calls": {
-    "title": "Latency, Gaming & Video Calls",
-    "icon": "performance"
-  },
-  "ethernet": {
-    "title": "Ethernet & Wired Connection",
-    "icon": "network"
-  },
-  "provider-account": {
-    "title": "Provider, Account & Service",
-    "icon": "account"
-  },
-  "setup": {
-    "title": "Setup & Installation",
-    "icon": "setup"
-  },
-  "weak-signal": {
-    "title": "Weak Signal & Coverage",
-    "icon": "signal"
-  },
-  "slow-wifi": {
-    "title": "Slow Wi‑Fi",
-    "icon": "speed"
-  },
-  "dropouts": {
-    "title": "Wi‑Fi Keeps Dropping",
-    "icon": "warning"
-  },
-  "device-connect": {
-    "title": "Device Will Not Connect",
-    "icon": "devices"
-  },
-  "security-password": {
-    "title": "Password & Security",
-    "icon": "shield"
-  },
-  "guest-parental": {
-    "title": "Guest & Parental Controls",
-    "icon": "family"
-  },
-  "settings-firmware": {
-    "title": "Settings & Firmware",
-    "icon": "settings"
-  },
-  "setup-installation": {
-    "title": "Setup & Installation",
-    "icon": "setup"
-  },
-  "errors-crashes": {
-    "title": "Errors & Crashes",
-    "icon": "crash"
-  },
-  "internet-network": {
-    "title": "Internet & Network",
-    "icon": "network"
-  },
-  "printers-peripherals": {
-    "title": "Printers & Peripherals",
-    "icon": "peripherals"
-  },
-  "security-malware": {
-    "title": "Security & Malware",
-    "icon": "shield"
-  },
-  "software-applications": {
-    "title": "Software & Applications",
-    "icon": "software"
-  },
-  "storage-files": {
-    "title": "Storage & Files",
-    "icon": "storage"
-  },
-  "hardware-issues": {
-    "title": "Hardware Issues",
-    "icon": "hardware"
-  },
-  "wifi-bluetooth": {
-    "title": "Wi‑Fi & Bluetooth",
-    "icon": "network"
-  },
-  "display-input": {
-    "title": "Display, Keyboard & Touchpad",
-    "icon": "display"
-  },
-  "software-updates": {
-    "title": "Software & Updates",
-    "icon": "software"
-  },
-  "hardware-heat": {
-    "title": "Hardware, Heat & Noise",
-    "icon": "hardware"
-  },
-  "performance-fps": {
-    "title": "Performance & FPS",
-    "icon": "performance"
-  },
-  "crashes-freezes": {
-    "title": "Crashes & Freezes",
-    "icon": "crash"
-  },
-  "graphics-drivers": {
-    "title": "Graphics & Drivers",
-    "icon": "display"
-  },
-  "launchers-updates": {
-    "title": "Launchers & Updates",
-    "icon": "software"
-  },
-  "network-latency": {
-    "title": "Network & Latency",
-    "icon": "network"
-  },
-  "controllers-peripherals": {
-    "title": "Controllers & Peripherals",
-    "icon": "peripherals"
-  },
-  "heat-noise": {
-    "title": "Heat & Noise",
-    "icon": "hardware"
-  },
-  "storage-games": {
-    "title": "Storage & Games",
-    "icon": "storage"
-  },
-  "hardware": {
-    "title": "Hardware Issues",
-    "icon": "hardware"
-  },
-  "install-update": {
-    "title": "Install & Update",
-    "icon": "setup"
-  },
-  "wont-open": {
-    "title": "App Will Not Open",
-    "icon": "software"
-  },
-  "slow-freeze": {
-    "title": "Slow, Frozen or Unresponsive",
-    "icon": "performance"
-  },
-  "signin-license": {
-    "title": "Sign‑in & Licensing",
-    "icon": "account"
-  },
-  "files-sync": {
-    "title": "Files, Cloud & Sync",
-    "icon": "storage"
-  },
-  "browser-email": {
-    "title": "Browser & Email",
-    "icon": "browser"
-  },
-  "compatibility": {
-    "title": "Compatibility & Drivers",
-    "icon": "hardware"
-  },
-  "security": {
-    "title": "Security & Suspicious Software",
-    "icon": "shield"
-  },
-  "suspicious-message": {
-    "title": "Suspicious Email or Message",
-    "icon": "warning"
-  },
-  "fake-call": {
-    "title": "Suspicious Call or Impersonation",
-    "icon": "phone"
-  },
-  "fake-website": {
-    "title": "Fake Website or Login Page",
-    "icon": "browser"
-  },
-  "clicked-link": {
-    "title": "I Clicked a Suspicious Link",
-    "icon": "warning"
-  },
-  "shared-information": {
-    "title": "I Shared Personal Information",
-    "icon": "privacy"
-  },
-  "payment-scam": {
-    "title": "Payment or Shopping Scam",
-    "icon": "account"
-  },
-  "forgot-password": {
-    "title": "Forgotten Password",
-    "icon": "key"
-  },
-  "account-locked": {
-    "title": "Account Locked",
-    "icon": "account"
-  },
-  "account-hacked": {
-    "title": "Account May Be Hacked",
-    "icon": "warning"
-  },
-  "two-factor": {
-    "title": "Two‑Factor Authentication",
-    "icon": "shield"
-  },
-  "passkeys": {
-    "title": "Passkeys & Passwordless Login",
-    "icon": "key"
-  },
-  "recovery": {
-    "title": "Account Recovery",
-    "icon": "account"
-  },
-  "virus-warning": {
-    "title": "Virus or Malware Warning",
-    "icon": "warning"
-  },
-  "popups": {
-    "title": "Pop‑ups & Browser Hijacking",
-    "icon": "browser"
-  },
-  "suspicious-app": {
-    "title": "Suspicious App or Program",
-    "icon": "software"
-  },
-  "antivirus": {
-    "title": "Antivirus Setup & Scan",
-    "icon": "shield"
-  },
-  "ransomware": {
-    "title": "Ransomware or Locked Files",
-    "icon": "storage"
-  },
-  "device-slow": {
-    "title": "Device Suddenly Slow",
-    "icon": "performance"
-  },
-  "app-permissions": {
-    "title": "App Permissions",
-    "icon": "privacy"
-  },
-  "location": {
-    "title": "Location Access",
-    "icon": "privacy"
-  },
-  "camera-microphone": {
-    "title": "Camera & Microphone Access",
-    "icon": "camera"
-  },
-  "tracking": {
-    "title": "Tracking & Advertising Privacy",
-    "icon": "browser"
-  },
-  "data-sharing": {
-    "title": "Data Sharing & Accounts",
-    "icon": "account"
-  },
-  "privacy-settings": {
-    "title": "Privacy Settings Review",
-    "icon": "settings"
-  },
-  "website-safety": {
-    "title": "Is This Website Safe?",
-    "icon": "browser"
-  },
-  "safe-search": {
-    "title": "Safe Search & Content Filtering",
-    "icon": "shield"
-  },
-  "browser-security": {
-    "title": "Browser Security Settings",
-    "icon": "settings"
-  },
-  "login-safety": {
-    "title": "Safer Account Login",
-    "icon": "key"
-  },
-  "public-wifi": {
-    "title": "Public Wi‑Fi Safety",
-    "icon": "network"
-  },
-  "downloads": {
-    "title": "Downloads & File Safety",
-    "icon": "storage"
-  },
-  "child-account": {
-    "title": "Child Account Security",
-    "icon": "family"
-  },
-  "parental-controls": {
-    "title": "Parental Controls",
-    "icon": "settings"
-  },
-  "shared-device": {
-    "title": "Shared Device Safety",
-    "icon": "devices"
-  },
-  "family-passwords": {
-    "title": "Family Passwords & Accounts",
-    "icon": "key"
-  },
-  "location-sharing": {
-    "title": "Location Sharing",
-    "icon": "privacy"
-  },
-  "online-contact": {
-    "title": "Unknown Contacts & Online Safety",
-    "icon": "warning"
-  },
-  "first-phone": {
-    "title": "Set Up a Child’s First Phone",
-    "icon": "phone"
-  },
-  "first-tablet": {
-    "title": "Set Up a Child’s Tablet",
-    "icon": "devices"
-  },
-  "security-lock": {
-    "title": "Screen Lock & Security",
-    "icon": "shield"
-  },
-  "contacts": {
-    "title": "Contacts & Calling Controls",
-    "icon": "phone"
-  },
-  "handover": {
-    "title": "Hand Down an Older Device",
-    "icon": "setup"
-  },
-  "daily-limits": {
-    "title": "Daily Screen‑Time Limits",
-    "icon": "settings"
-  },
-  "bedtime": {
-    "title": "Bedtime Schedule",
-    "icon": "settings"
-  },
-  "school-focus": {
-    "title": "School & Focus Time",
-    "icon": "settings"
-  },
-  "app-limits": {
-    "title": "App‑Specific Limits",
-    "icon": "software"
-  },
-  "pause-device": {
-    "title": "Pause Device Access",
-    "icon": "devices"
-  },
-  "review-usage": {
-    "title": "Review Usage Together",
-    "icon": "family"
-  },
-  "app-downloads": {
-    "title": "App Downloads",
-    "icon": "software"
-  },
-  "purchases": {
-    "title": "Purchases & Approvals",
-    "icon": "account"
-  },
-  "content-rating": {
-    "title": "Age & Content Ratings",
-    "icon": "shield"
-  },
-  "web-filter": {
-    "title": "Web & Search Filtering",
-    "icon": "browser"
-  },
-  "youtube-video": {
-    "title": "Video & YouTube Controls",
-    "icon": "display"
-  },
-  "game-controls": {
-    "title": "Games & In‑App Spending",
-    "icon": "software"
-  },
-  "family-group": {
-    "title": "Create a Family Group",
-    "icon": "family"
-  },
-  "shared-purchases": {
-    "title": "Shared Purchases",
-    "icon": "account"
-  },
-  "account-recovery": {
-    "title": "Account Recovery",
-    "icon": "key"
-  },
-  "device-access": {
-    "title": "Who Can Access the Device?",
-    "icon": "shield"
-  },
-  "shared-storage": {
-    "title": "Shared Storage & Cloud",
-    "icon": "storage"
-  },
-  "remove-member": {
-    "title": "Change or Remove Family Access",
-    "icon": "settings"
-  },
-  "camera-mic": {
-    "title": "Camera & Microphone",
-    "icon": "camera"
-  },
-  "photos-contacts": {
-    "title": "Photos & Contacts Access",
-    "icon": "account"
-  },
-  "find-device": {
-    "title": "Find‑My‑Device Features",
-    "icon": "devices"
-  },
-  "unknown-contacts": {
-    "title": "Unknown Contacts & Messages",
-    "icon": "warning"
-  },
-  "scams": {
-    "title": "Scams & Fake Offers",
-    "icon": "warning"
-  },
-  "social-privacy": {
-    "title": "Social Media Privacy",
-    "icon": "privacy"
-  },
-  "gaming-chat": {
-    "title": "Gaming & Chat Safety",
-    "icon": "devices"
-  },
-  "report-block": {
-    "title": "Report & Block",
-    "icon": "shield"
-  },
-  "family-conversation": {
-    "title": "Family Safety Conversation",
-    "icon": "family"
-  }
-};
+  const ROUTE_LABELS: Record<string, string> = {
+    "quick-help": "Fix a Problem",
+    "read-learn": "Read and Learn",
+    "watch-learn": "Watch and Learn",
+    "build-skills": "Build My Skills",
+    "peer-guidance": "Peer Guidance"
+  };
+
+  const ROUTE_AREAS: Record<string, string[]> = {
+    "quick-help": ["phones", "tablets", "home-internet", "home-wifi", "computers", "laptops", "digital-security", "digital-parenting"],
+    "read-learn": ["phones", "tablets", "home-internet", "home-wifi", "computers", "laptops", "digital-security", "digital-parenting"],
+    "watch-learn": ["phones", "tablets", "home-internet", "home-wifi", "computers", "laptops", "digital-security", "digital-parenting"],
+    "build-skills": ["digital-skills-ai", "it-support", "networking-wifi", "cybersecurity"],
+    "peer-guidance": ["phones", "home-internet", "computers", "digital-security", "learning-certification", "general-tech"]
+  };
+
+  const AREA_CATEGORIES: Record<string, string[]> = {
+    "phones": ["ios", "android"],
+    "tablets": ["ipad", "samsung-tablet", "android-tablet", "windows-tablet", "tablet-software"],
+    "home-internet": ["fiber-internet", "cable-internet", "dsl-internet", "mobile-home-internet", "isp-modem"],
+    "home-wifi": ["wifi-router", "mesh-wifi", "wifi-extender", "access-point", "wifi-devices"],
+    "computers": ["windows-pc", "mac-computers", "all-in-one-pc", "mini-pc", "gaming-pc", "computer-software"],
+    "laptops": ["windows-laptop", "macbook", "chromebook", "gaming-laptop", "two-in-one", "laptop-software"],
+    "digital-security": ["scams-phishing", "passwords-accounts", "malware-antivirus", "privacy-permissions", "safe-browsing", "family-security"],
+    "digital-parenting": ["child-device-setup", "screen-time", "content-app-controls", "family-accounts", "privacy-location", "online-safety"],
+    "digital-skills-ai": ["digital-foundations", "ai-foundations", "ai-prompting", "digital-productivity"],
+    "it-support": ["mobile-support-skills", "computer-support-skills", "software-support-skills", "customer-support-skills"],
+    "networking-wifi": ["networking-foundations", "wifi-setup-skills", "network-troubleshooting-skills", "network-security-skills"],
+    "cybersecurity": ["cybersecurity-foundations", "account-security-skills", "scam-awareness-skills", "privacy-safety-skills"],
+    "learning-certification": ["digital-skills-ai", "it-support-learning", "networking-learning", "cybersecurity-learning", "certification-path"],
+    "general-tech": ["tech-basics", "device-setup-general", "internet-wifi-general", "apps-software-general", "security-privacy-general", "buying-choosing"]
+  };
+
+  const CATEGORY_TOPICS: Record<string, Record<string, string>> = {
+    "ios": {"setup-transfer": "Setup & Transfer", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "calls-network": "Calls, Messages & Connectivity", "apps-updates": "Apps & Updates", "camera-media": "Camera, Photos & Media", "security-privacy": "Security & Privacy", "screen-audio": "Screen, Touch & Audio", "accounts-backup": "Accounts & Backup"},
+    "android": {"setup-transfer": "Setup & Transfer", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "calls-network": "Calls, Messages & Connectivity", "apps-updates": "Apps & Updates", "camera-media": "Camera, Photos & Media", "security-privacy": "Security & Privacy", "screen-audio": "Screen, Touch & Audio", "accounts-backup": "Accounts & Backup"},
+    "ipad": {"setup-transfer": "Setup & Transfer", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "calls-network": "Calls, Messages & Connectivity", "apps-updates": "Apps & Updates", "camera-media": "Camera, Photos & Media", "security-privacy": "Security & Privacy", "screen-audio": "Screen, Touch & Audio", "accounts-backup": "Accounts & Backup"},
+    "samsung-tablet": {"setup-transfer": "Setup & Transfer", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "calls-network": "Calls, Messages & Connectivity", "apps-updates": "Apps & Updates", "camera-media": "Camera, Photos & Media", "security-privacy": "Security & Privacy", "screen-audio": "Screen, Touch & Audio", "accounts-backup": "Accounts & Backup"},
+    "android-tablet": {"setup-transfer": "Setup & Transfer", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "calls-network": "Calls, Messages & Connectivity", "apps-updates": "Apps & Updates", "camera-media": "Camera, Photos & Media", "security-privacy": "Security & Privacy", "screen-audio": "Screen, Touch & Audio", "accounts-backup": "Accounts & Backup"},
+    "windows-tablet": {"setup-transfer": "Setup & Transfer", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "calls-network": "Calls, Messages & Connectivity", "apps-updates": "Apps & Updates", "camera-media": "Camera, Photos & Media", "security-privacy": "Security & Privacy", "screen-audio": "Screen, Touch & Audio", "accounts-backup": "Accounts & Backup"},
+    "tablet-software": {"install-update": "Install & Update", "wont-open": "App Will Not Open", "slow-freeze": "Slow, Frozen or Unresponsive", "signin-license": "Sign‑in & Licensing", "files-sync": "Files, Cloud & Sync", "browser-email": "Browser & Email", "compatibility": "Compatibility & Drivers", "security": "Security & Suspicious Software"},
+    "fiber-internet": {"no-connection": "No Internet Connection", "slow-speed": "Slow Speed", "intermittent": "Connection Keeps Dropping", "modem-ont": "Modem / ONT Lights & Status", "setup-activation": "Setup & Activation", "latency-calls": "Latency, Gaming & Video Calls", "ethernet": "Ethernet & Wired Connection", "provider-account": "Provider, Account & Service"},
+    "cable-internet": {"no-connection": "No Internet Connection", "slow-speed": "Slow Speed", "intermittent": "Connection Keeps Dropping", "modem-ont": "Modem / ONT Lights & Status", "setup-activation": "Setup & Activation", "latency-calls": "Latency, Gaming & Video Calls", "ethernet": "Ethernet & Wired Connection", "provider-account": "Provider, Account & Service"},
+    "dsl-internet": {"no-connection": "No Internet Connection", "slow-speed": "Slow Speed", "intermittent": "Connection Keeps Dropping", "modem-ont": "Modem / ONT Lights & Status", "setup-activation": "Setup & Activation", "latency-calls": "Latency, Gaming & Video Calls", "ethernet": "Ethernet & Wired Connection", "provider-account": "Provider, Account & Service"},
+    "mobile-home-internet": {"no-connection": "No Internet Connection", "slow-speed": "Slow Speed", "intermittent": "Connection Keeps Dropping", "modem-ont": "Modem / ONT Lights & Status", "setup-activation": "Setup & Activation", "latency-calls": "Latency, Gaming & Video Calls", "ethernet": "Ethernet & Wired Connection", "provider-account": "Provider, Account & Service"},
+    "isp-modem": {"no-connection": "No Internet Connection", "slow-speed": "Slow Speed", "intermittent": "Connection Keeps Dropping", "modem-ont": "Modem / ONT Lights & Status", "setup-activation": "Setup & Activation", "latency-calls": "Latency, Gaming & Video Calls", "ethernet": "Ethernet & Wired Connection", "provider-account": "Provider, Account & Service"},
+    "wifi-router": {"setup": "Setup & Installation", "weak-signal": "Weak Signal & Coverage", "slow-wifi": "Slow Wi‑Fi", "dropouts": "Wi‑Fi Keeps Dropping", "device-connect": "Device Will Not Connect", "security-password": "Password & Security", "guest-parental": "Guest & Parental Controls", "settings-firmware": "Settings & Firmware"},
+    "mesh-wifi": {"setup": "Setup & Installation", "weak-signal": "Weak Signal & Coverage", "slow-wifi": "Slow Wi‑Fi", "dropouts": "Wi‑Fi Keeps Dropping", "device-connect": "Device Will Not Connect", "security-password": "Password & Security", "guest-parental": "Guest & Parental Controls", "settings-firmware": "Settings & Firmware"},
+    "wifi-extender": {"setup": "Setup & Installation", "weak-signal": "Weak Signal & Coverage", "slow-wifi": "Slow Wi‑Fi", "dropouts": "Wi‑Fi Keeps Dropping", "device-connect": "Device Will Not Connect", "security-password": "Password & Security", "guest-parental": "Guest & Parental Controls", "settings-firmware": "Settings & Firmware"},
+    "access-point": {"setup": "Setup & Installation", "weak-signal": "Weak Signal & Coverage", "slow-wifi": "Slow Wi‑Fi", "dropouts": "Wi‑Fi Keeps Dropping", "device-connect": "Device Will Not Connect", "security-password": "Password & Security", "guest-parental": "Guest & Parental Controls", "settings-firmware": "Settings & Firmware"},
+    "wifi-devices": {"setup": "Setup & Installation", "weak-signal": "Weak Signal & Coverage", "slow-wifi": "Slow Wi‑Fi", "dropouts": "Wi‑Fi Keeps Dropping", "device-connect": "Device Will Not Connect", "security-password": "Password & Security", "guest-parental": "Guest & Parental Controls", "settings-firmware": "Settings & Firmware"},
+    "windows-pc": {"setup-installation": "Setup & Installation", "slow-performance": "Slow Performance", "errors-crashes": "Errors & Crashes", "internet-network": "Internet & Network", "printers-peripherals": "Printers & Peripherals", "security-malware": "Security & Malware", "software-applications": "Software & Applications", "storage-files": "Storage & Files", "hardware-issues": "Hardware Issues"},
+    "mac-computers": {"setup-installation": "Setup & Installation", "slow-performance": "Slow Performance", "errors-crashes": "Errors & Crashes", "internet-network": "Internet & Network", "printers-peripherals": "Printers & Peripherals", "security-privacy": "Security & Privacy", "software-applications": "Software & Applications", "storage-files": "Storage & Files", "hardware-issues": "Hardware Issues"},
+    "all-in-one-pc": {"setup-installation": "Setup & Installation", "slow-performance": "Slow Performance", "errors-crashes": "Errors & Crashes", "internet-network": "Internet & Network", "printers-peripherals": "Printers & Peripherals", "security-privacy": "Security & Privacy", "software-applications": "Software & Applications", "storage-files": "Storage & Files", "hardware-issues": "Hardware Issues"},
+    "mini-pc": {"setup-installation": "Setup & Installation", "slow-performance": "Slow Performance", "errors-crashes": "Errors & Crashes", "internet-network": "Internet & Network", "printers-peripherals": "Printers & Peripherals", "security-privacy": "Security & Privacy", "software-applications": "Software & Applications", "storage-files": "Storage & Files", "hardware-issues": "Hardware Issues"},
+    "gaming-pc": {"performance-fps": "Performance & FPS", "crashes-freezes": "Crashes & Freezes", "graphics-drivers": "Graphics & Drivers", "launchers-updates": "Launchers & Updates", "network-latency": "Network & Latency", "controllers-peripherals": "Controllers & Peripherals", "heat-noise": "Heat & Noise", "storage-games": "Storage & Games", "hardware": "Hardware Issues"},
+    "computer-software": {"install-update": "Install & Update", "wont-open": "App Will Not Open", "slow-freeze": "Slow, Frozen or Unresponsive", "signin-license": "Sign‑in & Licensing", "files-sync": "Files, Cloud & Sync", "browser-email": "Browser & Email", "compatibility": "Compatibility & Drivers", "security": "Security & Suspicious Software"},
+    "windows-laptop": {"setup-installation": "Setup & Installation", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "errors-crashes": "Errors & Crashes", "wifi-bluetooth": "Wi‑Fi & Bluetooth", "display-input": "Display, Keyboard & Touchpad", "software-updates": "Software & Updates", "storage-files": "Storage & Files", "hardware-heat": "Hardware, Heat & Noise"},
+    "macbook": {"setup-installation": "Setup & Installation", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "errors-crashes": "Errors & Crashes", "wifi-bluetooth": "Wi‑Fi & Bluetooth", "display-input": "Display, Keyboard & Touchpad", "software-updates": "Software & Updates", "storage-files": "Storage & Files", "hardware-heat": "Hardware, Heat & Noise"},
+    "chromebook": {"setup-installation": "Setup & Installation", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "errors-crashes": "Errors & Crashes", "wifi-bluetooth": "Wi‑Fi & Bluetooth", "display-input": "Display, Keyboard & Touchpad", "software-updates": "Software & Updates", "storage-files": "Storage & Files", "hardware-heat": "Hardware, Heat & Noise"},
+    "gaming-laptop": {"performance-fps": "Performance & FPS", "crashes-freezes": "Crashes & Freezes", "graphics-drivers": "Graphics & Drivers", "launchers-updates": "Launchers & Updates", "network-latency": "Network & Latency", "controllers-peripherals": "Controllers & Peripherals", "heat-noise": "Heat & Noise", "storage-games": "Storage & Games", "hardware": "Hardware Issues"},
+    "two-in-one": {"setup-installation": "Setup & Installation", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "errors-crashes": "Errors & Crashes", "wifi-bluetooth": "Wi‑Fi & Bluetooth", "display-input": "Display, Keyboard & Touchpad", "software-updates": "Software & Updates", "storage-files": "Storage & Files", "hardware-heat": "Hardware, Heat & Noise"},
+    "laptop-software": {"install-update": "Install & Update", "wont-open": "App Will Not Open", "slow-freeze": "Slow, Frozen or Unresponsive", "signin-license": "Sign‑in & Licensing", "files-sync": "Files, Cloud & Sync", "browser-email": "Browser & Email", "compatibility": "Compatibility & Drivers", "security": "Security & Suspicious Software"},
+    "scams-phishing": {"suspicious-message": "Suspicious Email or Message", "fake-call": "Suspicious Call or Impersonation", "fake-website": "Fake Website or Login Page", "clicked-link": "I Clicked a Suspicious Link", "shared-information": "I Shared Personal Information", "payment-scam": "Payment or Shopping Scam"},
+    "passwords-accounts": {"forgot-password": "Forgotten Password", "account-locked": "Account Locked", "account-hacked": "Account May Be Hacked", "two-factor": "Two‑Factor Authentication", "passkeys": "Passkeys & Passwordless Login", "recovery": "Account Recovery"},
+    "malware-antivirus": {"virus-warning": "Virus or Malware Warning", "popups": "Pop‑ups & Browser Hijacking", "suspicious-app": "Suspicious App or Program", "antivirus": "Antivirus Setup & Scan", "ransomware": "Ransomware or Locked Files", "device-slow": "Device Suddenly Slow"},
+    "privacy-permissions": {"app-permissions": "App Permissions", "location": "Location Access", "camera-microphone": "Camera & Microphone Access", "tracking": "Tracking & Advertising Privacy", "data-sharing": "Data Sharing & Accounts", "privacy-settings": "Privacy Settings Review"},
+    "safe-browsing": {"website-safety": "Is This Website Safe?", "safe-search": "Safe Search & Content Filtering", "browser-security": "Browser Security Settings", "login-safety": "Safer Account Login", "public-wifi": "Public Wi‑Fi Safety", "downloads": "Downloads & File Safety"},
+    "family-security": {"child-account": "Child Account Security", "parental-controls": "Parental Controls", "shared-device": "Shared Device Safety", "family-passwords": "Family Passwords & Accounts", "location-sharing": "Location Sharing", "online-contact": "Unknown Contacts & Online Safety"},
+    "child-device-setup": {"first-phone": "Set Up a Child’s First Phone", "first-tablet": "Set Up a Child’s Tablet", "child-account": "Create a Child Account", "security-lock": "Screen Lock & Security", "contacts": "Contacts & Calling Controls", "handover": "Hand Down an Older Device"},
+    "screen-time": {"daily-limits": "Daily Screen‑Time Limits", "bedtime": "Bedtime Schedule", "school-focus": "School & Focus Time", "app-limits": "App‑Specific Limits", "pause-device": "Pause Device Access", "review-usage": "Review Usage Together"},
+    "content-app-controls": {"app-downloads": "App Downloads", "purchases": "Purchases & Approvals", "content-rating": "Age & Content Ratings", "web-filter": "Web & Search Filtering", "youtube-video": "Video & YouTube Controls", "game-controls": "Games & In‑App Spending"},
+    "family-accounts": {"family-group": "Create a Family Group", "shared-purchases": "Shared Purchases", "account-recovery": "Account Recovery", "device-access": "Who Can Access the Device?", "shared-storage": "Shared Storage & Cloud", "remove-member": "Change or Remove Family Access"},
+    "privacy-location": {"location-sharing": "Location Sharing", "app-permissions": "App Permissions", "camera-mic": "Camera & Microphone", "photos-contacts": "Photos & Contacts Access", "tracking": "Tracking & Advertising", "find-device": "Find‑My‑Device Features"},
+    "online-safety": {"unknown-contacts": "Unknown Contacts & Messages", "scams": "Scams & Fake Offers", "social-privacy": "Social Media Privacy", "gaming-chat": "Gaming & Chat Safety", "report-block": "Report & Block", "family-conversation": "Family Safety Conversation"},
+    "digital-skills-ai": {"ai-basics": "AI & Digital Basics", "productivity-tools": "Productivity Tools", "files-cloud": "Files, Cloud & Collaboration", "safe-ai-use": "Safe & Responsible AI Use", "learning-path": "Build a Learning Path", "skills-practice": "Practice & Skill Building"},
+    "it-support-learning": {"troubleshooting-basics": "Troubleshooting Basics", "os-support": "Windows & macOS Support", "hardware-support": "Hardware & Peripherals", "software-support": "Software Installation & Support", "support-workflow": "IT Support Workflow", "it-certification": "IT Support Certification Path"},
+    "networking-learning": {"network-basics": "Networking Basics", "wifi-basics": "Wi‑Fi & Router Basics", "home-networking": "Home Networking", "ip-dns": "IP, DNS & Internet Basics", "network-security": "Network Security", "network-certification": "Networking Certification Path"},
+    "cybersecurity-learning": {"security-basics": "Cybersecurity Basics", "phishing-awareness": "Scams & Phishing Awareness", "password-security": "Passwords & Account Security", "privacy-basics": "Privacy & Permissions", "safe-browsing-learning": "Safe Browsing & Online Safety", "security-certification": "Cybersecurity Certification Path"},
+    "certification-path": {"choose-certification": "Choose a Certification", "beginner-path": "Beginner Learning Path", "study-plan": "Build a Study Plan", "practice-labs": "Practice & Labs", "exam-readiness": "Exam Readiness", "career-path": "Skills & Career Direction"},
+    "tech-basics": {"devices-basics": "Understanding Devices", "os-basics": "Operating Systems", "internet-basics": "Internet Basics", "apps-basics": "Apps & Software Basics", "files-cloud-basics": "Files, Storage & Cloud", "security-basics-general": "Everyday Digital Safety"},
+    "device-setup-general": {"setup-transfer": "Setup & Transfer", "battery-charging": "Battery & Charging", "slow-performance": "Slow Performance", "calls-network": "Calls, Messages & Connectivity", "apps-updates": "Apps & Updates", "camera-media": "Camera, Photos & Media", "security-privacy": "Security & Privacy", "screen-audio": "Screen, Touch & Audio", "accounts-backup": "Accounts & Backup"},
+    "internet-wifi-general": {"setup": "Setup & Installation", "weak-signal": "Weak Signal & Coverage", "slow-wifi": "Slow Wi‑Fi", "dropouts": "Wi‑Fi Keeps Dropping", "device-connect": "Device Will Not Connect", "security-password": "Password & Security", "guest-parental": "Guest & Parental Controls", "settings-firmware": "Settings & Firmware"},
+    "apps-software-general": {"install-update": "Install & Update", "wont-open": "App Will Not Open", "slow-freeze": "Slow, Frozen or Unresponsive", "signin-license": "Sign‑in & Licensing", "files-sync": "Files, Cloud & Sync", "browser-email": "Browser & Email", "compatibility": "Compatibility & Drivers", "security": "Security & Suspicious Software"},
+    "security-privacy-general": {"privacy-settings-general": "Privacy Settings", "passwords-general": "Passwords & Accounts", "scams-general": "Scams & Suspicious Messages", "browser-safety-general": "Safe Browsing", "device-security-general": "Device Security", "permissions-general": "App Permissions"},
+    "buying-choosing": {"what-to-buy": "What Type of Device Do I Need?", "compare-specs": "Compare Specifications", "compatibility-buying": "Compatibility & Ecosystem", "budget-value": "Budget & Value", "support-longevity": "Support & Longevity", "accessories-buying": "Accessories & Extras"},
+    "digital-foundations": {"devices-basics": "Understanding Devices", "os-basics": "Operating Systems", "files-cloud": "Files, Cloud & Collaboration", "internet-basics": "Internet Basics", "skills-practice": "Digital Skills Practice"},
+    "ai-foundations": {"ai-basics": "AI & Digital Basics", "ai-capabilities": "AI Capabilities & Limitations", "safe-ai-use": "Safe & Responsible AI Use", "ai-verification": "Checking AI Answers"},
+    "ai-prompting": {"prompt-basics": "Writing Effective Prompts", "prompt-refinement": "Refining Prompts & Results", "ai-workflows": "Practical AI Workflows", "safe-ai-use": "Safe & Responsible AI Use"},
+    "digital-productivity": {"productivity-tools": "Productivity Tools", "files-cloud": "Files, Cloud & Collaboration", "digital-organisation": "Digital Organisation", "skills-practice": "Productivity Skills Practice"},
+    "mobile-support-skills": {"mobile-setup-skills": "Device Setup & Transfer", "mobile-diagnostics": "Mobile Diagnostics", "mobile-app-support": "Apps & Updates", "mobile-backup-skills": "Accounts & Backup"},
+    "computer-support-skills": {"os-support": "Windows & macOS Support", "hardware-support": "Hardware & Peripherals", "troubleshooting-basics": "Troubleshooting Basics", "storage-support": "Storage & Backup"},
+    "software-support-skills": {"software-support": "Software Installation & Support", "software-diagnostics": "Application Diagnostics", "signin-license": "Sign-in & Licensing", "files-sync": "Files, Cloud & Sync"},
+    "customer-support-skills": {"troubleshooting-basics": "Troubleshooting Basics", "support-workflow": "IT Support Workflow", "customer-communication": "Customer Communication", "support-documentation": "Documentation & Escalation"},
+    "networking-foundations": {"network-basics": "Networking Basics", "ip-dns": "IP, DNS & Internet Basics", "home-networking": "Home Networking", "network-practice": "Networking Practice"},
+    "wifi-setup-skills": {"wifi-basics": "Wi-Fi & Router Basics", "router-configuration": "Router Configuration", "wifi-coverage": "Coverage & Placement", "network-security": "Network Security"},
+    "network-troubleshooting-skills": {"connection-diagnostics": "Connection Diagnostics", "speed-diagnostics": "Speed & Latency Diagnostics", "wifi-diagnostics": "Wi-Fi Coverage & Dropouts", "ip-dns": "IP, DNS & Internet Basics"},
+    "network-security-skills": {"network-security": "Network Security", "router-hardening": "Router Security Settings", "guest-network": "Guest Network Setup", "public-wifi": "Public Wi-Fi Safety"},
+    "cybersecurity-foundations": {"security-basics": "Cybersecurity Basics", "phishing-awareness": "Scams & Phishing Awareness", "password-security": "Passwords & Account Security", "safe-browsing-learning": "Safe Browsing & Online Safety"},
+    "account-security-skills": {"password-security": "Passwords & Account Security", "two-factor": "Two-Factor Authentication", "passkeys": "Passkeys & Passwordless Login", "recovery": "Account Recovery"},
+    "scam-awareness-skills": {"phishing-awareness": "Scams & Phishing Awareness", "fake-website": "Recognising Fake Websites", "fake-call": "Recognising Impersonation", "scam-response": "Responding to Suspected Scams"},
+    "privacy-safety-skills": {"privacy-basics": "Privacy & Permissions", "device-security-general": "Device Security", "safe-browsing-learning": "Safe Browsing & Online Safety", "data-sharing": "Data Sharing & Accounts"}
+  };
 
   type MatrixLane = {
     id: string;
@@ -748,8 +461,6 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
     accent: string;
     items: string[];
   };
-
-  const clean = (value: string | null): string => value || "";
 
   const includesAny = (value: string, words: string[]): boolean =>
     words.some((word) => value.includes(word));
@@ -1002,99 +713,190 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
   };
 
 
-  const laneIconSvg = (name: string): string => {
-    const icons: Record<string, string> = {
-      "⚡": '<path d="M13.2 2 5 13h6l-.2 9L19 11h-6l.2-9Z"/>',
-      "✓": '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.6L16.5 9"/>',
-      "→": '<path d="M4 12h14M13 7l5 5-5 5"/>',
-      "!": '<path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5M12 17.2v.2"/>',
-    };
-    const body = icons[name] ?? icons["✓"];
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  // The learning routes are preparatory guidance, not published courses or live services.
+  const routeMatrix = (zone: string, topic: string, categoryLabel: string): MatrixLane[] => {
+    const lanes = (titles: string[][], items: string[][]): MatrixLane[] =>
+      titles.map(([eyebrow, title], i) => ({
+        id: ["start", "check", "next", "escalate"][i], eyebrow, title,
+        icon: ["⚡", "✓", "→", "!"][i], accent: ["blue", "green", "purple", "orange"][i], items: items[i],
+      }));
+    if (zone === "read-learn") return lanes(
+      [["EXPLORE", "Understand the topic"], ["READ", "Find reliable guidance"], ["APPLY", "Relate it to your device"], ["REVIEW", "Check understanding"]],
+      [
+        [`Start by understanding ${topic} in the context of ${categoryLabel}.`, "Identify your device model, operating system or software version where relevant.", "Decide whether you need a basic explanation or a detailed guide."],
+        ["Use the documentation search below to locate official or reputable written guides.", "Check that the guide applies to your exact device or software version.", "Compare unfamiliar advice with the manufacturer's or provider's instructions."],
+        ["Note the main steps and any prerequisites before making changes.", "Practise only reversible steps, using a backup or test environment if needed.", "Stop if the guide asks you to disable security or erase data without a clear reason."],
+        ["Summarise the key points in your own words.", "Keep a link to the guide for future reference.", "Return to Fix a Problem if you need immediate troubleshooting rather than general learning."],
+      ]);
+    if (zone === "watch-learn") return lanes(
+      [["FIND", "Choose a relevant video"], ["WATCH", "Follow the explanation"], ["PRACTISE", "Try it safely"], ["REVIEW", "Check the outcome"]],
+      [
+        [`Look for a walkthrough of ${topic} for ${categoryLabel}.`, "Check the device model, software version and date of the video.", "Prefer official channels or reputable instructors."],
+        ["Watch the full explanation before following any steps.", "Identify the settings, tools or prerequisites shown.", "Compare unfamiliar steps with official documentation."],
+        ["Pause and follow one safe, reversible step at a time.", "Keep important files backed up before any reset or reinstall.", "Never disclose passwords or verification codes to a video creator."],
+        ["Check that the outcome matches what was demonstrated.", "Save the useful video link for later reference.", "Use Fix a Problem or official support if you still have an unresolved issue."],
+      ]);
+    return lanes(
+      [["DEFINE", "Describe your question"], ["PREPARE", "Gather useful context"], ["DISCUSS", "Seek informed advice"], ["VERIFY", "Evaluate the response"]],
+      [
+        [`Write a clear question about ${topic} in ${categoryLabel}.`, "Explain what you want to achieve or understand.", "Mention any steps you have already tried."],
+        ["Include relevant device or software versions, if applicable.", "Remove personal information from screenshots or examples.", "Never share passwords, account recovery codes or financial details."],
+        ["Use an established support community or a trusted person with relevant experience.", "Ask for the reason behind a recommendation, not just a list of steps.", "Live ONOCRA peer discussion is not yet connected to this route."],
+        ["Compare recommendations with official documentation before acting.", "Avoid irreversible changes or unverified downloads.", "For urgent security, payment or safety issues, use official support rather than waiting for a peer response."],
+      ]);
   };
 
-  const page = document.querySelector<HTMLElement>(".dg-step-page")!;
-  const matrix = document.querySelector<HTMLElement>("#qh-matrix")!;
-  const params = new URLSearchParams(window.location.search);
-
-  let zone = clean(params.get("zone"));
-  let area = clean(params.get("area"));
-  let category = clean(params.get("category"));
-  let issue = clean(params.get("issue"));
-
-  try {
-    zone = zone || sessionStorage.getItem("onocra-dg-zone") || "";
-    area = area || sessionStorage.getItem("onocra-dg-area") || "";
-    category = category || sessionStorage.getItem("onocra-dg-category") || "";
-    issue = issue || sessionStorage.getItem("onocra-dg-issue") || "";
-  } catch {}
-
-  const areaLabel = AREA_LABELS[area] || area || "Technology area";
-  const categoryLabel = CATEGORY_LABELS[category] || category || "Category";
-  const issueLabel = ISSUE_LOOKUP[issue]?.title || issue || "Selected issue";
-
-  document.querySelector<HTMLElement>("#qh-area-chip")!.textContent = areaLabel;
-  document.querySelector<HTMLElement>("#qh-category-chip")!.textContent = categoryLabel;
-  document.querySelector<HTMLElement>("#qh-issue-chip")!.textContent = issueLabel;
-  document.querySelector<HTMLElement>("#qh-issue-title")!.textContent = issueLabel;
-
-  document.querySelector<HTMLElement>("#dg-area-progress")!.textContent = areaLabel;
-  document.querySelector<HTMLElement>("#dg-category-progress")!.textContent = categoryLabel;
-  document.querySelector<HTMLElement>("#dg-issue-progress")!.textContent = issueLabel;
-
-  const lanes = buildMatrix(issue, category, area);
-
-  matrix.innerHTML = lanes.map((lane, laneIndex) => `
-    <article class="qh-lane qh-lane--${lane.accent}">
-      <header class="qh-lane-head">
-        <div class="qh-lane-icon" aria-hidden="true">${laneIconSvg(lane.icon)}</div>
-        <div>
-          <span>${lane.eyebrow}</span>
-          <h3>${lane.title}</h3>
-        </div>
-      </header>
-
-      <ol class="qh-actions">
-        ${lane.items.map((item, itemIndex) => `
-          <li>
-            <span class="qh-action-number">${String(itemIndex + 1).padStart(2, "0")}</span>
-            <p>${item}</p>
-          </li>
-        `).join("")}
-      </ol>
-
-      <div class="qh-lane-foot">
-        <span>Lane ${String(laneIndex + 1).padStart(2, "0")}</span>
-        <i aria-hidden="true"></i>
-        <span>${laneIndex === 0 ? "Begin here" : laneIndex === 3 ? "Only if needed" : "Continue if needed"}</span>
-      </div>
-    </article>
-  `).join("");
-
-
-  const quickVideoLink = document.querySelector<HTMLAnchorElement>("#qh-video-fix")!;
-  const tutorialLink = document.querySelector<HTMLAnchorElement>("#qh-video-tutorial")!;
-  const watchLearnLink = document.querySelector<HTMLAnchorElement>("#qh-watch-learn")!;
-
-  const videoQuery = encodeURIComponent(`${areaLabel} ${categoryLabel} ${issueLabel} quick fix tutorial`);
-  const tutorialQuery = encodeURIComponent(`${areaLabel} ${categoryLabel} ${issueLabel} step by step tutorial`);
-
-  quickVideoLink.href = `https://www.youtube.com/results?search_query=${videoQuery}`;
-  tutorialLink.href = `https://www.youtube.com/results?search_query=${tutorialQuery}`;
-
-  const step2Path = page.getAttribute("data-step2-path") || "/guides/step-2/";
-  const watchTarget = new URL(step2Path, window.location.origin);
-  watchTarget.searchParams.set("zone", "watch-learn");
-  if (area) watchTarget.searchParams.set("area", area);
-  watchLearnLink.href = watchTarget.pathname + watchTarget.search;
-
-  const backLink = document.querySelector<HTMLAnchorElement>("#qh-back-link")!;
-  const step4Path = page.getAttribute("data-step4-path") || "/guides/step-4/";
-  const back = new URL(step4Path, window.location.origin);
-  if (zone) back.searchParams.set("zone", zone);
-  if (area) back.searchParams.set("area", area);
-  if (category) back.searchParams.set("category", category);
-  backLink.href = back.pathname + back.search;
+  const initStep5 = (): void => {
+    const page = document.querySelector<HTMLElement>('.dg-step-page[data-dg-step="5"]');
+    if (!page || page.dataset.dgStep5Ready === "true") return;
+    page.dataset.dgStep5Ready = "true";
+    const params = new URLSearchParams(window.location.search);
+    let storedZone = "", storedArea = "", storedCategory = "", storedIssue = "";
+    try {
+      storedZone = sessionStorage.getItem("onocra-dg-zone") || "";
+      storedArea = sessionStorage.getItem("onocra-dg-area") || "";
+      storedCategory = sessionStorage.getItem("onocra-dg-category") || "";
+      storedIssue = sessionStorage.getItem("onocra-dg-issue") || "";
+    } catch { /* Full URL works without session storage. */ }
+    const zone = params.get("zone") || storedZone || "";
+    const validZone = Object.prototype.hasOwnProperty.call(ROUTE_LABELS, zone);
+    const area = params.get("area") || (storedZone === zone ? storedArea : "");
+    const validArea = validZone && ROUTE_AREAS[zone].includes(area);
+    const category = params.get("category") || (storedZone === zone && storedArea === area ? storedCategory : "");
+    const validCategory = validArea && (AREA_CATEGORIES[area] || []).includes(category);
+    const issue = params.get("issue") || (storedZone === zone && storedArea === area && storedCategory === category ? storedIssue : "");
+    const validIssue = validCategory && Object.prototype.hasOwnProperty.call(CATEGORY_TOPICS[category] || {}, issue);
+    const isQuickHelp = zone === "quick-help";
+    const routeLabel = validZone ? ROUTE_LABELS[zone] : "Diagnostics & Guides";
+    const areaLabel = validArea ? AREA_LABELS[area] : "Not selected";
+    const categoryLabel = validCategory ? CATEGORY_LABELS[category] : "Not selected";
+    const issueLabel = validIssue ? CATEGORY_TOPICS[category][issue] : "Not selected";
+    const setText = (selector: string, value: string): void => {
+      const el = page.querySelector<HTMLElement>(selector);
+      if (el) el.textContent = value;
+    };
+    const setHidden = (selector: string, hidden: boolean): void => {
+      const el = page.querySelector<HTMLElement>(selector);
+      if (el) el.hidden = hidden;
+    };
+    const path = (step: number): string => page.getAttribute(`data-step${step}-path`) || (step === 1 ? "/guides/" : `/guides/step-${step}/`);
+    const target = (step: number, values: Record<string, string>): string => {
+      const url = new URL(path(step), window.location.origin);
+      Object.entries(values).forEach(([key, value]) => { if (value) url.searchParams.set(key, value); });
+      return url.pathname + url.search;
+    };
+    const setLink = (selector: string, href: string): void => {
+      const el = page.querySelector<HTMLAnchorElement>(selector);
+      if (el) el.href = href;
+    };
+    const backValues: Record<string, string> = {};
+    if (validZone) backValues.zone = zone;
+    if (validArea) backValues.area = area;
+    if (validCategory) backValues.category = category;
+    if (validIssue) backValues.issue = issue;
+    const backStep = !validZone ? 1 : !validArea ? 2 : !validCategory ? 3 : 4;
+    setLink("#qh-back-link", target(backStep, backValues));
+    setText("#qh-back-label", validIssue ? (isQuickHelp ? "Change the issue" : "Change the topic") : `Return to Step ${backStep}`);
+    page.querySelector<HTMLAnchorElement>("#qh-restart-link")?.addEventListener("click", () => {
+      try { ["zone", "area", "category", "issue"].forEach(key => sessionStorage.removeItem(`onocra-dg-${key}`)); } catch {}
+    });
+    setText("#dg-route-label", `Interactive D&G Platform · ${routeLabel}`);
+    setText("#dg-purpose-label", routeLabel);
+    setText("#dg-area-progress", areaLabel);
+    setText("#dg-category-progress", categoryLabel);
+    setText("#dg-issue-progress", issueLabel);
+    setText("#dg-progress4-title", isQuickHelp ? "4 · Issue" : "4 · Topic");
+    // Do not show completed ticks or a ready matrix for missing/invalid selections.
+    const progress = page.querySelectorAll<HTMLElement>(".dg-progress .dg-step");
+    [validZone, validArea, validCategory, validIssue].forEach((complete, i) => {
+      const el = progress[i];
+      if (!el) return;
+      el.classList.toggle("is-complete", complete);
+      const number = el.querySelector<HTMLElement>(".dg-step-number");
+      if (number) number.textContent = complete ? "✓" : String(i + 1);
+    });
+    if (!validIssue) {
+      setText("#dg-result-heading", "Complete your selections");
+      setText("#qh-title", "Your guidance is not ready yet");
+      setText("#qh-message", !validZone ? "Choose a valid main purpose in Step 1." : !validArea ? "Choose a technology area in Step 2 that matches your purpose." : !validCategory ? "Choose a category in Step 3 that matches your technology area." : `Choose a valid ${isQuickHelp ? "issue" : "topic"} in Step 4. Your previous valid selections have been retained.`);
+      return;
+    }
+    try {
+      Object.entries(backValues).forEach(([key, value]) => sessionStorage.setItem(`onocra-dg-${key}`, value));
+    } catch {}
+    setText("#qh-area-chip", areaLabel);
+    setText("#qh-category-chip", categoryLabel);
+    setText("#qh-issue-chip", issueLabel);
+    setText("#qh-issue-title", issueLabel);
+    const settings: Record<string, {heading: string; title: string; kicker: string; subtitle: string; guide: string; status: string; note: string; commands: string[]; message: string}> = {
+      "quick-help": {heading: "Your Quick Help Matrix", title: "Your action matrix is ready", kicker: "ONOCRA QUICK HELP", subtitle: "A focused action plan based on the choices you made in Steps 1–4.", guide: "Start at the left and move across only as needed. The quickest, lowest-risk actions come first.", status: "READY", note: "Your action plan", commands: ["Start with the simplest fix.", "Check before changing more settings.", "Escalate only when the basics fail."], message: "General first-line guidance. Check the instructions for your specific device or service before making changes."},
+      "read-learn": {heading: "Your Reading & Learning Guide", title: "Your reading plan", kicker: "ONOCRA READ & LEARN", subtitle: "Explore your selected topic through reliable written resources.", guide: "Read, understand and then apply what is relevant to your device.", status: "GUIDE", note: "Reading plan", commands: ["Understand the topic first.", "Check the source and version.", "Apply only relevant instructions."], message: "This is a reading plan with external resource searches. A dedicated ONOCRA article for this topic has not been connected here."},
+      "watch-learn": {heading: "Your Watch & Learn Guide", title: "Your visual learning plan", kicker: "ONOCRA WATCH & LEARN", subtitle: "Find relevant demonstrations for your selected topic.", guide: "Watch the explanation before trying any changes.", status: "GUIDE", note: "Visual learning", commands: ["Choose a relevant walkthrough.", "Watch before making changes.", "Practise and verify safely."], message: "The video links open external search results, not individually reviewed or approved ONOCRA videos."},
+      "build-skills": {heading: "Build My Skills — Learn & Certify", title: "Your selected training pathway", kicker: "ONOCRA BUILD MY SKILLS", subtitle: "Explore the training pathway for your chosen topic.", guide: "Your selected topic will determine the training and assessments available to you.", status: "PLANNED", note: "Training pathway", commands: [], message: "This training topic has not yet been published. No enrolment, assessment or certification is currently available here."},
+      "peer-guidance": {heading: "Your Peer Guidance Plan", title: "Prepare your question", kicker: "ONOCRA PEER GUIDANCE", subtitle: "Prepare a clear question and evaluate advice for your selected topic.", guide: "Share only non-sensitive context and verify advice before acting.", status: "GUIDE", note: "Discussion preparation", commands: ["Describe your question clearly.", "Protect personal information.", "Verify recommendations."], message: "This is preparation for seeking peer advice. Live ONOCRA community discussions and responses have not yet been connected."},
+    };
+    const cfg = settings[zone];
+    setText("#dg-result-heading", cfg.heading);
+    setText("#dg-result-subtitle", cfg.subtitle);
+    setText("#dg-guide-copy", cfg.guide);
+    setText("#dg-progress5-title", isQuickHelp ? "Quick Help Matrix" : routeLabel);
+    setText("#dg-progress5-note", cfg.note);
+    setText("#qh-kicker", cfg.kicker);
+    setText("#qh-title", cfg.title);
+    setText("#qh-status-label", cfg.status);
+    setText("#qh-message", cfg.message);
+    cfg.commands.forEach((value, i) => setText(`#qh-command-${i + 1}`, value));
+    document.title = `${cfg.heading} — Step 5 | ONOCRA`;
+    // Build My Skills has its own training destination. Keep the selected IDs for
+    // a future course registry; do not redirect to unrelated courses or searches.
+    if (zone === "build-skills") {
+      const training = page.querySelector<HTMLElement>("#bms-training");
+      if (training) training.dataset.courseKey = `${area}/${category}/${issue}`;
+      setText("#bms-training-title", issueLabel);
+      setText("#bms-training-category", `${areaLabel} · ${categoryLabel}`);
+      ["#qh-ready", "#qh-route", "#bms-training"].forEach(selector => setHidden(selector, false));
+      ["#qh-command-strip", "#qh-matrix", "#qh-media-panel"].forEach(selector => setHidden(selector, true));
+      return;
+    }
+    const lanes = isQuickHelp ? buildMatrix(issue, category, area) : routeMatrix(zone, issueLabel, categoryLabel);
+    lanes.forEach((lane, i) => {
+      setText(`#qh-lane-${i}-eyebrow`, lane.eyebrow);
+      setText(`#qh-lane-${i}-title`, lane.title);
+      lane.items.forEach((item, j) => setText(`#qh-lane-${i}-item-${j}`, item));
+      setText(`#qh-lane-${i}-foot`, isQuickHelp ? (i === 0 ? "Begin here" : i === 3 ? "Only if needed" : "Continue if needed") : ["Begin here", "Build understanding", "Apply carefully", "Review next steps"][i]);
+    });
+    const query = `${areaLabel} ${categoryLabel} ${issueLabel}`;
+    const youtube = (q: string): string => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+    const docs = `https://www.google.com/search?q=${encodeURIComponent(`${query} official documentation guide`)}`;
+    setText("#qh-media-kicker", isQuickHelp || zone === "watch-learn" ? "WATCH & LEARN" : "EXPLORE RESOURCES");
+    setText("#qh-media-title", isQuickHelp || zone === "watch-learn" ? "Videos & Tutorials" : "Reading & Learning Resources");
+    setText("#qh-media-description", "External search results are not individually vetted. Prefer official sources and check relevance before following advice.");
+    if (isQuickHelp || zone === "watch-learn") {
+      setLink("#qh-video-fix", youtube(`${query} ${isQuickHelp ? "quick fix" : "beginner explanation"}`));
+      setText("#qh-video-fix-title", isQuickHelp ? "Quick Fix Videos" : "Introductory Videos");
+      setText("#qh-video-fix-note", "Search YouTube for relevant videos");
+    } else {
+      setLink("#qh-video-fix", docs);
+      setText("#qh-video-fix-title", "Find Written Guides");
+      setText("#qh-video-fix-note", "Search for official documentation");
+    }
+    setLink("#qh-video-tutorial", youtube(`${query} step by step tutorial`));
+    setText("#qh-video-tutorial-title", "Step-by-Step Tutorials");
+    setText("#qh-video-tutorial-note", "Search YouTube for walkthroughs");
+    if (zone !== "watch-learn" && ROUTE_AREAS["watch-learn"].includes(area)) {
+      // These technology routes share the exact same Step 3 and 4 taxonomy.
+      setLink("#qh-watch-learn", target(5, {zone: "watch-learn", area, category, issue}));
+      setText("#qh-watch-learn-title", "ONOCRA Watch & Learn");
+      setText("#qh-watch-learn-note", "Explore this topic through the visual-learning route");
+    } else {
+      setLink("#qh-watch-learn", target(2, {zone, area}));
+      setText("#qh-watch-learn-title", "Explore Another Topic");
+      setText("#qh-watch-learn-note", `Return to ${routeLabel} area selection`);
+    }
+    ["#qh-ready", "#qh-route", "#qh-command-strip", "#qh-matrix", "#qh-media-panel"].forEach(selector => setHidden(selector, false));
+  };
+  initStep5();
+  document.addEventListener("astro:page-load", initStep5);
 </script>
 
 <style>
@@ -2043,4 +1845,64 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
       font-size: .4355rem !important;
     }
   }
+</style>
+<style is:global>
+  /* Step 5: ensure hidden content stays hidden; keep existing four-lane design. */
+  .dg-step-page[data-dg-step="5"] [hidden] { display: none !important; }
+  .dg-step-page[data-dg-step="5"] .qh-message {
+    margin: .65rem 0 1rem;
+    padding: .8rem 1rem;
+    border: 1px solid #d6e1da;
+    border-radius: .95rem;
+    background: #f7faf7;
+    color: #38525a;
+    font-size: .85rem;
+    line-height: 1.5;
+  }
+  /* Previous overrides reduced the main action text to about 7px. */
+  .dg-step-page[data-dg-step="5"] .qh-actions p { font-size: .8rem !important; line-height: 1.5 !important; }
+  .dg-step-page[data-dg-step="5"] .qh-lane-foot { font-size: .65rem !important; }
+  .dg-step-page[data-dg-step="5"] .qh-media-link small { font-size: .7rem !important; }
+  .dg-step-page[data-dg-step="5"] .qh-media-head span { font-size: .75rem !important; }
+  @media (max-width: 620px) {
+    .dg-step-page[data-dg-step="5"] .qh-actions p { font-size: .9rem !important; }
+  }
+</style>
+
+<style>
+  /* D&G: increase the Pelican illustration by 15%, preserving aspect ratio. */
+  .dg-guide-mark {
+    flex: 0 0 94.3px !important;
+    width: 94.3px !important;
+    height: 59.8px !important;
+  }
+  .dg-guide-pelican {
+    width: 78.2px !important;
+    height: 59.8px !important;
+    max-width: 100% !important;
+    object-fit: contain !important;
+  }
+  .dg-guide {
+    box-sizing: border-box !important;
+    max-height: none !important;
+  }
+</style>
+
+<style>
+  /* Dedicated training destination; scoped to Build My Skills only. */
+  .bms-training { margin: 1rem 0; color: #38525a; }
+  .bms-training-intro { padding: clamp(1rem, 2vw, 1.6rem); border: 1px solid #d6e1da; border-radius: 1.15rem; background: linear-gradient(135deg, #f7fbf5, #eef7ef); }
+  .bms-training-kicker { margin: 0 0 .4rem; color: #0d584b; font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
+  .bms-training-intro h3 { margin: 0 0 .45rem; color: #173e4c; font-family: Georgia, serif; font-size: clamp(1.35rem, 2.5vw, 2rem); line-height: 1.2; overflow-wrap: anywhere; }
+  .bms-training-intro p { margin: .4rem 0; }
+  .bms-training-status { display: inline-block; padding: .4rem .7rem; border-radius: .55rem; background: #fff; border: 1px solid #d6e1da; font-size: .82rem; font-weight: 700; }
+  .bms-training-subheading { margin: 1.3rem 0 .4rem; color: #173e4c; font-size: 1.12rem; }
+  .bms-training-description { margin: .5rem 0 1rem; font-size: .9rem; line-height: 1.55; }
+  .bms-training-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; padding: 0; margin: 1rem 0; list-style: none; }
+  .bms-training-stages li { padding: 1rem; border: 1px solid #d6e1da; border-top: 3px solid #0d584b; border-radius: .9rem; background: #fff; min-width: 0; }
+  .bms-stage-number { color: #0d584b; font-size: .8rem; font-weight: 800; }
+  .bms-training-stages h4 { margin: .5rem 0; color: #173e4c; font-size: 1.05rem; }
+  .bms-training-stages p { margin: 0; font-size: .9rem; line-height: 1.55; }
+  @media (max-width: 900px) { .bms-training-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .bms-training-stages { grid-template-columns: 1fr; } }
 </style>
