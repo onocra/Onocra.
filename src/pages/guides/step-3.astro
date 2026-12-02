@@ -25,7 +25,7 @@ const step4Path = getRelativeLocaleUrl(locale, "guides/step-4");
     <section class="dg-shell" aria-labelledby="dg-step3-title">
       <header class="dg-hero">
         <div>
-          <p class="dg-eyebrow">Interactive D&amp;G Platform · Quick Help</p>
+          <p class="dg-eyebrow" id="dg-route-label">Interactive D&amp;G Platform</p>
           <h1 id="dg-step3-title"><span class="dg-title-number">3.</span> Choose the category</h1>
         </div>
 
@@ -50,7 +50,7 @@ const step4Path = getRelativeLocaleUrl(locale, "guides/step-4");
       <nav class="dg-progress" aria-label="Diagnostics and Guidance progress">
         <div class="dg-step is-complete">
           <span class="dg-step-number">✓</span>
-          <span><strong>1 · Main purpose</strong><small>Fix a Problem</small></span>
+          <span><strong>1 · Main purpose</strong><small id="dg-purpose-label">Selected purpose</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
 
@@ -68,13 +68,13 @@ const step4Path = getRelativeLocaleUrl(locale, "guides/step-4");
 
         <div class="dg-step">
           <span class="dg-step-number">4</span>
-          <span><strong>Choose the issue</strong><small>Exact problem</small></span>
+          <span><strong>Refine your need</strong><small>Exact topic or issue</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
 
         <div class="dg-step">
           <span class="dg-step-number">5</span>
-          <span><strong>Quick Help Matrix</strong><small>Relevant help only</small></span>
+          <span><strong>Your ONOCRA platform</strong><small>Exact interaction you need</small></span>
         </div>
       </nav>
 
@@ -229,6 +229,52 @@ const step4Path = getRelativeLocaleUrl(locale, "guides/step-4");
       ],
     },
 
+    // Provisional learning taxonomy; Step 4 must support these category IDs.
+    "digital-skills-ai": {
+      label: "Digital Skills & AI",
+      heading: "Which digital or AI skill would you like to develop?",
+      description: "Choose the learning topic closest to your goal.",
+      cards: [
+        { id: "digital-foundations", title: "Digital Foundations", note: "", icon: "devices" },
+        { id: "ai-foundations", title: "AI Foundations", note: "", icon: "software" },
+        { id: "ai-prompting", title: "AI Tools & Prompting", note: "", icon: "software" },
+        { id: "digital-productivity", title: "Digital Productivity", note: "", icon: "windows" },
+      ],
+    },
+    "it-support": {
+      label: "IT Support & Troubleshooting",
+      heading: "Which technical support skill would you like to develop?",
+      description: "Choose the device or support skill you want to learn.",
+      cards: [
+        { id: "mobile-support-skills", title: "Phones & Tablets Support", note: "", icon: "phone" },
+        { id: "computer-support-skills", title: "Computer & Laptop Support", note: "", icon: "windows" },
+        { id: "software-support-skills", title: "Software & Applications Support", note: "", icon: "software" },
+        { id: "customer-support-skills", title: "Diagnostics & Customer Support", note: "", icon: "devices" },
+      ],
+    },
+    "networking-wifi": {
+      label: "Networking & Wi-Fi",
+      heading: "Which networking skill would you like to develop?",
+      description: "Choose a networking learning topic.",
+      cards: [
+        { id: "networking-foundations", title: "Networking Foundations", note: "", icon: "internet" },
+        { id: "wifi-setup-skills", title: "Wi-Fi Setup & Configuration", note: "", icon: "wifi" },
+        { id: "network-troubleshooting-skills", title: "Network Troubleshooting", note: "", icon: "signal" },
+        { id: "network-security-skills", title: "Network Security", note: "", icon: "shield" },
+      ],
+    },
+    cybersecurity: {
+      label: "Digital Safety & Cybersecurity",
+      heading: "Which digital safety skill would you like to develop?",
+      description: "Choose the cybersecurity learning topic closest to your goal.",
+      cards: [
+        { id: "cybersecurity-foundations", title: "Cybersecurity Foundations", note: "", icon: "shield" },
+        { id: "account-security-skills", title: "Account & Password Security", note: "", icon: "key" },
+        { id: "scam-awareness-skills", title: "Scam & Phishing Awareness", note: "", icon: "warning" },
+        { id: "privacy-safety-skills", title: "Privacy & Device Safety", note: "", icon: "privacy" },
+      ],
+    },
+
     "learning-certification": {
       label: "Learning & Certification",
       heading: "Which learning or certification area interests you?",
@@ -308,106 +354,155 @@ const step4Path = getRelativeLocaleUrl(locale, "guides/step-4");
     >${content}</svg>`;
   };
 
-  const page = document.querySelector<HTMLElement>(".dg-step-page")!;
-  const form = document.querySelector<HTMLFormElement>("#dg-step-one-form")!;
-  const grid = document.querySelector<HTMLElement>("#dg-category-grid")!;
-  const button = form.querySelector<HTMLButtonElement>(".dg-continue")!;
-  const status = document.querySelector<HTMLElement>("#dg-status")!;
-  const areaLabel = document.querySelector<HTMLElement>("#dg-area-label")!;
-  const heading = document.querySelector<HTMLElement>("#dg-category-heading")!;
-  const intro = document.querySelector<HTMLElement>("#dg-category-intro")!;
-  const backLink = document.querySelector<HTMLAnchorElement>("#dg-back-link")!;
-
-  const params = new URLSearchParams(window.location.search);
-  let zone = params.get("zone") || "";
-  let area = params.get("area") || "";
-  let savedCategory = "";
-
-  try {
-    zone = zone || sessionStorage.getItem("onocra-dg-zone") || "";
-    area = area || sessionStorage.getItem("onocra-dg-area") || "";
-    savedCategory = sessionStorage.getItem("onocra-dg-category") || "";
-  } catch {}
-
-  if (!zone) zone = "quick-help";
-
-  const data = CATEGORY_MAP[area];
-
-  const renderEmptyState = (): void => {
-    grid.innerHTML = `
-      <div class="dg-area-empty">
-        <strong>We need your Step 2 selection first.</strong>
-        <span>Go back to Step 2 and choose the technology area you need help with.</span>
-      </div>
-    `;
-    button.disabled = true;
+  const ROUTE_LABELS: Record<string, string> = {
+    "quick-help": "Fix a Problem",
+    "read-learn": "Read and Learn",
+    "watch-learn": "Watch and Learn",
+    "build-skills": "Build My Skills",
+    "peer-guidance": "Peer Guidance",
+  };
+  const TECH_AREAS = ["phones", "tablets", "home-internet", "home-wifi", "computers", "laptops", "digital-security", "digital-parenting"];
+  const ROUTE_AREAS: Record<string, string[]> = {
+    "quick-help": TECH_AREAS,
+    "read-learn": TECH_AREAS,
+    "watch-learn": TECH_AREAS,
+    "build-skills": ["digital-skills-ai", "it-support", "networking-wifi", "cybersecurity"],
+    "peer-guidance": ["phones", "home-internet", "computers", "digital-security", "learning-certification", "general-tech"],
   };
 
-  if (data) {
-    areaLabel.textContent = data.label;
-    heading.textContent = data.heading;
-    intro.textContent = data.description || "Choose a category.";
+  const initStep3 = (): void => {
+    const page = document.querySelector<HTMLElement>(".dg-step-page[data-step4-path]");
+    if (!page || page.dataset.dgStep3Ready === "true") return;
+    page.dataset.dgStep3Ready = "true";
+    const form = document.querySelector<HTMLFormElement>("#dg-step-one-form")!;
+    const grid = document.querySelector<HTMLElement>("#dg-category-grid")!;
+    const button = form.querySelector<HTMLButtonElement>(".dg-continue")!;
+    const status = document.querySelector<HTMLElement>("#dg-status")!;
+    const areaLabel = document.querySelector<HTMLElement>("#dg-area-label")!;
+    const heading = document.querySelector<HTMLElement>("#dg-category-heading")!;
+    const intro = document.querySelector<HTMLElement>("#dg-category-intro")!;
+    const backLink = document.querySelector<HTMLAnchorElement>("#dg-back-link")!;
 
-    grid.innerHTML = data.cards.map((card: CategoryCard, index: number) => `
-      <article class="dg-area-card dg-card--${CARD_TONES[index % CARD_TONES.length]} dg-area-card--${card.id}" data-area-card>
-        <div class="dg-area-image" aria-hidden="true">
-          <span class="dg-area-large-symbol dg-icon--${card.icon}">${iconSvg(card.icon)}</span>
+    const params = new URLSearchParams(window.location.search);
+    let zone = params.get("zone") || "";
+    let area = params.get("area") || "";
+    let storedZone = "";
+    let storedArea = "";
+    let storedCategory = "";
+    try {
+      storedZone = sessionStorage.getItem("onocra-dg-zone") || "";
+      storedArea = sessionStorage.getItem("onocra-dg-area") || "";
+      storedCategory = sessionStorage.getItem("onocra-dg-category") || "";
+    } catch { /* URL parameters are sufficient without session storage. */ }
+
+    zone = zone || storedZone || "quick-help";
+    if (!Object.prototype.hasOwnProperty.call(ROUTE_LABELS, zone)) zone = "quick-help";
+    area = area || (storedZone === zone ? storedArea : "");
+    const validArea = ROUTE_AREAS[zone].includes(area);
+    const data = validArea && Object.prototype.hasOwnProperty.call(CATEGORY_MAP, area) ? CATEGORY_MAP[area] : undefined;
+    const savedCategory = params.get("category") ||
+      (storedZone === zone && storedArea === area ? storedCategory : "");
+
+    document.querySelector<HTMLElement>("#dg-purpose-label")!.textContent = ROUTE_LABELS[zone];
+    document.querySelector<HTMLElement>("#dg-route-label")!.textContent =
+      "Interactive D&G Platform · " + ROUTE_LABELS[zone];
+
+    const persistCategory = (category: string): void => {
+      try {
+        const changed = sessionStorage.getItem("onocra-dg-zone") !== zone ||
+          sessionStorage.getItem("onocra-dg-area") !== area ||
+          sessionStorage.getItem("onocra-dg-category") !== category;
+        sessionStorage.setItem("onocra-dg-zone", zone);
+        sessionStorage.setItem("onocra-dg-area", area);
+        sessionStorage.setItem("onocra-dg-category", category);
+        if (changed) sessionStorage.removeItem("onocra-dg-issue");
+      } catch { /* The destination URL carries the selection independently. */ }
+    };
+
+    const renderEmptyState = (): void => {
+      grid.innerHTML = `
+        <div class="dg-area-empty">
+          <strong>${!area ? "We need your Step 2 selection first." : !validArea ? "This selection does not match your chosen route." : "Categories for this area are not available yet."}</strong>
+          <span>${!area || !validArea ? "Go back to Step 2 and choose a technology area." : "Your selection was received. Please return to Step 2 to choose another area."}</span>
         </div>
+      `;
+      button.disabled = true;
+    };
 
-        <label class="dg-area-title" for="category-${card.id}">
-          <input id="category-${card.id}" type="radio" name="dg-category" value="${card.id}" />
-          <span class="dg-card-radio" aria-hidden="true"></span>
-          <span class="dg-area-title-text">${card.title}</span>
-        </label>
-      </article>
-    `).join("");
+    if (data) {
+      const peerLabels: Record<string, string> = { phones: "Phones & Tablets", "home-internet": "Internet & Wi-Fi", computers: "Computers & Laptops" };
+      const label = zone === "peer-guidance" ? (peerLabels[area] || data.label) : (area === "phones" ? "Phones" : data.label);
+      areaLabel.textContent = label;
+      heading.textContent = zone === "read-learn" || zone === "watch-learn" ? `Which ${label} category would you like to learn about?` : zone === "peer-guidance" ? `Which ${label} category would you like guidance about?` : data.heading;
+      intro.textContent = zone === "quick-help" || zone === "build-skills" ? (data.description || "Choose a category.") : "Choose the category closest to your interest.";
 
-    const radios = grid.querySelectorAll<HTMLInputElement>('input[name="dg-category"]');
+      grid.innerHTML = data.cards.map((card: CategoryCard, index: number) => `
+        <article class="dg-area-card dg-card--${CARD_TONES[index % CARD_TONES.length]} dg-area-card--${card.id}" data-area-card>
+          <div class="dg-area-image" aria-hidden="true">
+            <span class="dg-area-large-symbol dg-icon--${card.icon}">${iconSvg(card.icon)}</span>
+          </div>
 
-    radios.forEach((radio) => {
-      if (savedCategory && radio.value === savedCategory) {
-        radio.checked = true;
-        radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
-        button.disabled = false;
-      }
+          <label class="dg-area-title" for="category-${card.id}">
+            <input id="category-${card.id}" type="radio" name="dg-category" value="${card.id}" />
+            <span class="dg-card-radio" aria-hidden="true"></span>
+            <span class="dg-area-title-text">${card.title}</span>
+          </label>
+        </article>
+      `).join("");
 
-      radio.addEventListener("change", () => {
-        grid.querySelectorAll<HTMLElement>("[data-area-card]").forEach((card) => card.classList.remove("is-selected"));
-        radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
-        button.disabled = false;
-        status.textContent = "Category selected. Continue to Step 4.";
+      const radios = grid.querySelectorAll<HTMLInputElement>('input[name="dg-category"]');
 
-        try {
-          sessionStorage.setItem("onocra-dg-zone", zone);
-          sessionStorage.setItem("onocra-dg-area", area);
-          sessionStorage.setItem("onocra-dg-category", radio.value);
-          sessionStorage.removeItem("onocra-dg-issue");
-        } catch {}
+      radios.forEach((radio) => {
+        if (savedCategory && radio.value === savedCategory) {
+          radio.checked = true;
+          radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
+          button.disabled = false;
+        }
+
+        radio.addEventListener("change", () => {
+          grid.querySelectorAll<HTMLElement>("[data-area-card]").forEach((card) => card.classList.remove("is-selected"));
+          radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
+          button.disabled = false;
+          status.textContent = "Category selected. Continue to Step 4.";
+
+          persistCategory(radio.value);
+        });
       });
+    } else {
+      renderEmptyState();
+    }
+
+    grid.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element) || target.closest("label, input")) return;
+      target.closest("[data-area-card]")?.querySelector<HTMLInputElement>('input[name="dg-category"]')?.click();
     });
-  } else {
-    renderEmptyState();
-  }
 
-  const step2Path = page.getAttribute("data-step2-path") || "/guides/step-2/";
-  const backUrl = new URL(step2Path, window.location.origin);
-  backUrl.searchParams.set("zone", zone);
-  backLink.href = backUrl.pathname + backUrl.search;
+    const step2Path = page.getAttribute("data-step2-path") || "/guides/step-2/";
+    const backUrl = new URL(step2Path, window.location.origin);
+    backUrl.searchParams.set("zone", zone);
+    if (validArea) backUrl.searchParams.set("area", area);
+    backLink.href = backUrl.pathname + backUrl.search;
 
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
 
-    const selected = form.querySelector<HTMLInputElement>('input[name="dg-category"]:checked');
-    if (!selected || !area) return;
+      const selected = form.querySelector<HTMLInputElement>('input[name="dg-category"]:checked');
+      if (!selected || !data || !data.cards.some((card) => card.id === selected.value)) return;
+      persistCategory(selected.value);
 
-    const step4Path = page.getAttribute("data-step4-path") || "/guides/step-4/";
-    const target = new URL(step4Path, window.location.origin);
-    target.searchParams.set("zone", zone);
-    target.searchParams.set("area", area);
-    target.searchParams.set("category", selected.value);
+      const step4Path = page.getAttribute("data-step4-path") || "/guides/step-4/";
+      const target = new URL(step4Path, window.location.origin);
+      target.searchParams.set("zone", zone);
+      target.searchParams.set("area", area);
+      target.searchParams.set("category", selected.value);
 
-    window.location.href = target.toString();
-  });
+      window.location.href = target.toString();
+    });
+  };
+
+  initStep3();
+  document.addEventListener("astro:page-load", initStep3);
 </script>
 
 <style>
