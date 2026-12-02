@@ -12,19 +12,15 @@
  *
  * EDIT HERE: the HUBS list below (names, paths, destinations).
  */
-import { getRelativeLocaleUrl } from "astro:i18n";
+import { getSiteLanguage, getLanguageURL, createTranslator } from "@/utils/languageEngine";
+import { commonTranslations } from "@/data/commonTranslations";
 import config from "@/config";
 import { SITE_NAV } from "@/data/siteNav";
 
-const locale =
-  Astro.url.pathname === "/de" || Astro.url.pathname.startsWith("/de/")
-    ? "de"
-    : Astro.currentLocale === "de"
-      ? "de"
-      : "en";
-
-const localeKey = locale === "de" ? "de" : "en";
-const url = (path: string) => getRelativeLocaleUrl(locale, path);
+const locale = getSiteLanguage(Astro.url.pathname, Astro.currentLocale);
+const localeKey = locale;
+const t = createTranslator(locale, commonTranslations);
+const url = (path: string) => getLanguageURL(locale, path);
 const homeURL = url("");
 const searchURL = url("search");
 
@@ -40,47 +36,31 @@ const directNavPaths: Record<string, string> = {
 const siteNavHref = (item: (typeof SITE_NAV)[number]) => {
   const directPath = directNavPaths[item.id];
   return directPath
-    ? getRelativeLocaleUrl(locale, directPath)
+    ? url(directPath)
     : `${homeURL}${item.hash}`;
 };
 const siteNavLabel = (item: (typeof SITE_NAV)[number]) => {
   if (item.id === "philosophy") {
-    return locale === "de" ? "Über ONOCRA & Philosophie" : "About & Philosophy";
+    return t("About & Philosophy");
   }
   if (item.id === "policy") {
-    return locale === "de" ? "Richtlinien & Website-Infos" : "Policies & Site Information";
+    return t("Policies & Site Information");
   }
   return locale === "de" ? item.labelDe : item.label;
 };
 
 // Real language navigation: keep the same page path while switching locale.
-const localeFreePath = Astro.url.pathname
-  .replace(/^\/(?:en|de)(?=\/|$)/, "")
-  .replace(/^\/+/, "");
-const languageQuery = Astro.url.search;
-const englishURL = `${getRelativeLocaleUrl("en", localeFreePath)}${languageQuery}`;
-const germanURL = `${getRelativeLocaleUrl("de", localeFreePath)}${languageQuery}`;
+const englishURL = getLanguageURL("en", Astro.url.pathname, Astro.url.search);
+const germanURL = getLanguageURL("de", Astro.url.pathname, Astro.url.search);
 // Hubs without their own pages yet fall back to a site search for that topic.
 const searchFor = (text: string) => `${url("search/")}?q=${encodeURIComponent(text)}`;
 const currentPath = Astro.url.pathname;
-
-const ACTION_DE: Record<string, { label: string; hint: string }> = {
-  fix: { label: "Lösen", hint: "Ein Problem Schritt für Schritt lösen" },
-  decode: { label: "Verstehen", hint: "Technikbegriffe verständlich erklärt" },
-  compare: { label: "Vergleichen", hint: "Optionen direkt gegenüberstellen" },
-  choose: { label: "Auswählen", hint: "Mit Vertrauen entscheiden" },
-};
 
 const HUB_DE: Record<string, { title: string; short: string }> = {
   phones: { title: "Smartphones & Tablets", short: "Smartphones & Tablets" },
   internet: { title: "Internet & WLAN", short: "Internet & WLAN" },
   computers: { title: "Computer & Laptops", short: "Computer" },
   safety: { title: "Digitale Sicherheit", short: "Digitale Sicherheit" },
-};
-
-const EXTRA_DE: Record<string, string> = {
-  "Digital Parenting": "Digitale Erziehung",
-  "Reviews & Comparisons": "Tests & Vergleiche",
 };
 
 const ACTIONS = [
@@ -200,9 +180,8 @@ const hubs = HUBS.map((h) => {
     href,
     active: !!h.home && currentPath.startsWith(url(h.home).replace(/\/$/, "")),
     actions: ACTIONS.map((a) => {
-      const translated = localeKey === "de" ? ACTION_DE[a.id] : undefined;
-      const label = translated?.label ?? a.label;
-      const hint = translated?.hint ?? a.hint;
+      const label = t(a.label);
+      const hint = t(a.hint);
       return {
         ...a,
         label,
@@ -214,7 +193,7 @@ const hubs = HUBS.map((h) => {
     }),
     extras: (h.extras ?? []).map((e) => ({
       ...e,
-      label: localeKey === "de" ? (EXTRA_DE[e.label] ?? e.label) : e.label,
+      label: t(e.label),
       href: e.path.startsWith("#") ? `${homeURL}${e.path}` : url(e.path),
     })),
   };
@@ -386,12 +365,12 @@ const hubs = HUBS.map((h) => {
 
     <div class="hb-tools">
       <form class="hb-search" action={searchURL} method="get" role="search">
-        <label class="hb-sr" for="hb-q">Search ONOCRA</label>
+        <label class="hb-sr" for="hb-q">{t("Search ONOCRA")}</label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m20 20-4.2-4.2"></path></svg>
-        <input id="hb-q" name="q" type="search" placeholder="Search…" autocomplete="off" />
+        <input id="hb-q" name="q" type="search" placeholder={t("Search…")} autocomplete="off" />
       </form>
 
-      <div class="hb-language" role="group" aria-label={localeKey === "de" ? "Sprache" : "Language"}>
+      <div class="hb-language" role="group" aria-label={t("Language")}>
         <a
           href={englishURL}
           class:list={["hb-language-choice", { "is-current": locale === "en" }]}
@@ -407,11 +386,11 @@ const hubs = HUBS.map((h) => {
         >DE</a>
       </div>
 
-      <button id="theme-btn" type="button" class="hb-icon" aria-label="Switch between light and dark theme" title="Change appearance">
+      <button id="theme-btn" type="button" class="hb-icon" aria-label={t("Switch between light and dark theme")} title={t("Change appearance")}>
         <svg class="hb-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg>
         <svg class="hb-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>
       </button>
-      <button type="button" class="hb-icon hb-menu-button" data-hb-toggle aria-expanded="false" aria-controls="hb-menu" aria-label="Open ONOCRA navigation">
+      <button type="button" class="hb-icon hb-menu-button" data-hb-toggle aria-expanded="false" aria-controls="hb-menu" aria-label={t("Open ONOCRA navigation")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
       </button>
     </div>
@@ -419,7 +398,7 @@ const hubs = HUBS.map((h) => {
 
   <div class="hb-nav-row">
     <!-- Raised hub buttons align right, below the upper-right utility buttons. -->
-    <nav class="hb-hubs" aria-label="Technology hubs">
+    <nav class="hb-hubs" aria-label={t("Technology hubs")}>
       {
         hubs.map((h) => (
           <div class="hb-hub" style={`--hub:${h.color}`}>
@@ -430,7 +409,7 @@ const hubs = HUBS.map((h) => {
               aria-expanded="false"
               aria-haspopup="true"
               aria-controls={`hb-${h.id}`}
-              aria-label={`${h.title}: Fix, Decode, Compare, Choose`}
+              aria-label={`${h.title}: ${["Fix", "Decode", "Compare", "Choose"].map(t).join(", ")}`}
             >
               <span class="hb-ico">
                 <svg viewBox="0 0 24 24" aria-hidden="true" set:html={h.icon} />
@@ -459,13 +438,13 @@ const hubs = HUBS.map((h) => {
               </ul>
               {h.extras.length > 0 && (
                 <div class="hb-extras">
-                  <span>Also in {h.short}</span>
+                  <span>{locale === "de" ? `Auch in ${h.short}` : `Also in ${h.short}`}</span>
                   {h.extras.map((e) => (
                     <a href={e.href}>{e.label}</a>
                   ))}
                 </div>
               )}
-              <a class="hb-all" href={h.href}>Open the {h.short} hub →</a>
+              <a class="hb-all" href={h.href}>{locale === "de" ? `${h.short} öffnen →` : `Open the ${h.short} hub →`}</a>
             </div>
           </div>
         ))
@@ -475,7 +454,7 @@ const hubs = HUBS.map((h) => {
   </div>
 
   <!-- Mobile menu: same links as the sidebar -->
-  <nav class="hb-panel hb-menu" id="hb-menu" aria-label="ONOCRA navigation" hidden>
+  <nav class="hb-panel hb-menu" id="hb-menu" aria-label={t("ONOCRA navigation")} hidden>
     {
       SITE_NAV.map((item) => (
         <a href={siteNavHref(item)}>
