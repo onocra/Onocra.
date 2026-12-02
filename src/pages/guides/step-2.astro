@@ -227,89 +227,115 @@ const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
     return markups[scene] ?? markups.phone;
   };
 
-  const page = document.querySelector<HTMLElement>(".dg-step-page")!;
-  const form = document.querySelector<HTMLFormElement>("#dg-step-one-form")!;
-  const grid = document.querySelector<HTMLElement>("#dg-area-grid")!;
-  const continueButton = form.querySelector<HTMLButtonElement>(".dg-continue")!;
-  const status = document.querySelector<HTMLElement>("#dg-status")!;
-  const purposeLabel = document.querySelector<HTMLElement>("#dg-purpose-label")!;
-  const heading = document.querySelector<HTMLElement>("#dg-area-heading")!;
-  const intro = document.querySelector<HTMLElement>("#dg-area-intro")!;
-  const guideCopy = document.querySelector<HTMLElement>("#dg-guide-copy")!;
-  const backLink = document.querySelector<HTMLAnchorElement>("#dg-back-link")!;
+  const initStep2 = (): void => {
+    const page = document.querySelector<HTMLElement>(".dg-step-page[data-step3-path]");
+    if (!page || page.dataset.dgStep2Ready === "true") return;
+    page.dataset.dgStep2Ready = "true";
+    const form = document.querySelector<HTMLFormElement>("#dg-step-one-form")!;
+    const grid = document.querySelector<HTMLElement>("#dg-area-grid")!;
+    const continueButton = form.querySelector<HTMLButtonElement>(".dg-continue")!;
+    const status = document.querySelector<HTMLElement>("#dg-status")!;
+    const purposeLabel = document.querySelector<HTMLElement>("#dg-purpose-label")!;
+    const heading = document.querySelector<HTMLElement>("#dg-area-heading")!;
+    const intro = document.querySelector<HTMLElement>("#dg-area-intro")!;
+    const guideCopy = document.querySelector<HTMLElement>("#dg-guide-copy")!;
+    const backLink = document.querySelector<HTMLAnchorElement>("#dg-back-link")!;
 
-  const params = new URLSearchParams(window.location.search);
-  let zone = params.get("zone") || "";
-  let savedArea = "";
+    const params = new URLSearchParams(window.location.search);
+    let zone = params.get("zone") || "";
+    let storedZone = "";
+    let storedArea = "";
+    try {
+      storedZone = sessionStorage.getItem("onocra-dg-zone") || "";
+      storedArea = sessionStorage.getItem("onocra-dg-area") || "";
+    } catch { /* URL navigation still works when storage is unavailable. */ }
 
-  try {
-    zone = zone || sessionStorage.getItem("onocra-dg-zone") || "";
-    savedArea = sessionStorage.getItem("onocra-dg-area") || "";
-  } catch {}
+    zone = zone || storedZone || "quick-help";
+    if (!Object.prototype.hasOwnProperty.call(ZONE_CONFIG, zone)) zone = "quick-help";
+    const config = ZONE_CONFIG[zone];
+    const candidate = params.get("area") || (storedZone === zone ? storedArea : "");
+    const savedArea = config.areas.some((item) => item.id === candidate) ? candidate : "";
 
-  if (!ZONE_CONFIG[zone]) zone = "quick-help";
-  const config = ZONE_CONFIG[zone] ?? ZONE_CONFIG["quick-help"];
-
-  purposeLabel.textContent = config.label;
-  heading.textContent = config.heading;
-  intro.textContent = config.intro;
-  guideCopy.textContent = config.guide;
-
-  grid.innerHTML = config.areas.map((area, index) => `
-    <article class="dg-area-card dg-card--${area.tone} dg-area-card--${area.id}" data-area-card>
-      <div class="dg-area-image" aria-hidden="true">
-        <span class="dg-area-large-symbol dg-icon--${area.scene}">
-          ${badgeIcon(area.scene)}
-        </span>
-      </div>
-
-      <label class="dg-area-title" for="area-${area.id}">
-        <input id="area-${area.id}" type="radio" name="dg-area" value="${area.id}" />
-        <span class="dg-card-radio" aria-hidden="true"></span>
-        <span class="dg-area-title-text">${area.title}</span>
-      </label>
-    </article>
-  `).join("");
-
-  const radios = grid.querySelectorAll<HTMLInputElement>('input[name="dg-area"]');
-
-  radios.forEach((radio) => {
-    if (savedArea && radio.value === savedArea && config.areas.some((item) => item.id === savedArea)) {
-      radio.checked = true;
-      radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
-      continueButton.disabled = false;
-    }
-
-    radio.addEventListener("change", () => {
-      grid.querySelectorAll<HTMLElement>("[data-area-card]").forEach((card) => card.classList.remove("is-selected"));
-      radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
-      continueButton.disabled = false;
-      status.textContent = "Technology area selected. Continue to Step 3.";
-
+    const persistSelection = (area: string): void => {
       try {
+        const changed = sessionStorage.getItem("onocra-dg-zone") !== zone ||
+          sessionStorage.getItem("onocra-dg-area") !== area;
         sessionStorage.setItem("onocra-dg-zone", zone);
-        sessionStorage.setItem("onocra-dg-area", radio.value);
-        sessionStorage.removeItem("onocra-dg-category");
-        sessionStorage.removeItem("onocra-dg-issue");
-      } catch {}
+        sessionStorage.setItem("onocra-dg-area", area);
+        if (changed) {
+          sessionStorage.removeItem("onocra-dg-category");
+          sessionStorage.removeItem("onocra-dg-issue");
+        }
+      } catch { /* The destination URL carries the selection independently. */ }
+    };
+
+    purposeLabel.textContent = config.label;
+    heading.textContent = config.heading;
+    intro.textContent = config.intro;
+    guideCopy.textContent = config.guide;
+
+    grid.innerHTML = config.areas.map((area, index) => `
+      <article class="dg-area-card dg-card--${area.tone} dg-area-card--${area.id}" data-area-card>
+        <div class="dg-area-image" aria-hidden="true">
+          <span class="dg-area-large-symbol dg-icon--${area.scene}">
+            ${badgeIcon(area.scene)}
+          </span>
+        </div>
+
+        <label class="dg-area-title" for="area-${area.id}">
+          <input id="area-${area.id}" type="radio" name="dg-area" value="${area.id}" />
+          <span class="dg-card-radio" aria-hidden="true"></span>
+          <span class="dg-area-title-text">${area.title}</span>
+        </label>
+      </article>
+    `).join("");
+
+    const radios = grid.querySelectorAll<HTMLInputElement>('input[name="dg-area"]');
+
+    radios.forEach((radio) => {
+      if (savedArea && radio.value === savedArea && config.areas.some((item) => item.id === savedArea)) {
+        radio.checked = true;
+        radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
+        continueButton.disabled = false;
+      }
+
+      radio.addEventListener("change", () => {
+        grid.querySelectorAll<HTMLElement>("[data-area-card]").forEach((card) => card.classList.remove("is-selected"));
+        radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
+        continueButton.disabled = false;
+        status.textContent = "Technology area selected. Continue to Step 3.";
+
+        persistSelection(radio.value);
+      });
     });
-  });
 
-  backLink.href = page.getAttribute("data-step1-path") || "/guides/";
+    grid.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element) || target.closest("label, input")) return;
+      target.closest("[data-area-card]")?.querySelector<HTMLInputElement>('input[name="dg-area"]')?.click();
+    });
 
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
+    backLink.href = page.getAttribute("data-step1-path") || "/guides/";
 
-    const selected = form.querySelector<HTMLInputElement>('input[name="dg-area"]:checked');
-    if (!selected) return;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
 
-    const step3Path = page.getAttribute("data-step3-path") || "/guides/step-3/";
-    const target = new URL(step3Path, window.location.origin);
-    target.searchParams.set("zone", zone);
-    target.searchParams.set("area", selected.value);
+      const selected = form.querySelector<HTMLInputElement>('input[name="dg-area"]:checked');
+      if (!selected || !config.areas.some((item) => item.id === selected.value)) return;
+      persistSelection(selected.value);
 
-    window.location.href = target.toString();
-  });
+      const step3Path = page.getAttribute("data-step3-path") || "/guides/step-3/";
+      const target = new URL(step3Path, window.location.origin);
+      target.searchParams.set("zone", zone);
+      target.searchParams.set("area", selected.value);
+
+      window.location.href = target.toString();
+    });
+  };
+
+  // Also initialize after Astro client-side navigation, if enabled by Layout.
+  initStep2();
+  document.addEventListener("astro:page-load", initStep2);
 </script>
 
 <style>
