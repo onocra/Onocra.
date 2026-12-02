@@ -2,7 +2,7 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import PhonesHeader from "@/components/Phones/Header.astro";
-import PhonesFooter from "@/components/Phones/Footer.astro";
+import PhonesFooter from "@/components/Footer.astro";
 import config from "@/config";
 
 const locale = Astro.currentLocale ?? config.site.lang;
@@ -5165,22 +5165,7 @@ html:is(.dark,[data-theme="dark"]) .phones-hub .useful-loop-column :is(h2,strong
 html:is(.dark,[data-theme="dark"]) .phones-hub .useful-feedback-column :is(h2,strong) {
   color: #f4faf2 !important;
 }
-/* Footer lives in a sibling Astro component. Restrict this theme override to
-   the hub document so the original shared homepage footer is not altered. */
-html:is(.dark,[data-theme="dark"]):has(.ph-hub-header) footer {
-  background: #1f3430 !important;
-  border-color: #4d695e !important;
-  color: #eaf3ec !important;
-}
-html:is(.dark,[data-theme="dark"]):has(.ph-hub-header) footer :is(p,small,span,li,strong,h2,h3,h4) {
-  color: #dcebdd !important;
-}
-html:is(.dark,[data-theme="dark"]):has(.ph-hub-header) footer a {
-  color: #c0e6cc !important;
-}
-html:is(.dark,[data-theme="dark"]):has(.ph-hub-header) footer a:hover {
-  color: #ffc18d !important;
-}
+/* Shared Footer.astro now owns its theme styling. */
 </style>
 
 
@@ -9827,5 +9812,39 @@ html:is([data-theme="dark"], .dark) #main-content.phones-hub.internet-hub.phones
   background: #243b33 !important;
   color: var(--ph-dark-yellow) !important;
   border-color: #bba267 !important;
+}
+</style>
+
+
+<style is:global>
+/* ONOCRA — hub HOME control: high contrast in dark mode only.
+   Keep the existing desktop geometry and the mobile hamburger behaviour. */
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main.phones-hub.internet-hub) .ph-hub-header .hb-nav-row > a.ph-header-home {
+  color: #ffda80 !important;
+  -webkit-text-fill-color: #ffda80 !important;
+  background: #263e36 !important;
+  border-color: #d8b45b !important;
+  box-shadow: 0 3px 0 #142820, 0 7px 12px -8px #0008, inset 0 1px 0 #ffffff20 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  text-shadow: none !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main.phones-hub.internet-hub) .ph-hub-header .hb-nav-row > a.ph-header-home:is(:hover,:focus-visible) {
+  color: #ffe99b !important;
+  -webkit-text-fill-color: #ffe99b !important;
+  background: #344d40 !important;
+  border-color: #ffe99b !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main.phones-hub.internet-hub) .ph-hub-header .hb-menu a.ph-mobile-home {
+  color: #ffe99b !important;
+  -webkit-text-fill-color: #ffe99b !important;
+  background: #263e36 !important;
+  border: 1px solid #d8b45b !important;
+  border-radius: 8px;
+  opacity: 1 !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main.phones-hub.internet-hub) .ph-hub-header :is(a.ph-header-home,a.ph-mobile-home):focus-visible {
+  outline: 2px solid #ffe99b !important;
+  outline-offset: 2px !important;
 }
 </style>
