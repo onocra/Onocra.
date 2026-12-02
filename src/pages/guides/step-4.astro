@@ -11,8 +11,8 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
 ---
 
 <Layout
-  title="Quick Help — Step 4 | ONOCRA"
-  description="Choose the issue that best matches your technology problem before opening the Quick Help Matrix."
+  title="Diagnostics & Guides — Step 4 | ONOCRA"
+  description="Choose the issue or learning topic that best matches your selected category."
 >
   <Header />
 
@@ -25,8 +25,8 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     <section class="dg-shell" aria-labelledby="dg-step4-title">
       <header class="dg-hero">
         <div>
-          <p class="dg-eyebrow">Interactive D&amp;G Platform · Quick Help</p>
-          <h1 id="dg-step4-title"><span class="dg-title-number">4.</span> Choose the issue</h1>
+          <p class="dg-eyebrow" id="dg-route-label">Interactive D&amp;G Platform · Quick Help</p>
+          <h1 id="dg-step4-title"><span class="dg-title-number">4.</span> <span id="dg-step4-heading">Choose the issue</span></h1>
         </div>
 
         <aside class="dg-guide" aria-label="ONOCRA guide note">
@@ -50,7 +50,7 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
       <nav class="dg-progress" aria-label="Diagnostics and Guidance progress">
         <div class="dg-step is-complete">
           <span class="dg-step-number">✓</span>
-          <span><strong>1 · Main purpose</strong><small>Fix a Problem</small></span>
+          <span><strong>1 · Main purpose</strong><small id="dg-purpose-label">Fix a Problem</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
 
@@ -68,13 +68,13 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
 
         <div class="dg-step is-active" aria-current="step">
           <span class="dg-step-number">4</span>
-          <span><strong>Choose the issue</strong><small>Exact problem</small></span>
+          <span><strong id="dg-progress4-title">Choose the issue</strong><small id="dg-progress4-note">Exact problem</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
 
         <div class="dg-step">
           <span class="dg-step-number">5</span>
-          <span><strong>Quick Help Matrix</strong><small>Relevant help only</small></span>
+          <span><strong id="dg-progress5-title">Quick Help Matrix</strong><small id="dg-progress5-note">Relevant help only</small></span>
         </div>
       </nav>
 
@@ -85,7 +85,7 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
         </section>
 
         <fieldset>
-          <legend class="sr-only">Choose an issue</legend>
+          <legend class="sr-only" id="dg-issue-legend">Choose an issue</legend>
           <div class="dg-area-grid" id="dg-issue-grid"></div>
         </fieldset>
 
@@ -98,7 +98,7 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
           <a
             id="dg-step5-link"
             class="dg-continue is-disabled"
-            href="/guides/step-5/"
+            href={step5Path}
             aria-disabled="true"
           >
             Continue to Step 5
@@ -136,6 +136,12 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     laptops: "Laptops",
     "digital-security": "Digital Security",
     "digital-parenting": "Digital Parenting",
+    "digital-skills-ai": "Digital Skills & AI",
+    "it-support": "IT Support & Troubleshooting",
+    "networking-wifi": "Networking & Wi-Fi",
+    "cybersecurity": "Digital Safety & Cybersecurity",
+    "learning-certification": "Learning & Certification",
+    "general-tech": "General Technology",
   };
 
   const CATEGORY_LABELS: Record<string, string> = {
@@ -199,6 +205,22 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     "apps-software-general": "Apps & Software",
     "security-privacy-general": "Security & Privacy",
     "buying-choosing": "Buying & Choosing Technology",
+    "digital-foundations": "Digital Foundations",
+    "ai-foundations": "AI Foundations",
+    "ai-prompting": "AI Tools & Prompting",
+    "digital-productivity": "Digital Productivity",
+    "mobile-support-skills": "Phones & Tablets Support",
+    "computer-support-skills": "Computer & Laptop Support",
+    "software-support-skills": "Software & Applications Support",
+    "customer-support-skills": "Diagnostics & Customer Support",
+    "networking-foundations": "Networking Foundations",
+    "wifi-setup-skills": "Wi-Fi Setup & Configuration",
+    "network-troubleshooting-skills": "Network Troubleshooting",
+    "network-security-skills": "Network Security",
+    "cybersecurity-foundations": "Cybersecurity Foundations",
+    "account-security-skills": "Account & Password Security",
+    "scam-awareness-skills": "Scam & Phishing Awareness",
+    "privacy-safety-skills": "Privacy & Device Safety",
   };
 
   const MOBILE_ISSUES: IssueCard[] = [
@@ -336,6 +358,107 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
       { id: "practice-labs", title: "Practice & Labs", icon: "performance" },
       { id: "exam-readiness", title: "Exam Readiness", icon: "warning" },
       { id: "career-path", title: "Skills & Career Direction", icon: "account" },
+    ],
+  };
+
+  // Provisional Build My Skills topics, aligned with Step 3 category IDs.
+  const BMS_TOPICS: Record<string, IssueCard[]> = {
+    "digital-foundations": [
+      { id: "devices-basics", title: "Understanding Devices", icon: "devices" },
+      { id: "os-basics", title: "Operating Systems", icon: "software" },
+      { id: "files-cloud", title: "Files, Cloud & Collaboration", icon: "storage" },
+      { id: "internet-basics", title: "Internet Basics", icon: "network" },
+      { id: "skills-practice", title: "Digital Skills Practice", icon: "performance" },
+    ],
+    "ai-foundations": [
+      { id: "ai-basics", title: "AI & Digital Basics", icon: "software" },
+      { id: "ai-capabilities", title: "AI Capabilities & Limitations", icon: "settings" },
+      { id: "safe-ai-use", title: "Safe & Responsible AI Use", icon: "shield" },
+      { id: "ai-verification", title: "Checking AI Answers", icon: "warning" },
+    ],
+    "ai-prompting": [
+      { id: "prompt-basics", title: "Writing Effective Prompts", icon: "software" },
+      { id: "prompt-refinement", title: "Refining Prompts & Results", icon: "settings" },
+      { id: "ai-workflows", title: "Practical AI Workflows", icon: "performance" },
+      { id: "safe-ai-use", title: "Safe & Responsible AI Use", icon: "shield" },
+    ],
+    "digital-productivity": [
+      { id: "productivity-tools", title: "Productivity Tools", icon: "software" },
+      { id: "files-cloud", title: "Files, Cloud & Collaboration", icon: "storage" },
+      { id: "digital-organisation", title: "Digital Organisation", icon: "settings" },
+      { id: "skills-practice", title: "Productivity Skills Practice", icon: "performance" },
+    ],
+    "mobile-support-skills": [
+      { id: "mobile-setup-skills", title: "Device Setup & Transfer", icon: "setup" },
+      { id: "mobile-diagnostics", title: "Mobile Diagnostics", icon: "settings" },
+      { id: "mobile-app-support", title: "Apps & Updates", icon: "software" },
+      { id: "mobile-backup-skills", title: "Accounts & Backup", icon: "storage" },
+    ],
+    "computer-support-skills": [
+      { id: "os-support", title: "Windows & macOS Support", icon: "software" },
+      { id: "hardware-support", title: "Hardware & Peripherals", icon: "hardware" },
+      { id: "troubleshooting-basics", title: "Troubleshooting Basics", icon: "settings" },
+      { id: "storage-support", title: "Storage & Backup", icon: "storage" },
+    ],
+    "software-support-skills": [
+      { id: "software-support", title: "Software Installation & Support", icon: "software" },
+      { id: "software-diagnostics", title: "Application Diagnostics", icon: "settings" },
+      { id: "signin-license", title: "Sign-in & Licensing", icon: "account" },
+      { id: "files-sync", title: "Files, Cloud & Sync", icon: "storage" },
+    ],
+    "customer-support-skills": [
+      { id: "troubleshooting-basics", title: "Troubleshooting Basics", icon: "settings" },
+      { id: "support-workflow", title: "IT Support Workflow", icon: "setup" },
+      { id: "customer-communication", title: "Customer Communication", icon: "account" },
+      { id: "support-documentation", title: "Documentation & Escalation", icon: "storage" },
+    ],
+    "networking-foundations": [
+      { id: "network-basics", title: "Networking Basics", icon: "network" },
+      { id: "ip-dns", title: "IP, DNS & Internet Basics", icon: "network" },
+      { id: "home-networking", title: "Home Networking", icon: "devices" },
+      { id: "network-practice", title: "Networking Practice", icon: "performance" },
+    ],
+    "wifi-setup-skills": [
+      { id: "wifi-basics", title: "Wi-Fi & Router Basics", icon: "signal" },
+      { id: "router-configuration", title: "Router Configuration", icon: "settings" },
+      { id: "wifi-coverage", title: "Coverage & Placement", icon: "signal" },
+      { id: "network-security", title: "Network Security", icon: "shield" },
+    ],
+    "network-troubleshooting-skills": [
+      { id: "connection-diagnostics", title: "Connection Diagnostics", icon: "network" },
+      { id: "speed-diagnostics", title: "Speed & Latency Diagnostics", icon: "speed" },
+      { id: "wifi-diagnostics", title: "Wi-Fi Coverage & Dropouts", icon: "signal" },
+      { id: "ip-dns", title: "IP, DNS & Internet Basics", icon: "network" },
+    ],
+    "network-security-skills": [
+      { id: "network-security", title: "Network Security", icon: "shield" },
+      { id: "router-hardening", title: "Router Security Settings", icon: "settings" },
+      { id: "guest-network", title: "Guest Network Setup", icon: "devices" },
+      { id: "public-wifi", title: "Public Wi-Fi Safety", icon: "network" },
+    ],
+    "cybersecurity-foundations": [
+      { id: "security-basics", title: "Cybersecurity Basics", icon: "shield" },
+      { id: "phishing-awareness", title: "Scams & Phishing Awareness", icon: "warning" },
+      { id: "password-security", title: "Passwords & Account Security", icon: "key" },
+      { id: "safe-browsing-learning", title: "Safe Browsing & Online Safety", icon: "browser" },
+    ],
+    "account-security-skills": [
+      { id: "password-security", title: "Passwords & Account Security", icon: "key" },
+      { id: "two-factor", title: "Two-Factor Authentication", icon: "shield" },
+      { id: "passkeys", title: "Passkeys & Passwordless Login", icon: "key" },
+      { id: "recovery", title: "Account Recovery", icon: "account" },
+    ],
+    "scam-awareness-skills": [
+      { id: "phishing-awareness", title: "Scams & Phishing Awareness", icon: "warning" },
+      { id: "fake-website", title: "Recognising Fake Websites", icon: "browser" },
+      { id: "fake-call", title: "Recognising Impersonation", icon: "phone" },
+      { id: "scam-response", title: "Responding to Suspected Scams", icon: "shield" },
+    ],
+    "privacy-safety-skills": [
+      { id: "privacy-basics", title: "Privacy & Permissions", icon: "privacy" },
+      { id: "device-security-general", title: "Device Security", icon: "shield" },
+      { id: "safe-browsing-learning", title: "Safe Browsing & Online Safety", icon: "browser" },
+      { id: "data-sharing", title: "Data Sharing & Accounts", icon: "account" },
     ],
   };
 
@@ -564,6 +687,7 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     else if (COMPUTER_CATEGORIES.has(category)) cards = COMPUTER_ISSUES;
     else if (SECURITY_ISSUES[category]) cards = SECURITY_ISSUES[category];
     else if (PARENTING_ISSUES[category]) cards = PARENTING_ISSUES[category];
+    else if (BMS_TOPICS[category]) cards = BMS_TOPICS[category];
     else if (LEARNING_GUIDANCE_ISSUES[category]) cards = LEARNING_GUIDANCE_ISSUES[category];
     else if (GENERAL_TECH_ISSUES[category]) cards = GENERAL_TECH_ISSUES[category];
 
@@ -597,125 +721,268 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     >${content}</svg>`;
   };
 
-  const page = document.querySelector<HTMLElement>(".dg-step-page")!;
-  const form = document.querySelector<HTMLFormElement>("#dg-step-one-form")!;
-  const grid = document.querySelector<HTMLElement>("#dg-issue-grid")!;
-  const step5Link = document.querySelector<HTMLAnchorElement>("#dg-step5-link")!;
-  const status = document.querySelector<HTMLElement>("#dg-status")!;
-  const areaLabel = document.querySelector<HTMLElement>("#dg-area-label")!;
-  const categoryLabel = document.querySelector<HTMLElement>("#dg-category-label")!;
-  const heading = document.querySelector<HTMLElement>("#dg-issue-heading")!;
-  const intro = document.querySelector<HTMLElement>("#dg-issue-intro")!;
-  const backLink = document.querySelector<HTMLAnchorElement>("#dg-back-link")!;
-
-  const params = new URLSearchParams(window.location.search);
-  let zone = params.get("zone") || "";
-  let area = params.get("area") || "";
-  let category = params.get("category") || "";
-  let savedIssue = "";
-
-  try {
-    zone = zone || sessionStorage.getItem("onocra-dg-zone") || "";
-    area = area || sessionStorage.getItem("onocra-dg-area") || "";
-    category = category || sessionStorage.getItem("onocra-dg-category") || "";
-    savedIssue = sessionStorage.getItem("onocra-dg-issue") || "";
-  } catch {}
-
-  if (!zone) zone = "quick-help";
-
-  const data = resolveIssueData(category);
-
-  const renderEmptyState = (): void => {
-    grid.innerHTML = `
-      <div class="dg-area-empty">
-        <strong>We need your Step 3 selection first.</strong>
-        <span>Go back to Step 3 and choose the category that best matches your need.</span>
-      </div>
-    `;
-    step5Link.classList.add("is-disabled");
-    step5Link.setAttribute("aria-disabled", "true");
+  const ROUTE_LABELS: Record<string, string> = {
+    "quick-help": "Fix a Problem",
+    "read-learn": "Read and Learn",
+    "watch-learn": "Watch and Learn",
+    "build-skills": "Build My Skills",
+    "peer-guidance": "Peer Guidance",
+  };
+  const TECH_AREAS = ["phones", "tablets", "home-internet", "home-wifi", "computers", "laptops", "digital-security", "digital-parenting"];
+  const ROUTE_AREAS: Record<string, string[]> = {
+    "quick-help": TECH_AREAS,
+    "read-learn": TECH_AREAS,
+    "watch-learn": TECH_AREAS,
+    "build-skills": ["digital-skills-ai", "it-support", "networking-wifi", "cybersecurity"],
+    "peer-guidance": ["phones", "home-internet", "computers", "digital-security", "learning-certification", "general-tech"],
   };
 
-  if (data && area) {
-    areaLabel.textContent = AREA_LABELS[area] ?? area;
-    categoryLabel.textContent = data.label;
-    heading.textContent = data.heading;
-    intro.textContent = "Choose the issue that most closely matches your problem.";
+  // Exact category IDs from the corrected Step 3.
+  const AREA_CATEGORIES: Record<string, string[]> = {
+    "phones": [
+      "ios",
+      "android"
+    ],
+    "tablets": [
+      "ipad",
+      "samsung-tablet",
+      "android-tablet",
+      "windows-tablet",
+      "tablet-software"
+    ],
+    "home-internet": [
+      "fiber-internet",
+      "cable-internet",
+      "dsl-internet",
+      "mobile-home-internet",
+      "isp-modem"
+    ],
+    "home-wifi": [
+      "wifi-router",
+      "mesh-wifi",
+      "wifi-extender",
+      "access-point",
+      "wifi-devices"
+    ],
+    "computers": [
+      "windows-pc",
+      "mac-computers",
+      "all-in-one-pc",
+      "mini-pc",
+      "gaming-pc",
+      "computer-software"
+    ],
+    "laptops": [
+      "windows-laptop",
+      "macbook",
+      "chromebook",
+      "gaming-laptop",
+      "two-in-one",
+      "laptop-software"
+    ],
+    "digital-security": [
+      "scams-phishing",
+      "passwords-accounts",
+      "malware-antivirus",
+      "privacy-permissions",
+      "safe-browsing",
+      "family-security"
+    ],
+    "digital-parenting": [
+      "child-device-setup",
+      "screen-time",
+      "content-app-controls",
+      "family-accounts",
+      "privacy-location",
+      "online-safety"
+    ],
+    "digital-skills-ai": [
+      "digital-foundations",
+      "ai-foundations",
+      "ai-prompting",
+      "digital-productivity"
+    ],
+    "it-support": [
+      "mobile-support-skills",
+      "computer-support-skills",
+      "software-support-skills",
+      "customer-support-skills"
+    ],
+    "networking-wifi": [
+      "networking-foundations",
+      "wifi-setup-skills",
+      "network-troubleshooting-skills",
+      "network-security-skills"
+    ],
+    "cybersecurity": [
+      "cybersecurity-foundations",
+      "account-security-skills",
+      "scam-awareness-skills",
+      "privacy-safety-skills"
+    ],
+    "learning-certification": [
+      "digital-skills-ai",
+      "it-support-learning",
+      "networking-learning",
+      "cybersecurity-learning",
+      "certification-path"
+    ],
+    "general-tech": [
+      "tech-basics",
+      "device-setup-general",
+      "internet-wifi-general",
+      "apps-software-general",
+      "security-privacy-general",
+      "buying-choosing"
+    ]
+  };
 
-    grid.innerHTML = data.cards.map((card: IssueCard, index: number) => `
-      <article class="dg-area-card dg-card--${CARD_TONES[index % CARD_TONES.length]} dg-area-card--${card.id}" data-area-card>
-        <div class="dg-area-image" aria-hidden="true">
-          <span class="dg-area-large-symbol dg-icon--${card.icon}">${iconSvg(card.icon)}</span>
-        </div>
+  const initStep4 = (): void => {
+    const page = document.querySelector<HTMLElement>(".dg-step-page[data-step5-path]");
+    if (!page || page.dataset.dgStep4Ready === "true") return;
+    page.dataset.dgStep4Ready = "true";
+    const form = page.querySelector<HTMLFormElement>("#dg-step-one-form")!;
+    const grid = page.querySelector<HTMLElement>("#dg-issue-grid")!;
+    const step5Link = page.querySelector<HTMLAnchorElement>("#dg-step5-link")!;
+    const status = page.querySelector<HTMLElement>("#dg-status")!;
+    const areaLabel = page.querySelector<HTMLElement>("#dg-area-label")!;
+    const categoryLabel = page.querySelector<HTMLElement>("#dg-category-label")!;
+    const heading = page.querySelector<HTMLElement>("#dg-issue-heading")!;
+    const intro = page.querySelector<HTMLElement>("#dg-issue-intro")!;
+    const backLink = page.querySelector<HTMLAnchorElement>("#dg-back-link")!;
+    const params = new URLSearchParams(window.location.search);
+    let storedZone = "", storedArea = "", storedCategory = "", storedIssue = "";
+    try {
+      storedZone = sessionStorage.getItem("onocra-dg-zone") || "";
+      storedArea = sessionStorage.getItem("onocra-dg-area") || "";
+      storedCategory = sessionStorage.getItem("onocra-dg-category") || "";
+      storedIssue = sessionStorage.getItem("onocra-dg-issue") || "";
+    } catch { /* URL parameters work without session storage. */ }
+    const zone = params.get("zone") || storedZone || "quick-help";
+    const validZone = Object.prototype.hasOwnProperty.call(ROUTE_LABELS, zone);
+    const area = params.get("area") || (storedZone === zone ? storedArea : "");
+    const validArea = validZone && ROUTE_AREAS[zone].includes(area);
+    const category = params.get("category") || (storedZone === zone && storedArea === area ? storedCategory : "");
+    const validCategory = validArea && (AREA_CATEGORIES[area] || []).includes(category);
+    const data = validCategory ? resolveIssueData(category) : undefined;
+    const savedIssue = params.get("issue") || (storedZone === zone && storedArea === area && storedCategory === category ? storedIssue : "");
+    const step5Path = page.getAttribute("data-step5-path") || "/guides/step-5/";
+    const step3Path = page.getAttribute("data-step3-path") || "/guides/step-3/";
+    const isQuickHelp = zone === "quick-help";
+    const routeLabel = validZone ? ROUTE_LABELS[zone] : "Diagnostics & Guides";
+    const setText = (selector: string, value: string): void => {
+      const el = page.querySelector<HTMLElement>(selector);
+      if (el) el.textContent = value;
+    };
+    setText("#dg-route-label", "Interactive D&G Platform · " + routeLabel);
+    setText("#dg-purpose-label", routeLabel);
+    if (!isQuickHelp) {
+      setText("#dg-step4-heading", "Choose the topic");
+      setText("#dg-progress4-title", "Choose the topic");
+      setText("#dg-progress4-note", "Specific interest");
+      setText("#dg-progress5-title", "Relevant guidance");
+      setText("#dg-progress5-note", "Next steps");
+      setText("#dg-issue-legend", "Choose a topic");
+      setText("#dg-guide-copy", "Choose the topic closest to your goal. Step 5 will show the next stage of guidance, where available.");
+    }
+    const backUrl = new URL(step3Path, window.location.origin);
+    if (validZone) backUrl.searchParams.set("zone", zone);
+    if (validArea) backUrl.searchParams.set("area", area);
+    if (validCategory) backUrl.searchParams.set("category", category);
+    backLink.href = backUrl.pathname + backUrl.search;
 
-        <label class="dg-area-title" for="issue-${card.id}">
-          <input id="issue-${card.id}" type="radio" name="dg-issue" value="${card.id}" />
-          <span class="dg-card-radio" aria-hidden="true"></span>
-          <span class="dg-area-title-text">${card.title}</span>
-        </label>
-      </article>
-    `).join("");
-
-    const radios = grid.querySelectorAll<HTMLInputElement>('input[name="dg-issue"]');
-
-    radios.forEach((radio) => {
-      if (savedIssue && radio.value === savedIssue) {
-        radio.checked = true;
-        radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
-        updateStep5Link(radio.value);
+    const persistIssue = (issue: string): void => {
+      try {
+        sessionStorage.setItem("onocra-dg-zone", zone);
+        sessionStorage.setItem("onocra-dg-area", area);
+        sessionStorage.setItem("onocra-dg-category", category);
+        sessionStorage.setItem("onocra-dg-issue", issue);
+      } catch { /* The destination URL carries all selections. */ }
+    };
+    const updateStep5Link = (issue: string): boolean => {
+      if (!data || !data.cards.some((card) => card.id === issue)) {
+        step5Link.classList.add("is-disabled");
+        step5Link.setAttribute("aria-disabled", "true");
+        step5Link.href = step5Path;
+        return false;
       }
-
-      radio.addEventListener("change", () => {
+      const target = new URL(step5Path, window.location.origin);
+      target.searchParams.set("zone", zone);
+      target.searchParams.set("area", area);
+      target.searchParams.set("category", category);
+      target.searchParams.set("issue", issue);
+      step5Link.href = target.pathname + target.search;
+      step5Link.classList.remove("is-disabled");
+      step5Link.setAttribute("aria-disabled", "false");
+      return true;
+    };
+    const renderEmptyState = (): void => {
+      const message = !validZone || (area && !validArea) || (category && !validCategory)
+        ? "This selection does not match your chosen route or area."
+        : !area || !category ? "We need your Step 3 selection first." : "Topics for this category are not available yet.";
+      grid.innerHTML = `<div class="dg-area-empty"><strong>${message}</strong><span>Go back to Step 3 to review your selection.</span></div>`;
+      updateStep5Link("");
+    };
+    if (data) {
+      const peerLabels: Record<string, string> = { phones: "Phones & Tablets", "home-internet": "Internet & Wi-Fi", computers: "Computers & Laptops" };
+      areaLabel.textContent = zone === "peer-guidance" ? (peerLabels[area] || AREA_LABELS[area]) : area === "phones" ? "Phones" : AREA_LABELS[area];
+      categoryLabel.textContent = data.label;
+      heading.textContent = isQuickHelp ? data.heading : `Which topic would you like to ${zone === "peer-guidance" ? "get guidance about" : "learn about"} for ${data.label}?`;
+      intro.textContent = isQuickHelp ? "Choose the issue that most closely matches your problem." : "Choose the topic that most closely matches your goal.";
+      grid.innerHTML = data.cards.map((card: IssueCard, index: number) => `
+        <article class="dg-area-card dg-card--${CARD_TONES[index % CARD_TONES.length]} dg-area-card--${card.id}" data-area-card>
+          <div class="dg-area-image" aria-hidden="true">
+            <span class="dg-area-large-symbol dg-icon--${card.icon}">${iconSvg(card.icon)}</span>
+          </div>
+  
+          <label class="dg-area-title" for="issue-${card.id}">
+            <input id="issue-${card.id}" type="radio" name="dg-issue" value="${card.id}" />
+            <span class="dg-card-radio" aria-hidden="true"></span>
+            <span class="dg-area-title-text">${card.title}</span>
+          </label>
+        </article>
+      `).join("");
+      const radios = grid.querySelectorAll<HTMLInputElement>('input[name="dg-issue"]');
+      const selectIssue = (radio: HTMLInputElement): void => {
         grid.querySelectorAll<HTMLElement>("[data-area-card]").forEach((card) => card.classList.remove("is-selected"));
         radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
-        step5Link.classList.remove("is-disabled");
-        step5Link.setAttribute("aria-disabled", "false");
-        status.textContent = "Issue selected. Continue to Step 5.";
-        updateStep5Link(radio.value);
-
-        try {
-          sessionStorage.setItem("onocra-dg-zone", zone);
-          sessionStorage.setItem("onocra-dg-area", area);
-          sessionStorage.setItem("onocra-dg-category", category);
-          sessionStorage.setItem("onocra-dg-issue", radio.value);
-        } catch {}
+        if (updateStep5Link(radio.value)) {
+          status.textContent = (isQuickHelp ? "Issue" : "Topic") + " selected. Continue to Step 5.";
+          persistIssue(radio.value);
+        }
+      };
+      radios.forEach((radio) => {
+        radio.addEventListener("change", () => selectIssue(radio));
+        if (savedIssue && radio.value === savedIssue) {
+          radio.checked = true;
+          selectIssue(radio);
+        }
       });
-    });
-  } else {
-    renderEmptyState();
-  }
-
-  const updateStep5Link = (issueValue: string): void => {
-    if (!issueValue || !area || !category) {
-      step5Link.classList.add("is-disabled");
-      step5Link.setAttribute("aria-disabled", "true");
-      step5Link.href = "/guides/step-5/";
-      return;
+    } else {
+      renderEmptyState();
     }
-
-    const target = new URL("/guides/step-5/", window.location.origin);
-    target.searchParams.set("zone", zone || "quick-help");
-    target.searchParams.set("area", area);
-    target.searchParams.set("category", category);
-    target.searchParams.set("issue", issueValue);
-
-    step5Link.href = target.pathname + target.search;
-    step5Link.classList.remove("is-disabled");
-    step5Link.setAttribute("aria-disabled", "false");
+    grid.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element) || target.closest("label, input")) return;
+      target.closest("[data-area-card]")?.querySelector<HTMLInputElement>('input[name="dg-issue"]')?.click();
+    });
+    const prepareContinue = (): boolean => {
+      const selected = form.querySelector<HTMLInputElement>('input[name="dg-issue"]:checked');
+      if (!selected || !updateStep5Link(selected.value)) return false;
+      persistIssue(selected.value);
+      return true;
+    };
+    step5Link.addEventListener("click", (event) => {
+      if (!prepareContinue()) event.preventDefault();
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (prepareContinue()) window.location.href = step5Link.href;
+    });
   };
 
-  const step3Path = page.getAttribute("data-step3-path") || "/guides/step-3/";
-  const backUrl = new URL(step3Path, window.location.origin);
-  backUrl.searchParams.set("zone", zone);
-  backUrl.searchParams.set("area", area);
-  backLink.href = backUrl.pathname + backUrl.search;
-
-  step5Link.addEventListener("click", (event) => {
-    if (step5Link.getAttribute("aria-disabled") === "true") {
-      event.preventDefault();
-    }
-  });
-
+  initStep4();
+  document.addEventListener("astro:page-load", initStep4);
 </script>
 
 <style>
