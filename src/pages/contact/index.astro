@@ -1,0 +1,251 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import config from "@/config";
+
+const locale = Astro.currentLocale ?? config.site.lang;
+const homePath = getRelativeLocaleUrl(locale, "");
+const philosophyPath = getRelativeLocaleUrl(locale, "philosophy");
+const guidesPath = getRelativeLocaleUrl(locale, "guides");
+const skillsPath = `${getRelativeLocaleUrl(locale, "guides/step-2")}?zone=build-skills`;
+
+// Set this to the verified, monitored ONOCRA public mailbox when available.
+// Leave blank until confirmed. No unverified email or non-functional form is shown.
+const contactEmail: string = "";
+const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail);
+const youtubeUrl = "https://www.youtube.com/@OnocraTech";
+const tiktokUrl = "https://www.tiktok.com/@onocratech";
+// Add the verified official Facebook page URL here when confirmed.
+const facebookUrl: string = "";
+const hasFacebook = /^https:\/\/(www\.)?facebook\.com\/.+/.test(facebookUrl);
+
+const enquiries: { id: string; number: string; icon: string; title: string; description: string; subject: string; path?: string; link?: string }[] = [
+  { id: "general", number: "01", icon: "message", title: "General enquiries", description: "Questions about ONOCRA, our purpose, our technology hubs and how to navigate the platform.", subject: "General enquiry", path: philosophyPath, link: "About & Philosophy" },
+  { id: "technology", number: "02", icon: "compass", title: "Technology guidance", description: "Suggestions for device guides, troubleshooting topics, comparisons and digital safety resources.", subject: "Technology guidance enquiry", path: guidesPath, link: "Diagnostics & Guides" },
+  { id: "skills", number: "03", icon: "learn", title: "Build My Skills", description: "Enquiries about developing learning pathways, practical exercises, assessments and certification where offered.", subject: "Build My Skills enquiry", path: skillsPath, link: "Explore learning pathways" },
+  { id: "research", number: "04", icon: "research", title: "Research & opportunities", description: "Questions about announced research assignments, applicant training and future participation opportunities.", subject: "Research and opportunities enquiry" },
+  { id: "business", number: "05", icon: "business", title: "Business & partnerships", description: "Proposals for responsible collaboration, educational initiatives, technology resources and commercial partnerships.", subject: "Business and partnerships enquiry" },
+  { id: "feedback", number: "06", icon: "feedback", title: "Feedback & corrections", description: "Help us improve. Tell us about inaccurate information, broken links, accessibility barriers or other website issues.", subject: "Feedback and corrections" },
+];
+const mailLink = (subject: string) => `mailto:${contactEmail}?subject=${encodeURIComponent(`ONOCRA | ${subject}`)}`;
+---
+
+<!-- ONOCRA Contact V1.0 — shared website layout and verified public channels -->
+<Layout title="Contact ONOCRA — TechnoNavigation Made Easy" description="Connect with ONOCRA about technology guidance, Build My Skills, research opportunities, partnerships and feedback.">
+  <Header />
+  <main id="main-content" class="oc-contact">
+    <svg class="oc-svg-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="ocLeaf" x1="0" y1="1" x2="1" y2="0">
+          <stop stop-color="#2b7453"/>
+          <stop offset=".55" stop-color="#79ae79"/>
+          <stop offset="1" stop-color="#c7dca4"/>
+        </linearGradient>
+        <linearGradient id="ocLeafPale" x1="0" y1="1" x2="1" y2="0">
+          <stop stop-color="#78a487"/>
+          <stop offset="1" stop-color="#dce8c9"/>
+        </linearGradient>
+        <radialGradient id="ocFlower">
+          <stop stop-color="#fffef3"/>
+          <stop offset=".78" stop-color="#f4ecd0"/>
+          <stop offset="1" stop-color="#d8dec2"/>
+        </radialGradient>
+        <symbol id="oc-sprig" viewBox="0 0 230 230">
+          <g fill="none" stroke="#6c9874" stroke-width="2.2" stroke-linecap="round">
+            <path d="M10 225C39 162 82 118 130 78S193 23 223 3"/>
+            <path d="M76 123C49 106 39 81 41 49"/>
+            <path d="M104 98C130 109 157 103 181 87"/>
+            <path d="M145 65C137 42 146 21 167 5"/>
+          </g>
+          <g fill="url(#ocLeaf)" stroke="#447b58" stroke-width=".6">
+            <path d="M34 178C2 166 4 132 22 118C48 129 55 157 34 178Z"/>
+            <path d="M55 148C29 143 20 119 30 98C58 104 70 127 55 148Z"/>
+            <path d="M75 126C91 131 112 119 120 99C94 94 76 106 75 126Z"/>
+            <path d="M72 99C50 84 48 59 63 42C87 56 91 82 72 99Z"/>
+            <path d="M109 96C128 103 153 91 162 69C135 63 113 74 109 96Z"/>
+            <path d="M139 70C119 49 126 25 145 12C164 31 162 55 139 70Z"/>
+            <path d="M168 49C191 57 211 45 222 25C196 19 175 29 168 49Z"/>
+          </g>
+          <g fill="url(#ocFlower)" stroke="#c8bd8e" stroke-width=".7" transform="translate(107 123) scale(.9)">
+            <ellipse cy="-11" rx="7" ry="12"/>
+            <ellipse cy="-11" rx="7" ry="12" transform="rotate(72)"/>
+            <ellipse cy="-11" rx="7" ry="12" transform="rotate(144)"/>
+            <ellipse cy="-11" rx="7" ry="12" transform="rotate(216)"/>
+            <ellipse cy="-11" rx="7" ry="12" transform="rotate(288)"/>
+            <circle r="5" fill="#e0ad45" stroke="none"/>
+          </g>
+          <g fill="#d8a851">
+            <circle cx="187" cy="74" r="3.5"/><circle cx="198" cy="68" r="2.7"/><circle cx="204" cy="79" r="2.3"/>
+          </g>
+        </symbol>
+      </defs>
+    </svg>
+    <section class="oc-hero oc-panel" aria-labelledby="oc-title">
+      <svg class="oc-botanical" aria-hidden="true" focusable="false"><use href="#oc-sprig" /></svg>
+      <div class="oc-hero-copy">
+        <p class="oc-kicker">TECHNONAVIGATION MADE EASY</p>
+        <h1 id="oc-title">Contact ONOCRA</h1>
+        <p class="oc-deck">One caring guide. A conversation starts here.</p>
+        <p>Whether you have a question, a suggestion or an idea for collaboration, we want to make it easier to find the right direction.</p>
+        <p>Choose the enquiry category closest to your needs, explore our guidance, or follow ONOCRA for updates.</p>
+        <div class="oc-tags" aria-label="Our values"><span>Care</span><span>Authenticity</span><span>Perseverance</span></div>
+        <div class="oc-hero-actions">
+          <a class="oc-button" href="#enquiries">Choose your enquiry <span aria-hidden="true">↓</span></a>
+          <a class="oc-text-link" href={philosophyPath}>About &amp; Philosophy <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <figure class="oc-hero-visual">
+        <img src="/guides/pelican-guide.png" alt="ONOCRA pelican guide with a book, tablet and technology symbols" width="821" height="708" loading="eager" decoding="async" />
+        <figcaption>Clearer guidance. Greater confidence.</figcaption>
+      </figure>
+    </section>
+
+    <section id="enquiries" class="oc-panel oc-enquiries" aria-labelledby="oc-enquiries-title">
+      <header class="oc-section-head">
+        <p class="oc-kicker">FIND THE RIGHT DIRECTION</p>
+        <h2 id="oc-enquiries-title">How can we help?</h2>
+        <p>Six ways to connect with our work. {hasEmail ? "Choose an enquiry to open your email application with the subject already filled in." : "Explore the relevant guidance below while our direct contact channel is being prepared."}</p>
+      </header>
+      <div class="oc-grid">
+        {enquiries.map((item) => (
+          <article class={`oc-card oc-card--${item.id}`}>
+            <div class="oc-card-top">
+              <span class="oc-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  {item.icon === "message" && <path d="M4 5h16v12H9l-5 4V5Zm4 4h8m-8 4h6" />}
+                  {item.icon === "compass" && <><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></>}
+                  {item.icon === "learn" && <path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v6c3 3 9 3 12 0v-6m4-2v7"/>}
+                  {item.icon === "research" && <path d="M8 5H5v16h14V5h-3M9 3h6v4H9V3Zm-1 9h8m-8 4h6"/>}
+                  {item.icon === "business" && <path d="M3 7h18v13H3V7Zm5 0V4h8v3M3 12h18m-11 0v3h4v-3"/>}
+                  {item.icon === "feedback" && <path d="M4 4h16v13H9l-5 4V4Zm4 7 3 3 5-6"/>}
+                </svg>
+              </span>
+              <span class="oc-number">{item.number}</span>
+            </div>
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+            <div class="oc-card-actions">
+              {hasEmail && <a class="oc-text-link" href={mailLink(item.subject)}>Email this enquiry <span aria-hidden="true">→</span></a>}
+              {item.path && <a class="oc-text-link" href={item.path}>{item.link} <span aria-hidden="true">→</span></a>}
+              {!hasEmail && !item.path && <span class="oc-pending">Direct enquiries not yet available</span>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="oc-panel oc-connect" aria-labelledby="oc-connect-title">
+      <div class="oc-contact-channel">
+        <p class="oc-kicker">DIRECT CORRESPONDENCE</p>
+        <h2 id="oc-connect-title">Get in touch</h2>
+        {hasEmail ? (
+          <>
+            <p>For direct enquiries, use our official email address. Include the relevant topic and a short description so we can understand your request.</p>
+            <a class="oc-email" href={mailLink("General enquiry")}>{contactEmail}</a>
+            <p class="oc-small">This link opens your email application. Messages are sent only when you send them from that application.</p>
+          </>
+        ) : (
+          <p>Our direct email contact channel is being prepared. Until it is published here, please use the available guidance resources and follow our official channels for announcements.</p>
+        )}
+        <div class="oc-safety-note">
+          <strong>Protect your personal information.</strong>
+          <p>Never share passwords, one-time codes, banking details, identity documents or confidential assessment recordings through public comments. This page is not an emergency or account-recovery service.</p>
+        </div>
+      </div>
+      <div class="oc-social-channel">
+        <p class="oc-kicker">FOLLOW OUR WORK</p>
+        <h2>Connect with ONOCRA</h2>
+        <p>Discover short technology guides, learning updates and announcements on our official public channels.</p>
+        <div class="oc-socials">
+          <a class="oc-social oc-social--youtube" href={youtubeUrl} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9A28 28 0 0 0 2 12a28 28 0 0 0 .4 4.8 2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9A28 28 0 0 0 22 12a28 28 0 0 0-.4-4.8ZM10 15.3V8.7l5.8 3.3L10 15.3Z"/></svg>
+            <span><strong>YouTube</strong><small>@OnocraTech</small></span><b aria-hidden="true">↗</b>
+          </a>
+          <a class="oc-social oc-social--tiktok" href={tiktokUrl} target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14 3h3c.4 2.7 2 4.3 5 4.6v3a8.3 8.3 0 0 1-5-1.7v7a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3V3Z"/></svg>
+            <span><strong>TikTok</strong><small>@onocratech</small></span><b aria-hidden="true">↗</b>
+          </a>
+          {hasFacebook && <a class="oc-social oc-social--facebook" href={facebookUrl} target="_blank" rel="noopener noreferrer"><span><strong>Facebook</strong><small>ONOCRA official page</small></span><b aria-hidden="true">↗</b></a>}
+        </div>
+        <p class="oc-small">These are public social channels, not private support or application-submission services.</p>
+      </div>
+    </section>
+
+    <section class="oc-panel oc-next" aria-labelledby="oc-next-title">
+      <div><p class="oc-kicker">CONTINUE WITH ONOCRA</p><h2 id="oc-next-title">Technology should serve people.</h2><p>Start with the guidance you need, at your own pace.</p></div>
+      <div class="oc-hero-actions"><a class="oc-button" href={guidesPath}>Explore Diagnostics &amp; Guides <span aria-hidden="true">→</span></a><a class="oc-text-link" href={homePath}>ONOCRA Home <span aria-hidden="true">→</span></a></div>
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .oc-contact {
+    --oc-forest:#173a2f; --oc-muted:#4e6258; --oc-line:#dce5d7;
+    --oc-gold:#a26a25; --oc-ivory:#fffdf7;
+    width:100%; max-width:1480px; margin:0 auto; padding:4px 4px 12px;
+    color:var(--oc-forest); font-family:var(--font-manrope),Arial,sans-serif;
+  }
+  .oc-contact, .oc-contact * {box-sizing:border-box;}
+  .oc-svg-defs {position:absolute;width:0;height:0;overflow:hidden;}
+  .oc-panel {position:relative; margin:0 0 6px; padding:clamp(18px,3vw,38px); border:1px solid var(--oc-line); border-radius:13px; background:linear-gradient(135deg,#fffdf7,#f3f8ef); overflow:hidden;}
+  .oc-hero {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);align-items:center;gap:clamp(12px,3vw,42px);min-height:350px;}
+  .oc-botanical {position:absolute;right:-65px;top:-70px;width:290px;height:290px;opacity:.19;pointer-events:none;}
+  .oc-hero-copy,.oc-hero-visual {position:relative;min-width:0;}
+  .oc-kicker {margin:0 0 12px;padding-bottom:9px;position:relative;color:#a94d20;font-size:.75rem;font-weight:900;letter-spacing:.14em;line-height:1.35;}
+  .oc-kicker::after {content:"";position:absolute;left:0;bottom:0;width:min(130px,50%);height:3px;border-radius:4px;background:linear-gradient(90deg,#d37930,#d9b66c);}
+  .oc-contact h1,.oc-contact h2 {margin:0;color:var(--oc-forest);font-family:Georgia,Cambria,"Times New Roman",serif;font-weight:800;letter-spacing:-.035em;line-height:1.12;}
+  .oc-contact h1 {font-size:clamp(2.5rem,5vw,5rem);}
+  .oc-contact h2 {font-size:clamp(1.65rem,3vw,2.65rem);}
+  .oc-contact p:not(.oc-kicker) {color:var(--oc-muted);font-size:.96rem;line-height:1.65;margin:10px 0 0;}
+  .oc-contact .oc-deck {font-family:Georgia,serif;font-size:clamp(1.15rem,2vw,1.6rem)!important;color:var(--oc-forest)!important;}
+  .oc-tags {display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;}
+  .oc-tags span {border:1px solid #d1dfcc;background:#edf5e9;border-radius:99px;padding:6px 11px;color:#305e45;font-size:.8rem;font-weight:700;}
+  .oc-hero-actions {display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:20px;}
+  .oc-button {display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:8px;background:#1d6048;color:#fff;font-size:.9rem;font-weight:800;text-decoration:none;line-height:1.4;}
+  .oc-button:hover {background:#123d2f;color:#fff;}
+  .oc-text-link {display:inline-flex;align-items:center;gap:6px;color:#245e43;font-size:.86rem;font-weight:800;text-decoration:none;line-height:1.5;}
+  .oc-text-link:hover {text-decoration:underline;color:#a94d20;}
+  .oc-contact a:focus-visible {outline:3px solid #ad7928;outline-offset:4px;}
+  .oc-hero-visual {display:grid;justify-items:center;align-content:center;margin:0;padding:12px;border-radius:16px;background:radial-gradient(ellipse at center,#fffef7 5%,#e8f1e5 65%,transparent 75%);}
+  .oc-hero-visual img {display:block;width:min(100%,400px);height:auto;object-fit:contain;}
+  .oc-hero-visual figcaption {color:#355e49;font-family:Georgia,serif;font-size:1rem;text-align:center;margin:0 0 8px;}
+  .oc-section-head {max-width:900px;margin-bottom:18px;}
+  .oc-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+  .oc-card {--accent:#286647;--tint:#f1f7ed;display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid var(--oc-line);border-top:3px solid var(--accent);border-radius:10px;background:linear-gradient(145deg,var(--tint),#fffdf8);}
+  .oc-card--technology {--accent:#2d6586;--tint:#edf5fa;}
+  .oc-card--skills {--accent:#926019;--tint:#fcf3df;}
+  .oc-card--research {--accent:#6d4c91;--tint:#f4eff9;}
+  .oc-card--business {--accent:#42635d;--tint:#edf5f2;}
+  .oc-card--feedback {--accent:#9b5135;--tint:#fdf1e9;}
+  .oc-card-top {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .oc-icon {display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--accent);color:#fff;}
+  .oc-icon svg {width:25px;height:25px;}
+  .oc-number {font-size:.8rem;font-weight:900;color:var(--accent);letter-spacing:.08em;}
+  .oc-card h3 {margin:12px 0 0;color:var(--accent);font-size:1.18rem;font-weight:850;line-height:1.3;}
+  .oc-card p {flex:1;}
+  .oc-card-actions {display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:16px;padding-top:12px;border-top:1px solid var(--oc-line);}
+  .oc-pending {font-size:.8rem;color:var(--oc-muted);}
+  .oc-connect {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+  .oc-contact-channel,.oc-social-channel {min-width:0;padding:clamp(14px,2vw,24px);border:1px solid var(--oc-line);border-radius:10px;background:#fffdf8;}
+  .oc-email {display:inline-block;margin-top:14px;color:#245e43;font-size:1.15rem;font-weight:800;overflow-wrap:anywhere;}
+  .oc-contact .oc-small {font-size:.82rem!important;}
+  .oc-safety-note {margin-top:20px;border-left:3px solid #b7853c;background:#f8f1e2;border-radius:0 8px 8px 0;padding:14px;color:#634b2c;}
+  .oc-safety-note p {font-size:.84rem!important;}
+  .oc-socials {display:grid;gap:8px;margin-top:18px;}
+  .oc-social {display:flex;align-items:center;gap:12px;min-width:0;padding:13px;border:1px solid var(--oc-line);border-radius:9px;background:#fff;color:#243a30;text-decoration:none;}
+  .oc-social:hover {border-color:#72947b;background:#f6faf3;}
+  .oc-social svg {width:30px;height:30px;flex:none;}
+  .oc-social--youtube svg {color:#c92026;}
+  .oc-social--tiktok svg {color:#152c28;}
+  .oc-social span {flex:1;min-width:0;}
+  .oc-social strong,.oc-social small {display:block;overflow-wrap:anywhere;}
+  .oc-social small {color:var(--oc-muted);font-size:.82rem;}
+  .oc-social b {color:#286647;}
+  .oc-next {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+  .oc-next .oc-hero-actions {margin:0;}
+  @media(max-width:900px) {.oc-grid {grid-template-columns:repeat(2,minmax(0,1fr));}.oc-hero {min-height:0;}}
+  @media(max-width:640px) {.oc-hero,.oc-connect,.oc-grid {grid-template-columns:minmax(0,1fr);}.oc-hero-visual img {width:min(76%,290px);}.oc-panel {padding:18px 14px;}.oc-card {padding:16px;}.oc-hero-actions {gap:10px;}.oc-hero-visual {padding:6px;}.oc-contact h1 {font-size:clamp(2.3rem,9vw,3.5rem);}}
+</style>
