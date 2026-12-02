@@ -20,6 +20,9 @@ import {
 import { transformerFileName } from "./src/utils/transformers/fileName";
 import config from "./astro-paper.config";
 
+// ONOCRA — Central German translation registry.
+import { hasGermanTranslation } from "./src/data/translatedRoutes";
+
 // ONOCRA SEO sitemap exclusions.
 // These exclusions do not remove pages from the website.
 const sitemapExcludedPaths = [
@@ -40,6 +43,19 @@ export default defineConfig({
     sitemap({
       filter: page => {
         const pathname = new URL(page).pathname;
+
+        // ONOCRA multilingual SEO:
+        // Exclude German fallback pages that do not yet
+        // contain verified German translations.
+        const isGermanRoute =
+          /^\/de(?:\/|$)/.test(pathname);
+
+        if (
+          isGermanRoute &&
+          !hasGermanTranslation(pathname)
+        ) {
+          return false;
+        }
 
         // Apply the same SEO rules to English and German.
         const localizedPath =
@@ -62,8 +78,8 @@ export default defineConfig({
   // ONOCRA site-wide language routing.
   // English remains the unprefixed default route.
   // German uses /de/... .
-  // Until a German page exists, Astro rewrites the matching English page
-  // at the German URL instead of returning a 404.
+  // Until a German page exists, Astro rewrites the matching
+  // English page at the German URL instead of returning a 404.
   i18n: {
     locales: ["en", "de"],
     defaultLocale: "en",
