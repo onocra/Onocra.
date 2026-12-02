@@ -8,7 +8,7 @@ draft: true
 ogImage: assets/AstroPaper-v6.png
 tags:
   - release
-description: "Archived AstroPaper template demonstration content."
+description: "Archived template demonstration article."
 ---
 
-This template demonstration article has been archived and is not intended for public publication on ONOCRA.
+This demonstration article has been archived.
