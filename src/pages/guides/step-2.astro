@@ -19,6 +19,7 @@ const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
   <main
     id="main-content"
     class="dg-step-page"
+    data-dg-step="2"
     data-step1-path={step1Path}
     data-step3-path={step3Path}
   >
@@ -81,7 +82,8 @@ const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
       </nav>
 
       <!-- Keep Step 1 form styling hook intentionally. -->
-      <form class="dg-form" id="dg-step-one-form">
+      <form class="dg-form" id="dg-step-one-form" method="get" action={step3Path} data-astro-reload>
+        <input type="hidden" name="zone" value="" />
         <section class="dg-question-box" aria-labelledby="dg-area-heading">
           <h2 id="dg-area-heading">What would you like to watch and learn about?</h2>
           <p id="dg-area-intro">
@@ -95,7 +97,7 @@ const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
         </fieldset>
 
         <div class="dg-footer-row dg-step2-footer">
-          <a class="dg-back" id="dg-back-link" href={step1Path}>
+          <a class="dg-back" id="dg-back-link" data-astro-reload href={step1Path}>
             <span aria-hidden="true">←</span>
             Back to Step 1
           </a>
@@ -149,11 +151,11 @@ const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
   ];
 
   const PEER_AREAS: AreaOption[] = [
+    { id: "learning-certification", title: "Career & Certification Guidance", tone: "purple", scene: "skills" },
     { id: "phones", title: "Phones & Tablets", tone: "blue", scene: "phone" },
     { id: "home-internet", title: "Internet & Wi‑Fi", tone: "green", scene: "wifi" },
     { id: "computers", title: "Computers & Laptops", tone: "gold", scene: "computer" },
     { id: "digital-security", title: "Digital Security", tone: "red", scene: "security" },
-    { id: "learning-certification", title: "Learning & Certification", tone: "purple", scene: "skills" },
     { id: "general-tech", title: "General Technology", tone: "green", scene: "parenting" },
   ];
 
@@ -179,19 +181,19 @@ const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
       guide: "Choose the area you want to see explained or demonstrated. I’ll guide you to the right visual learning route.",
       areas: EIGHT_TECH_AREAS,
     },
+    "peer-guidance": {
+      label: "Peer Guidance",
+      heading: "Which career, learning or technology pathway would you like to explore?",
+      intro: "Start with Career & Certification Guidance to compare professional pathways, or choose another technology area.",
+      guide: "Explore your options before choosing training. Personalised AI-assisted career counselling is planned, not yet live.",
+      areas: PEER_AREAS,
+    },
     "build-skills": {
       label: "Build My Skills",
       heading: "Which skill area do you want to develop?",
       intro: "Choose the learning family that best matches the skills you want to build.",
       guide: "Choose the skill area closest to your goal. I’ll guide you toward the right structured learning route.",
       areas: SKILL_AREAS,
-    },
-    "peer-guidance": {
-      label: "Peer Guidance",
-      heading: "What would you like guidance or discussion about?",
-      intro: "Choose the area closest to your question.",
-      guide: "Choose the area closest to your question. I’ll guide you toward the right discussion and advice space.",
-      areas: PEER_AREAS,
     },
   };
 
@@ -228,21 +230,21 @@ const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
   };
 
   const initStep2 = (): void => {
-    const page = document.querySelector<HTMLElement>(".dg-step-page[data-step3-path]");
+    const page = document.querySelector<HTMLElement>('.dg-step-page[data-dg-step="2"]');
     if (!page || page.dataset.dgStep2Ready === "true") return;
     page.dataset.dgStep2Ready = "true";
-    const form = document.querySelector<HTMLFormElement>("#dg-step-one-form")!;
-    const grid = document.querySelector<HTMLElement>("#dg-area-grid")!;
+    const form = page.querySelector<HTMLFormElement>("#dg-step-one-form")!;
+    const grid = page.querySelector<HTMLElement>("#dg-area-grid")!;
     const continueButton = form.querySelector<HTMLButtonElement>(".dg-continue")!;
-    const status = document.querySelector<HTMLElement>("#dg-status")!;
-    const purposeLabel = document.querySelector<HTMLElement>("#dg-purpose-label")!;
-    const heading = document.querySelector<HTMLElement>("#dg-area-heading")!;
-    const intro = document.querySelector<HTMLElement>("#dg-area-intro")!;
-    const guideCopy = document.querySelector<HTMLElement>("#dg-guide-copy")!;
-    const backLink = document.querySelector<HTMLAnchorElement>("#dg-back-link")!;
+    const status = page.querySelector<HTMLElement>("#dg-status")!;
+    const purposeLabel = page.querySelector<HTMLElement>("#dg-purpose-label")!;
+    const heading = page.querySelector<HTMLElement>("#dg-area-heading")!;
+    const intro = page.querySelector<HTMLElement>("#dg-area-intro")!;
+    const guideCopy = page.querySelector<HTMLElement>("#dg-guide-copy")!;
+    const backLink = page.querySelector<HTMLAnchorElement>("#dg-back-link")!;
 
     const params = new URLSearchParams(window.location.search);
-    let zone = params.get("zone") || "";
+    let zone = (params.get("zone") ?? params.get("dg-zone")) || "";
     let storedZone = "";
     let storedArea = "";
     try {
@@ -253,7 +255,7 @@ const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
     zone = zone || storedZone || "quick-help";
     if (!Object.prototype.hasOwnProperty.call(ZONE_CONFIG, zone)) zone = "quick-help";
     const config = ZONE_CONFIG[zone];
-    const candidate = params.get("area") || (storedZone === zone ? storedArea : "");
+    const candidate = (params.get("area") ?? params.get("dg-area")) || (storedZone === zone ? storedArea : "");
     const savedArea = config.areas.some((item) => item.id === candidate) ? candidate : "";
 
     const persistSelection = (area: string): void => {
@@ -283,14 +285,14 @@ const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
         </div>
 
         <label class="dg-area-title" for="area-${area.id}">
-          <input id="area-${area.id}" type="radio" name="dg-area" value="${area.id}" />
+          <input id="area-${area.id}" type="radio" name="area" value="${area.id}" />
           <span class="dg-card-radio" aria-hidden="true"></span>
           <span class="dg-area-title-text">${area.title}</span>
         </label>
       </article>
     `).join("");
 
-    const radios = grid.querySelectorAll<HTMLInputElement>('input[name="dg-area"]');
+    const radios = grid.querySelectorAll<HTMLInputElement>('input[name="area"]');
 
     radios.forEach((radio) => {
       if (savedArea && radio.value === savedArea && config.areas.some((item) => item.id === savedArea)) {
@@ -312,24 +314,23 @@ const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
     grid.addEventListener("click", (event) => {
       const target = event.target;
       if (!(target instanceof Element) || target.closest("label, input")) return;
-      target.closest("[data-area-card]")?.querySelector<HTMLInputElement>('input[name="dg-area"]')?.click();
+      target.closest("[data-area-card]")?.querySelector<HTMLInputElement>('input[name="area"]')?.click();
     });
 
-    backLink.href = page.getAttribute("data-step1-path") || "/guides/";
+    const backUrl = new URL(page.getAttribute("data-step1-path") || "/guides/", window.location.origin);
+    backUrl.searchParams.set("zone", zone);
+    backLink.href = backUrl.pathname + backUrl.search;
 
+    form.querySelector<HTMLInputElement>('input[name="zone"]')!.value = zone;
     form.addEventListener("submit", (event) => {
-      event.preventDefault();
-
-      const selected = form.querySelector<HTMLInputElement>('input[name="dg-area"]:checked');
-      if (!selected || !config.areas.some((item) => item.id === selected.value)) return;
+      const selected = form.querySelector<HTMLInputElement>('input[name="area"]:checked');
+      if (!selected || !(config.areas.some((item) => item.id === selected.value))) {
+        event.preventDefault();
+        status.textContent = "Please choose a valid option before continuing.";
+        return;
+      }
       persistSelection(selected.value);
-
-      const step3Path = page.getAttribute("data-step3-path") || "/guides/step-3/";
-      const target = new URL(step3Path, window.location.origin);
-      target.searchParams.set("zone", zone);
-      target.searchParams.set("area", selected.value);
-
-      window.location.href = target.toString();
+      // Browser submits all named fields as a GET query. No router or storage dependency.
     });
   };
 
