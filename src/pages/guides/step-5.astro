@@ -231,7 +231,7 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
               <b aria-hidden="true">↗</b>
             </a>
 
-            <a id="qh-watch-learn" class="qh-media-link qh-media-link--onocra" href="#">
+            <a id="qh-watch-learn" data-astro-reload class="qh-media-link qh-media-link--onocra" href="#">
               <span class="qh-media-link-icon" aria-hidden="true">◎</span>
               <span>
                 <strong id="qh-watch-learn-title">ONOCRA Watch &amp; Learn</strong>
@@ -243,12 +243,12 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
         </section>
 
         <div class="qh-footer qh-footer--lower">
-          <a class="qh-back" id="qh-back-link" href={step4Path}>
+          <a class="qh-back" id="qh-back-link" data-astro-reload href={step4Path}>
             <span aria-hidden="true">←</span>
             <span id="qh-back-label">Return to your selection</span>
           </a>
 
-          <a class="qh-restart" id="qh-restart-link" href={step1Path}>
+          <a class="qh-restart" id="qh-restart-link" data-astro-reload href={step1Path}>
             Start again
             <span aria-hidden="true">↻</span>
           </a>
@@ -274,7 +274,7 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
     "it-support": "IT Support & Troubleshooting",
     "networking-wifi": "Networking & Wi-Fi",
     "cybersecurity": "Digital Safety & Cybersecurity",
-    "learning-certification": "Learning & Certification",
+    "learning-certification": "Career & Certification Guidance",
     "general-tech": "General Technology"
   };
 
@@ -353,16 +353,16 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
     "quick-help": "Fix a Problem",
     "read-learn": "Read and Learn",
     "watch-learn": "Watch and Learn",
-    "build-skills": "Build My Skills",
-    "peer-guidance": "Peer Guidance"
+    "peer-guidance": "Peer Guidance",
+    "build-skills": "Build My Skills"
   };
 
   const ROUTE_AREAS: Record<string, string[]> = {
     "quick-help": ["phones", "tablets", "home-internet", "home-wifi", "computers", "laptops", "digital-security", "digital-parenting"],
     "read-learn": ["phones", "tablets", "home-internet", "home-wifi", "computers", "laptops", "digital-security", "digital-parenting"],
     "watch-learn": ["phones", "tablets", "home-internet", "home-wifi", "computers", "laptops", "digital-security", "digital-parenting"],
-    "build-skills": ["digital-skills-ai", "it-support", "networking-wifi", "cybersecurity"],
-    "peer-guidance": ["phones", "home-internet", "computers", "digital-security", "learning-certification", "general-tech"]
+    "peer-guidance": ["phones", "home-internet", "computers", "digital-security", "learning-certification", "general-tech"],
+    "build-skills": ["digital-skills-ai", "it-support", "networking-wifi", "cybersecurity"]
   };
 
   const AREA_CATEGORIES: Record<string, string[]> = {
@@ -714,7 +714,7 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
 
 
   // The learning routes are preparatory guidance, not published courses or live services.
-  const routeMatrix = (zone: string, topic: string, categoryLabel: string): MatrixLane[] => {
+  const routeMatrix = (zone: string, topic: string, categoryLabel: string, area: string): MatrixLane[] => {
     const lanes = (titles: string[][], items: string[][]): MatrixLane[] =>
       titles.map(([eyebrow, title], i) => ({
         id: ["start", "check", "next", "escalate"][i], eyebrow, title,
@@ -735,6 +735,14 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
         ["Watch the full explanation before following any steps.", "Identify the settings, tools or prerequisites shown.", "Compare unfamiliar steps with official documentation."],
         ["Pause and follow one safe, reversible step at a time.", "Keep important files backed up before any reset or reinstall.", "Never disclose passwords or verification codes to a video creator."],
         ["Check that the outcome matches what was demonstrated.", "Save the useful video link for later reference.", "Use Fix a Problem or official support if you still have an unresolved issue."],
+      ]);
+    if (zone === "peer-guidance" && area === "learning-certification") return lanes(
+      [["EXPLORE", "Identify your career goal"], ["COMPARE", "Compare professional pathways"], ["PREPARE", "Build the required skills"], ["PROGRESS", "Verify recognised qualifications"]],
+      [
+        [`Explore ${topic} within ${categoryLabel}.`, "Consider your education, interests, current skills and study time.", "Check realistic job requirements using current vacancies."],
+        ["Compare cybersecurity, AI and cloud computing where relevant to your goal.", "Review prerequisites, costs, duration and learning outcomes.", "Use official certification information and independent advice."],
+        ["Identify foundational knowledge and practical skill gaps.", "Explore Build My Skills for planned training pathways.", "Personalised AI counselling and paid BMS courses are not yet live."],
+        ["Check Microsoft, Google Cloud or Cisco pathways where relevant.", "Verify the training provider's current authorisation and total costs.", "ONOCRA certificates are distinct from external qualifications; no partnership is implied."],
       ]);
     return lanes(
       [["DEFINE", "Describe your question"], ["PREPARE", "Gather useful context"], ["DISCUSS", "Seek informed advice"], ["VERIFY", "Evaluate the response"]],
@@ -758,13 +766,13 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
       storedCategory = sessionStorage.getItem("onocra-dg-category") || "";
       storedIssue = sessionStorage.getItem("onocra-dg-issue") || "";
     } catch { /* Full URL works without session storage. */ }
-    const zone = params.get("zone") || storedZone || "";
+    const zone = (params.get("zone") ?? params.get("dg-zone")) || storedZone || "";
     const validZone = Object.prototype.hasOwnProperty.call(ROUTE_LABELS, zone);
-    const area = params.get("area") || (storedZone === zone ? storedArea : "");
+    const area = (params.get("area") ?? params.get("dg-area")) || (storedZone === zone ? storedArea : "");
     const validArea = validZone && ROUTE_AREAS[zone].includes(area);
-    const category = params.get("category") || (storedZone === zone && storedArea === area ? storedCategory : "");
+    const category = (params.get("category") ?? params.get("dg-category")) || (storedZone === zone && storedArea === area ? storedCategory : "");
     const validCategory = validArea && (AREA_CATEGORIES[area] || []).includes(category);
-    const issue = params.get("issue") || (storedZone === zone && storedArea === area && storedCategory === category ? storedIssue : "");
+    const issue = (params.get("issue") ?? params.get("dg-issue")) || (storedZone === zone && storedArea === area && storedCategory === category ? storedIssue : "");
     const validIssue = validCategory && Object.prototype.hasOwnProperty.call(CATEGORY_TOPICS[category] || {}, issue);
     const isQuickHelp = zone === "quick-help";
     const routeLabel = validZone ? ROUTE_LABELS[zone] : "Diagnostics & Guides";
@@ -835,7 +843,13 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
       "build-skills": {heading: "Build My Skills — Learn & Certify", title: "Your selected training pathway", kicker: "ONOCRA BUILD MY SKILLS", subtitle: "Explore the training pathway for your chosen topic.", guide: "Your selected topic will determine the training and assessments available to you.", status: "PLANNED", note: "Training pathway", commands: [], message: "This training topic has not yet been published. No enrolment, assessment or certification is currently available here."},
       "peer-guidance": {heading: "Your Peer Guidance Plan", title: "Prepare your question", kicker: "ONOCRA PEER GUIDANCE", subtitle: "Prepare a clear question and evaluate advice for your selected topic.", guide: "Share only non-sensitive context and verify advice before acting.", status: "GUIDE", note: "Discussion preparation", commands: ["Describe your question clearly.", "Protect personal information.", "Verify recommendations."], message: "This is preparation for seeking peer advice. Live ONOCRA community discussions and responses have not yet been connected."},
     };
-    const cfg = settings[zone];
+    const cfg = zone === "peer-guidance" && area === "learning-certification" ? {
+      ...settings[zone], heading: "Your Career & Certification Guidance", title: "Compare your professional pathways",
+      subtitle: "Explore a structured career and learning plan before choosing training.",
+      guide: "Compare options, build your skills and verify qualifications before enrolling.", note: "Career pathway",
+      commands: ["Explore your career goal.", "Compare suitable learning options.", "Choose training with confidence."],
+      message: "This is a preparatory career roadmap, not personalised AI counselling. BMS courses and institutional referral partnerships are planned, not yet available."
+    } : settings[zone];
     setText("#dg-result-heading", cfg.heading);
     setText("#dg-result-subtitle", cfg.subtitle);
     setText("#dg-guide-copy", cfg.guide);
@@ -858,7 +872,7 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
       ["#qh-command-strip", "#qh-matrix", "#qh-media-panel"].forEach(selector => setHidden(selector, true));
       return;
     }
-    const lanes = isQuickHelp ? buildMatrix(issue, category, area) : routeMatrix(zone, issueLabel, categoryLabel);
+    const lanes = isQuickHelp ? buildMatrix(issue, category, area) : routeMatrix(zone, issueLabel, categoryLabel, area);
     lanes.forEach((lane, i) => {
       setText(`#qh-lane-${i}-eyebrow`, lane.eyebrow);
       setText(`#qh-lane-${i}-title`, lane.title);
@@ -883,7 +897,11 @@ const step1Path = getRelativeLocaleUrl(locale, "guides");
     setLink("#qh-video-tutorial", youtube(`${query} step by step tutorial`));
     setText("#qh-video-tutorial-title", "Step-by-Step Tutorials");
     setText("#qh-video-tutorial-note", "Search YouTube for walkthroughs");
-    if (zone !== "watch-learn" && ROUTE_AREAS["watch-learn"].includes(area)) {
+    if (zone === "peer-guidance" && area === "learning-certification") {
+      setLink("#qh-watch-learn", target(2, {zone: "build-skills"}));
+      setText("#qh-watch-learn-title", "Explore Build My Skills");
+      setText("#qh-watch-learn-note", "View planned learning pathways — courses not yet published");
+    } else if (zone !== "watch-learn" && ROUTE_AREAS["watch-learn"].includes(area)) {
       // These technology routes share the exact same Step 3 and 4 taxonomy.
       setLink("#qh-watch-learn", target(5, {zone: "watch-learn", area, category, issue}));
       setText("#qh-watch-learn-title", "ONOCRA Watch & Learn");
