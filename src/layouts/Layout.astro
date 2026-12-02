@@ -50,15 +50,44 @@ const localeFreePath = Astro.url.pathname
 const englishURL = getRelativeLocaleUrl("en", localeFreePath);
 const germanURL = getRelativeLocaleUrl("de", localeFreePath);
 
-const siteNavLabel = (item: (typeof SITE_NAV)[number]) =>
-  locale === "de" ? item.labelDe : item.label;
+// Navigation alignment: keep the existing SITE_NAV order and icon artwork.
+// Dedicated pages replace the former homepage-only anchors.
+const directNavPaths: Record<string, string> = {
+  guides: "guides/",
+  philosophy: "philosophy/",
+  contacts: "contact/",
+  contact: "contact/",
+  policy: "policies/",
+};
+const siteNavHref = (item: (typeof SITE_NAV)[number]) => {
+  const directPath = directNavPaths[item.id];
+  return directPath
+    ? getRelativeLocaleUrl(locale, directPath)
+    : `${homeURL}${item.hash}`;
+};
+const siteNavLabel = (item: (typeof SITE_NAV)[number]) => {
+  if (item.id === "philosophy") {
+    return locale === "de" ? "Über ONOCRA & Philosophie" : "About & Philosophy";
+  }
+  if (item.id === "policy") {
+    return locale === "de" ? "Richtlinien & Website-Infos" : "Policies & Site Information";
+  }
+  return locale === "de" ? item.labelDe : item.label;
+};
 
 const currentPath = Astro.url.pathname;
 const isHome = currentPath === "/" || currentPath === homeURL;
 const isReviews = currentPath.includes("/reviews");
 
-const isActive = (id: string) =>
-  id === "home" ? isHome : id === "reviews" ? isReviews : false;
+const isActive = (id: string) => {
+  if (id === "home") return isHome;
+  if (id === "reviews") return isReviews;
+  const directPath = directNavPaths[id];
+  if (!directPath) return false;
+  const target = getRelativeLocaleUrl(locale, directPath).replace(/\/$/, "");
+  const current = currentPath.replace(/\/$/, "");
+  return current === target || current.startsWith(`${target}/`);
+};
 ---
 
 <!doctype html>
@@ -150,6 +179,19 @@ const isActive = (id: string) =>
         root.setAttribute("data-theme", theme);
         root.classList.toggle("dark", theme === "dark");
         window.__theme = { value: theme };
+        // Preserve the active theme across ClientRouter swaps. The existing
+        // theme.ts remains the sole owner of the theme button's click action.
+        if (!window.__onocraThemeSwapBound) {
+          window.__onocraThemeSwapBound = true;
+          document.addEventListener("astro:before-swap", (event) => {
+            const nextRoot = event.newDocument?.documentElement;
+            if (!nextRoot) return;
+            const activeRoot = document.documentElement;
+            const activeTheme = activeRoot.getAttribute("data-theme") === "dark" || activeRoot.classList.contains("dark") ? "dark" : "light";
+            nextRoot.setAttribute("data-theme", activeTheme);
+            nextRoot.classList.toggle("dark", activeTheme === "dark");
+          });
+        }
       })();
     </script>
 
@@ -204,6 +246,8 @@ const isActive = (id: string) =>
         --on-shadow-md: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 34px -12px rgba(0, 0, 0, 0.55);
         --on-shadow-pop: 0 2px 6px rgba(0, 0, 0, 0.4), 0 22px 48px -14px rgba(0, 0, 0, 0.7);
       }
+      html { color-scheme: light; }
+      html:is([data-theme="dark"],.dark) { color-scheme: dark; }
       html {
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
@@ -452,7 +496,7 @@ const isActive = (id: string) =>
             {
               SITE_NAV.map((item) => (
                 <a
-                  href={`${homeURL}${item.hash}`}
+                  href={siteNavHref(item)}
                   class:list={{ active: isActive(item.id) }}
                   aria-current={isActive(item.id) ? "page" : undefined}
                 >
