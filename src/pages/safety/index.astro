@@ -1,7 +1,7 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
-import SafetyHeader from "@/components/Safety/Header.astro";
+import Header from "@/components/Header.astro";
 import SafetyFooter from "@/components/Footer.astro";
 import config from "@/config";
 
@@ -82,10 +82,10 @@ const officialResourceRegions = [
     name: "United States",
     flagImage: "/internet/flag-us.png",
     stores: [
-      { name: "FTC ReportFraud", logo: "/safety/safetyroute.png", url: "https://reportfraud.ftc.gov/" },
-      { name: "IdentityTheft.gov", logo: "/safety/safetyroute.png", url: "https://www.identitytheft.gov/" },
-      { name: "CISA", logo: "/safety/safetyroute.png", url: "https://www.cisa.gov/" },
-      { name: "FBI IC3", logo: "/safety/safetyroute.png", url: "https://www.ic3.gov/" },
+      { name: "FTC ReportFraud", badge: "FTC", url: "https://reportfraud.ftc.gov/" },
+      { name: "IdentityTheft.gov", badge: "ID THEFT", url: "https://www.identitytheft.gov/" },
+      { name: "CISA", badge: "CISA", url: "https://www.cisa.gov/" },
+      { name: "FBI IC3", badge: "IC3", url: "https://www.ic3.gov/" },
     ],
   },
   {
@@ -93,10 +93,10 @@ const officialResourceRegions = [
     name: "United Kingdom",
     flagImage: "/internet/flag-uk.png",
     stores: [
-      { name: "NCSC", logo: "/safety/safetyroute.png", url: "https://www.ncsc.gov.uk/" },
-      { name: "Report Fraud", logo: "/safety/safetyroute.png", url: "https://www.reportfraud.police.uk/" },
-      { name: "ICO", logo: "/safety/safetyroute.png", url: "https://ico.org.uk/" },
-      { name: "Citizens Advice", logo: "/safety/safetyroute.png", url: "https://www.citizensadvice.org.uk/consumer/scams/" },
+      { name: "NCSC", badge: "NCSC", url: "https://www.ncsc.gov.uk/" },
+      { name: "Report Fraud", badge: "REPORT FRAUD", url: "https://www.reportfraud.police.uk/" },
+      { name: "ICO", badge: "ICO", url: "https://ico.org.uk/" },
+      { name: "Citizens Advice", badge: "CITIZENS ADVICE", url: "https://www.citizensadvice.org.uk/consumer/scams/" },
     ],
   },
   {
@@ -104,10 +104,10 @@ const officialResourceRegions = [
     name: "Germany",
     flagImage: "/internet/flag-germany.png",
     stores: [
-      { name: "BSI", logo: "/safety/safetyroute.png", url: "https://www.bsi.bund.de/" },
-      { name: "Verbraucherzentrale", logo: "/safety/safetyroute.png", url: "https://www.verbraucherzentrale.de/" },
-      { name: "Polizei Beratung", logo: "/safety/safetyroute.png", url: "https://www.polizei-beratung.de/" },
-      { name: "BKA", logo: "/safety/safetyroute.png", url: "https://www.bka.de/" },
+      { name: "BSI", badge: "BSI", url: "https://www.bsi.bund.de/" },
+      { name: "Verbraucherzentrale", badge: "VZ", url: "https://www.verbraucherzentrale.de/" },
+      { name: "Polizei Beratung", badge: "POLIZEI", url: "https://www.polizei-beratung.de/" },
+      { name: "BKA", badge: "BKA", url: "https://www.bka.de/" },
     ],
   },
 ];
@@ -164,7 +164,7 @@ const routeGroups = [
   title="Digital Security | ONOCRA"
   description="Practical household guidance for scams, phishing, passwords, accounts, malware, privacy, safer browsing, family security and recovery."
 >
-  <SafetyHeader />
+  <Header />
 
   <main id="main-content" class="phones-hub internet-hub phones-internet-parity safety-hub-phones-parity">
     <!-- ========================================
@@ -557,7 +557,7 @@ const routeGroups = [
         <div><img src="/phones/consumersreport.png" alt="Consumer Reports" loading="lazy" /><small>US consumer testing and security-product reviews</small></div>
         <div><img src="/phones/pcmag.png" alt="PCMag" loading="lazy" /><small>Security software and technology reviews</small></div>
         <div><img src="/phones/which.png" alt="Which?" loading="lazy" /><small>UK consumer guidance and product testing</small></div>
-        <div><img src="/safety/safetyroute.png" alt="" loading="lazy" /><small>Official national cybersecurity and fraud resources</small></div>
+        <div><img src="/safety/safetyroute.png" onerror="this.onerror=null;this.src='/guides/pelican-guide.png';" alt="" loading="lazy" /><small>Official national cybersecurity and fraud resources</small></div>
       </div>
     </section>
 
@@ -615,7 +615,7 @@ const routeGroups = [
               <div class="bp13-retailer-links">
                 {region.stores.map((store) => (
                   <a class="bp13-retailer-link" href={store.url} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${store.name} in a new tab`}>
-                    <img src={store.logo} alt="" loading="lazy" decoding="async" />
+                    <span class="security-resource-badge" aria-hidden="true">{store.badge}</span>
                     <small>{store.name} <span aria-hidden="true">↗</span></small>
                   </a>
                 ))}
@@ -636,7 +636,7 @@ const routeGroups = [
           <h2 id="route-heading">Reporting, recovery<br class="route-desktop-break" /> and trusted security resources</h2>
           <p>ONOCRA explains the situation and next steps. When an authority, bank, platform or account provider must act, follow the official route instead.</p>
         </div>
-        <img class="route-heading-image" src="/safety/safetyroute.png" alt="ONOCRA Routes to trusted Digital Security reporting and support resources" loading="lazy" decoding="async" />
+        <img class="route-heading-image" src="/safety/safetyroute.png" onerror="this.onerror=null;this.src='/guides/pelican-guide.png';" alt="ONOCRA Routes to trusted Digital Security reporting and support resources" loading="lazy" decoding="async" />
       </div>
 
       <div class="route-directories">
@@ -9107,7 +9107,74 @@ html:is(.dark,[data-theme="dark"]) .phones-hub.phones-internet-parity .phones-he
   }
 }
 </style>
-\n<style>\n/* =========================================================\n   V9 — robust media correction\n   Full hero artwork visible; no chick cropping.\n   Video accepts both the clean filename and the original uploaded filename.\n   ========================================================= */\n.phones-hub.phones-internet-parity .phones-hero-marketing .hero-art.hero-art-portrait {\n  position:relative !important;\n  width:100% !important;\n  height:auto !important;\n  min-height:0 !important;\n  max-height:none !important;\n  aspect-ratio:1672 / 941 !important;\n  display:flex !important;\n  align-items:center !important;\n  justify-content:center !important;\n  overflow:hidden !important;\n  padding:0 !important;\n  margin:0 !important;\n  border-radius:22px !important;\n  background:#f7f8f2 !important;\n}\n.phones-hub.phones-internet-parity .phones-hero-marketing .hero-art.hero-art-portrait::before,\n.phones-hub.phones-internet-parity .phones-hero-marketing .hero-art.hero-art-portrait::after {\n  display:none !important;\n  content:none !important;\n}\n.phones-hub.phones-internet-parity .phones-hero-marketing .hero-art.hero-art-portrait img {\n  position:relative !important;\n  inset:auto !important;\n  display:block !important;\n  width:100% !important;\n  height:100% !important;\n  max-width:100% !important;\n  max-height:100% !important;\n  object-fit:contain !important;\n  object-position:center center !important;\n  transform:none !important;\n  margin:0 !important;\n  padding:0 !important;\n  border:0 !important;\n  border-radius:21px !important;\n  filter:none !important;\n}\n\n/* Compact player uses its poster; expanded player keeps native controls. */\n.phones-hub.phones-internet-parity .hero-video-shell,\n.phones-hub.phones-internet-parity .ask-video-shell {\n  background:#17332d !important;\n}\n.phones-hub.phones-internet-parity .hero-video-shell video,\n.phones-hub.phones-internet-parity .ask-feature-video {\n  width:100% !important;\n  height:100% !important;\n  object-fit:contain !important;\n  background:#17332d !important;\n}\n\n@media (max-width:820px){\n  .phones-hub.phones-internet-parity .phones-hero-marketing .hero-art.hero-art-portrait {\n    aspect-ratio:1672 / 941 !important;\n    width:100% !important;\n    height:auto !important;\n  }\n}\n</style>\n
+
+<style>
+/* =========================================================
+   V9 — robust media correction
+   Full hero artwork visible; no chick cropping.
+   Video accepts both the clean filename and the original uploaded filename.
+   ========================================================= */
+.phones-hub.phones-internet-parity .phones-hero-marketing .hero-art.hero-art-portrait {
+  position:relative !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  aspect-ratio:1672 / 941 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  overflow:hidden !important;
+  padding:0 !important;
+  margin:0 !important;
+  border-radius:22px !important;
+  background:#f7f8f2 !important;
+}
+.phones-hub.phones-internet-parity .phones-hero-marketing .hero-art.hero-art-portrait::before,
+.phones-hub.phones-internet-parity .phones-hero-marketing .hero-art.hero-art-portrait::after {
+  display:none !important;
+  content:none !important;
+}
+.phones-hub.phones-internet-parity .phones-hero-marketing .hero-art.hero-art-portrait img {
+  position:relative !important;
+  inset:auto !important;
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  max-width:100% !important;
+  max-height:100% !important;
+  object-fit:contain !important;
+  object-position:center center !important;
+  transform:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:21px !important;
+  filter:none !important;
+}
+
+/* Compact player uses its poster; expanded player keeps native controls. */
+.phones-hub.phones-internet-parity .hero-video-shell,
+.phones-hub.phones-internet-parity .ask-video-shell {
+  background:#17332d !important;
+}
+.phones-hub.phones-internet-parity .hero-video-shell video,
+.phones-hub.phones-internet-parity .ask-feature-video {
+  width:100% !important;
+  height:100% !important;
+  object-fit:contain !important;
+  background:#17332d !important;
+}
+
+@media (max-width:820px){
+  .phones-hub.phones-internet-parity .phones-hero-marketing .hero-art.hero-art-portrait {
+    aspect-ratio:1672 / 941 !important;
+    width:100% !important;
+    height:auto !important;
+  }
+}
+</style>
+
 
 <style>
 /* =========================================================
@@ -9551,4 +9618,206 @@ html:is(.dark,[data-theme="dark"]) .phones-hub.phones-internet-parity .hero-tagl
       height:60px;
     }
   }
+</style>
+
+<style is:global>
+
+/* ONOCRA Digital Security — consolidated dark-theme repair.
+   The page has accumulated later light-only !important overrides.
+   Explicit global theme selectors + the existing main ID ensure the
+   dark palette wins without changing the light theme or other hubs.
+   Original images, routes, scripts and layout are preserved. */
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity {
+  --ph-dark-panel: #192f29;
+  --ph-dark-card: #243b33;
+  --ph-dark-raised: #2c473c;
+  --ph-dark-border: #6c8372;
+  --ph-dark-white: #ffffff;
+  --ph-dark-gold: #ffda80;
+  --ph-dark-yellow: #ffe99b;
+  color: var(--ph-dark-white) !important;
+  color-scheme: dark;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.phones-hero, .ask-section, .device-section, .popular-section, .guides-panel, .parenting-panel, .editorial-latest, .phones-reviews, .bp13-choose-section, .onocra-route, .phones-useful) {
+  background: var(--ph-dark-panel) !important;
+  border-color: var(--ph-dark-border) !important;
+  color: var(--ph-dark-white) !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,.16) !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-botanical-tagline, .device-card, .device-menu, .device-service-group, .device-submenu, .quick-layout, .quick-content, .quick-categories, .parenting-partner, .featured-article, .bp10-compare-copy, .rv8-evaluation, .rv8-sources, .bp13-choose-categories, .bp13-retailers, .bp13-retailer-row, .route-category, .route-brand-list, .route-brand, .video-browser, .useful-feedback-column, .useful-loop-column) {
+  background: var(--ph-dark-card) !important;
+  border-color: var(--ph-dark-border) !important;
+  color: var(--ph-dark-white) !important;
+  box-shadow: none !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.device-dropdown > summary, .device-service-group > summary, .quick-tab, .quick-question, .quick-question > summary, .guide-item, .guide-item > summary, .latest-topic, .latest-topic > summary, .route-category > summary, .route-brand > summary, .useful-question, .useful-question > summary, .video-browser > summary, .try-chip, .video-topic-row a, .bp10-journey-card, .bp13-choice-card, .bp13-retailer-link, .brand-logo-chip, .hero-flag-item, .ask-video-fallback) {
+  background: var(--ph-dark-raised) !important;
+  border-color: var(--ph-dark-border) !important;
+  color: var(--ph-dark-white) !important;
+  box-shadow: none !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-answer, .guide-detail, .latest-topic-body, .route-brand-body, .video-browser-body, .useful-question fieldset, .useful-comment) {
+  background: var(--ph-dark-card) !important;
+  border-color: var(--ph-dark-border) !important;
+  color: var(--ph-dark-white) !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art, .device-image, .bp10-product-visual, .bp13-choose-art, .guides-art-column, .bp11-card-image, .bp13-choice-image) {
+  background: var(--ph-dark-card) !important;
+  border-color: var(--ph-dark-border) !important;
+  box-shadow: none !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.mid-ad, .top-ad) {
+  background: #242c2a !important;
+  border-color: #7a8176 !important;
+  color: var(--ph-dark-white) !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(p, h1, h2, h3, h4, h5, h6, li, small, strong, b, span, label, legend, summary, button, a, dt, dd) {
+  color: var(--ph-dark-white) !important;
+  text-shadow: none !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(h1,h2,h3,h4,h5,h6,.eyebrow,.hero-tagline-kicker,.regional-focus,.hero-tagline-main,.quick-fix-signature,.featured-label,.featured-visual-kicker,.loop-follow-label,.service-label strong,.device-service-heading strong,.quick-tab span,.bp10-card-copy strong,.bp13-choice-body strong,.rv8-eval-item strong,.bp13-region-label strong,.parenting-partner-copy strong,.route-category > summary strong,.latest-topic summary small) {
+  color: var(--ph-dark-gold) !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(a, a :is(span,strong,small,b), .quick-plus,.guide-plus,.route-plus,.useful-plus,.device-service-plus,.service-chevron,.search-symbol,.icon-button,.video-browser > summary > span, .latest-topic > summary > span:last-child) {
+  color: var(--ph-dark-yellow) !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-tab.is-active,.quick-tab[aria-pressed="true"],.device-service-group[open] > summary,.device-dropdown[open] > summary,.quick-question[open] > summary,.guide-item[open] > summary,.latest-topic[open] > summary,.route-category[open] > summary,.route-brand[open] > summary,.useful-question[open] > summary,.video-browser[open] > summary) {
+  background: #365346 !important;
+  border-color: #d5b76b !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.try-chip,.video-topic-row a,.quick-tab,.device-dropdown > summary,.device-service-group > summary,.device-submenu a,.quick-question > summary,.guide-item > summary,.latest-topic > summary,.route-category > summary,.route-brand > summary,.useful-question > summary,.video-browser > summary,.bp10-journey-card,.bp13-choice-card,.bp13-retailer-link):is(:hover,:focus-visible) {
+  background: #365346 !important;
+  border-color: #d5b76b !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.service-chevron,.device-service-plus,.video-browser > summary > span,.ask-video-play-icon,.hero-feature-tag) {
+  background: #3a4b36 !important;
+  border-color: #bba267 !important;
+  color: var(--ph-dark-yellow) !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.search-field,.loop-subscribe) {
+  background: #172b25 !important;
+  border-color: var(--ph-dark-border) !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),textarea,select) {
+  background: #172b25 !important;
+  color: var(--ph-dark-white) !important;
+  border-color: #8da18f !important;
+  caret-color: var(--ph-dark-yellow);
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(input,textarea)::placeholder {
+  color: #ffffff !important;
+  opacity: .9 !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(input[type="radio"],input[type="checkbox"]) {
+  accent-color: #ffda80;
+  color-scheme: dark;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.search-button,#security-feedback-submit,.loop-subscribe button) {
+  background: #365346 !important;
+  border: 1px solid #c7a75d !important;
+  color: var(--ph-dark-yellow) !important;
+  box-shadow: none !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.search-button,#security-feedback-submit,.loop-subscribe button):is(:hover,:focus-visible) {
+  background: #49644f !important;
+  color: var(--ph-dark-white) !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(a,button,summary,input,textarea,select):focus-visible {
+  outline: 2px solid #ffda80 !important;
+  outline-offset: 2px;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.brand-logo-chip img,.bp13-retailer-link img,.rv8-eval-heading > img,.rv8-sources img,.parenting-partner > img,.loop-socials img) {
+  background: #fffdf7 !important;
+  filter: none !important;
+  opacity: 1 !important;
+  border-radius: 6px;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .rv8-evaluation .rv8-eval-item img[src$="/everydayuse.png"] {
+  filter: brightness(0) invert(1) !important;
+  opacity: 1 !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-flag-item img,.bp13-country-flag) {
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.featured-visual,.ask-video-shell) {
+  background-color: #142820 !important;
+  border-color: var(--ph-dark-border) !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .ask-video-launch {
+  color: var(--ph-dark-white) !important;
+}
+
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .ask-video-close {
+  background: #243b33 !important;
+  color: var(--ph-dark-yellow) !important;
+  border-color: #bba267 !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.editorial-section,.hero-security-card,.ask-box,.bp10-card-copy,.bp13-choice-body,.rv8-eval-item,.rv8-sources>div,.bp12-five-steps,.bp12-five-steps li,.route-brand-body,.bp13-retailer-note,.bp13-region-label,.featured-copy) {background:var(--ph-dark-card)!important;border-color:var(--ph-dark-border)!important;color:var(--ph-dark-white)!important;box-shadow:none!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.guides-view-all,.guide-actions a,.latest-view-all,.device-submenu a,.hero-feature-tag,.icon-button) {background:#365346!important;border-color:#bba267!important;color:var(--ph-dark-yellow)!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.brand-row--logos .brand-logo-chip,.hero-flag-item) {background:#fffdf7!important;border-color:#c7d0cc!important;color:#173f36!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.brand-row--logos .brand-logo-chip span,.hero-flag-item strong) {color:#173f36!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-security-card strong,.bp10-card-copy strong,.bp13-choice-body strong) {color:var(--ph-dark-gold)!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art img,.device-image img,.guides-art-column img,.parenting-feature-image,.featured-visual img,.bp10-product-visual img,.bp13-choose-art img,.route-heading-image) {filter:none!important;opacity:1!important;mix-blend-mode:normal!important;}
+
+/* Hub-only sidebar parity. The shared Header and Layout supply navigation.
+   No duplicate sidebar; below 900px the existing mobile menu remains in use. */
+@media(min-width:900px) {
+  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) {--onocra-sidebar-width:156px!important;}
+  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-site-shell > .onocra-sidebar {display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;left:0!important;top:var(--onocra-header-height,150px)!important;bottom:0!important;height:calc(100svh - var(--onocra-header-height,150px))!important;width:var(--onocra-sidebar-width)!important;z-index:60!important;}
+  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-site-shell > .onocra-site-content {padding-left:var(--onocra-sidebar-width)!important;min-width:0!important;}
+  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-inner {height:100%!important;overflow-y:auto!important;}
+  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav {display:flex!important;visibility:visible!important;opacity:1!important;}
+  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav-label {display:block!important;visibility:visible!important;opacity:1!important;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-site-shell > .onocra-sidebar {background:#172923!important;border-right:1px solid #8c794e!important;color:#fff!important;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a, html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a .onocra-sidebar-nav-label {color:#fff!important;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a svg {color:#ffda80!important;stroke:currentColor!important;opacity:1!important;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a:is(:hover,:focus-visible,.active,[aria-current="page"]) {background:#344334!important;color:#ffe99b!important;box-shadow:inset 3px 0 0 #ffda80!important;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a:is(:hover,:focus-visible,.active,[aria-current="page"]) .onocra-sidebar-nav-label {color:#ffe99b!important;}
+  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a:focus-visible {outline:2px solid #d4a54d!important;outline-offset:-2px;}
+}
+@media(max-width:899px) {
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .hubbar .hb-menu {background:#172923!important;color:#fff!important;border-color:#8c794e!important;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .hubbar .hb-menu a {color:#fff!important;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .hubbar .hb-menu a svg {color:#ffda80!important;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .hubbar .hb-menu a:is(:hover,:focus-visible) {background:#344334!important;color:#ffe99b!important;}
+}
+
+</style>
+
+<style is:global>
+
+/* Digital Security — official resource name badges and route illustration. */
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-retailer-link {min-width:0!important;overflow-wrap:anywhere;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-retailer-link .security-resource-badge {display:flex!important;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;width:100%;max-width:132px;padding:6px 8px;margin:0 auto 3px;border:1px solid #b6c6b8;border-radius:7px;background:#fffdf7!important;color:#173f36!important;font:800 11px/1.2 var(--font-manrope,Arial),Arial,sans-serif!important;letter-spacing:.025em;text-align:center;white-space:normal;overflow-wrap:anywhere;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-retailer-link small {white-space:normal!important;overflow-wrap:anywhere!important;text-align:center;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-retailer-links .bp13-retailer-link > .security-resource-badge {background:#fffdf7!important;color:#173f36!important;border-color:#c7a75d!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-retailer-links .bp13-retailer-link > small {color:#ffe99b!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .onocra-route .route-heading-image {display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;max-width:100%!important;height:205px!important;object-fit:contain!important;object-position:center!important;filter:none!important;mix-blend-mode:normal!important;transform:none!important;}
+@media(max-width:650px) { #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .onocra-route .route-heading-image {height:185px!important;max-width:420px!important;margin-inline:auto!important;} }
+
 </style>
