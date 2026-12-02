@@ -1,3 +1,4 @@
+
 import {
   defineConfig,
   envField,
@@ -19,13 +20,42 @@ import {
 import { transformerFileName } from "./src/utils/transformers/fileName";
 import config from "./astro-paper.config";
 
+// ONOCRA SEO sitemap exclusions.
+// These exclusions do not remove pages from the website.
+const sitemapExcludedPaths = [
+  "/404/",
+  "/search/",
+  "/archives/",
+  "/tags/",
+  "/posts/",
+  "/internet/article-preview/",
+];
+
 export default defineConfig({
   site: config.site.url,
+
   integrations: [
     mdx(),
+
     sitemap({
-      filter: page =>
-        config.features?.showArchives !== false || !page.endsWith("/archives/"),
+      filter: page => {
+        const pathname = new URL(page).pathname;
+
+        // Apply the same SEO rules to English and German.
+        const localizedPath =
+          pathname.replace(/^\/de(?=\/|$)/, "") || "/";
+
+        // Normalize trailing slashes.
+        const normalizedPath =
+          localizedPath.replace(/\/+$/, "") + "/";
+
+        // Exclude utility, preview and legacy template pages.
+        return !sitemapExcludedPaths.some(
+          excluded =>
+            normalizedPath === excluded ||
+            normalizedPath.startsWith(excluded)
+        );
+      },
     }),
   ],
 
