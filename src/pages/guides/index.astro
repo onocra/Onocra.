@@ -7,6 +7,9 @@ import config from "@/config";
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const step2Path = getRelativeLocaleUrl(locale, "guides/step-2");
+// Set the confirmed HTTPS applicant portal URL here when the training is deployed.
+// Leave blank until access is ready; do not link to a local test server.
+const applicantTrainingUrl: string = "";
 ---
 
 <Layout
@@ -54,7 +57,6 @@ const step2Path = getRelativeLocaleUrl(locale, "guides/step-2");
             />
           </div>
           <div class="dg-guide-copy">
-            <strong class="dg-guide-title">Diagnostics &amp; Guides</strong>
             <p>
               I’ll guide you to the right section based on your needs. You can change your choice at any time.
             </p>
@@ -179,34 +181,49 @@ const step2Path = getRelativeLocaleUrl(locale, "guides/step-2");
               </span>
             </label>
 
-            <label class="dg-card dg-card--gold">
-              <input type="radio" name="dg-zone" value="build-skills" />
-              <span class="dg-card-radio" aria-hidden="true"></span>
+            <div class="dg-skills-card-group">
+              <label class="dg-card dg-card--gold">
+                <input type="radio" name="dg-zone" value="build-skills" />
+                <span class="dg-card-radio" aria-hidden="true"></span>
 
-              <span class="dg-card-visual">
-                <span class="dg-icon-badge">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m2 8 10-5 10 5-10 5L2 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-                    <path d="M6 10.5V16c3.5 2.7 8.5 2.7 12 0v-5.5M22 8v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                  </svg>
+                <span class="dg-card-visual">
+                  <span class="dg-icon-badge">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m2 8 10-5 10 5-10 5L2 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                      <path d="M6 10.5V16c3.5 2.7 8.5 2.7 12 0v-5.5M22 8v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    </svg>
+                  </span>
+                  <span class="dg-scene dg-scene--skills" aria-hidden="true">
+                    <span class="scene-cap"><i></i><b></b></span>
+                    <span class="scene-orb"></span>
+                  </span>
                 </span>
-                <span class="dg-scene dg-scene--skills" aria-hidden="true">
-                  <span class="scene-cap"><i></i><b></b></span>
-                  <span class="scene-orb"></span>
-                </span>
-              </span>
 
-              <span class="dg-card-copy">
-                <span class="dg-card-title">Build My Skills</span>
-                <span class="dg-card-tag">(Certification)</span>
-                <span class="dg-card-desc">Take structured learning from basics to advanced skills, with professional certification pathways where relevant.</span>
-                <span class="dg-card-points">
-                  <span>Basic to advanced learning</span>
-                  <span>Practical skills development</span>
-                  <span>Certification pathways</span>
+                <span class="dg-card-copy">
+                  <span class="dg-card-title">Build My Skills</span>
+                  <span class="dg-card-tag">(Certification)</span>
+                  <span class="dg-card-desc">Take structured learning from basics to advanced skills, with professional certification pathways where relevant.</span>
+                  <span class="dg-card-points">
+                    <span>Basic to advanced learning</span>
+                    <span>Practical skills development</span>
+                    <span>Certification pathways</span>
+                  </span>
                 </span>
-              </span>
-            </label>
+              </label>
+              {applicantTrainingUrl ? (
+                <a class="dg-applicant-notice" href={applicantTrainingUrl}>
+                  <span class="dg-applicant-kicker"><span class="dg-applicant-dot" aria-hidden="true"></span> APPLICANT TRAINING</span>
+                  <strong>Field Research &amp; Interview Skills</strong>
+                  <span class="dg-applicant-action">Enter applicant training <span aria-hidden="true">→</span></span>
+                </a>
+              ) : (
+                <div class="dg-applicant-notice">
+                  <span class="dg-applicant-kicker"><span class="dg-applicant-dot" aria-hidden="true"></span> APPLICANT TRAINING</span>
+                  <strong>Field Research &amp; Interview Skills</strong>
+                  <span class="dg-applicant-action">Training portal opening soon</span>
+                </div>
+              )}
+            </div>
 
             <label class="dg-card dg-card--purple">
               <input type="radio" name="dg-zone" value="peer-guidance" />
@@ -1435,5 +1452,56 @@ const step2Path = getRelativeLocaleUrl(locale, "guides/step-2");
       width: 66.7px !important;
       height: 52.9px !important;
     }
+  }
+</style>
+
+<style>
+  /* Applicant notice is a separate link, never nested inside the radio label. */
+  .dg-skills-card-group {
+    display: flex;
+    flex-direction: column;
+    gap: .45rem;
+    min-width: 0;
+  }
+  .dg-skills-card-group > .dg-card { flex: 1 1 auto; }
+  .dg-applicant-notice {
+    display: grid;
+    gap: .2rem;
+    padding: .65rem .75rem;
+    border: 1px solid #bd8b29;
+    border-radius: .85rem;
+    background: linear-gradient(135deg, #fff8df, #fffdf5);
+    color: #5e4211;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .dg-applicant-kicker {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .35rem;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+  }
+  .dg-applicant-notice strong { font-family: Georgia, serif; font-size: .95rem; line-height: 1.2; }
+  .dg-applicant-action { font-size: .75rem; font-weight: 700; color: #0d584b; }
+  .dg-applicant-dot {
+    flex: 0 0 .5rem;
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+    background: #b27610;
+    animation: dg-applicant-pulse 1.6s ease-out 3;
+  }
+  @keyframes dg-applicant-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(178, 118, 16, 0); }
+    45% { box-shadow: 0 0 0 .3rem rgba(178, 118, 16, .24); }
+  }
+  a.dg-applicant-notice:hover { background: #fff1c7; border-color: #0d584b; }
+  a.dg-applicant-notice:focus-visible { outline: 3px solid #0d584b; outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    .dg-applicant-dot { animation: none; }
   }
 </style>
