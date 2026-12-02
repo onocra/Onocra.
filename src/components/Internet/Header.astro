@@ -9,10 +9,64 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import config from "@/config";
 
-const locale = Astro.currentLocale ?? config.site.lang;
+const locale = Astro.url.pathname.startsWith("/de/") ? "de" : (Astro.currentLocale ?? config.site.lang);
+const isGermanHub = Astro.url.pathname.replace(/\/+$/, "") === "/de/internet";
+const hubPath = (path: string) => isGermanHub && (path === "/internet/" || path.startsWith("/internet/#")) ? `/de${path}` : path;
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
 const homeURL = url("");
 const searchURL = url("search");
+
+
+const headerDe: Record<string, string> = {
+  "FIX": "BEHEBEN",
+  "DECODE": "VERSTEHEN",
+  "COMPARE": "VERGLEICHEN",
+  "CHOOSE": "AUSWÄHLEN",
+  "Fix Your Home Internet & Wi-Fi": "Internet- und WLAN-Probleme beheben",
+  "Troubleshoot connection, coverage and setup problems.": "Probleme mit Verbindung, Reichweite und Einrichtung beheben.",
+  "How can ONOCRA help you today?": "Wie kann ONOCRA Ihnen heute helfen?",
+  "Quick Help": "Schnelle Hilfe",
+  "Diagnostics & Guides": "Diagnose & Ratgeber",
+  "Understand Internet & Wi-Fi": "Internet und WLAN verstehen",
+  "Build the know-how before comparing your options.": "Wissen aufbauen, bevor Sie Ihre Optionen vergleichen.",
+  "Internet & Wi-Fi Technology": "Internet- und WLAN-Technik",
+  "Guides": "Ratgeber",
+  "Latest from ONOCRA": "Neues von ONOCRA",
+  "Digital Security & Parenting": "Digitale Sicherheit & Erziehung",
+  "Compare Your Options": "Optionen vergleichen",
+  "Compare service, equipment, value, safety and family fit.": "Angebote, Geräte, Preis-Leistung, Sicherheit und Familientauglichkeit vergleichen.",
+  "Reviews & Comparisons": "Tests & Vergleiche",
+  "Compare Home Internet": "Internetanschlüsse vergleichen",
+  "Compare Wi-Fi & Mesh": "WLAN & Mesh vergleichen",
+  "Compare Internet + Wi-Fi": "Internet + WLAN vergleichen",
+  "Choose What You Buy": "Die richtige Wahl treffen",
+  "Move from comparison to the right household solution.": "Vom Vergleich zur passenden Lösung für Ihren Haushalt.",
+  "Choose Your Connection": "Anschluss auswählen",
+  "Internet Service & Providers": "Internetdienste & Anbieter",
+  "Wi-Fi & Mesh Equipment": "WLAN- & Mesh-Geräte",
+  "Internet + Wi-Fi Together": "Internet + WLAN zusammen",
+  "Home": "Startseite",
+  "HOME": "START",
+  "Internet Hub": "Internet-Übersicht",
+  "ONOCRA Help": "ONOCRA Hilfe",
+  "Explore Your Connections": "Anschlussmöglichkeiten entdecken",
+  "Quick Help · Practical Answers": "Schnelle Hilfe · Praktische Antworten",
+  "Digital Parenting": "Digitale Erziehung",
+  "Start Comparison · Step 1": "Vergleich starten · Schritt 1",
+  "Choose the Right Connection": "Passenden Anschluss wählen",
+  "Stay in the Loop": "Auf dem Laufenden bleiben",
+  "Contact": "Kontakt",
+  "Search ONOCRA": "ONOCRA durchsuchen",
+  "Search…": "Suchen…",
+  "Switch between light and dark theme": "Zwischen hellem und dunklem Design wechseln",
+  "Change appearance": "Darstellung ändern",
+  "Open Home Internet and Wi-Fi navigation": "Internet- und WLAN-Navigation öffnen",
+  "Go to ONOCRA home page": "Zur ONOCRA-Startseite",
+  "Fix, decode, compare and choose": "Beheben, verstehen, vergleichen und auswählen",
+  "Home Internet and Wi-Fi navigation": "Internet- und WLAN-Navigation",
+  "Home Internet and Wi-Fi section navigation": "Internet- und WLAN-Bereichsnavigation"
+};
+const t = (text: string) => isGermanHub ? (headerDe[text] ?? text) : text;
 
 const journeyGroups = [
   {
@@ -244,53 +298,53 @@ const sidebarLinks = [
     </a>
     <div class="hb-tools">
       <form class="hb-search" action={searchURL} method="get" role="search">
-        <label class="hb-sr" for="hb-q">Search ONOCRA</label>
+        <label class="hb-sr" for="hb-q">{t("Search ONOCRA")}</label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m20 20-4.2-4.2"></path></svg>
-        <input id="hb-q" name="q" type="search" placeholder="Search…" autocomplete="off" />
+        <input id="hb-q" name="q" type="search" placeholder={t("Search…")} autocomplete="off" />
       </form>
-      <button id="theme-btn" type="button" class="hb-icon" aria-label="Switch between light and dark theme" title="Change appearance">
+      <button id="theme-btn" type="button" class="hb-icon" aria-label={t("Switch between light and dark theme")} title={t("Change appearance")}>
         <svg class="hb-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg>
         <svg class="hb-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>
       </button>
-      <button type="button" class="hb-icon hb-menu-button" data-hb-toggle aria-expanded="false" aria-controls="hb-menu" aria-label="Open Home Internet and Wi-Fi navigation">
+      <button type="button" class="hb-icon hb-menu-button" data-hb-toggle aria-expanded="false" aria-controls="hb-menu" aria-label={t("Open Home Internet and Wi-Fi navigation")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
       </button>
     </div>
   </div>
   <div class="hb-nav-row">
-    <a class="ph-header-home" href={homeURL} aria-label="Go to ONOCRA home page">HOME</a>
-    <nav class="ph-journey-nav" aria-label="Fix, decode, compare and choose">
+    <a class="ph-header-home" href={homeURL} aria-label={t("Go to ONOCRA home page")}>{t("HOME")}</a>
+    <nav class="ph-journey-nav" aria-label={t("Fix, decode, compare and choose")}>
       {journeyGroups.map((group) => (
         <details class={`ph-journey-group ph-journey-${group.id}`}>
           <summary class="ph-journey-button">
-            <span>{group.label}</span><span class="ph-journey-caret" aria-hidden="true">⌄</span>
+            <span>{t(group.label)}</span><span class="ph-journey-caret" aria-hidden="true">⌄</span>
           </summary>
           <div class="ph-journey-dropdown">
-            <p class="ph-journey-kicker">{group.label}</p>
-            <strong>{group.title}</strong>
-            <small>{group.summary}</small>
+            <p class="ph-journey-kicker">{t(group.label)}</p>
+            <strong>{t(group.title)}</strong>
+            <small>{t(group.summary)}</small>
             <div class="ph-journey-links">
-              {group.links.map((item) => <a href={item.path}>{item.label}<span aria-hidden="true">→</span></a>)}
+              {group.links.map((item) => <a href={hubPath(item.path)}>{t(item.label)}<span aria-hidden="true">→</span></a>)}
             </div>
           </div>
         </details>
       ))}
     </nav>
   </div>
-  <nav class="hb-panel hb-menu ph-mobile-nav" id="hb-menu" aria-label="Home Internet and Wi-Fi navigation" hidden>
-    <a class="ph-mobile-home" href={homeURL}>Home</a>
+  <nav class="hb-panel hb-menu ph-mobile-nav" id="hb-menu" aria-label={t("Home Internet and Wi-Fi navigation")} hidden>
+    <a class="ph-mobile-home" href={homeURL}>{t("Home")}</a>
     {journeyGroups.map((group) => (
       <div class="ph-mobile-group">
-        <strong>{group.label}</strong>
-        <span>{group.title}</span>
-        {group.links.map((item) => <a href={item.path}>{item.label}</a>)}
+        <strong>{t(group.label)}</strong>
+        <span>{t(group.title)}</span>
+        {group.links.map((item) => <a href={hubPath(item.path)}>{t(item.label)}</a>)}
       </div>
     ))}
   </nav>
 </header>
 
 <!-- Page-only sidebar. Layout's original sidebar remains unchanged on all other pages. -->
-<aside class="onocra-sidebar ph-sidebar" aria-label="Home Internet and Wi-Fi section navigation">
+<aside class="onocra-sidebar ph-sidebar" aria-label={t("Home Internet and Wi-Fi section navigation")}>
   <svg class="ph-sidebar-leaf internet-sidebar-decor" viewBox="0 0 136 280" aria-hidden="true" focusable="false">
     <g class="wifi-vine-stems" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
       <path d="M6 272C19 226 49 213 40 163S57 77 112 8"/><path d="M40 177C13 149 4 132 9 109"/><path d="M48 122C84 132 109 113 125 90"/>
@@ -310,9 +364,9 @@ const sidebarLinks = [
     </g>
   </svg>
   <div class="onocra-sidebar-inner">
-    <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label="Home Internet and Wi-Fi section navigation">
+    <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label={t("Home Internet and Wi-Fi section navigation")}>
       {sidebarLinks.map((item) => (
-        <a href={item.path} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span></a>
+        <a href={hubPath(item.path)} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{t(item.label)}</span></a>
       ))}
     </nav>
   </div>
@@ -1597,8 +1651,8 @@ const sidebarLinks = [
             active = currentPath === targetPath && currentHash === target.hash;
           } else if (href === "/internet/reviews/") {
             active = currentPath === "/internet/reviews/";
-          } else if (href === "/internet/") {
-            active = currentPath === "/internet/" && !currentHash;
+          } else if (targetPath === "/internet/" || targetPath === "/de/internet/") {
+            active = currentPath === targetPath && !currentHash;
           } else {
             active = currentPath === targetPath;
           }
