@@ -5,6 +5,7 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import { resolveDefaultOgImagePath } from "@/utils/resolveDefaultOgImagePath";
 import { getAssetPath } from "@/utils/withBase";
 import { SITE_NAV } from "@/data/siteNav";
+import { hasGermanTranslation } from "@/data/translatedRoutes";
 import config from "@/config";
 import "@/styles/global.css";
 
@@ -86,9 +87,18 @@ const noindexPaths = [
 ];
 const seoPath =
   Astro.url.pathname.replace(/^\/de(?=\/|$)/, "").replace(/\/+$/, "") + "/";
-const shouldNoindex = noindexPaths.some(
+const isExcludedPath = noindexPaths.some(
   path => seoPath === path || seoPath.startsWith(path)
 );
+
+// ONOCRA multilingual SEO — only verified translations are indexable.
+const hasVerifiedGerman = hasGermanTranslation(seoPath);
+const isGermanFallback = locale === "de" && !hasVerifiedGerman;
+const shouldNoindex = isExcludedPath || isGermanFallback;
+const seoCanonicalURL = isGermanFallback
+  ? new URL(englishURL, Astro.site ?? Astro.url).href
+  : canonicalURL;
+const showLanguageAlternates = !isExcludedPath && hasVerifiedGerman;
 
 const currentPath = Astro.url.pathname;
 const isHome = currentPath === "/" || currentPath === homeURL;
@@ -119,10 +129,14 @@ const isActive = (id: string) => {
 
     <link rel="icon" type="image/svg+xml" href={getAssetPath("favicon.svg")} />
     <link rel="icon" href={getAssetPath("favicon.ico")} />
-    <link rel="canonical" href={canonicalURL} />
-    <link rel="alternate" hreflang="en" href={new URL(englishURL, Astro.site ?? Astro.url)} />
-    <link rel="alternate" hreflang="de" href={new URL(germanURL, Astro.site ?? Astro.url)} />
-    <link rel="alternate" hreflang="x-default" href={new URL(englishURL, Astro.site ?? Astro.url)} />
+    <link rel="canonical" href={seoCanonicalURL} />
+    {showLanguageAlternates && (
+      <>
+        <link rel="alternate" hreflang="en" href={new URL(englishURL, Astro.site ?? Astro.url)} />
+        <link rel="alternate" hreflang="de" href={new URL(germanURL, Astro.site ?? Astro.url)} />
+        <link rel="alternate" hreflang="x-default" href={new URL(englishURL, Astro.site ?? Astro.url)} />
+      </>
+    )}
     <meta name="generator" content={Astro.generator} />
     <meta name="robots" content={shouldNoindex ? "noindex, follow" : "index, follow"} />
 
@@ -146,12 +160,12 @@ const isActive = (id: string) => {
     <meta property="og:site_name" content={site.title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:url" content={seoCanonicalURL} />
     <meta property="og:image" content={socialImageURL} />
 
     <!-- TWITTER / X -->
     <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content={canonicalURL} />
+    <meta property="twitter:url" content={seoCanonicalURL} />
     <meta property="twitter:title" content={title} />
     <meta property="twitter:description" content={description} />
     <meta property="twitter:image" content={socialImageURL} />
@@ -531,7 +545,7 @@ const isActive = (id: string) => {
       </aside>
 
       <!-- PAGE CONTENT -->
-      <div class="onocra-site-content">
+      <div class="onocra-site-content" lang={isGermanFallback ? "en" : locale}>
         <slot />
       </div>
     </div>
