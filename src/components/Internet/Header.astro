@@ -372,6 +372,14 @@ const sidebarLinks = [
   </div>
 </aside>
 
+<!-- Route-based language control: independent of the scrollable sidebar. -->
+{(isGermanHub || Astro.url.pathname.replace(/\/+$/, "") === "/internet") && (
+  <nav class="internet-sticky-language" aria-label={isGermanHub ? "Sprache auswählen" : "Select language"}>
+    <a href="/internet/" data-astro-reload lang="en" title="English" aria-current={!isGermanHub ? "page" : undefined}>EN</a>
+    <a href="/de/internet/" data-astro-reload lang="de" title="Deutsch" aria-current={isGermanHub ? "page" : undefined}>DE</a>
+  </nav>
+)}
+
 <style is:global>
   .hubbar {
     --hb-bg: rgba(255, 250, 241, 0.9);
@@ -1889,4 +1897,24 @@ html:is(.dark,[data-theme="dark"]) .ph-sidebar .ph-flat-sidebar > a:focus-visibl
   .ph-header-home:hover,.ph-header-home:focus-visible {transform:translateY(-1px);border-color:#7fa78d;color:#bd581d;outline:none;}
 }
 @media (max-width:899px) {.ph-header-home {display:none !important;}}
+</style>
+<style is:global>
+  .internet-sticky-language {
+    position: fixed; left: 12px; bottom: 88px; z-index: 160;
+    display: flex; gap: 4px; padding: 4px; border-radius: 12px;
+    background: #fffdf6; border: 1px solid #b7c9ba;
+    box-shadow: 0 3px 12px #183f3133;
+    font: 800 12px/1 var(--font-manrope), Arial, sans-serif;
+  }
+  .internet-sticky-language a {
+    display: grid; place-items: center; min-width: 48px; min-height: 44px;
+    border-radius: 8px; color: #31594a; text-decoration: none;
+  }
+  .internet-sticky-language a[aria-current="page"] {background:#245c45;color:#fff;}
+  .internet-sticky-language a:focus-visible {outline: 2px solid #bd581d;outline-offset: 2px;}
+  html:is(.dark,[data-theme="dark"]) .internet-sticky-language {background:#25353a;border-color:#536662;}
+  html:is(.dark,[data-theme="dark"]) .internet-sticky-language a:not([aria-current]) {color:#e7f1ea;}
+  @media (max-width:899px) {
+    .internet-sticky-language {left: 12px;bottom:calc(88px + env(safe-area-inset-bottom, 0px));}
+  }
 </style>
