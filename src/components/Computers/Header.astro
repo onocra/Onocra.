@@ -8,13 +8,11 @@
  */
 import { getRelativeLocaleUrl } from "astro:i18n";
 import config from "@/config";
-import { hasGermanTranslation } from "@/data/translatedRoutes";
 
 // Apply the approved Internet header refinements on the Computers hub only.
 const hubPathname = Astro.url.pathname.replace(/\/+$/, "");
 const isComputersHub = hubPathname === "/computers" || hubPathname === "/de/computers";
-const computersHasGerman = hasGermanTranslation("/computers/");
-const isGermanHub = hubPathname === "/de/computers" && computersHasGerman;
+const isGermanHub = Astro.url.searchParams.get("lang") === "de" || (hubPathname === "/de/computers" && Astro.url.searchParams.get("lang") !== "en");
 const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
 const homeURL = url("");
@@ -324,16 +322,12 @@ const sidebarLinks = [
   </div>
 </aside>
 
-<!-- Computers hub: the same independent, fixed right-edge language rail as Internet V9.
-     Only verified translations receive a clickable link, as in Layout.astro. -->
+<!-- Computers V2: in-page EN/DE links are handled by the hub reader.
+     Both link targets are valid even before a dedicated German route exists. -->
 {isComputersHub && (
   <nav class="computers-sticky-language" aria-label={isGermanHub ? "Sprache auswählen" : "Select language"}>
-    <a href="/computers/" data-astro-reload lang="en" title="English" data-language-name="English" aria-label="Switch to English" aria-current={!isGermanHub ? "page" : undefined}>EN</a>
-    {computersHasGerman ? (
-      <a href="/de/computers/" data-astro-reload lang="de" title="Deutsch" data-language-name="Deutsch (German)" aria-label="Zu Deutsch wechseln" aria-current={isGermanHub ? "page" : undefined}>DE</a>
-    ) : (
-      <span class="computers-lang-unavailable" role="link" aria-disabled="true" lang="de" title="German translation not yet available" aria-label="German translation not yet available">DE</span>
-    )}
+    <a href="/computers/?lang=en" data-astro-reload data-computers-language="en" lang="en" title="English" data-language-name="English" aria-label="Switch to English" aria-current={!isGermanHub ? "page" : undefined}>EN</a>
+    <a href="/computers/?lang=de" data-astro-reload data-computers-language="de" lang="de" title="Deutsch" data-language-name="Deutsch (German)" aria-label="Zu Deutsch wechseln" aria-current={isGermanHub ? "page" : undefined}>DE</a>
   </nav>
 )}
 
@@ -2055,5 +2049,18 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .computer-h
 }
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .computer-hub-header .hb-menu a.ph-mobile-home {
   color:#ffe99b !important; background:#263e36 !important; border:1px solid #d8b45b !important;
+}
+</style>
+
+<style is:global>
+/* Computers V2 EN/DE: protect longer translated menu labels. */
+.computer-hub-header[lang="de"] .ph-journey-button {
+  white-space:normal !important;
+  text-align:center;
+  overflow-wrap:normal;
+  font-size:clamp(8px,.85vw,11px) !important;
+}
+.computer-sidebar[lang="de"] .ph-flat-sidebar a span:last-child {
+  overflow-wrap:anywhere;
 }
 </style>
