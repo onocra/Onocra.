@@ -238,33 +238,41 @@ const { class: className, noMarginTop = false, ...attrs } = Astro.props;
 </button>
 
 <style is:global>
-  .onocra-back-to-top[hidden] { display: none !important; }
-  .onocra-back-to-top {
-    position: fixed;
-    right: 20px;
-    bottom: max(166px, calc(env(safe-area-inset-bottom) + 144px));
+  /* V5: isolate the floating control from broad hub button rules. */
+  html body button.onocra-back-to-top[data-onocra-back-to-top][hidden] { display: none !important; }
+  html body button.onocra-back-to-top[data-onocra-back-to-top] {
+    position: fixed !important;
+    inset: auto 20px clamp(110px, 30vh, 260px) auto !important;
     z-index: 180;
-    display: inline-flex;
+    display: inline-flex !important;
     align-items: center;
     justify-content: center;
     gap: 4px;
-    padding: 6px 9px;
-    min-height: 30px;
-    border: 1px solid rgba(255,255,255,.25);
-    border-radius: 999px;
-    background: #1d5646;
-    color: #fff;
-    font: 700 10.4px/1.2 var(--font-manrope), Arial, sans-serif;
+    box-sizing: border-box;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 30px !important;
+    margin: 0 !important;
+    padding: 6px 9px !important;
+    border: 1px solid rgba(255,255,255,.25) !important;
+    border-radius: 999px !important;
+    background: #1d5646 !important;
+    color: #fff !important;
+    font: 700 10.4px/1.2 var(--font-manrope), Arial, sans-serif !important;
     box-shadow: 0 4px 18px rgba(0,0,0,.22);
+    transform: none !important;
     cursor: pointer;
   }
-  .onocra-back-to-top:hover { background: #12392d; }
+  html body button.onocra-back-to-top[data-onocra-back-to-top] span { font: inherit !important; color: inherit !important; }
+  html body button.onocra-back-to-top[data-onocra-back-to-top]:hover { background: #12392d !important; }
   .onocra-back-to-top:focus-visible { outline: 3px solid #dfad62; outline-offset: 3px; }
-  html:is(.dark,[data-theme="dark"]) .onocra-back-to-top { background: #bde6d4; color: #12392d; border-color: #1d5646; }
+  html:is(.dark,[data-theme="dark"]) body button.onocra-back-to-top[data-onocra-back-to-top] { background: #bde6d4 !important; color: #12392d !important; border-color: #1d5646 !important; }
   @media (max-width: 680px) {
-    .onocra-back-to-top { right: 12px; bottom: max(156px, calc(env(safe-area-inset-bottom) + 144px)); padding: 7px 9px; }
-    .onocra-back-to-top .back-to-top-label { display: none; }
-    .onocra-back-to-top span[aria-hidden="true"] { font-size: 16px; }
+    html body button.onocra-back-to-top[data-onocra-back-to-top] { inset: auto 12px max(156px, calc(env(safe-area-inset-bottom) + 144px)) auto !important; padding: 7px 9px !important; }
+    html body button.onocra-back-to-top[data-onocra-back-to-top] .back-to-top-label { display: none !important; }
+    html body button.onocra-back-to-top[data-onocra-back-to-top] span[aria-hidden="true"] { font-size: 16px !important; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
