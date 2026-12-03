@@ -8,7 +8,13 @@
  */
 import { getRelativeLocaleUrl } from "astro:i18n";
 import config from "@/config";
+import { hasGermanTranslation } from "@/data/translatedRoutes";
 
+// Apply the approved Internet header refinements on the Phones hub only.
+const hubPathname = Astro.url.pathname.replace(/\/+$/, "");
+const isPhonesHub = hubPathname === "/phones" || hubPathname === "/de/phones";
+const phonesHasGerman = hasGermanTranslation("/phones/");
+const isGermanHub = hubPathname === "/de/phones" && phonesHasGerman;
 const locale = Astro.currentLocale ?? config.site.lang;
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
 const homeURL = url("");
@@ -81,7 +87,7 @@ const sidebarLinks = [
   { icon: "✉", label: "Contact", path: "/contact/" },
 ];
 ---
-<header class="hubbar ph-hub-header" data-hubbar>
+<header class="hubbar ph-hub-header" data-hubbar data-phones-master={isPhonesHub ? "true" : undefined}>
   <svg class="hb-leaves hb-leaves--left" viewBox="0 0 180 170" aria-hidden="true" focusable="false">
   <g class="hb-sprig-stem">
     <path d="M7 169 C20 134 39 102 69 73 C103 40 129 24 169 -4" />
@@ -264,7 +270,7 @@ const sidebarLinks = [
       {journeyGroups.map((group) => (
         <details class={`ph-journey-group ph-journey-${group.id}`}>
           <summary class="ph-journey-button">
-            <span>{group.label}</span><span class="ph-journey-caret" aria-hidden="true">⌄</span>
+            <span>{group.label}</span>{!isPhonesHub && <span class="ph-journey-caret" aria-hidden="true">⌄</span>}
           </summary>
           <div class="ph-journey-dropdown">
             <p class="ph-journey-kicker">{group.label}</p>
@@ -318,6 +324,20 @@ const sidebarLinks = [
     </nav>
   </div>
 </aside>
+
+<!-- Phones hub: the same independent, fixed right-edge language rail as Internet V9.
+     Only verified translations receive a clickable link, as in Layout.astro. -->
+{isPhonesHub && (
+  <nav class="phones-sticky-language" aria-label={isGermanHub ? "Sprache auswählen" : "Select language"}>
+    <a href="/phones/" data-astro-reload lang="en" title="English" data-language-name="English" aria-label="Switch to English" aria-current={!isGermanHub ? "page" : undefined}>EN</a>
+    {phonesHasGerman ? (
+      <a href="/de/phones/" data-astro-reload lang="de" title="Deutsch" data-language-name="Deutsch (German)" aria-label="Zu Deutsch wechseln" aria-current={isGermanHub ? "page" : undefined}>DE</a>
+    ) : (
+      <span class="phones-lang-unavailable" role="link" aria-disabled="true" lang="de" title="German translation not yet available" aria-label="German translation not yet available">DE</span>
+    )}
+  </nav>
+)}
+
 
 <style is:global>
   .hubbar {
@@ -1836,4 +1856,187 @@ html:is(.dark,[data-theme="dark"]) .ph-sidebar .ph-flat-sidebar > a:focus-visibl
   .ph-header-home:hover,.ph-header-home:focus-visible {transform:translateY(-1px);border-color:#7fa78d;color:#bd581d;outline:none;}
 }
 @media (max-width:899px) {.ph-header-home {display:none !important;}}
+</style>
+
+<style is:global>
+  /* V5: raised, low-contrast right-edge vertical language switcher at the right viewport edge.
+     Independent of the sidebar scroll area and browser scrollbar. */
+  .phones-sticky-language {
+    position: fixed;
+    right: 5px;
+    left: auto;
+    top: calc(var(--onocra-header-height, 116px) + 24px);
+    bottom: auto;
+    transform: none;
+    z-index: 240;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    width: 30px;
+    border: 1px solid rgba(120,157,137,.18);
+    border-radius: 10px;
+    background: linear-gradient(145deg, #fffef9, #e7eee7);
+    box-shadow: 0 2px 5px rgba(12,37,30,.08);
+    font: 800 9px/1 var(--font-manrope), Arial, sans-serif;
+  }
+  .phones-sticky-language :is(a,.phones-lang-unavailable) {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 29px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    color: #31594a;
+    text-decoration: none;
+    background: rgba(255,255,255,.5);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  /* Tooltip appears to the LEFT of the right-edge control, never over the scrollbar. */
+  .phones-sticky-language a::after {
+    content: attr(data-language-name);
+    position: absolute;
+    right: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%) translateX(5px);
+    padding: 8px 11px;
+    border-radius: 9px;
+    background: #183b31;
+    color: #fff;
+    font: 700 12px/1.2 var(--font-manrope), Arial, sans-serif;
+    white-space: nowrap;
+    box-shadow: 0 5px 14px rgba(0,0,0,.22);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
+  }
+  .phones-sticky-language a {position: relative;}
+  .phones-sticky-language a:hover::after,
+  .phones-sticky-language a:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(0);
+  }
+  .phones-sticky-language a:hover {transform: translateY(-1px);box-shadow: 0 3px 7px rgba(19,55,41,.15);}
+  .phones-sticky-language a[aria-current="page"] {
+    color: #fff;
+    background: linear-gradient(160deg,#3b956f,#205a43);
+    border-color: #74b694;
+    box-shadow: 0 3px 0 #164532, inset 0 1px 0 #8ac9a4;
+  }
+  .phones-sticky-language a:focus-visible {outline: 3px solid #bd581d;outline-offset: 2px;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .phones-sticky-language {
+    background: linear-gradient(145deg,#344a49,#1c3033);
+    border-color: rgba(125,160,141,.18);
+    box-shadow: 0 2px 6px rgba(0,0,0,.2), inset 0 1px 0 rgba(180,205,190,.14);
+  }
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .phones-sticky-language :is(a:not([aria-current]),.phones-lang-unavailable) {color:#e7f1ea;background:#2c4543;}
+  @media (max-width: 899px) {
+    .phones-sticky-language {right: 4px;top: clamp(58px, calc(53% - 240px), calc(100vh - 130px));width: 30px;padding: 3px;}
+    .phones-sticky-language :is(a,.phones-lang-unavailable) {width: 22px;height: 30px;}
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .phones-sticky-language a, .phones-sticky-language a::after {transition:none;}
+  }
+</style>
+
+<style is:global>
+/* V9 — compact mobile header and vertical right-edge language selector. */
+@media (max-width: 899px) {
+  /* Gold group labels with accessible descriptions, in both colour themes. */
+  .ph-hub-header[data-phones-master="true"] .hb-menu .ph-mobile-group > strong {
+    color: #825819 !important;
+    -webkit-text-fill-color: currentColor !important;
+    opacity: 1 !important;
+  }
+  .ph-hub-header[data-phones-master="true"] .hb-menu .ph-mobile-group > span {
+    color: #52645b !important;
+    -webkit-text-fill-color: currentColor !important;
+    opacity: 1 !important;
+  }
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])
+    .ph-hub-header[data-phones-master="true"] .hb-menu .ph-mobile-group > strong {
+    color: #ffda80 !important;
+  }
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])
+    .ph-hub-header[data-phones-master="true"] .hb-menu .ph-mobile-group > span {
+    color: #d3e3d8 !important;
+  }
+
+  /* Reserve the shorter fixed header's exact height, only on the Phones hub with
+     its language control. Keep every page anchor aligned. */
+  html:has(.ph-hub-header[data-phones-master="true"]):has(.phones-sticky-language) {
+    --onocra-header-height: 70px;
+  }
+  html:has(.phones-sticky-language) .ph-hub-header[data-phones-master="true"] {
+    height: var(--onocra-header-height) !important;
+  }
+  html:has(.ph-hub-header[data-phones-master="true"]):has(.phones-sticky-language) .onocra-site-content {
+    padding-top: var(--onocra-header-height) !important;
+  }
+
+  /* Mobile: match the approved desktop right rail without the second
+     header row. The selector remains fixed while the page scrolls. */
+  .phones-sticky-language {
+    top: calc(var(--onocra-header-height, 70px) + 8px) !important;
+    right: 4px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    flex-direction: column !important;
+    width: 30px !important;
+    box-sizing: border-box;
+    gap: 2px;
+    padding: 3px;
+    font: 800 9px/1 var(--font-manrope), Arial, sans-serif;
+  }
+  .phones-sticky-language :is(a,.phones-lang-unavailable) {
+    box-sizing: border-box;
+    width: 22px !important;
+    height: 27px !important;
+    font-size: 9px !important;
+  }
+  /* Keep the opened hamburger menu fully accessible. */
+  html:has(.ph-hub-header[data-phones-master="true"] .hb-menu-button[aria-expanded="true"]) .phones-sticky-language {
+    display: none !important;
+  }
+
+  /* Remove only the redundant mobile hub toolbar when the replacement
+     route-based switcher is actually present. No JS or hub content changes. */
+  html:has(.phones-sticky-language) #main-content.phones-internet-parity .net-lang-toolbar {
+    display: none !important;
+  }
+}
+@media (max-width: 510px) {
+  html:has(.ph-hub-header[data-phones-master="true"]):has(.phones-sticky-language) {
+    --onocra-header-height: 62px;
+  }
+}
+/* Touch screens should not retain a tooltip over the header or content. */
+@media (max-width: 899px) and (hover: none) {
+  .phones-sticky-language a:not(:focus-visible)::after {
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+}
+</style>
+
+<style is:global>
+  /* V8: retain the approved botanical artwork; halve only its intensity. */
+  .ph-hub-header[data-phones-master="true"] > svg.hb-leaves,
+  .ph-hub-header[data-phones-master="true"] > svg.hb-botanical-ribbon {
+    filter: opacity(.5) !important;
+  }
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .ph-hub-header[data-phones-master="true"] > svg.hb-botanical-ribbon {
+    filter: saturate(.82) brightness(1.08) opacity(.5) !important;
+  }
+</style>
+<style is:global>
+/* Unavailable languages remain identifiable without offering a broken route. */
+.phones-sticky-language .phones-lang-unavailable {
+  cursor: default;
+  opacity: .7;
+}
 </style>
