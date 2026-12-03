@@ -1,11 +1,11 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
-import Header from "@/components/Header.astro";
+import Header from "@/components/Computers/Header.astro";
 import Footer from "@/components/Footer.astro";
 import config from "@/config";
 
-const locale = Astro.currentLocale ?? config.site.lang;
+const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
 
 const searchPath = getRelativeLocaleUrl(locale, "search");
 
@@ -218,6 +218,14 @@ const routeGroups = [
           <p class="hero-tagline-kicker">Guided by ONOCRA</p>
           <p class="hero-tagline-main">Fix clearly. Compare sensibly. Choose with confidence.</p>
           <p class="hero-tagline-sub">Everyday household computing without unnecessary technical jargon.</p>
+          <p class="computer-method-heading">Three Avenues of Comparison.</p>
+          <ul class="computer-method-avenues">
+            <li>GL · Generational Leap</li>
+            <li>VM · Value Matrix</li>
+            <li>ISR · Independent Source Reports</li>
+          </ul>
+          <p class="computer-method-verdict">One Balanced Verdict.</p>
+          <p class="computer-method-motto">For a more balanced tomorrow.</p>
         </div>
       </div>
 
@@ -267,7 +275,7 @@ const routeGroups = [
       </details>
     </section>
 
-    <section class="mid-ad" aria-label="Advertisement"><span>ADVERTISEMENT</span></section>
+    <section class="mid-ad" aria-label="Reserved advertisement space"><span>ADVERTISEMENT · RESERVED SPACE</span></section>
 
     <!-- =========================================================
          TWO DEVICE CARDS — mirrors Phones / Tablets
@@ -495,7 +503,7 @@ const routeGroups = [
       </aside>
     </section>
 
-    <section class="mid-ad" aria-label="Advertisement"><span>ADVERTISEMENT</span></section>
+    <section class="mid-ad" aria-label="Reserved advertisement space"><span>ADVERTISEMENT · RESERVED SPACE</span></section>
 
     <!-- =========================================================
          REVIEWS & COMPARISONS — matches Phones position
@@ -553,7 +561,7 @@ const routeGroups = [
 
       <div class="evaluation" id="evaluation">
         <div class="evaluation-heading">
-          <img src="/signature.png" alt="ONOCRA Signature" loading="lazy" />
+          <img src="/phones/brand/faviconsignature.png" alt="ONOCRA O. signature" loading="lazy" />
           <div>
             <h3>Our Evaluation Approach</h3>
             <p>We assess computers using the factors that matter most in real life.</p>
@@ -678,7 +686,7 @@ const routeGroups = [
     <!-- =========================================================
          ONOCRA ROUTES
     ========================================================== -->
-    <section class="route-section" aria-labelledby="routes-heading">
+    <section class="route-section" id="onocra-route" aria-labelledby="routes-heading">
       <div class="route-heading route-heading--with-image">
         <div class="route-heading-copy">
           <p class="eyebrow">ONOCRA ROUTES</p>
@@ -794,54 +802,66 @@ const routeGroups = [
         </nav>
       </aside>
     </section>
+    <section class="mid-ad footer-ad" aria-label="Reserved advertisement space"><span>ADVERTISEMENT · RESERVED SPACE</span></section>
   </main>
 
   <Footer />
 </Layout>
 
 <script>
-  const root = document.querySelector<HTMLElement>("[data-quick-help]");
-  if (root) {
-    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-category]"));
-    const groups = Array.from(root.querySelectorAll<HTMLElement>("[data-question-group]"));
-    const heading = root.querySelector<HTMLElement>("#quick-category-heading");
-    const count = root.querySelector<HTMLElement>("#quick-results-count");
-
-    tabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        const category = tab.dataset.category || "computers";
-        tabs.forEach((item) => {
-          const active = item === tab;
-          item.classList.toggle("is-active", active);
-          item.setAttribute("aria-pressed", String(active));
+  function mountComputersPage() {
+    const root = document.querySelector<HTMLElement>("[data-quick-help]");
+    if (root && !root.dataset.computersBound) {
+      root.dataset.computersBound = "true";
+      const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-category]"));
+      const groups = Array.from(root.querySelectorAll<HTMLElement>("[data-question-group]"));
+      const heading = root.querySelector<HTMLElement>("#quick-category-heading");
+      const count = root.querySelector<HTMLElement>("#quick-results-count");
+  
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const category = tab.dataset.category || "computers";
+          tabs.forEach((item) => {
+            const active = item === tab;
+            item.classList.toggle("is-active", active);
+            item.setAttribute("aria-pressed", String(active));
+          });
+          groups.forEach((group) => {
+            group.hidden = group.dataset.questionGroup !== category;
+          });
+          if (heading) heading.textContent = category === "laptops" ? "Laptop questions" : "Computer questions";
+          if (count) count.textContent = category === "laptops" ? "6 questions" : "9 questions";
         });
-        groups.forEach((group) => {
-          group.hidden = group.dataset.questionGroup !== category;
-        });
-        if (heading) heading.textContent = category === "laptops" ? "Laptop questions" : "Computer questions";
-        if (count) count.textContent = category === "laptops" ? "6 questions" : "9 questions";
       });
+    }
+  
+    const computersFeedback = document.getElementById("computers-feedback");
+    if (computersFeedback && !computersFeedback.dataset.computersBound) {
+    computersFeedback.dataset.computersBound = "true";
+    computersFeedback.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const status = document.getElementById("computers-feedback-status");
+      if (status) {
+        status.textContent =
+          "Thanks for taking the time. Online submission is not connected yet; your answers have not been sent.";
+      }
     });
+    }
+  
+    const subscribe = document.getElementById("computers-loop-subscribe");
+    if (subscribe && !subscribe.dataset.computersBound) {
+    subscribe.dataset.computersBound = "true";
+    subscribe.addEventListener("click", () => {
+      const status = document.getElementById("computers-loop-status");
+      if (status) {
+        status.textContent =
+          "Newsletter signup is coming soon. Your email address has not been sent or stored.";
+      }
+    });
+    }
   }
-
-  const computersFeedback = document.getElementById("computers-feedback");
-  computersFeedback?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const status = document.getElementById("computers-feedback-status");
-    if (status) {
-      status.textContent =
-        "Thanks for taking the time. Online submission is not connected yet; your answers have not been sent.";
-    }
-  });
-
-  document.getElementById("computers-loop-subscribe")?.addEventListener("click", () => {
-    const status = document.getElementById("computers-loop-status");
-    if (status) {
-      status.textContent =
-        "Newsletter signup is coming soon. Your email address has not been sent or stored.";
-    }
-  });
-
+  document.addEventListener("astro:page-load", mountComputersPage);
+  mountComputersPage();
 </script>
 
 <style>
@@ -2168,33 +2188,531 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.search-button,#computers-feedback-submit,.loop-subscribe button,.guides-view-all,.guide-actions a) {background:#365346!important;border-color:#c7a75d!important;color:var(--hub-dark-link)!important;}
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.brand-logo-chip,.hero-flag-item) {background:#fffdf7!important;border-color:#c7d0cc!important;color:#173f36!important;}
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.brand-logo-chip span,.hero-flag-item strong) {color:#173f36!important;}
-html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.brand-logo-chip img,.retailer-links img,.family-partner img,.sources img,.loop-socials img) {background:#fffdf7!important;filter:none!important;opacity:1!important;mix-blend-mode:normal!important;border-radius:6px;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.brand-logo-chip img,.retailer-links img,.family-partner img,.sources img) {background:#fffdf7!important;filter:none!important;opacity:1!important;mix-blend-mode:normal!important;border-radius:6px;}
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.hero-art img,.device-image img,.guides-art-column img,.featured-visual img,.compare-art img,.choose-art img,.route-heading-image img,.hero-flag-item img) {filter:none!important;opacity:1!important;mix-blend-mode:normal!important;}
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(input[type="radio"],input[type="checkbox"]) {accent-color:#ffda80;color-scheme:dark;}
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(input,textarea)::placeholder {color:#fff!important;opacity:.9!important;}
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible) {outline:2px solid #ffda80!important;outline-offset:2px;}
 
-/* Hub-only sidebar parity. The shared Header and Layout supply navigation.
-   No duplicate sidebar; below 900px the existing mobile menu remains in use. */
-@media(min-width:900px) {
-  html:has(main#main-content.computer-hub.computer-phones-parity) {--onocra-sidebar-width:156px!important;}
-  html:has(main#main-content.computer-hub.computer-phones-parity) .onocra-site-shell > .onocra-sidebar {display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;left:0!important;top:var(--onocra-header-height,150px)!important;bottom:0!important;height:calc(100svh - var(--onocra-header-height,150px))!important;width:var(--onocra-sidebar-width)!important;z-index:60!important;}
-  html:has(main#main-content.computer-hub.computer-phones-parity) .onocra-site-shell > .onocra-site-content {padding-left:var(--onocra-sidebar-width)!important;min-width:0!important;}
-  html:has(main#main-content.computer-hub.computer-phones-parity) .onocra-sidebar-inner {height:100%!important;overflow-y:auto!important;}
-  html:has(main#main-content.computer-hub.computer-phones-parity) .onocra-sidebar-nav {display:flex!important;visibility:visible!important;opacity:1!important;}
-  html:has(main#main-content.computer-hub.computer-phones-parity) .onocra-sidebar-nav-label {display:block!important;visibility:visible!important;opacity:1!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.computer-hub.computer-phones-parity) .onocra-site-shell > .onocra-sidebar {background:#172923!important;border-right:1px solid #8c794e!important;color:#fff!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.computer-hub.computer-phones-parity) .onocra-sidebar-nav a, html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.computer-hub.computer-phones-parity) .onocra-sidebar-nav a .onocra-sidebar-nav-label {color:#fff!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.computer-hub.computer-phones-parity) .onocra-sidebar-nav a svg {color:#ffda80!important;stroke:currentColor!important;opacity:1!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.computer-hub.computer-phones-parity) .onocra-sidebar-nav a:is(:hover,:focus-visible,.active,[aria-current="page"]) {background:#344334!important;color:#ffe99b!important;box-shadow:inset 3px 0 0 #ffda80!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.computer-hub.computer-phones-parity) .onocra-sidebar-nav a:is(:hover,:focus-visible,.active,[aria-current="page"]) .onocra-sidebar-nav-label {color:#ffe99b!important;}
-  html:has(main#main-content.computer-hub.computer-phones-parity) .onocra-sidebar-nav a:focus-visible {outline:2px solid #d4a54d!important;outline-offset:-2px;}
+</style>
+<style is:global>
+/* PINNED FOOTER — the approved shared Footer.astro remains untouched.
+   Layout V4 places it in normal flow by default; override only this page. */
+html:has(#main-content.computer-phones-parity) {
+  --computers-footer-fallback: 84px;
+  scroll-padding-bottom: calc(var(--computers-fixed-footer-height,var(--computers-footer-fallback)) + 12px);
 }
-@media(max-width:899px) {
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.computer-hub.computer-phones-parity) .hubbar .hb-menu {background:#172923!important;color:#fff!important;border-color:#8c794e!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.computer-hub.computer-phones-parity) .hubbar .hb-menu a {color:#fff!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.computer-hub.computer-phones-parity) .hubbar .hb-menu a svg {color:#ffda80!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.computer-hub.computer-phones-parity) .hubbar .hb-menu a:is(:hover,:focus-visible) {background:#344334!important;color:#ffe99b!important;}
+html:has(#main-content.computer-phones-parity) .onocra-site-content:has(> #main-content.computer-phones-parity) {
+  padding-bottom: var(--computers-fixed-footer-height,var(--computers-footer-fallback,84px)) !important;
 }
+html:has(#main-content.computer-phones-parity) .onocra-site-content > footer.onocra-brand-footer {
+  position: fixed !important;
+  inset: auto 0 0 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  padding-bottom: env(safe-area-inset-bottom,0px) !important;
+  z-index: 140 !important;
+}
+html:has(#main-content.computer-phones-parity) .onocra-site-content > footer.onocra-brand-footer::before {
+  left: 0 !important;
+  width: 100% !important;
+}
+@media (min-width: 900px) {
+  /* Stop the fixed sidebar at the pinned footer. Its own menu still scrolls. */
+  html:has(#main-content.computer-phones-parity) .computer-sidebar {
+    bottom: var(--computers-fixed-footer-height,var(--computers-footer-fallback)) !important;
+    height: max(0px,calc(100dvh - var(--onocra-header-height,116px) - var(--computers-fixed-footer-height,var(--computers-footer-fallback)))) !important;
+  }
+}
+@media (max-width: 1250px) {
+  html:has(#main-content.computer-phones-parity) { --computers-footer-fallback: 100px; }
+}
+@media (max-width: 680px) {
+  html:has(#main-content.computer-phones-parity) { --computers-footer-fallback: 126px; }
+}
+/* Very short displays (including phone landscape): let the footer scroll
+   naturally instead of covering most of the remaining viewport. */
+@media (max-height: 420px) {
+  html:has(#main-content.computer-phones-parity) {
+    --computers-footer-fallback: 0px;
+    scroll-padding-bottom: 0;
+  }
+  html:has(#main-content.computer-phones-parity) .onocra-site-content:has(> #main-content.computer-phones-parity) {
+    padding-bottom: 0 !important;
+  }
+  html:has(#main-content.computer-phones-parity) .onocra-site-content > footer.onocra-brand-footer {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 65 !important;
+    width: 100% !important;
+  }
+}
+@media (max-height: 420px) and (min-width: 900px) {
+  html:has(#main-content.computer-phones-parity) .onocra-site-content > footer.onocra-brand-footer {
+    width: calc(100% + var(--onocra-sidebar-width,156.4px)) !important;
+    margin-left: calc(-1 * var(--onocra-sidebar-width,156.4px)) !important;
+  }
+  html:has(#main-content.computer-phones-parity) .computer-sidebar {
+    bottom: 0 !important;
+    height: max(0px,calc(100dvh - var(--onocra-header-height,116px))) !important;
+  }
+}
+</style>
 
+<script>
+  // Reserve the real fixed footer height, even after wrapping, font loading
+  // or rotation. Astro ClientRouter may swap between hubs without reloading.
+  let computersFooterObserver: ResizeObserver | undefined;
+  let computersFooterElement: HTMLElement | undefined;
+  const releaseComputersFooter = () => {
+    computersFooterObserver?.disconnect();
+    computersFooterObserver = undefined;
+    computersFooterElement = undefined;
+    document.documentElement.style.removeProperty("--computers-fixed-footer-height");
+  };
+  const measureComputersFooter = () => {
+    if (!computersFooterElement || !computersFooterElement.isConnected) return;
+    const pinned = getComputedStyle(computersFooterElement).position === "fixed";
+    const height = pinned ? Math.ceil(computersFooterElement.getBoundingClientRect().height) : 0;
+    const value = height + "px";
+    if (document.documentElement.style.getPropertyValue("--computers-fixed-footer-height") !== value) {
+      document.documentElement.style.setProperty("--computers-fixed-footer-height", value);
+      // Existing Layout back-to-top clearance also uses the footer geometry.
+      window.dispatchEvent(new Event("resize"));
+    }
+  };
+  const mountComputersFooter = () => {
+    releaseComputersFooter();
+    const hub = document.querySelector("#main-content.computer-phones-parity");
+    if (!hub) return;
+    const footer = hub.parentElement?.querySelector<HTMLElement>(":scope > footer.onocra-brand-footer");
+    if (!footer) return;
+    computersFooterElement = footer;
+    measureComputersFooter();
+    if ("ResizeObserver" in window) {
+      computersFooterObserver = new ResizeObserver(measureComputersFooter);
+      computersFooterObserver.observe(footer);
+    }
+  };
+  document.addEventListener("astro:before-swap", releaseComputersFooter);
+  document.addEventListener("astro:page-load", mountComputersFooter);
+  window.addEventListener("resize", measureComputersFooter, { passive: true });
+  mountComputersFooter();
+</script>
+
+<style is:global>
+/* COMPUTERS V1 — Wi-Fi V6 design rhythm.
+   All overrides are restricted to this hub, including dark appearance.
+   Outer and neighbouring card gaps = 8px desktop, 7px compact.
+   Internal reading space remains independent from the compact card gap. */
+#main-content.computer-hub.computer-phones-parity {
+  --onocra-card-gap:8px;
+  --gap:var(--onocra-card-gap);
+  --computer-inset:clamp(14px,1.55vw,22px);
+  --computer-radius:22px;
+  --computer-inner-radius:14px;
+  --computer-body-font:var(--font-manrope,system-ui),Arial,sans-serif;
+  width:min(calc(100% - 32px),1240px);
+  max-width:100%;
+  margin:0 auto;
+  padding:4px 0 8px;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  gap:var(--onocra-card-gap);
+  line-height:1.5;
+}
+#main-content.computer-hub.computer-phones-parity > section {
+  margin:0!important;
+  min-width:0;
+  box-sizing:border-box;
+}
+#main-content.computer-hub.computer-phones-parity > :is(.computer-hero,.ask-section,.device-section,.popular-section,.reviews-section,.choose-section,.route-section,.useful-section) {
+  padding:var(--computer-inset)!important;
+  border-radius:var(--computer-radius);
+}
+#main-content.computer-hub.computer-phones-parity .editorial-section {
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  align-items:start;
+  overflow:visible;
+}
+#main-content.computer-hub.computer-phones-parity :is(.computer-hero,.hero-marketing-row,.ask-tools-row,.device-grid,.quick-layout,.quick-categories,.editorial-section,.editorial-left-stack,.guides-content-grid,.family-top,.compare-layout,.journey-cards,.evaluation,.sources,.choose-comparison,.choice-grid,.retailer-rows,.retailer-links,.route-directories,.useful-section.useful-v2) {
+  gap:var(--onocra-card-gap)!important;
+}
+#main-content.computer-hub.computer-phones-parity :is(.guides-panel,.family-panel,.editorial-latest) {
+  padding:var(--computer-inset)!important;
+  border-radius:var(--computer-radius);
+  min-width:0;
+  box-sizing:border-box;
+}
+#main-content.computer-hub.computer-phones-parity :is(.hero-copy,.hero-marketing-row>div,.hero-guide-card,.device-copy,.quick-content,.guides-copy-column,.guides-art-column,.family-top>div,.editorial-latest,.featured-copy,.compare-copy,.choose-categories,.route-heading-copy,.useful-feedback-column,.useful-loop-column,.retailer-row,.region-label,.retailer-links a) {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#main-content.computer-hub.computer-phones-parity :is(.hero-marketing-row>div,.hero-guide-card,.device-copy,.quick-content,.featured-copy,.compare-copy,.choose-categories,.retailers,.useful-feedback-column,.useful-loop-column,.five-steps,.evaluation>div,.sources>div) {
+  padding:clamp(12px,1.2vw,16px)!important;
+}
+#main-content.computer-hub.computer-phones-parity .hero-copy {
+  padding:0!important;
+}
+#main-content.computer-hub.computer-phones-parity :is(.device-card,.quick-content,.quick-tab,.featured-article,.journey-card,.compare-copy,.compare-art,.choose-categories,.choose-art,.choice-card,.retailers,.route-category,.useful-feedback-column,.useful-loop-column,.five-steps) {
+  border-radius:var(--computer-inner-radius);
+}
+#main-content.computer-hub.computer-phones-parity :is(.device-grid,.quick-layout,.guides-content-grid,.compare-layout,.choose-comparison,.route-directories,.evaluation,.sources,.retailers,.retailer-rows,.latest-topic-list,.guide-questions,.family-topics,.five-steps) {
+  margin-top:10px;
+}
+#main-content.computer-hub.computer-phones-parity .eyebrow {
+  font:800 11px/1.4 var(--computer-body-font);
+  letter-spacing:.14em;
+  margin:0 0 8px!important;
+  padding-bottom:8px;
+}
+#main-content.computer-hub.computer-phones-parity :is(h1,h2,h3,h4) {
+  font-family:Georgia,"Times New Roman",serif;
+  overflow-wrap:anywhere;
+}
+#main-content.computer-hub.computer-phones-parity .hero-copy h1 {
+  margin:0 0 12px;
+  line-height:1.04;
+}
+#main-content.computer-hub.computer-phones-parity :is(.ask-heading h2,.device-heading h2,.popular-header h2,.guides-copy-column h2,.family-panel h2,.editorial-latest h2,.reviews-heading h2,.choose-heading h2,.route-heading h2,.useful-feedback-column h2,.useful-loop-column h2) {
+  font:700 clamp(25px,2.6vw,36px)/1.14 Georgia,"Times New Roman",serif;
+  margin:0 0 8px!important;
+}
+#main-content.computer-hub.computer-phones-parity :is(.ask-heading>p:last-child,.device-heading>p:last-child,.popular-header>div>p:last-child,.reviews-heading>p:last-child,.choose-heading>p:last-child,.route-heading p:not(.eyebrow),.guides-heading p,.family-top p:not(.eyebrow),.latest-intro,.compare-copy>p,.choose-categories>p,.device-description,.useful-intro,.loop-description) {
+  font:500 13px/1.55 var(--computer-body-font);
+  margin:6px 0 10px!important;
+}
+#main-content.computer-hub.computer-phones-parity :is(.hero-note,.hero-guide-card small,.hero-tagline-sub,.featured-copy p,.quick-note,.choice-caption,.route-disclaimer,.stores-heading>p,.family-partner,.feedback-status,.loop-status,.evaluation p,.sources p) {
+  font-size:12px!important;
+  line-height:1.5!important;
+}
+#main-content.computer-hub.computer-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group) {
+  overflow:hidden;
+  border-radius:9px;
+}
+#main-content.computer-hub.computer-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group)>summary,
+#main-content.computer-hub.computer-phones-parity :is(.device-dropdown,.route-category,.video-browser)>summary {
+  min-height:39px!important;
+  padding:9px 12px!important;
+  box-sizing:border-box;
+  font:650 13.5px/1.4 var(--computer-body-font);
+  gap:10px!important;
+}
+#main-content.computer-hub.computer-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group)>summary>span:first-child {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#main-content.computer-hub.computer-phones-parity :is(.quick-plus,.useful-plus,.service-plus,.service-chevron,.guide-item>summary>span:last-child,.latest-topic>summary>span:last-child,.route-brand>summary>span:last-child) {
+  flex:0 0 auto;
+  min-width:20px;
+  text-align:center;
+}
+#main-content.computer-hub.computer-phones-parity :is(.quick-answer,.guide-detail,.latest-topic>div,.route-brand>div,.useful-question>fieldset,.useful-comment,.device-menu,.video-browser-body) {
+  padding:10px 12px 12px!important;
+  font:500 12.5px/1.55 var(--computer-body-font);
+  overflow-wrap:anywhere;
+}
+#main-content.computer-hub.computer-phones-parity :is(.quick-answer,.guide-detail,.latest-topic>div,.route-brand>div) p {
+  margin:0 0 8px;
+}
+#main-content.computer-hub.computer-phones-parity :is(.guide-actions,.device-service-group nav,.try-row,.video-topic-row) {
+  gap:var(--onocra-card-gap);
+}
+#main-content.computer-hub.computer-phones-parity :is(.device-service-group nav a,.try-chip,.video-topic-row a) {
+  padding:7px 9px;
+  font-size:12px;
+  line-height:1.4;
+}
+#main-content.computer-hub.computer-phones-parity :is(.service-label strong,.device-service-group strong,.quick-tab span,.journey-card strong,.choice-card strong,.region-label strong,.route-category strong,.evaluation-item strong) {
+  font-size:14px!important;
+  line-height:1.35;
+}
+#main-content.computer-hub.computer-phones-parity :is(.service-label small,.device-service-group small,.quick-tab small,.journey-card small,.choice-card small,.region-label small,.retailer-links small,.route-category small,.evaluation-item small,.source-item small,.five-steps span,.latest-topic small,.device-questions,.guide-actions a,.guides-view-all,.featured-copy a) {
+  font-size:12px!important;
+  line-height:1.45!important;
+}
+#main-content.computer-hub.computer-phones-parity :is(.retailer-links strong,.journey-card b,.choice-card b,.five-steps strong,.quick-topline span,.quick-count) {
+  font-size:12px!important;
+  line-height:1.4;
+}
+#main-content.computer-hub.computer-phones-parity .five-steps ol {
+  gap:var(--onocra-card-gap);
+}
+#main-content.computer-hub.computer-phones-parity .five-steps li {
+  padding:10px;
+}
+#main-content.computer-hub.computer-phones-parity .hero-tagline {
+  margin-top:10px;
+  padding:12px 14px;
+  border-radius:var(--computer-inner-radius);
+}
+#main-content.computer-hub.computer-phones-parity .computer-method-heading,
+#main-content.computer-hub.computer-phones-parity .computer-method-verdict {
+  margin:10px 0 5px;
+  font:italic 700 18px/1.3 Georgia,serif;
+  color:var(--forest);
+}
+#main-content.computer-hub.computer-phones-parity .computer-method-avenues {
+  display:grid;
+  gap:6px;
+  margin:8px 0;
+  padding:0;
+  list-style:none;
+}
+#main-content.computer-hub.computer-phones-parity .computer-method-avenues li {
+  font-size:12px;
+  font-weight:750;
+}
+#main-content.computer-hub.computer-phones-parity .computer-method-avenues dd {
+  font-size:12px;
+  line-height:1.45;
+  margin:2px 0 0;
+}
+#main-content.computer-hub.computer-phones-parity .computer-method-motto {
+  font:italic 13px/1.4 Georgia,serif;
+}
+#main-content.computer-hub.computer-phones-parity :is(.hero-art,.guides-art-column,.compare-art,.choose-art) {
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  margin:0;
+}
+#main-content.computer-hub.computer-phones-parity :is(.hero-art,.compare-art,.choose-art) {
+  align-self:stretch;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:0!important;
+}
+#main-content.computer-hub.computer-phones-parity :is(.hero-art,.guides-art-column,.compare-art,.choose-art,.featured-visual) img {
+  display:block;
+  width:100%!important;
+  height:auto!important;
+  max-width:100%!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  transform:none!important;
+  filter:none!important;
+  margin:0!important;
+}
+#main-content.computer-hub.computer-phones-parity .featured-visual {
+  height:auto!important;
+}
+#main-content.computer-hub.computer-phones-parity .compare-art figcaption {
+  padding:10px 12px;
+  font-size:14px;
+  line-height:1.4;
+}
+#main-content.computer-hub.computer-phones-parity .route-directories {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#main-content.computer-hub.computer-phones-parity .useful-section.useful-v2 {
+  align-items:stretch;
+}
+#main-content.computer-hub.computer-phones-parity :is(.useful-feedback-column,.useful-loop-column) {
+  border:1px solid var(--line);
+}
+#main-content.computer-hub.computer-phones-parity .loop-socials.loop-socials-stacked {
+  gap:var(--onocra-card-gap);
+}
+#main-content.computer-hub.computer-phones-parity .loop-youtube {
+  margin:0;
+  padding:0;
+}
+#main-content.computer-hub.computer-phones-parity .loop-socials-five {
+  gap:var(--onocra-card-gap);
+}
+#main-content.computer-hub.computer-phones-parity :is(.loop-socials-five a,.loop-youtube) {
+  min-height:44px;
+}
+#main-content.computer-hub.computer-phones-parity .loop-socials-five img {
+  width:min(42px,100%);
+  height:42px;
+  object-fit:contain;
+}
+/* Same soft sage/ivory surfaces and outline colour as Wi-Fi V6. */
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity {
+  --forest:#0b4a38;
+  --forest2:#286f55;
+  --hub-forest:#0b4a38;
+  --hub-green:#286f55;
+  --hub-orange:#d9782d;
+  --line:#cfddd2;
+  --hub-panel-border:#cfddd2;
+  --cream:#fffaf1;
+  --hub-cream:#fffaf1;
+  --sage:#eaf4ed;
+  --hub-sage:#eaf4ed;
+  --hub-panel:#f3f8f2;
+}
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.computer-hero,.ask-section,.device-section,.popular-section,.guides-panel,.family-panel,.editorial-latest,.reviews-section,.choose-section,.route-section,.useful-section) {
+  border-color:var(--line)!important;
+  background:linear-gradient(125deg,#f3f8f2,#fffaf1)!important;
+  box-shadow:none;
+}
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.hero-marketing-row>div,.hero-tagline,.device-card,.quick-content,.featured-article,.compare-copy,.choose-categories,.retailers,.retailer-row,.route-category,.useful-feedback-column,.useful-loop-column,.evaluation>div,.sources>div) {
+  background:#fffdf8!important;
+  border-color:var(--line)!important;
+}
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.hero-art,.guides-art-column,.compare-art,.choose-art,.featured-visual,.device-image) {
+  background:#f3f8f2!important;
+  border-color:var(--line)!important;
+}
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group) {
+  border-color:#cfddd2;
+}
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity :is(.device-description,.device-questions,.quick-answer,.guide-detail,.latest-topic>div,.journey-card small,.choice-card small,.evaluation-item small,.source-item small,.loop-description,.quick-note,.hero-note) {
+  color:#435d54;
+}
+/* Dark-mode Stay in the Loop: never apply the pale logo backing or halo. */
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity .useful-loop-column .loop-socials,
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity .useful-loop-column .loop-socials :is(div,a,img,svg) {
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border-color:transparent!important;
+  opacity:1!important;
+  mix-blend-mode:normal!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity .useful-loop-column .loop-socials :is(a,div)::before,
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity .useful-loop-column .loop-socials :is(a,div)::after {
+  box-shadow:none!important;
+  filter:none!important;
+  background:none!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity .computer-method-avenues li {
+  color:var(--hub-dark-gold)!important;
+}
+#main-content.computer-hub.computer-phones-parity :is([id]) {
+  scroll-margin-top:calc(var(--onocra-header-height,116px) + 10px);
+}
+@media(max-width:950px) {
+  #main-content.computer-hub.computer-phones-parity {
+    --onocra-card-gap:7px;
+    --computer-inset:14px;
+  }
+  #main-content.computer-hub.computer-phones-parity :is(.computer-hero,.editorial-section,.device-grid,.compare-layout,.choose-comparison) {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  #main-content.computer-hub.computer-phones-parity .useful-section.useful-v2 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #main-content.computer-hub.computer-phones-parity .useful-mascot-column {
+    grid-column:1/-1;
+    max-width:280px;
+    margin:auto;
+  }
+  #main-content.computer-hub.computer-phones-parity .editorial-left-stack {
+    grid-template-columns:minmax(0,1fr);
+  }
+  #main-content.computer-hub.computer-phones-parity :is(.hero-art,.compare-art,.choose-art) img {
+    max-width:100%;
+  }
+  #main-content.computer-hub.computer-phones-parity :is(.sources,.evaluation) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:650px) {
+  #main-content.computer-hub.computer-phones-parity {
+    width:calc(100% - 24px);
+    --computer-inset:12px;
+    --computer-radius:18px;
+  }
+  #main-content.computer-hub.computer-phones-parity :is(.hero-marketing-row,.quick-layout,.guides-content-grid,.family-top,.journey-cards,.choice-grid,.retailer-row,.route-directories,.useful-section.useful-v2,.device-card) {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  #main-content.computer-hub.computer-phones-parity .brand-row {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:var(--onocra-card-gap);
+  }
+  #main-content.computer-hub.computer-phones-parity :is(.retailer-links,.five-steps ol) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  #main-content.computer-hub.computer-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group)>summary,
+  #main-content.computer-hub.computer-phones-parity :is(.device-dropdown,.route-category,.video-browser)>summary {
+    min-height:42px!important;
+    padding:9px 10px!important;
+  }
+  #main-content.computer-hub.computer-phones-parity .useful-mascot-column {
+    grid-column:auto;
+  }
+  #main-content.computer-hub.computer-phones-parity :is(.stores-heading,.popular-header) {
+    flex-wrap:wrap;
+    align-items:flex-start;
+  }
+  #main-content.computer-hub.computer-phones-parity :is(.stores-heading>p,.quick-header-aside) {
+    text-align:left;
+  }
+  #main-content.computer-hub.computer-phones-parity .quick-header-aside img {
+    max-width:100%;
+  }
+  #main-content.computer-hub.computer-phones-parity .loop-socials-five img {
+    width:min(39px,100%);
+    height:39px;
+  }
+}
+#main-content.computer-hub.computer-phones-parity *,
+#main-content.computer-hub.computer-phones-parity *::before,
+#main-content.computer-hub.computer-phones-parity *::after {box-sizing:border-box;}
+#main-content.computer-hub.computer-phones-parity .evaluation-heading {
+  display:flex!important;
+  gap:var(--onocra-card-gap);
+  align-items:center;
+}
+#main-content.computer-hub.computer-phones-parity .evaluation-heading img {
+  width:min(149.5px,42%)!important;
+  flex:0 0 min(149.5px,42%);
+  max-width:42%!important;
+  height:auto!important;
+  max-height:98.8px!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  filter:none!important;
+  object-fit:contain!important;
+}
+#main-content.computer-hub.computer-phones-parity .evaluation-heading > div {min-width:0;}
+#main-content.computer-hub.computer-phones-parity .five-steps ol {
+  grid-template-columns:repeat(auto-fit,minmax(88px,1fr));
+}
+#main-content.computer-hub.computer-phones-parity .device-image {
+  height:100%!important;
+  min-height:180px!important;
+}
+#main-content.computer-hub.computer-phones-parity .device-image img {
+  object-fit:contain!important;
+}
+#main-content.computer-hub.computer-phones-parity .hero-art img,
+#main-content.computer-hub.computer-phones-parity .compare-art img,
+#main-content.computer-hub.computer-phones-parity .choose-art img {padding:0!important;}
+@media(max-width:1000px) {
+  #main-content.computer-hub.computer-phones-parity .useful-section.useful-v2 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #main-content.computer-hub.computer-phones-parity .useful-mascot-column {
+    grid-column:1/-1;
+    max-width:280px;
+    margin:auto;
+  }
+  #main-content.computer-hub.computer-phones-parity .useful-loop-column {grid-column:auto;}
+}
+@media(max-width:650px) {
+  #main-content.computer-hub.computer-phones-parity .useful-section.useful-v2 {grid-template-columns:minmax(0,1fr);}
+  #main-content.computer-hub.computer-phones-parity .useful-mascot-column {grid-column:auto;}
+  #main-content.computer-hub.computer-phones-parity .device-image {height:auto!important;min-height:0!important;}
+  #main-content.computer-hub.computer-phones-parity .device-image img {height:auto!important;max-height:none!important;}
+  #main-content.computer-hub.computer-phones-parity :is(.sources,.evaluation) {grid-template-columns:minmax(0,1fr);}
+}
 </style>
