@@ -1,11 +1,11 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
-import Header from "@/components/Header.astro";
+import SafetyHeader from "@/components/Safety/Header.astro";
 import SafetyFooter from "@/components/Footer.astro";
 import config from "@/config";
 
-const locale = Astro.currentLocale ?? config.site.lang;
+const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
 const searchPath = getRelativeLocaleUrl(locale, "search");
 const dgStep1Path = getRelativeLocaleUrl(locale, "guides");
 
@@ -164,7 +164,7 @@ const routeGroups = [
   title="Digital Security | ONOCRA"
   description="Practical household guidance for scams, phishing, passwords, accounts, malware, privacy, safer browsing, family security and recovery."
 >
-  <Header />
+  <SafetyHeader />
 
   <main id="main-content" class="phones-hub internet-hub phones-internet-parity safety-hub-phones-parity">
     <!-- ========================================
@@ -506,7 +506,7 @@ const routeGroups = [
           <p>Start with the kind of protection you need. ONOCRA separates built-in protections, paid tools, practical household fit and verified evidence.</p>
 
           <div class="bp10-journey-cards" aria-label="Choose a security comparison">
-            <a class="bp10-journey-card bp10-phones-card" href={searchHref("password manager passkeys two factor authentication comparison")} aria-label="Explore password and account protection comparisons">
+            <a id="account-protection" class="bp10-journey-card bp10-phones-card" href={searchHref("password manager passkeys two factor authentication comparison")} aria-label="Explore password and account protection comparisons">
               <span class="bp11-card-image"><img src="/safety/accountsidentity.png" alt="" loading="lazy" decoding="async" /></span>
               <span class="bp10-card-copy">
                 <strong>Account Protection</strong>
@@ -515,7 +515,7 @@ const routeGroups = [
               </span>
             </a>
 
-            <a class="bp10-journey-card bp10-tablets-card" href={searchHref("antivirus security software device protection comparison")} aria-label="Explore device security comparisons">
+            <a id="device-protection" class="bp10-journey-card bp10-tablets-card" href={searchHref("antivirus security software device protection comparison")} aria-label="Explore device security comparisons">
               <span class="bp11-card-image"><img src="/safety/deviceprotection.png" alt="" loading="lazy" decoding="async" /></span>
               <span class="bp10-card-copy">
                 <strong>Device Protection</strong>
@@ -729,6 +729,10 @@ const routeGroups = [
 </Layout>
 
 <script>
+function mountSafetyInteractions(){
+  const main=document.querySelector<HTMLElement>("#main-content.safety-hub-phones-parity");
+  if(!main||main.dataset.safetyInteractions==="true") return;
+  main.dataset.safetyInteractions="true";
   const quickSection = document.getElementById("quick-help");
   if (quickSection) {
     const tabs = quickSection.querySelectorAll<HTMLButtonElement>(".quick-tab");
@@ -754,6 +758,7 @@ const routeGroups = [
         const selected = quickSection.querySelector<HTMLElement>(`[data-question-group="${category}"]`);
         if (heading) heading.textContent = names[category] || "Questions";
         if (count) count.textContent = `${selected?.querySelectorAll("details").length || 0} questions`;
+        document.dispatchEvent(new Event("onocra:safety-content-updated"));
       });
     });
   }
@@ -785,11 +790,12 @@ const routeGroups = [
       const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
       if (!Recognition) {
         searchInput.placeholder = "Voice input is not supported by this browser.";
+        document.dispatchEvent(new Event("onocra:safety-content-updated"));
         return;
       }
 
       const recognition = new Recognition();
-      recognition.lang = "en-US";
+      recognition.lang = document.querySelector<HTMLElement>("#main-content.safety-hub-phones-parity")?.dataset.safetyLang === "de" ? "de-DE" : "en-US";
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
       recognition.onresult = event => {
@@ -805,6 +811,7 @@ const routeGroups = [
       imageName.textContent = imageInput.files?.[0]?.name
         ? `Selected image: ${imageInput.files[0].name}`
         : "";
+      document.dispatchEvent(new Event("onocra:safety-content-updated"));
     });
   }
 
@@ -813,12 +820,18 @@ const routeGroups = [
     event.preventDefault();
     const status = document.getElementById("security-feedback-status");
     if (status) status.textContent = "Thanks for taking the time. Online submission is not connected yet; your answers have not been sent.";
+    document.dispatchEvent(new Event("onocra:safety-content-updated"));
   });
 
   document.getElementById("security-loop-subscribe")?.addEventListener("click", () => {
     const status = document.getElementById("security-loop-status");
     if (status) status.textContent = "Newsletter signup is coming soon. Your email address has not been sent or stored.";
+    document.dispatchEvent(new Event("onocra:safety-content-updated"));
   });
+
+}
+document.addEventListener("astro:page-load",mountSafetyInteractions);
+mountSafetyInteractions();
 </script>
 
 
@@ -9784,28 +9797,7 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-security-card strong,.bp10-card-copy strong,.bp13-choice-body strong) {color:var(--ph-dark-gold)!important;}
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art img,.device-image img,.guides-art-column img,.parenting-feature-image,.featured-visual img,.bp10-product-visual img,.bp13-choose-art img,.route-heading-image) {filter:none!important;opacity:1!important;mix-blend-mode:normal!important;}
 
-/* Hub-only sidebar parity. The shared Header and Layout supply navigation.
-   No duplicate sidebar; below 900px the existing mobile menu remains in use. */
-@media(min-width:900px) {
-  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) {--onocra-sidebar-width:156px!important;}
-  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-site-shell > .onocra-sidebar {display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;left:0!important;top:var(--onocra-header-height,150px)!important;bottom:0!important;height:calc(100svh - var(--onocra-header-height,150px))!important;width:var(--onocra-sidebar-width)!important;z-index:60!important;}
-  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-site-shell > .onocra-site-content {padding-left:var(--onocra-sidebar-width)!important;min-width:0!important;}
-  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-inner {height:100%!important;overflow-y:auto!important;}
-  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav {display:flex!important;visibility:visible!important;opacity:1!important;}
-  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav-label {display:block!important;visibility:visible!important;opacity:1!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-site-shell > .onocra-sidebar {background:#172923!important;border-right:1px solid #8c794e!important;color:#fff!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a, html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a .onocra-sidebar-nav-label {color:#fff!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a svg {color:#ffda80!important;stroke:currentColor!important;opacity:1!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a:is(:hover,:focus-visible,.active,[aria-current="page"]) {background:#344334!important;color:#ffe99b!important;box-shadow:inset 3px 0 0 #ffda80!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a:is(:hover,:focus-visible,.active,[aria-current="page"]) .onocra-sidebar-nav-label {color:#ffe99b!important;}
-  html:has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-sidebar-nav a:focus-visible {outline:2px solid #d4a54d!important;outline-offset:-2px;}
-}
-@media(max-width:899px) {
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .hubbar .hb-menu {background:#172923!important;color:#fff!important;border-color:#8c794e!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .hubbar .hb-menu a {color:#fff!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .hubbar .hb-menu a svg {color:#ffda80!important;}
-  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .hubbar .hb-menu a:is(:hover,:focus-visible) {background:#344334!important;color:#ffe99b!important;}
-}
+/* Sidebar is now supplied exclusively by Safety/Header.astro. */
 
 </style>
 
@@ -9821,3 +9813,1074 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
 @media(max-width:650px) { #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .onocra-route .route-heading-image {height:185px!important;max-width:420px!important;margin-inline:auto!important;} }
 
 </style>
+<style is:global>
+/* DIGITAL SAFETY V1 — Wi-Fi V6 design rhythm.
+   All overrides are restricted to this hub, including dark appearance.
+   Outer and neighbouring card gaps = 8px desktop, 7px compact.
+   Internal reading space remains independent from the compact card gap. */
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity {
+  --onocra-card-gap:8px;
+  --gap:var(--onocra-card-gap);
+  --safety-inset:clamp(14px,1.55vw,22px);
+  --safety-radius:22px;
+  --safety-inner-radius:14px;
+  --safety-body-font:var(--font-manrope,system-ui),Arial,sans-serif;
+  width:min(calc(100% - 32px),1240px);
+  max-width:100%;
+  margin:0 auto;
+  padding:4px 0 8px;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  gap:var(--onocra-card-gap);
+  line-height:1.5;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity > section {
+  margin:0!important;
+  min-width:0;
+  box-sizing:border-box;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity > :is(.phones-hero,.ask-section,.device-section,.popular-section,.phones-reviews,.bp13-choose-section,.onocra-route,.phones-useful) {
+  padding:var(--safety-inset)!important;
+  border-radius:var(--safety-radius);
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .editorial-section {
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  align-items:start;
+  overflow:visible;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.phones-hero,.hero-marketing-row,.ask-tools-row,.device-grid,.quick-layout,.quick-categories,.editorial-section,.editorial-left-stack,.guides-content-grid,.parenting-top-layout,.bp10-compare-layout,.bp10-journey-cards,.rv8-evaluation,.rv8-sources,.bp13-choose-comparison,.bp13-choice-grid,.bp13-retailer-rows,.bp13-retailer-links,.route-directories,.phones-useful.useful-v2) {
+  gap:var(--onocra-card-gap)!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.guides-panel,.parenting-panel,.editorial-latest) {
+  padding:var(--safety-inset)!important;
+  border-radius:var(--safety-radius);
+  min-width:0;
+  box-sizing:border-box;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-copy,.hero-marketing-row>div,.hero-security-card,.device-copy,.quick-content,.guides-copy-column,.guides-art-column,.parenting-top-layout>div,.editorial-latest,.featured-copy,.bp10-compare-copy,.bp13-choose-categories,.route-heading-copy,.useful-feedback-column,.useful-loop-column,.bp13-retailer-row,.bp13-region-label,.bp13-retailer-links a) {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-marketing-row>div,.hero-security-card,.device-copy,.quick-content,.featured-copy,.bp10-compare-copy,.bp13-choose-categories,.bp13-retailers,.useful-feedback-column,.useful-loop-column,.bp12-five-steps,.rv8-evaluation>div,.rv8-sources>div) {
+  padding:clamp(12px,1.2vw,16px)!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-copy {
+  padding:0!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.device-card,.quick-content,.quick-tab,.featured-article,.bp10-journey-card,.bp10-compare-copy,.bp10-product-visual,.bp13-choose-categories,.bp13-choose-art,.bp13-choice-card,.bp13-retailers,.route-category,.useful-feedback-column,.useful-loop-column,.bp12-five-steps) {
+  border-radius:var(--safety-inner-radius);
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.device-grid,.quick-layout,.guides-content-grid,.bp10-compare-layout,.bp13-choose-comparison,.route-directories,.rv8-evaluation,.rv8-sources,.bp13-retailers,.bp13-retailer-rows,.latest-topic-list,.guide-questions,.parenting-topics,.bp12-five-steps) {
+  margin-top:10px;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .eyebrow {
+  font:800 11px/1.4 var(--safety-body-font);
+  letter-spacing:.14em;
+  margin:0 0 8px!important;
+  padding-bottom:8px;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(h1,h2,h3,h4) {
+  font-family:Georgia,"Times New Roman",serif;
+  overflow-wrap:anywhere;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-copy h1 {
+  margin:0 0 12px;
+  line-height:1.04;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.ask-heading h2,.device-heading h2,.popular-header h2,.guides-copy-column h2,.parenting-panel h2,.editorial-latest h2,.bp10-review-heading h2,.bp13-choose-heading h2,.route-heading h2,.useful-feedback-column h2,.useful-loop-column h2) {
+  font:700 clamp(25px,2.6vw,36px)/1.14 Georgia,"Times New Roman",serif;
+  margin:0 0 8px!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.ask-heading>p:last-child,.device-heading>p:last-child,.popular-header>div>p:last-child,.bp10-review-heading>p:last-child,.bp13-choose-heading>p:last-child,.route-heading p:not(.eyebrow),.guides-heading p,.parenting-top-layout p:not(.eyebrow),.latest-intro,.bp10-compare-copy>p,.bp13-choose-categories>p,.device-description,.useful-intro,.loop-description) {
+  font:500 13px/1.55 var(--safety-body-font);
+  margin:6px 0 10px!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-marketing-note,.hero-security-card small,.hero-tagline-sub,.featured-copy p,.quick-note,.bp13-choice-caption,.route-disclaimer,.bp13-stores-heading>p,.parenting-partner,.feedback-status,.loop-status,.rv8-evaluation p,.rv8-sources p) {
+  font-size:12px!important;
+  line-height:1.5!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group) {
+  overflow:hidden;
+  border-radius:9px;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group)>summary,
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.device-dropdown,.route-category,.video-browser)>summary {
+  min-height:39px!important;
+  padding:9px 12px!important;
+  box-sizing:border-box;
+  font:650 13.5px/1.4 var(--safety-body-font);
+  gap:10px!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group)>summary>span:first-child {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-plus,.useful-plus,.device-service-plus,.service-chevron,.guide-item>summary>span:last-child,.latest-topic>summary>span:last-child,.route-brand>summary>span:last-child) {
+  flex:0 0 auto;
+  min-width:20px;
+  text-align:center;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-answer,.guide-detail,.latest-topic>div,.route-brand>div,.useful-question>fieldset,.useful-comment,.device-menu,.video-browser-body) {
+  padding:10px 12px 12px!important;
+  font:500 12.5px/1.55 var(--safety-body-font);
+  overflow-wrap:anywhere;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-answer,.guide-detail,.latest-topic>div,.route-brand>div) p {
+  margin:0 0 8px;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.guide-actions,.device-service-group nav,.try-row,.video-topic-row) {
+  gap:var(--onocra-card-gap);
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.device-service-group nav a,.try-chip,.video-topic-row a) {
+  padding:7px 9px;
+  font-size:12px;
+  line-height:1.4;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.service-label strong,.device-service-group strong,.quick-tab span,.bp10-journey-card strong,.bp13-choice-card strong,.bp13-region-label strong,.route-category strong,.rv8-eval-item strong) {
+  font-size:14px!important;
+  line-height:1.35;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.service-label small,.device-service-group small,.quick-tab small,.bp10-journey-card small,.bp13-choice-card small,.bp13-region-label small,.bp13-retailer-links small,.route-category small,.rv8-eval-item small,.rv8-sources > div small,.bp12-five-steps span,.latest-topic small,.device-questions,.guide-actions a,.guides-view-all,.featured-copy a) {
+  font-size:12px!important;
+  line-height:1.45!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.bp13-retailer-links strong,.bp10-journey-card b,.bp13-choice-card b,.bp12-five-steps strong,.quick-topline span,.quick-count) {
+  font-size:12px!important;
+  line-height:1.4;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp12-five-steps ol {
+  gap:var(--onocra-card-gap);
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp12-five-steps li {
+  padding:10px;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-botanical-tagline {
+  margin-top:10px;
+  padding:12px 14px;
+  border-radius:var(--safety-inner-radius);
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art,.guides-art-column,.bp10-product-visual,.bp13-choose-art) {
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  margin:0;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art,.bp10-product-visual,.bp13-choose-art) {
+  align-self:stretch;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:0!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art,.guides-art-column,.bp10-product-visual,.bp13-choose-art,.featured-visual) img {
+  display:block;
+  width:100%!important;
+  height:auto!important;
+  max-width:100%!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  transform:none!important;
+  filter:none!important;
+  margin:0!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .featured-visual {
+  height:auto!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp10-product-visual figcaption {
+  padding:10px 12px;
+  font-size:14px;
+  line-height:1.4;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .route-directories {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .phones-useful.useful-v2 {
+  align-items:stretch;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.useful-feedback-column,.useful-loop-column) {
+  border:1px solid var(--line);
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .loop-socials.loop-socials-stacked {
+  gap:var(--onocra-card-gap);
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .loop-youtube {
+  margin:0;
+  padding:0;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .loop-socials-five {
+  gap:var(--onocra-card-gap);
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.loop-socials-five a,.loop-youtube) {
+  min-height:44px;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .loop-socials-five img {
+  width:min(42px,100%);
+  height:42px;
+  object-fit:contain;
+}
+/* Same soft sage/ivory surfaces and outline colour as Wi-Fi V6. */
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity {
+  --forest:#0b4a38;
+  --forest2:#286f55;
+  --hub-forest:#0b4a38;
+  --hub-green:#286f55;
+  --hub-orange:#d9782d;
+  --line:#cfddd2;
+  --hub-panel-border:#cfddd2;
+  --cream:#fffaf1;
+  --hub-cream:#fffaf1;
+  --sage:#eaf4ed;
+  --hub-sage:#eaf4ed;
+  --hub-panel:#f3f8f2;
+}
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.phones-hero,.ask-section,.device-section,.popular-section,.guides-panel,.parenting-panel,.editorial-latest,.phones-reviews,.bp13-choose-section,.onocra-route,.phones-useful) {
+  border-color:var(--line)!important;
+  background:linear-gradient(125deg,#f3f8f2,#fffaf1)!important;
+  box-shadow:none;
+}
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-marketing-row>div,.hero-botanical-tagline,.device-card,.quick-content,.featured-article,.bp10-compare-copy,.bp13-choose-categories,.bp13-retailers,.bp13-retailer-row,.route-category,.useful-feedback-column,.useful-loop-column,.rv8-evaluation>div,.rv8-sources>div) {
+  background:#fffdf8!important;
+  border-color:var(--line)!important;
+}
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art,.guides-art-column,.bp10-product-visual,.bp13-choose-art,.featured-visual,.device-image) {
+  background:#f3f8f2!important;
+  border-color:var(--line)!important;
+}
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group) {
+  border-color:#cfddd2;
+}
+html:not(.dark):not([data-theme="dark"]):not([data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.device-description,.device-questions,.quick-answer,.guide-detail,.latest-topic>div,.bp10-journey-card small,.bp13-choice-card small,.rv8-eval-item small,.rv8-sources > div small,.loop-description,.quick-note,.hero-marketing-note) {
+  color:#435d54;
+}
+/* Dark-mode Stay in the Loop: never apply the pale logo backing or halo. */
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .useful-loop-column .loop-socials,
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .useful-loop-column .loop-socials :is(div,a,img,svg) {
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border-color:transparent!important;
+  opacity:1!important;
+  mix-blend-mode:normal!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .useful-loop-column .loop-socials :is(a,div)::before,
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .useful-loop-column .loop-socials :is(a,div)::after {
+  box-shadow:none!important;
+  filter:none!important;
+  background:none!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is([id]) {
+  scroll-margin-top:calc(var(--onocra-header-height,116px) + 10px);
+}
+@media(max-width:950px) {
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity {
+    --onocra-card-gap:7px;
+    --safety-inset:14px;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.phones-hero,.editorial-section,.device-grid,.bp10-compare-layout,.bp13-choose-comparison) {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .phones-useful.useful-v2 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .useful-mascot-column {
+    grid-column:1/-1;
+    max-width:280px;
+    margin:auto;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .editorial-left-stack {
+    grid-template-columns:minmax(0,1fr);
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art,.bp10-product-visual,.bp13-choose-art) img {
+    max-width:100%;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.rv8-sources,.rv8-evaluation) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:650px) {
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity {
+    width:calc(100% - 24px);
+    --safety-inset:12px;
+    --safety-radius:18px;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-marketing-row,.quick-layout,.guides-content-grid,.parenting-top-layout,.bp10-journey-cards,.bp13-choice-grid,.bp13-retailer-row,.route-directories,.phones-useful.useful-v2,.device-card) {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .brand-row {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:var(--onocra-card-gap);
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.bp13-retailer-links,.bp12-five-steps ol) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group)>summary,
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.device-dropdown,.route-category,.video-browser)>summary {
+    min-height:42px!important;
+    padding:9px 10px!important;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .useful-mascot-column {
+    grid-column:auto;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.bp13-stores-heading,.popular-header) {
+    flex-wrap:wrap;
+    align-items:flex-start;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.bp13-stores-heading>p,.quick-header-aside) {
+    text-align:left;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .quick-header-aside img {
+    max-width:100%;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .loop-socials-five img {
+    width:min(39px,100%);
+    height:39px;
+  }
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity *,
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity *::before,
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity *::after {box-sizing:border-box;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .rv8-eval-heading {
+  display:flex!important;
+  gap:var(--onocra-card-gap);
+  align-items:center;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .rv8-eval-heading img {
+  width:min(149.5px,42%)!important;
+  flex:0 0 min(149.5px,42%);
+  max-width:42%!important;
+  height:auto!important;
+  max-height:98.8px!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  filter:none!important;
+  object-fit:contain!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .rv8-eval-heading > div {min-width:0;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp12-five-steps ol {
+  grid-template-columns:repeat(auto-fit,minmax(88px,1fr));
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-image {
+  height:100%!important;
+  min-height:180px!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-image img {
+  object-fit:contain!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-art img,
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp10-product-visual img,
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-choose-art img {padding:0!important;}
+@media(max-width:1000px) {
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .phones-useful.useful-v2 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .useful-mascot-column {
+    grid-column:1/-1;
+    max-width:280px;
+    margin:auto;
+  }
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .useful-loop-column {grid-column:auto;}
+}
+@media(max-width:650px) {
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .phones-useful.useful-v2 {grid-template-columns:minmax(0,1fr);}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .useful-mascot-column {grid-column:auto;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-image {height:auto!important;min-height:0!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-image img {height:auto!important;max-height:none!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.rv8-sources,.rv8-evaluation) {grid-template-columns:minmax(0,1fr);}
+}
+</style>
+
+<style is:global>
+/* DIGITAL SAFETY V1 — consistent compact outer spacing and comfortable reading space.
+   The original content, sources and existing image paths remain intact. */
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity {
+  --onocra-card-gap:8px!important;
+  --hub-section-gap:8px!important;
+  --safety-inset:clamp(16px,1.65vw,24px)!important;
+  --safety-reading:clamp(14px,1.4vw,20px);
+  width:min(calc(100% - 32px),1240px)!important;
+  margin:0 auto!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:var(--onocra-card-gap)!important;
+  padding:4px 0 8px!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity > section {margin:0!important;min-width:0!important;max-width:100%!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.phones-hero,.ask-section,.device-section,.popular-section,.guides-panel,.parenting-panel,.editorial-latest,.phones-reviews,.bp13-choose-section,.onocra-route,.phones-useful) {
+  padding:var(--safety-inset)!important;
+  border-radius:22px!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-marketing-row,.device-grid,.editorial-section,.editorial-left-stack,.guides-content-grid,.parenting-top-layout,.bp10-compare-layout,.bp10-journey-cards,.bp13-choose-comparison,.bp13-choice-grid,.bp13-retailer-rows,.bp13-retailer-links,.route-directories,.phones-useful) {gap:var(--onocra-card-gap)!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .editorial-section {padding:0!important;box-shadow:none!important;border:none!important;background:transparent!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-marketing-copy,.hero-security-card,.hero-botanical-tagline,.device-copy,.quick-content,.featured-copy,.bp10-compare-copy,.bp10-card-copy,.bp12-five-steps,.bp13-choose-categories,.bp13-choice-body,.bp13-retailers,.route-heading-copy,.useful-feedback-column,.useful-loop-column) {
+  min-width:0!important;
+  padding:var(--safety-reading)!important;
+  overflow-wrap:break-word!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-message,.hero-marketing-note,.device-description,.device-questions,.quick-intro,.quick-note,.guides-heading p,.parenting-intro,.latest-intro,.featured-copy p,.bp10-review-deck,.bp10-compare-copy>p,.bp13-choose-heading>p,.bp13-choose-categories>p,.bp13-choice-caption,.bp13-retailer-note,.route-heading-copy>p:not(.eyebrow),.route-disclaimer,.useful-intro,.loop-description) {
+  font-size:clamp(13px,1.05vw,15px)!important;
+  line-height:1.6!important;
+  margin-top:7px!important;
+  margin-bottom:12px!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.device-questions li,.bp12-five-steps li) {line-height:1.5!important;padding-block:5px!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-answer,.guide-detail,.latest-topic-body,.route-brand-body,.useful-comment,.video-browser-body) {padding:12px 15px!important;font-size:13px!important;line-height:1.6!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-question,.guide-item,.latest-topic,.useful-question,.route-brand,.device-service-group)>summary,
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.device-dropdown,.route-category,.video-browser)>summary {
+  padding:11px 14px!important;
+  min-height:42px!important;
+  font-size:13.5px!important;
+  line-height:1.45!important;
+  gap:10px!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.quick-question-group,.guide-questions,.parenting-topics,.latest-topic-list,.useful-questions,.route-brand-list) {gap:6px!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity [hidden] {display:none!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art,.device-image,.guides-art-column,.bp10-product-visual,.bp13-choose-art,.featured-visual,.bp11-card-image,.bp13-choice-image) {min-width:0!important;min-height:0!important;overflow:hidden!important;margin:0!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art,.bp10-product-visual,.bp13-choose-art) {display:flex!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;padding:0!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-art,.device-image,.guides-art-column,.bp10-product-visual,.bp13-choose-art,.featured-visual,.bp11-card-image,.bp13-choice-image) img {
+  position:static!important;inset:auto!important;
+  width:100%!important;height:auto!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;object-position:center!important;transform:none!important;
+  margin:0!important;padding:0!important;filter:none!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-art {height:auto!important;aspect-ratio:auto!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-card {min-width:0!important;align-items:stretch!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-image {display:flex!important;justify-content:center!important;align-items:center!important;height:auto!important;min-height:180px!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .guides-art-column {display:flex!important;align-items:center!important;justify-content:center!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .parenting-feature-image, #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .route-heading-image {object-fit:contain!important;transform:none!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .brand-row--logos {display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .brand-row--logos .brand-logo-chip {display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;padding:8px 3px!important;min-width:0!important;height:auto!important;gap:6px!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .brand-logo-chip img {width:clamp(36px,4vw,62px)!important;height:clamp(36px,4vw,62px)!important;object-fit:contain!important;max-width:100%!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .brand-logo-chip span {font-size:clamp(10px,.9vw,12px)!important;line-height:1.3!important;white-space:normal!important;overflow-wrap:anywhere!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-security-card {display:grid!important;grid-template-columns:minmax(75px,36%) minmax(0,1fr) auto!important;align-items:center!important;gap:9px!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-security-card img {width:100%!important;height:auto!important;max-height:126px!important;object-fit:contain!important;transform:none!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-security-card :is(strong,small) {display:block!important;line-height:1.45!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .rv8-eval-heading>img {background:transparent!important;box-shadow:none!important;border:0!important;filter:none!important;object-fit:contain!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-retailer-links {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-retailer-link {display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:76px!important;text-align:center!important;padding:9px 8px!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-retailer-link small {font-size:12px!important;line-height:1.4!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-retailer-link .security-resource-badge {font-size:clamp(10px,1vw,14px)!important;max-width:none!important;min-height:36px!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .mid-ad {min-height:58px!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .footer-ad {min-height:114px!important;}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .loop-socials,#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .loop-socials :is(a,div,img,svg) {
+  background:transparent!important;background-image:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:transparent!important;opacity:1!important;mix-blend-mode:normal!important;
+}
+#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .loop-socials :is(a,div)::before,#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .loop-socials :is(a,div)::after {box-shadow:none!important;filter:none!important;background:none!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .useful-loop-column .loop-socials :is(a,img,div,svg) {background:transparent!important;box-shadow:none!important;filter:none!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-marketing-copy .hero-message {color:#fff!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-feature-tag,.hero-security-card strong,.hero-tagline-kicker,.hero-tagline-main) {color:#ffda80!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-security-card small {color:#f6f4ec!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .editorial-section {background:transparent!important;}
+@media(min-width:951px) {
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .phones-hero {grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;align-items:stretch!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-card {display:grid!important;grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr)!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp10-compare-layout,#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-choose-comparison {grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-art img,#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp10-product-visual img,#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-choose-art img {height:100%!important;max-height:100%!important;}
+}
+@media(max-width:950px) {
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity {--onocra-card-gap:7px!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.phones-hero,.editorial-section,.device-grid,.bp10-compare-layout,.bp13-choose-comparison) {grid-template-columns:minmax(0,1fr)!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-art img {max-height:650px!important;width:auto!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-card {grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr)!important;}
+}
+@media(max-width:650px) {
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity {--safety-inset:14px!important;--safety-reading:13px;width:calc(100% - 24px)!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity :is(.hero-marketing-row,.device-card,.quick-layout,.guides-content-grid,.parenting-top-layout,.bp10-journey-cards,.bp13-choice-grid,.bp13-retailer-row,.route-directories,.phones-useful) {grid-template-columns:minmax(0,1fr)!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .brand-row--logos {grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-retailer-links, #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp12-five-steps ol {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-image {min-height:0!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .device-image img {max-height:420px!important;width:auto!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .hero-art img {max-height:520px!important;}
+  #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp10-product-visual img,#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity .bp13-choose-art img {height:auto!important;}
+}
+/* Neutralize older shared sidebar rules on this page only. */
+html:has(#main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity) .onocra-site-shell > .onocra-sidebar {display:none!important;}
+</style>
+
+<style is:global>
+/* PINNED FOOTER — the approved shared Footer.astro remains untouched.
+   Layout V4 places it in normal flow by default; override only this page. */
+html:has(#main-content.safety-hub-phones-parity) {
+  --safety-footer-fallback: 84px;
+  scroll-padding-bottom: calc(var(--safety-fixed-footer-height,var(--safety-footer-fallback)) + 12px);
+}
+html:has(#main-content.safety-hub-phones-parity) .onocra-site-content:has(> #main-content.safety-hub-phones-parity) {
+  padding-bottom: var(--safety-fixed-footer-height,var(--safety-footer-fallback,84px)) !important;
+}
+html:has(#main-content.safety-hub-phones-parity) .onocra-site-content > footer:is(.onocra-brand-footer,.phones-footer) {
+  position: fixed !important;
+  inset: auto 0 0 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  padding-bottom: env(safe-area-inset-bottom,0px) !important;
+  z-index: 140 !important;
+}
+html:has(#main-content.safety-hub-phones-parity) .onocra-site-content > footer:is(.onocra-brand-footer,.phones-footer)::before {
+  left: 0 !important;
+  width: 100% !important;
+}
+@media (min-width: 900px) {
+  /* Stop the fixed sidebar at the pinned footer. Its own menu still scrolls. */
+  html:has(#main-content.safety-hub-phones-parity) .safety-sidebar {
+    bottom: var(--safety-fixed-footer-height,var(--safety-footer-fallback)) !important;
+    height: max(0px,calc(100dvh - var(--onocra-header-height,116px) - var(--safety-fixed-footer-height,var(--safety-footer-fallback)))) !important;
+  }
+}
+@media (max-width: 1250px) {
+  html:has(#main-content.safety-hub-phones-parity) { --safety-footer-fallback: 100px; }
+}
+@media (max-width: 680px) {
+  html:has(#main-content.safety-hub-phones-parity) { --safety-footer-fallback: 126px; }
+}
+/* Very short displays (including phone landscape): let the footer scroll
+   naturally instead of covering most of the remaining viewport. */
+@media (max-height: 420px) {
+  html:has(#main-content.safety-hub-phones-parity) {
+    --safety-footer-fallback: 0px;
+    scroll-padding-bottom: 0;
+  }
+  html:has(#main-content.safety-hub-phones-parity) .onocra-site-content:has(> #main-content.safety-hub-phones-parity) {
+    padding-bottom: 0 !important;
+  }
+  html:has(#main-content.safety-hub-phones-parity) .onocra-site-content > footer:is(.onocra-brand-footer,.phones-footer) {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 65 !important;
+    width: 100% !important;
+  }
+}
+@media (max-height: 420px) and (min-width: 900px) {
+  html:has(#main-content.safety-hub-phones-parity) .onocra-site-content > footer:is(.onocra-brand-footer,.phones-footer) {
+    width: calc(100% + var(--onocra-sidebar-width,156.4px)) !important;
+    margin-left: calc(-1 * var(--onocra-sidebar-width,156.4px)) !important;
+  }
+  html:has(#main-content.safety-hub-phones-parity) .safety-sidebar {
+    bottom: 0 !important;
+    height: max(0px,calc(100dvh - var(--onocra-header-height,116px))) !important;
+  }
+}
+</style>
+
+<script>
+  // Reserve the real fixed footer height, even after wrapping, font loading
+  // or rotation. Astro ClientRouter may swap between hubs without reloading.
+  let safetyFooterObserver: ResizeObserver | undefined;
+  let safetyFooterElement: HTMLElement | undefined;
+  const releaseSafetyFooter = () => {
+    safetyFooterObserver?.disconnect();
+    safetyFooterObserver = undefined;
+    safetyFooterElement = undefined;
+    document.documentElement.style.removeProperty("--safety-fixed-footer-height");
+  };
+  const measureSafetyFooter = () => {
+    if (!safetyFooterElement || !safetyFooterElement.isConnected) return;
+    const pinned = getComputedStyle(safetyFooterElement).position === "fixed";
+    const height = pinned ? Math.ceil(safetyFooterElement.getBoundingClientRect().height) : 0;
+    const value = height + "px";
+    if (document.documentElement.style.getPropertyValue("--safety-fixed-footer-height") !== value) {
+      document.documentElement.style.setProperty("--safety-fixed-footer-height", value);
+      // Existing Layout back-to-top clearance also uses the footer geometry.
+      window.dispatchEvent(new Event("resize"));
+    }
+  };
+  const mountSafetyFooter = () => {
+    releaseSafetyFooter();
+    const hub = document.querySelector("#main-content.safety-hub-phones-parity");
+    if (!hub) return;
+    const footer = hub.parentElement?.querySelector<HTMLElement>(":scope > footer:is(.onocra-brand-footer,.phones-footer)");
+    if (!footer) return;
+    safetyFooterElement = footer;
+    measureSafetyFooter();
+    if ("ResizeObserver" in window) {
+      safetyFooterObserver = new ResizeObserver(measureSafetyFooter);
+      safetyFooterObserver.observe(footer);
+    }
+  };
+  document.addEventListener("astro:before-swap", releaseSafetyFooter);
+  document.addEventListener("astro:page-load", mountSafetyFooter);
+  window.addEventListener("resize", measureSafetyFooter, { passive: true });
+  mountSafetyFooter();
+</script>
+
+
+<script>
+  const safetyGerman: Record<string,string> = {
+  "ONOCRA DIGITAL SECURITY HUB": "ONOCRA HUB FÜR DIGITALE SICHERHEIT",
+  "Digital Security": "Digitale Sicherheit",
+  "Everyday protection for households in": "Digitale Sicherheit im Alltag für Haushalte in",
+  "Germany": "Deutschland",
+  "Scams · Accounts · Malware · Privacy · Safe Browsing · Family Safety": "Betrug · Konten · Schadsoftware · Datenschutz · Sicheres Surfen · Familienschutz",
+  "SPOT · PROTECT · RECOVER · CHOOSE": "ERKENNEN · SCHÜTZEN · WIEDERHERSTELLEN · AUSWÄHLEN",
+  "Clear security guidance for suspicious messages, accounts, devices, privacy and safer everyday online use.": "Verständliche Sicherheitstipps zu verdächtigen Nachrichten, Konten, Geräten, Datenschutz und sicherem Surfen im Alltag.",
+  "Calm steps first — technical detail only when it helps you make a safer decision.": "Zuerst ruhig und gezielt handeln – technische Details nur, wenn sie zu einer sichereren Entscheidung beitragen.",
+  "Something feels wrong?": "Kommt Ihnen etwas verdächtig vor?",
+  "Start ONOCRA Diagnostics & Guides": "ONOCRA-Diagnose und Ratgeber starten",
+  "Guided by ONOCRA": "Begleitet von ONOCRA",
+  "Pause first. Verify independently. Protect what matters.": "Erst innehalten. Unabhängig prüfen. Schützen, was wichtig ist.",
+  "Practical digital security for ordinary households without panic, jargon or fear-based selling.": "Praktische digitale Sicherheit für Haushalte – ohne Panik, Fachjargon oder Verkauf durch Angst.",
+  "START HERE": "HIER BEGINNEN",
+  "How can ONOCRA help you today?": "Wie kann ONOCRA Ihnen heute helfen?",
+  "Describe the suspicious message, account problem or security concern. We’ll help you find the safest route.": "Beschreiben Sie die verdächtige Nachricht, das Kontoproblem oder Ihre Sicherheitsfrage. Wir helfen Ihnen, den sichersten Weg zu finden.",
+  "Search": "Suchen",
+  "Try:": "Versuchen Sie:",
+  "Browse security explainers": "Sicherheitsvideos entdecken",
+  "Find a short tutorial for your question": "Kurze Anleitungen zu Ihrer Frage finden",
+  "Explore common security topics. ONOCRA videos can replace external searches as the library grows.": "Entdecken Sie häufige Sicherheitsthemen. Mit wachsender Mediathek können ONOCRA-Videos die externe Suche ersetzen.",
+  "Need guided help?": "Benötigen Sie Anleitung?",
+  "Start ONOCRA Diagnostics & Guides →": "ONOCRA-Diagnose und Ratgeber starten →",
+  "ADVERTISEMENT": "WERBUNG",
+  "ADVERTISEMENT · RESERVED SPACE": "WERBUNG · RESERVIERTE FLÄCHE",
+  "EXPLORE DIGITAL SECURITY": "DIGITALE SICHERHEIT ENTDECKEN",
+  "Find help for your situation": "Hilfe für Ihre Situation finden",
+  "Find Help for Your Situation": "Hilfe für Ihre Situation finden",
+  "Choose the area closest to your concern, then explore the same ONOCRA services used across our hubs.": "Wählen Sie den Bereich, der Ihrer Frage am nächsten kommt, und entdecken Sie die bewährten ONOCRA-Dienste.",
+  "Scams & Online Threats": "Betrug & Online-Bedrohungen",
+  "Phishing, impersonation, fake shops, remote-access scams and suspicious messages": "Phishing, Identitätsvortäuschung, Fakeshops, Fernzugriffsbetrug und verdächtige Nachrichten",
+  "Have you received a suspicious email, text, call or advert?": "Haben Sie eine verdächtige E-Mail, Nachricht, einen Anruf oder eine Anzeige erhalten?",
+  "Did you click a link, share information or send money?": "Haben Sie einen Link angeklickt, Informationen geteilt oder Geld überwiesen?",
+  "Do you want to understand common scam tactics?": "Möchten Sie verbreitete Betrugsmaschen verstehen?",
+  "Do you need the safest next action or reporting route?": "Benötigen Sie sichere nächste Schritte oder eine Meldestelle?",
+  "EXPLORE": "ENTDECKEN",
+  "Our Complimentary Services": "Unsere kostenlosen Angebote",
+  "Accounts, Devices & Privacy": "Konten, Geräte & Datenschutz",
+  "Passwords, passkeys, malware, permissions, safer browsing and recovery": "Passwörter, Passkeys, Schadsoftware, Berechtigungen, sicheres Surfen und Wiederherstellung",
+  "Are you worried that an account or device has been compromised?": "Befürchten Sie, dass ein Konto oder Gerät kompromittiert wurde?",
+  "Do you want stronger passwords, passkeys or two-factor authentication?": "Möchten Sie stärkere Passwörter, Passkeys oder Zwei-Faktor-Authentifizierung nutzen?",
+  "Would you like to review malware, privacy or app permissions?": "Möchten Sie Schutz vor Schadsoftware, Datenschutz oder App-Berechtigungen überprüfen?",
+  "Are you choosing security tools for your household?": "Wählen Sie Sicherheitsprogramme für Ihren Haushalt aus?",
+  "QUICK HELP · PRACTICAL ANSWERS": "SCHNELLE HILFE · PRAKTISCHE ANTWORTEN",
+  "What can we help you with?": "Wobei können wir Ihnen helfen?",
+  "Calm first steps for common household security concerns. Choose a category, then open a question.": "Ruhige erste Schritte bei häufigen Sicherheitsproblemen im Haushalt. Wählen Sie eine Kategorie und öffnen Sie eine Frage.",
+  "FIX": "BEHEBEN",
+  "15 helpful topics": "15 hilfreiche Themen",
+  "Threats & Scams": "Bedrohungen & Betrug",
+  "8 questions": "8 Fragen",
+  "7 questions": "7 Fragen",
+  "Questions": "Fragen",
+  "Accounts & Protection": "Konten & Schutz",
+  "Threat & scam questions": "Fragen zu Bedrohungen und Betrug",
+  "Account & protection questions": "Fragen zu Konten und Schutz",
+  "Explore this topic →": "Thema entdecken →",
+  "Security situations vary. For urgent financial loss, contact the bank or payment provider through independently verified details rather than links or numbers in the suspicious message.": "Sicherheitsfälle sind unterschiedlich. Bei akutem Geldverlust wenden Sie sich über unabhängig geprüfte Kontaktdaten an Ihre Bank oder Ihren Zahlungsdienst – nicht über Links oder Nummern in der verdächtigen Nachricht.",
+  "FIX & DECODE · STEP BY STEP": "BEHEBEN & VERSTEHEN · SCHRITT FÜR SCHRITT",
+  "Diagnostics & Guides": "Diagnose & Ratgeber",
+  "Open a practical security guide, then use the shared ONOCRA diagnostic platform when the situation needs a structured path.": "Öffnen Sie einen praktischen Sicherheitsratgeber und nutzen Sie bei Bedarf die gemeinsame ONOCRA-Diagnoseplattform für ein strukturiertes Vorgehen.",
+  "Open Digital Security Diagnostics & Guides →": "Diagnose und Ratgeber zur digitalen Sicherheit öffnen →",
+  "Start Diagnostics & Guides →": "Diagnose und Ratgeber starten →",
+  "Search related help →": "Weitere Hilfe suchen →",
+  "Find a video tutorial ↗": "Videoanleitung finden ↗",
+  "DIGITAL PARENTING · FAMILY FIRST": "DIGITALE ERZIEHUNG · FAMILIE ZUERST",
+  "Helping families stay": "Familien dabei helfen,",
+  "safer online": "online sicherer zu sein",
+  "Simple, age-aware security habits for children, teenagers, parents and shared household accounts.": "Einfache, altersgerechte Sicherheitsgewohnheiten für Kinder, Jugendliche, Eltern und gemeinsame Haushaltskonten.",
+  "Explore guidance →": "Ratgeber entdecken →",
+  "In collaboration with": "In Zusammenarbeit mit",
+  "Explore Digital Parenting →": "Digitale Erziehung entdecken →",
+  "READ · LEARN · DISCOVER": "LESEN · LERNEN · ENTDECKEN",
+  "Latest from ONOCRA": "Neues von ONOCRA",
+  "Independent household guidance on scams, accounts, privacy and safer digital decisions.": "Unabhängige Beratung für Haushalte zu Betrug, Konten, Datenschutz und sicheren digitalen Entscheidungen.",
+  "FEATURED · DIGITAL SAFETY": "IM FOKUS · DIGITALE SICHERHEIT",
+  "Pause before you click: the household rule that stops many scams": "Erst nachdenken, dann klicken: die Familienregel gegen viele Betrugsmaschen",
+  "Unexpected urgency is a reason to verify independently, not a reason to act faster.": "Unerwarteter Zeitdruck ist ein Anlass zur unabhängigen Prüfung, nicht zum schnelleren Handeln.",
+  "Explore topic →": "Thema entdecken →",
+  "View published articles →": "Veröffentlichte Artikel ansehen →",
+  "COMPARE WITH CONFIDENCE": "SICHER VERGLEICHEN",
+  "Security Reviews & Comparisons": "Sicherheitstests & Vergleiche",
+  "Compare protection approaches without fear-based marketing or invented threat scores.": "Schutzmaßnahmen vergleichen – ohne Angstmarketing oder erfundene Bedrohungswerte.",
+  "What would you compare?": "Was möchten Sie vergleichen?",
+  "Start with the kind of protection you need. ONOCRA separates built-in protections, paid tools, practical household fit and verified evidence.": "Beginnen Sie mit dem benötigten Schutz. ONOCRA unterscheidet integrierte Funktionen, kostenpflichtige Werkzeuge, Alltagstauglichkeit und belegte Erkenntnisse.",
+  "Account Protection": "Kontoschutz",
+  "Password managers, passkeys, two-factor authentication and recovery options.": "Passwortmanager, Passkeys, Zwei-Faktor-Authentifizierung und Wiederherstellungsmöglichkeiten.",
+  "Explore comparisons": "Vergleiche entdecken",
+  "Device Protection": "Geräteschutz",
+  "Built-in security, antivirus, browser protection and household security tools.": "Integrierte Sicherheit, Virenschutz, Browserschutz und Sicherheitswerkzeuge für Haushalte.",
+  "Our five checks": "Unsere fünf Prüfkriterien",
+  "Need": "Bedarf",
+  "What problem is the household actually trying to solve?": "Welches Problem möchte der Haushalt tatsächlich lösen?",
+  "Built-in Protection": "Integrierter Schutz",
+  "What is already available without another subscription?": "Was ist bereits ohne weiteres Abonnement verfügbar?",
+  "Evidence": "Nachweise",
+  "What protection or capability is independently supported?": "Welche Schutzwirkung oder Funktion ist unabhängig belegt?",
+  "Privacy & Usability": "Datenschutz & Bedienbarkeit",
+  "What data, permissions and complexity does the solution add?": "Welche Daten, Berechtigungen und zusätzliche Komplexität bringt die Lösung mit sich?",
+  "Value": "Nutzen",
+  "Does the extra protection justify the cost for this household?": "Rechtfertigt der zusätzliche Schutz die Kosten für diesen Haushalt?",
+  "Our Evaluation Approach": "Unser Bewertungsansatz",
+  "We assess security tools using the factors that matter most in real household use.": "Wir bewerten Sicherheitswerkzeuge anhand der Faktoren, die im Haushaltsalltag wirklich zählen.",
+  "Practical Protection": "Praktischer Schutz",
+  "Does it reduce the actual household risk or problem?": "Verringert es das tatsächliche Risiko oder Problem im Haushalt?",
+  "Clear controls, sensible permissions and manageable everyday use.": "Klare Einstellungen, sinnvolle Berechtigungen und einfache Nutzung im Alltag.",
+  "Value for Money": "Preis-Leistungs-Verhältnis",
+  "Useful added protection compared with built-in or free alternatives.": "Sinnvoller Zusatzschutz gegenüber integrierten oder kostenlosen Alternativen.",
+  "Independent Sources": "Unabhängige Quellen",
+  "ONOCRA cites published research and official guidance; we do not claim to operate a malware laboratory.": "ONOCRA verweist auf veröffentlichte Forschung und offizielle Empfehlungen; wir behaupten nicht, ein eigenes Schadsoftwarelabor zu betreiben.",
+  "US consumer testing and security-product reviews": "US-Verbrauchertests und Bewertungen von Sicherheitsprodukten",
+  "Security software and technology reviews": "Tests von Sicherheitssoftware und Technik",
+  "UK consumer guidance and product testing": "Britische Verbraucherberatung und Produkttests",
+  "Official national cybersecurity and fraud resources": "Offizielle nationale Anlaufstellen für Cybersicherheit und Betrug",
+  "CHOOSE WITH CONFIDENCE": "SICHER ENTSCHEIDEN",
+  "Choose the right protection": "Den passenden Schutz wählen",
+  "Start with the household need, use built-in protections where they are enough, then compare additional tools only when they add useful protection.": "Beginnen Sie mit dem Bedarf des Haushalts, nutzen Sie ausreichenden integrierten Schutz und vergleichen Sie zusätzliche Werkzeuge nur bei echtem Mehrwert.",
+  "What would you like to protect?": "Was möchten Sie schützen?",
+  "Choose the security area first, then compare practical options and trusted guidance.": "Wählen Sie zuerst den Sicherheitsbereich und vergleichen Sie dann praktische Möglichkeiten und vertrauenswürdige Empfehlungen.",
+  "Accounts & Identity": "Konten & Identität",
+  "Passwords, passkeys, two-factor authentication and account recovery.": "Passwörter, Passkeys, Zwei-Faktor-Authentifizierung und Kontowiederherstellung.",
+  "Explore account protection": "Kontoschutz entdecken",
+  "Devices & Privacy": "Geräte & Datenschutz",
+  "Built-in security, malware protection, safer browsing and privacy controls.": "Integrierte Sicherheit, Schutz vor Schadsoftware, sicheres Surfen und Datenschutzeinstellungen.",
+  "Explore device protection": "Geräteschutz entdecken",
+  "ONOCRA’s security guidance remains independent of commercial security-product relationships.": "Die Sicherheitsempfehlungen von ONOCRA bleiben unabhängig von kommerziellen Beziehungen zu Sicherheitsprodukten.",
+  "OFFICIAL HELP · US · UK · GERMANY": "OFFIZIELLE HILFE · USA · UK · DEUTSCHLAND",
+  "Reporting & security resources": "Meldestellen & Sicherheitsinformationen",
+  "Use independently verified official channels when reporting fraud, recovering identity access or seeking national cybersecurity guidance.": "Nutzen Sie unabhängig geprüfte offizielle Kanäle, um Betrug zu melden, den Zugang zur digitalen Identität wiederherzustellen oder nationale Cybersicherheitsberatung zu erhalten.",
+  "Official reporting & security help": "Offizielle Meldestellen und Sicherheitshilfe",
+  "External official links are provided as routes to the relevant authority or platform. Always verify the web address before entering personal, account or payment information.": "Offizielle externe Links führen zur zuständigen Stelle oder Plattform. Prüfen Sie stets die Webadresse, bevor Sie persönliche Daten, Konto- oder Zahlungsinformationen eingeben.",
+  "ONOCRA ROUTE · OFFICIAL HELP BEYOND ONOCRA": "ONOCRA-WEGWEISER · OFFIZIELLE HILFE AUSSERHALB VON ONOCRA",
+  "Reporting, recovery": "Melden, wiederherstellen",
+  "and trusted security resources": "und vertrauenswürdige Sicherheitshilfe",
+  "ONOCRA explains the situation and next steps. When an authority, bank, platform or account provider must act, follow the official route instead.": "ONOCRA erklärt die Situation und nächste Schritte. Wenn eine Behörde, Bank, Plattform oder ein Kontoanbieter handeln muss, nutzen Sie den offiziellen Weg.",
+  "Visit official website ↗": "Offizielle Website besuchen ↗",
+  "External links open in a new tab. Reporting responsibilities and available services vary by country. ONOCRA is independent of these organisations and platforms.": "Externe Links öffnen sich in einem neuen Tab. Meldezuständigkeiten und Angebote variieren je nach Land. ONOCRA ist unabhängig von diesen Organisationen und Plattformen.",
+  "USEFUL NOW": "JETZT HILFREICH",
+  "Did ONOCRA help you today?": "Hat ONOCRA Ihnen heute geholfen?",
+  "Tell us whether the security guidance was clear and useful. Your feedback helps us improve.": "Sagen Sie uns, ob die Sicherheitshinweise verständlich und hilfreich waren. Ihr Feedback hilft uns, besser zu werden.",
+  "Yes": "Ja",
+  "No": "Nein",
+  "What else would you like us to improve?": "Was können wir noch verbessern?",
+  "Your comments or suggestions": "Ihre Kommentare oder Vorschläge",
+  "Submit my feedback →": "Feedback absenden →",
+  "Online feedback collection is being prepared.": "Die Online-Feedbackfunktion wird vorbereitet.",
+  "STAY IN THE LOOP": "AUF DEM LAUFENDEN BLEIBEN",
+  "Useful technology, without the noise.": "Nützliche Technik, ohne unnötigen Lärm.",
+  "Follow ONOCRA for practical household security tips, scam awareness and smarter digital decisions.": "Folgen Sie ONOCRA für praktische Sicherheitstipps, Informationen zu Betrug und fundiertere digitale Entscheidungen.",
+  "Email address": "E-Mail-Adresse",
+  "Subscribe →": "Abonnieren →",
+  "Newsletter signup is coming soon.": "Die Newsletter-Anmeldung ist bald verfügbar.",
+  "FOLLOW ONOCRA": "ONOCRA FOLGEN",
+  "Home": "Startseite",
+  "HOME": "STARTSEITE",
+  "DECODE": "VERSTEHEN",
+  "COMPARE": "VERGLEICHEN",
+  "CHOOSE": "AUSWÄHLEN",
+  "Respond to a Security Concern": "Auf ein Sicherheitsproblem reagieren",
+  "Take calm, practical steps to protect your accounts and devices.": "Schützen Sie Ihre Konten und Geräte mit ruhigen, praktischen Schritten.",
+  "Quick Help": "Schnelle Hilfe",
+  "Digital Parenting": "Digitale Erziehung",
+  "Understand Digital Security": "Digitale Sicherheit verstehen",
+  "Understand threats, privacy and safer everyday online habits.": "Bedrohungen, Datenschutz und sichere Online-Gewohnheiten verstehen.",
+  "Guides": "Ratgeber",
+  "Compare Security Protection": "Sicherheitsmaßnahmen vergleichen",
+  "Compare practical protection, privacy, usability, independent evidence and value.": "Praktischen Schutz, Datenschutz, Bedienbarkeit, unabhängige Nachweise und Nutzen vergleichen.",
+  "Reviews & Comparisons": "Tests & Vergleiche",
+  "Choose the Right Protection": "Den passenden Schutz wählen",
+  "Choose protection suited to your household and its needs.": "Wählen Sie Schutz, der zu Ihrem Haushalt und seinen Bedürfnissen passt.",
+  "Choose with Confidence": "Sicher entscheiden",
+  "Official Reporting & Help": "Offizielle Meldestellen & Hilfe",
+  "Digital Security Hub": "Hub für digitale Sicherheit",
+  "ONOCRA Help": "ONOCRA-Hilfe",
+  "Quick Help · Practical Answers": "Schnelle Hilfe · Praktische Antworten",
+  "Explore Security Comparisons": "Sicherheitsvergleiche entdecken",
+  "Stay in the Loop": "Auf dem Laufenden bleiben",
+  "Contact": "Kontakt",
+  "Scams": "Betrug",
+  "Accounts": "Konten",
+  "Malware": "Schadsoftware",
+  "Privacy": "Datenschutz",
+  "Safe Browsing": "Sicheres Surfen",
+  "Family Safety": "Familienschutz",
+  "Recovery": "Wiederherstellung",
+  "Fix": "Beheben",
+  "Decode": "Verstehen",
+  "Compare": "Vergleichen",
+  "Choose": "Auswählen",
+  "Respond to a security problem": "Auf ein Sicherheitsproblem reagieren",
+  "Diagnostics · Step by Step": "Diagnose · Schritt für Schritt",
+  "Incident & Recovery Guidance": "Hilfe bei Vorfällen und Wiederherstellung",
+  "Understand digital security": "Digitale Sicherheit verstehen",
+  "Compare protection approaches": "Schutzmaßnahmen vergleichen",
+  "Security Comparisons": "Sicherheitsvergleiche",
+  "Choose suitable protection": "Passenden Schutz wählen",
+  "United States": "USA",
+  "United Kingdom": "Vereinigtes Königreich",
+  "Report & Recover": "Melden & Wiederherstellen",
+  "Official fraud, identity and incident routes": "Offizielle Wege für Betrug, Identität und Sicherheitsvorfälle",
+  "Account & Device Help": "Hilfe für Konten & Geräte",
+  "Official platform security resources": "Offizielle Sicherheitsinformationen der Plattformen",
+  "Check that the address is the organisation's current official website.": "Prüfen Sie, ob die Adresse zur aktuellen offiziellen Website der Organisation gehört.",
+  "Is this message a scam?": "Ist diese Nachricht ein Betrugsversuch?",
+  "I clicked a suspicious link": "Ich habe einen verdächtigen Link angeklickt",
+  "My email was hacked": "Mein E-Mail-Konto wurde gehackt",
+  "Should I use a password manager?": "Sollte ich einen Passwortmanager verwenden?",
+  "Phone stolen with banking apps": "Handy mit Banking-Apps gestohlen",
+  "Spot phishing messages": "Phishing-Nachrichten erkennen",
+  "Secure a hacked email account": "Ein gehacktes E-Mail-Konto sichern",
+  "Enable two-factor authentication": "Zwei-Faktor-Authentifizierung aktivieren",
+  "Review phone app permissions": "App-Berechtigungen am Handy prüfen",
+  "Remove suspicious software": "Verdächtige Software entfernen",
+  "Did you find guidance relevant to your security concern?": "Haben Sie passende Hinweise zu Ihrem Sicherheitsproblem gefunden?",
+  "Were the explanations calm and easy to understand?": "Waren die Erklärungen ruhig und leicht verständlich?",
+  "Did our guidance help you decide what to do next?": "Hat unsere Beratung Ihnen bei der Entscheidung über nächste Schritte geholfen?",
+  "Would you recommend ONOCRA to someone else?": "Würden Sie ONOCRA weiterempfehlen?",
+  "Voice input is not supported by this browser.": "Dieser Browser unterstützt keine Spracheingabe.",
+  "Thanks for taking the time. Online submission is not connected yet; your answers have not been sent.": "Vielen Dank für Ihre Zeit. Die Online-Übermittlung ist noch nicht verbunden; Ihre Antworten wurden nicht gesendet.",
+  "Newsletter signup is coming soon. Your email address has not been sent or stored.": "Die Newsletter-Anmeldung ist bald verfügbar. Ihre E-Mail-Adresse wurde nicht gesendet oder gespeichert.",
+  "Describe the security problem...": "Beschreiben Sie das Sicherheitsproblem ...",
+  "Your email address": "Ihre E-Mail-Adresse",
+  "Tell us what worked or what could be better...": "Was hat gut funktioniert oder könnte besser sein?",
+  "Use microphone": "Mikrofon verwenden",
+  "Choose an image": "Bild auswählen",
+  "Ask ONOCRA about digital security": "ONOCRA zu digitaler Sicherheit fragen",
+  "Back to top": "Nach oben",
+  "TOP": "OBEN",
+  "About": "Über uns",
+  "About & Philosophy": "Über uns & Philosophie",
+  "Über ONOCRA & Philosophie": "Über ONOCRA & Philosophie",
+  "Terms": "Bedingungen",
+  "Sitemap": "Sitemap",
+  "Archives": "Archiv",
+  "Policies & Site Information": "Richtlinien & Website-Infos",
+  "Search ONOCRA": "ONOCRA durchsuchen",
+  "Search…": "Suchen …",
+  "Switch between light and dark theme": "Zwischen hellem und dunklem Design wechseln",
+  "Change appearance": "Darstellung ändern",
+  "Open Digital Security navigation": "Navigation für digitale Sicherheit öffnen",
+  "Digital Security navigation": "Navigation für digitale Sicherheit",
+  "Digital Security section navigation": "Abschnittsnavigation für digitale Sicherheit",
+  "Fix, decode, compare and choose": "Beheben, verstehen, vergleichen und auswählen",
+  "Go to ONOCRA home page": "Zur ONOCRA-Startseite",
+  "I received a suspicious email or text. Is it a scam?": "Ich habe eine verdächtige E-Mail oder Nachricht erhalten. Ist das Betrug?",
+  "Do not click links, open attachments or reply. Check the sender carefully and contact the organisation through an independently verified website or phone number if you need to confirm the message.": "Klicken Sie keine Links an, öffnen Sie keine Anhänge und antworten Sie nicht. Prüfen Sie den Absender sorgfältig und kontaktieren Sie die Organisation über eine unabhängig geprüfte Website oder Telefonnummer, wenn Sie die Nachricht bestätigen müssen.",
+  "I clicked a suspicious link. What should I do now?": "Ich habe einen verdächtigen Link angeklickt. Was soll ich jetzt tun?",
+  "Close the page, do not enter more information, and consider disconnecting from the site. If you entered a password, change it from a trusted device and secure the primary email account first. If payment information was entered, contact the provider using verified contact details.": "Schließen Sie die Seite und geben Sie keine weiteren Informationen ein. Trennen Sie gegebenenfalls die Verbindung zur Website. Wenn Sie ein Passwort eingegeben haben, ändern Sie es von einem vertrauenswürdigen Gerät aus und sichern Sie zuerst das Haupt-E-Mail-Konto. Bei eingegebenen Zahlungsdaten kontaktieren Sie den Anbieter über geprüfte Kontaktdaten.",
+  "Someone is pretending to be my bank, delivery company or government office": "Jemand gibt sich als meine Bank, ein Lieferdienst oder eine Behörde aus",
+  "Stop the conversation and contact the organisation independently using its official website, app or a number on a genuine statement or card. Do not use contact details supplied by the suspicious message.": "Beenden Sie das Gespräch und kontaktieren Sie die Organisation unabhängig über ihre offizielle Website, App oder eine Nummer auf einem echten Kontoauszug oder einer Karte. Nutzen Sie keine Kontaktdaten aus der verdächtigen Nachricht.",
+  "A caller wants remote access to my computer": "Ein Anrufer möchte Fernzugriff auf meinen Computer",
+  "Do not install remote-access software or share access codes unless you independently initiated support with a provider you trust. If access was already granted, disconnect the device and secure important accounts from a separate trusted device.": "Installieren Sie keine Fernzugriffssoftware und teilen Sie keine Zugangscodes, außer Sie haben selbst Hilfe bei einem vertrauenswürdigen Anbieter angefordert. Wurde Zugriff bereits gewährt, trennen Sie das Gerät vom Netz und sichern Sie wichtige Konten von einem anderen vertrauenswürdigen Gerät.",
+  "How can I recognise a fake online shop or social-media advert?": "Woran erkenne ich einen Fakeshop oder betrügerische Werbung in sozialen Medien?",
+  "Be cautious of pressure, unusually low prices, newly created sites, unclear contact details and payment methods with weak buyer protection. Search for the seller independently rather than following the advert link.": "Achten Sie auf Druck, ungewöhnlich niedrige Preise, neue Websites, unklare Kontaktdaten und Zahlungsmethoden mit schwachem Käuferschutz. Suchen Sie den Verkäufer unabhängig, statt dem Anzeigenlink zu folgen.",
+  "I sent money to a scammer. What should I do first?": "Ich habe einem Betrüger Geld geschickt. Was soll ich zuerst tun?",
+  "Contact the bank, card issuer or payment provider immediately through a verified channel and ask what protective or recovery steps are still possible. Preserve messages, receipts and account details for reporting.": "Kontaktieren Sie sofort die Bank, den Kartenherausgeber oder Zahlungsdienst über einen geprüften Kanal und fragen Sie, welche Schutz- oder Rückholmaßnahmen noch möglich sind. Bewahren Sie Nachrichten, Belege und Kontodaten für die Meldung auf.",
+  "How do I protect an older parent from impersonation scams?": "Wie schütze ich ältere Eltern vor Betrug durch Identitätsvortäuschung?",
+  "Agree on a family verification routine, encourage them to stop unexpected calls, and use independently verified contact details. Remind them that urgency and secrecy are common scam tactics.": "Vereinbaren Sie eine Prüfroutine in der Familie, ermutigen Sie zum Beenden unerwarteter Anrufe und nutzen Sie unabhängig geprüfte Kontaktdaten. Erinnern Sie daran, dass Zeitdruck und Geheimhaltung typische Betrugsmaschen sind.",
+  "What are the warning signs of an investment or crypto scam?": "Welche Warnzeichen deuten auf Anlage- oder Kryptobetrug hin?",
+  "Be wary of guaranteed returns, urgency, pressure to move money quickly, requests to transfer crypto to an unknown wallet, fake celebrity endorsements and anyone asking you to install remote-access software.": "Seien Sie vorsichtig bei garantierten Renditen, Zeitdruck, Aufforderungen zu schnellen Überweisungen, Kryptotransfers an unbekannte Wallets, gefälschten Prominentenempfehlungen und Aufforderungen zur Installation von Fernzugriffssoftware.",
+  "My email or online account may have been hacked": "Mein E-Mail- oder Online-Konto wurde möglicherweise gehackt",
+  "Use a trusted device, secure the primary email account first, change the affected password, review recovery details and active sessions, and enable stronger sign-in protection such as multi-factor authentication or a passkey where supported.": "Nutzen Sie ein vertrauenswürdiges Gerät. Sichern Sie zuerst das Haupt-E-Mail-Konto, ändern Sie das betroffene Passwort, prüfen Sie Wiederherstellungsdaten und aktive Sitzungen und aktivieren Sie stärkeren Anmeldeschutz wie Mehr-Faktor-Authentifizierung oder Passkeys, soweit verfügbar.",
+  "A reputable password manager can help you use unique passwords for every account. Protect the manager itself with a strong master password and multi-factor authentication where available.": "Ein seriöser Passwortmanager hilft, für jedes Konto ein eigenes Passwort zu nutzen. Schützen Sie den Manager mit einem starken Hauptpasswort und, soweit verfügbar, Mehr-Faktor-Authentifizierung.",
+  "What is two-factor authentication and should I enable it?": "Was ist Zwei-Faktor-Authentifizierung und sollte ich sie aktivieren?",
+  "Two-factor authentication adds another check after your password. App-based prompts, security keys and passkeys can provide stronger protection than a password alone.": "Zwei-Faktor-Authentifizierung ergänzt das Passwort durch eine weitere Prüfung. App-Bestätigungen, Sicherheitsschlüssel und Passkeys können stärkeren Schutz bieten als ein Passwort allein.",
+  "Do I need antivirus software?": "Benötige ich Virenschutzsoftware?",
+  "Start with the security tools built into your operating system and keep the device updated. Additional paid software may be useful for some households, but it should solve a real need rather than duplicate protections you already have.": "Beginnen Sie mit den integrierten Sicherheitsfunktionen Ihres Betriebssystems und halten Sie das Gerät aktuell. Zusätzliche kostenpflichtige Software kann in manchen Haushalten nützlich sein, sollte aber einen tatsächlichen Bedarf decken, statt vorhandenen Schutz zu doppeln.",
+  "My device shows strange pop-ups or suspicious apps": "Mein Gerät zeigt ungewöhnliche Pop-ups oder verdächtige Apps",
+  "Avoid clicking the pop-ups. Disconnect from suspicious websites, review recently installed software, update the operating system and run the device's trusted built-in security scan. Seek qualified help if the behaviour continues.": "Klicken Sie nicht auf die Pop-ups. Trennen Sie die Verbindung zu verdächtigen Websites, prüfen Sie kürzlich installierte Software, aktualisieren Sie das Betriebssystem und starten Sie den vertrauenswürdigen integrierten Sicherheitsscan. Holen Sie bei anhaltendem Verhalten qualifizierte Hilfe.",
+  "Which app permissions should I review?": "Welche App-Berechtigungen sollte ich prüfen?",
+  "Check access to location, camera, microphone, contacts, photos and background activity. Remove permissions that are unnecessary for the app's purpose and uninstall apps you no longer trust or use.": "Prüfen Sie Zugriff auf Standort, Kamera, Mikrofon, Kontakte, Fotos und Hintergrundaktivität. Entfernen Sie unnötige Berechtigungen und deinstallieren Sie Apps, denen Sie nicht mehr vertrauen oder die Sie nicht mehr nutzen.",
+  "My phone with banking and email apps was lost or stolen": "Mein Handy mit Banking- und E-Mail-Apps wurde verloren oder gestohlen",
+  "Use the manufacturer's official find or lock service, contact your carrier if appropriate, secure your primary email and financial accounts, and never share verification codes with anyone claiming they found the device.": "Nutzen Sie den offiziellen Such- oder Sperrdienst des Herstellers, wenden Sie sich gegebenenfalls an den Mobilfunkanbieter, sichern Sie Ihr Haupt-E-Mail-Konto und Finanzkonten und teilen Sie niemals Bestätigungscodes mit Personen, die vorgeben, das Gerät gefunden zu haben.",
+  "Five checks before trusting an unexpected message": "Fünf Prüfungen vor dem Vertrauen in eine unerwartete Nachricht",
+  "Pause, inspect the sender, avoid supplied links and verify the organisation independently before acting.": "Halten Sie inne, prüfen Sie den Absender, meiden Sie mitgesendete Links und überprüfen Sie die Organisation unabhängig, bevor Sie handeln.",
+  "Passwords, passkeys and two-factor authentication explained": "Passwörter, Passkeys und Zwei-Faktor-Authentifizierung erklärt",
+  "Understand the different layers of account protection and when each one helps.": "Verstehen Sie die verschiedenen Ebenen des Kontoschutzes und wann welche hilft.",
+  "Which app permissions deserve a second look?": "Welche App-Berechtigungen verdienen einen zweiten Blick?",
+  "Camera, microphone, location, contacts and background access can often be reduced without breaking normal use.": "Kamera-, Mikrofon-, Standort-, Kontakt- und Hintergrundzugriffe lassen sich häufig reduzieren, ohne die normale Nutzung zu beeinträchtigen.",
+  "What to do first after an account compromise": "Erste Schritte nach einer Kompromittierung des Kontos",
+  "Secure your primary email, trusted devices, recovery methods and financial accounts in a calm order.": "Sichern Sie in ruhiger Reihenfolge Haupt-E-Mail-Konto, vertrauenswürdige Geräte, Wiederherstellungsmethoden und Finanzkonten.",
+  "Check a suspicious message safely": "Eine verdächtige Nachricht sicher prüfen",
+  "Do not follow the message's links. Compare the sender, domain, request and context, then verify the organisation through an independent channel.": "Folgen Sie keinen Links in der Nachricht. Vergleichen Sie Absender, Domain, Aufforderung und Kontext und verifizieren Sie dann die Organisation über einen unabhängigen Kanal.",
+  "Recover a hacked email account": "Ein gehacktes E-Mail-Konto wiederherstellen",
+  "Use the provider's official recovery path, reset the password from a trusted device, review recovery details and sign out unknown sessions.": "Nutzen Sie den offiziellen Wiederherstellungsweg des Anbieters, setzen Sie das Passwort von einem vertrauenswürdigen Gerät aus zurück, prüfen Sie Wiederherstellungsdaten und melden Sie unbekannte Sitzungen ab.",
+  "Respond after installing remote-access software for a scammer": "Reagieren, nachdem Fernzugriffssoftware für einen Betrüger installiert wurde",
+  "Disconnect the affected device, secure key accounts from another trusted device and preserve evidence before seeking qualified technical help.": "Trennen Sie das betroffene Gerät vom Netz, sichern Sie wichtige Konten von einem anderen vertrauenswürdigen Gerät aus und bewahren Sie Beweise auf, bevor Sie qualifizierte technische Hilfe suchen.",
+  "Strengthen passwords, passkeys and 2FA": "Passwörter, Passkeys und 2FA stärken",
+  "Use unique credentials, protect the primary email account and enable stronger sign-in methods where supported.": "Nutzen Sie eindeutige Zugangsdaten, schützen Sie das Haupt-E-Mail-Konto und aktivieren Sie stärkere Anmeldemethoden, soweit unterstützt.",
+  "Review privacy and app permissions": "Datenschutz und App-Berechtigungen prüfen",
+  "Check location, camera, microphone, contacts and photo access, then remove permissions that are not necessary.": "Prüfen Sie Standort-, Kamera-, Mikrofon-, Kontakt- und Fotozugriffe und entfernen Sie nicht benötigte Berechtigungen.",
+  "Teach children how to recognise suspicious messages": "Kindern zeigen, wie sie verdächtige Nachrichten erkennen",
+  "Use simple examples of urgency, prizes, impersonation and requests for secrets, then agree that uncertain messages should be shown to a trusted adult.": "Nutzen Sie einfache Beispiele für Zeitdruck, Gewinnversprechen, Identitätsvortäuschung und Geheimhaltungsforderungen. Vereinbaren Sie, dass unklare Nachrichten einer Vertrauensperson gezeigt werden.",
+  "Protect family gaming and social accounts": "Gaming- und Social-Media-Konten der Familie schützen",
+  "Use separate accounts, strong sign-in protection and purchase controls, and review messages from strangers.": "Nutzen Sie getrennte Konten, starken Anmeldeschutz und Kaufkontrollen und prüfen Sie Nachrichten von Fremden.",
+  "Keep school and family accounts separate": "Schul- und Familienkonten getrennt halten",
+  "Avoid sharing passwords across school, personal and parent accounts; review recovery options and account permissions.": "Verwenden Sie keine gemeinsamen Passwörter für Schul-, persönliche und Elternkonten. Prüfen Sie Wiederherstellungsoptionen und Kontoberechtigungen.",
+  "Discuss verification codes and account recovery": "Bestätigungscodes und Kontowiederherstellung besprechen",
+  "Explain that verification codes should not be shared with callers, messages or people claiming to provide support.": "Erklären Sie, dass Bestätigungscodes nicht an Anrufer, über Nachrichten oder an angebliche Supportmitarbeiter weitergegeben werden dürfen.",
+  "Review privacy, location and camera access together": "Datenschutz, Standort- und Kamerazugriff gemeinsam prüfen",
+  "Check app permissions as a family and explain why some apps do not need permanent access to sensitive device features.": "Prüfen Sie App-Berechtigungen gemeinsam in der Familie und erklären Sie, warum manche Apps keinen dauerhaften Zugriff auf sensible Gerätefunktionen benötigen.",
+  "Report scams, fraud and deceptive practices": "Betrug und irreführende Geschäftspraktiken melden",
+  "Identity-theft recovery guidance": "Ratgeber zur Wiederherstellung nach Identitätsdiebstahl",
+  "Cybersecurity guidance and phishing reporting": "Cybersicherheitsberatung und Phishing-Meldung",
+  "Fraud and cybercrime reporting for England, Wales and Northern Ireland": "Meldung von Betrug und Cyberkriminalität in England, Wales und Nordirland",
+  "Federal cybersecurity guidance": "Cybersicherheitshinweise des Bundes",
+  "Apple account, device and personal-safety guidance": "Informationen zu Apple-Konten, Geräten und persönlicher Sicherheit",
+  "Google account and online-safety resources": "Informationen zu Google-Konten und Online-Sicherheit",
+  "Microsoft account, Windows and security guidance": "Informationen zu Microsoft-Konten, Windows und Sicherheit",
+  "Facebook and Meta privacy and account controls": "Datenschutz- und Kontoeinstellungen bei Facebook und Meta",
+  "United States, United Kingdom and Germany": "USA, Vereinigtes Königreich und Deutschland",
+  "United States flag": "Flagge der USA",
+  "United Kingdom flag": "Flagge des Vereinigten Königreichs",
+  "Germany flag": "Flagge Deutschlands",
+  "Six Digital Security areas covered by ONOCRA": "Sechs Bereiche digitaler Sicherheit bei ONOCRA",
+  "Open ONOCRA Diagnostics and Guides": "ONOCRA-Diagnose und Ratgeber öffnen",
+  "Hero supporting tagline": "Leitsatz von ONOCRA",
+  "ONOCRA Digital Security guidance for scams, accounts, devices and privacy": "ONOCRA-Sicherheitshinweise zu Betrug, Konten, Geräten und Datenschutz",
+  "Try these searches": "Diese Suchanfragen ausprobieren",
+  "Advertisement": "Werbung",
+  "Reserved advertisement space": "Reservierte Werbefläche",
+  "Scams, phishing and suspicious online messages": "Betrug, Phishing und verdächtige Online-Nachrichten",
+  "Account, device, password and privacy protection": "Schutz von Konten, Geräten, Passwörtern und Privatsphäre",
+  "Explore the four ONOCRA services": "Die vier ONOCRA-Angebote entdecken",
+  "Digital Security quick help categories": "Kategorien der schnellen Sicherheitshilfe",
+  "Digital Security guides, family safety and latest ONOCRA topics": "Ratgeber zur digitalen Sicherheit, Familienschutz und neue ONOCRA-Themen",
+  "ONOCRA Digital Security guides and practical safety resources": "ONOCRA-Ratgeber und praktische Sicherheitsinformationen",
+  "ONOCRA Digital Parenting and family online safety": "ONOCRA digitale Erziehung und Online-Sicherheit für Familien",
+  "Family digital security questions": "Fragen zur digitalen Sicherheit in der Familie",
+  "In collaboration with Seed and Sapling": "In Zusammenarbeit mit Seed and Sapling",
+  "Digital Security guidance for ordinary households": "Hinweise zur digitalen Sicherheit für Haushalte",
+  "Choose a security comparison": "Einen Sicherheitsvergleich auswählen",
+  "Explore password and account protection comparisons": "Passwort- und Kontoschutzvergleiche entdecken",
+  "Explore device security comparisons": "Gerätesicherheitsvergleiche entdecken",
+  "ONOCRA security evaluation checks": "ONOCRA-Prüfkriterien für Sicherheit",
+  "ONOCRA Digital Security reviews and comparisons": "ONOCRA Sicherheitstests und Vergleiche",
+  "Explore account security choices": "Möglichkeiten zum Kontoschutz entdecken",
+  "Account and identity protection": "Konto- und Identitätsschutz",
+  "Explore device and privacy protection choices": "Möglichkeiten zum Geräte- und Datenschutz entdecken",
+  "Device and privacy protection": "Geräte- und Datenschutz",
+  "ONOCRA helping a household choose appropriate digital security protection": "ONOCRA hilft einem Haushalt bei der Auswahl des passenden digitalen Schutzes",
+  "ONOCRA Routes to trusted Digital Security reporting and support resources": "ONOCRA-Wegweiser zu vertrauenswürdigen Meldestellen und Sicherheitsressourcen",
+  "Friendly ONOCRA pelican giving a thumbs-up": "Freundlicher ONOCRA-Pelikan mit erhobenem Daumen",
+  "Follow ONOCRA on social media": "ONOCRA in sozialen Medien folgen",
+  "Send email": "E-Mail senden",
+  "Email ONOCRA": "E-Mail an ONOCRA",
+  "ONOCRA Home — TechnoNavigation Made Easy": "ONOCRA Startseite – Technik einfach erklärt",
+  "ONOCRA — TechnoNavigation Made Easy": "ONOCRA – Technik einfach erklärt",
+  "Digital Security | ONOCRA": "Digitale Sicherheit | ONOCRA",
+  "Selected image:": "Ausgewähltes Bild:",
+  "Fix resources": "Beheben – Angebote",
+  "Decode resources": "Verstehen – Angebote",
+  "Compare resources": "Vergleichen – Angebote",
+  "Choose resources": "Auswählen – Angebote",
+  "United States official security resources": "USA – offizielle Sicherheitsinformationen",
+  "United Kingdom official security resources": "Vereinigtes Königreich – offizielle Sicherheitsinformationen",
+  "Germany official security resources": "Deutschland – offizielle Sicherheitsinformationen",
+  "Visit FTC ReportFraud in a new tab": "FTC ReportFraud in einem neuen Tab öffnen",
+  "Visit IdentityTheft.gov in a new tab": "IdentityTheft.gov in einem neuen Tab öffnen",
+  "Visit CISA in a new tab": "CISA in einem neuen Tab öffnen",
+  "Visit FBI IC3 in a new tab": "FBI IC3 in einem neuen Tab öffnen",
+  "Visit NCSC in a new tab": "NCSC in einem neuen Tab öffnen",
+  "Visit Report Fraud in a new tab": "Report Fraud in einem neuen Tab öffnen",
+  "Visit ICO in a new tab": "ICO in einem neuen Tab öffnen",
+  "Visit Citizens Advice in a new tab": "Citizens Advice in einem neuen Tab öffnen",
+  "Visit BSI in a new tab": "BSI in einem neuen Tab öffnen",
+  "Visit Verbraucherzentrale in a new tab": "Verbraucherzentrale in einem neuen Tab öffnen",
+  "Visit Polizei Beratung in a new tab": "Polizei Beratung in einem neuen Tab öffnen",
+  "Visit BKA in a new tab": "BKA in einem neuen Tab öffnen",
+  "Report scams, fraud and deceptive practices. Check that the address is the organisation's current official website.": "Betrug und irreführende Geschäftspraktiken melden. Prüfen Sie, ob die Adresse zur aktuellen offiziellen Website der Organisation gehört.",
+  "Identity-theft recovery guidance. Check that the address is the organisation's current official website.": "Ratgeber zur Wiederherstellung nach Identitätsdiebstahl. Prüfen Sie, ob die Adresse zur aktuellen offiziellen Website der Organisation gehört.",
+  "Cybersecurity guidance and phishing reporting. Check that the address is the organisation's current official website.": "Cybersicherheitsberatung und Phishing-Meldung. Prüfen Sie, ob die Adresse zur aktuellen offiziellen Website der Organisation gehört.",
+  "Fraud and cybercrime reporting for England, Wales and Northern Ireland. Check that the address is the organisation's current official website.": "Meldung von Betrug und Cyberkriminalität in England, Wales und Nordirland. Prüfen Sie, ob die Adresse zur aktuellen offiziellen Website der Organisation gehört.",
+  "Federal cybersecurity guidance. Check that the address is the organisation's current official website.": "Cybersicherheitshinweise des Bundes. Prüfen Sie, ob die Adresse zur aktuellen offiziellen Website der Organisation gehört.",
+  "Apple account, device and personal-safety guidance. Check that the address is the organisation's current official website.": "Informationen zu Apple-Konten, Geräten und persönlicher Sicherheit. Prüfen Sie, ob die Adresse zur aktuellen offiziellen Website der Organisation gehört.",
+  "Google account and online-safety resources. Check that the address is the organisation's current official website.": "Informationen zu Google-Konten und Online-Sicherheit. Prüfen Sie, ob die Adresse zur aktuellen offiziellen Website der Organisation gehört.",
+  "Microsoft account, Windows and security guidance. Check that the address is the organisation's current official website.": "Informationen zu Microsoft-Konten, Windows und Sicherheit. Prüfen Sie, ob die Adresse zur aktuellen offiziellen Website der Organisation gehört.",
+  "Facebook and Meta privacy and account controls. Check that the address is the organisation's current official website.": "Datenschutz- und Kontoeinstellungen bei Facebook und Meta. Prüfen Sie, ob die Adresse zur aktuellen offiziellen Website der Organisation gehört."
+};
+  const safetyText = new WeakMap<Text,{en:string,de:string}>();
+  const safetyAttrs = new WeakMap<Element,Map<string,{en:string,de:string}>>();
+  const readSafetyLanguage = (): "en"|"de" => {
+    const requested = new URLSearchParams(location.search).get("lang");
+    if (requested === "en" || requested === "de") return requested;
+    return /^\/de(?:\/|$)/.test(location.pathname) ? "de" : "en";
+  };
+  const makeSafetyPair = (value:string): {en:string,de:string}|undefined => {
+    const key = value.trim().replace(/\s+/g," ");
+    if (!key) return;
+    let translated = safetyGerman[key];
+    if (!translated && key.startsWith("Selected image:")) {
+      translated = "Ausgewähltes Bild:" + key.slice("Selected image:".length);
+    }
+    if (!translated) return;
+    return {en:value,de:(value.match(/^\s*/)?.[0] ?? "")+translated+(value.match(/\s*$/)?.[0] ?? "")};
+  };
+  function renderSafetyLanguage(lang:"en"|"de") {
+    const main = document.querySelector<HTMLElement>("#main-content.safety-hub-phones-parity");
+    if (!main) return;
+    const roots = [
+      main,
+      document.querySelector<HTMLElement>(".safety-hub-header"),
+      document.querySelector<HTMLElement>(".safety-sidebar"),
+      main.parentElement?.querySelector<HTMLElement>(":scope > footer") || null,
+      document.querySelector<HTMLElement>("#onocra-vertical-scroll-top"),
+    ];
+    for (const scope of roots) {
+      if (!scope) continue;
+      scope.lang=lang;
+      const walker = document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node=walker.currentNode as Text;
+        if (!node.parentElement || node.parentElement.closest("script,style,svg,noscript,textarea,[data-safety-language]")) continue;
+        const value=node.nodeValue || "";
+        let pair=safetyText.get(node);
+        if (!pair || (value!==pair.en && value!==pair.de)) {
+          pair=makeSafetyPair(value);
+          if (pair) safetyText.set(node,pair);
+        }
+        if (pair && node.nodeValue!==pair[lang]) node.nodeValue=pair[lang];
+      }
+      const attributes=["placeholder","aria-label","title","alt"];
+      for (const el of [scope,...Array.from(scope.querySelectorAll(attributes.map(a=>"["+a+"]").join(",")))]) {
+        if (el.closest("svg,[data-safety-language]")) continue;
+        for (const attr of attributes) {
+          const value=el.getAttribute(attr);
+          if (!value) continue;
+          let pairs=safetyAttrs.get(el);
+          if (!pairs) { pairs=new Map(); safetyAttrs.set(el,pairs); }
+          let pair=pairs.get(attr);
+          if (!pair || (value!==pair.en && value!==pair.de)) {
+            pair=makeSafetyPair(value);
+            if (pair) pairs.set(attr,pair);
+          }
+          if (pair && el.getAttribute(attr)!==pair[lang]) el.setAttribute(attr,pair[lang]);
+        }
+      }
+    }
+    main.dataset.safetyLang=lang;
+    const rail=document.querySelector(".safety-sticky-language");
+    rail?.setAttribute("aria-label",lang==="de"?"Sprache auswählen":"Select language");
+    rail?.querySelectorAll<HTMLAnchorElement>("a[data-safety-language]").forEach(link=>{
+      if(link.dataset.safetyLanguage===lang) link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
+    });
+  }
+  function mountSafetyLanguage(){renderSafetyLanguage(readSafetyLanguage());}
+  document.addEventListener("click",(event)=>{
+    if (!(event.target instanceof Element)) return;
+    const link=event.target.closest<HTMLAnchorElement>(".safety-sticky-language a[data-safety-language]");
+    if(!link || !document.querySelector("#main-content.safety-hub-phones-parity")) return;
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0) return;
+    const lang=link.dataset.safetyLanguage;
+    if(lang!=="en"&&lang!=="de") return;
+    event.preventDefault();
+    const current=new URL(location.href);
+    current.searchParams.set("lang",lang);
+    history.replaceState(history.state,"",current.pathname+current.search+current.hash);
+    renderSafetyLanguage(lang);
+  });
+  document.addEventListener("onocra:safety-content-updated",mountSafetyLanguage);
+  document.addEventListener("astro:page-load",mountSafetyLanguage);
+  window.addEventListener("popstate",mountSafetyLanguage);
+  mountSafetyLanguage();
+</script>
