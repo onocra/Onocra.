@@ -1982,7 +1982,7 @@ html:is(.dark,[data-theme="dark"]) .ph-sidebar .ph-flat-sidebar > a:focus-visibl
 </style>
 
 <style is:global>
-/* V7 — Internet hub mobile-only refinements. Desktop and routing are unchanged. */
+/* V9 — compact mobile header and vertical right-edge language selector. */
 @media (max-width: 899px) {
   /* Gold group labels with accessible descriptions, in both colour themes. */
   .ph-hub-header .hb-menu .ph-mobile-group > strong {
@@ -2007,7 +2007,7 @@ html:is(.dark,[data-theme="dark"]) .ph-sidebar .ph-flat-sidebar > a:focus-visibl
   /* Reserve the shorter fixed header's exact height, only on pages with
      the shared Internet language control. Keep every page anchor aligned. */
   html:has(.ph-hub-header):has(.internet-sticky-language) {
-    --onocra-header-height: 84px;
+    --onocra-header-height: 70px;
   }
   html:has(.internet-sticky-language) .ph-hub-header {
     height: var(--onocra-header-height) !important;
@@ -2016,31 +2016,41 @@ html:is(.dark,[data-theme="dark"]) .ph-sidebar .ph-flat-sidebar > a:focus-visibl
     padding-top: var(--onocra-header-height) !important;
   }
 
-  /* Compact EN/DE inside the lower-right area of the fixed header.
-     This clears the article body and the drop-down navigation. */
+  /* Mobile: match the approved desktop right rail without the second
+     header row. The selector remains fixed while the page scrolls. */
   .internet-sticky-language {
-    top: 44px !important;
-    right: 8px !important;
+    top: calc(var(--onocra-header-height, 70px) + 8px) !important;
+    right: 4px !important;
     left: auto !important;
     bottom: auto !important;
     transform: none !important;
-    flex-direction: row !important;
-    width: max-content !important;
+    flex-direction: column !important;
+    width: 30px !important;
     box-sizing: border-box;
-    gap: 3px;
+    gap: 2px;
     padding: 3px;
-    font: 800 10px/1 var(--font-manrope), Arial, sans-serif;
+    font: 800 9px/1 var(--font-manrope), Arial, sans-serif;
   }
   .internet-sticky-language a {
     box-sizing: border-box;
-    width: 34px !important;
-    height: 30px !important;
+    width: 22px !important;
+    height: 27px !important;
+    font-size: 9px !important;
+  }
+  /* Keep the opened hamburger menu fully accessible. */
+  html:has(.ph-hub-header .hb-menu-button[aria-expanded="true"]) .internet-sticky-language {
+    display: none !important;
   }
 
   /* Remove only the redundant mobile hub toolbar when the replacement
      route-based switcher is actually present. No JS or hub content changes. */
   html:has(.internet-sticky-language) #main-content.internet-hub .net-lang-toolbar {
     display: none !important;
+  }
+}
+@media (max-width: 510px) {
+  html:has(.ph-hub-header):has(.internet-sticky-language) {
+    --onocra-header-height: 62px;
   }
 }
 /* Touch screens should not retain a tooltip over the header or content. */
