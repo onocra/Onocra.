@@ -8,14 +8,16 @@
  */
 import { getRelativeLocaleUrl } from "astro:i18n";
 import config from "@/config";
-import { hasGermanTranslation } from "@/data/translatedRoutes";
+import { translatePhonesText } from "@/data/phonesTranslations";
 
 // Apply the approved Internet header refinements on the Phones hub only.
 const hubPathname = Astro.url.pathname.replace(/\/+$/, "");
 const isPhonesHub = hubPathname === "/phones" || hubPathname === "/de/phones";
-const phonesHasGerman = hasGermanTranslation("/phones/");
-const isGermanHub = hubPathname === "/de/phones" && phonesHasGerman;
-const locale = Astro.currentLocale ?? config.site.lang;
+const isGermanHub = hubPathname === "/de/phones";
+const locale = isGermanHub ? "de" : (Astro.currentLocale ?? config.site.lang);
+const t = (text: string) => translatePhonesText(text, isGermanHub ? "de" : "en");
+const hubPath = (path: string) =>
+  isGermanHub && (path === "/phones/" || path.startsWith("/phones/#")) ? `/de${path}` : path;
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
 const homeURL = url("");
 const searchURL = url("search");
@@ -244,60 +246,60 @@ const sidebarLinks = [
   </svg>
 
   <div class="hb-utility-row">
-    <a href={homeURL} class="hb-logo" aria-label="ONOCRA Home — TechnoNavigation Made Easy">
+    <a href={homeURL} class="hb-logo" aria-label={t("ONOCRA Home — TechnoNavigation Made Easy")}>
       <!-- Same approved dual-artwork approach as the locked homepage header. -->
-      <img class="hb-logo-light" src="/Header/logonamehero.png" alt="ONOCRA — TechnoNavigation Made Easy" width="2048" height="682" loading="eager" decoding="async" />
+      <img class="hb-logo-light" src="/Header/logonamehero.png" alt={t("ONOCRA — TechnoNavigation Made Easy")} width="2048" height="682" loading="eager" decoding="async" />
       <img class="hb-logo-dark" src="/Header/logonamehero-dark.png" alt="" aria-hidden="true" width="2172" height="724" loading="eager" decoding="async" />
     </a>
     <div class="hb-tools">
       <form class="hb-search" action={searchURL} method="get" role="search">
-        <label class="hb-sr" for="hb-q">Search ONOCRA</label>
+        <label class="hb-sr" for="hb-q">{t("Search ONOCRA")}</label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m20 20-4.2-4.2"></path></svg>
-        <input id="hb-q" name="q" type="search" placeholder="Search…" autocomplete="off" />
+        <input id="hb-q" name="q" type="search" placeholder={t("Search…")} autocomplete="off" />
       </form>
-      <button id="theme-btn" type="button" class="hb-icon" aria-label="Switch between light and dark theme" title="Change appearance">
+      <button id="theme-btn" type="button" class="hb-icon" aria-label={t("Switch between light and dark theme")} title={t("Change appearance")}>
         <svg class="hb-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg>
         <svg class="hb-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>
       </button>
-      <button type="button" class="hb-icon hb-menu-button" data-hb-toggle aria-expanded="false" aria-controls="hb-menu" aria-label="Open Phones and Tablets navigation">
+      <button type="button" class="hb-icon hb-menu-button" data-hb-toggle aria-expanded="false" aria-controls="hb-menu" aria-label={t("Open Phones and Tablets navigation")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
       </button>
     </div>
   </div>
   <div class="hb-nav-row">
-    <a class="ph-header-home" href={homeURL} aria-label="Go to ONOCRA home page">HOME</a>
-    <nav class="ph-journey-nav" aria-label="Fix, decode, compare and choose">
+    <a class="ph-header-home" href={homeURL} aria-label={t("Go to ONOCRA home page")}>{t("HOME")}</a>
+    <nav class="ph-journey-nav" aria-label={t("Fix, decode, compare and choose")}>
       {journeyGroups.map((group) => (
         <details class={`ph-journey-group ph-journey-${group.id}`}>
           <summary class="ph-journey-button">
-            <span>{group.label}</span>{!isPhonesHub && <span class="ph-journey-caret" aria-hidden="true">⌄</span>}
+            <span>{t(group.label)}</span>{!isPhonesHub && <span class="ph-journey-caret" aria-hidden="true">⌄</span>}
           </summary>
           <div class="ph-journey-dropdown">
-            <p class="ph-journey-kicker">{group.label}</p>
-            <strong>{group.title}</strong>
-            <small>{group.summary}</small>
+            <p class="ph-journey-kicker">{t(group.label)}</p>
+            <strong>{t(group.title)}</strong>
+            <small>{t(group.summary)}</small>
             <div class="ph-journey-links">
-              {group.links.map((item) => <a href={item.path}>{item.label}<span aria-hidden="true">→</span></a>)}
+              {group.links.map((item) => <a href={hubPath(item.path)}>{t(item.label)}<span aria-hidden="true">→</span></a>)}
             </div>
           </div>
         </details>
       ))}
     </nav>
   </div>
-  <nav class="hb-panel hb-menu ph-mobile-nav" id="hb-menu" aria-label="Phones and Tablets navigation" hidden>
-    <a class="ph-mobile-home" href={homeURL}>Home</a>
+  <nav class="hb-panel hb-menu ph-mobile-nav" id="hb-menu" aria-label={t("Phones and Tablets navigation")} hidden>
+    <a class="ph-mobile-home" href={homeURL}>{t("Home")}</a>
     {journeyGroups.map((group) => (
       <div class="ph-mobile-group">
-        <strong>{group.label}</strong>
-        <span>{group.title}</span>
-        {group.links.map((item) => <a href={item.path}>{item.label}</a>)}
+        <strong>{t(group.label)}</strong>
+        <span>{t(group.title)}</span>
+        {group.links.map((item) => <a href={hubPath(item.path)}>{t(item.label)}</a>)}
       </div>
     ))}
   </nav>
 </header>
 
 <!-- Page-only sidebar. Layout's original sidebar remains unchanged on all other pages. -->
-<aside class="onocra-sidebar ph-sidebar" aria-label="Phones and Tablets section navigation">
+<aside class="onocra-sidebar ph-sidebar" aria-label={t("Phones and Tablets section navigation")}>
   <svg class="ph-sidebar-leaf internet-sidebar-decor" viewBox="0 0 136 280" aria-hidden="true" focusable="false">
     <g class="wifi-vine-stems" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
       <path d="M6 272C19 226 49 213 40 163S57 77 112 8"/><path d="M40 177C13 149 4 132 9 109"/><path d="M48 122C84 132 109 113 125 90"/>
@@ -317,24 +319,20 @@ const sidebarLinks = [
     </g>
   </svg>
   <div class="onocra-sidebar-inner">
-    <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label="Phones and Tablets section navigation">
+    <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label={t("Phones and Tablets section navigation")}>
       {sidebarLinks.map((item) => (
-        <a href={item.path} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span></a>
+        <a href={hubPath(item.path)} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{t(item.label)}</span></a>
       ))}
     </nav>
   </div>
 </aside>
 
 <!-- Phones hub: the same independent, fixed right-edge language rail as Internet V9.
-     Only verified translations receive a clickable link, as in Layout.astro. -->
+     The dedicated German route is now supplied with translated hub content. -->
 {isPhonesHub && (
   <nav class="phones-sticky-language" aria-label={isGermanHub ? "Sprache auswählen" : "Select language"}>
     <a href="/phones/" data-astro-reload lang="en" title="English" data-language-name="English" aria-label="Switch to English" aria-current={!isGermanHub ? "page" : undefined}>EN</a>
-    {phonesHasGerman ? (
-      <a href="/de/phones/" data-astro-reload lang="de" title="Deutsch" data-language-name="Deutsch (German)" aria-label="Zu Deutsch wechseln" aria-current={isGermanHub ? "page" : undefined}>DE</a>
-    ) : (
-      <span class="phones-lang-unavailable" role="link" aria-disabled="true" lang="de" title="German translation not yet available" aria-label="German translation not yet available">DE</span>
-    )}
+    <a href="/de/phones/" data-astro-reload lang="de" title="Deutsch" data-language-name="Deutsch (German)" aria-label="Zu Deutsch wechseln" aria-current={isGermanHub ? "page" : undefined}>DE</a>
   </nav>
 )}
 
@@ -1618,8 +1616,8 @@ const sidebarLinks = [
             active = currentPath === targetPath && currentHash === target.hash;
           } else if (href === "/phones/reviews/") {
             active = currentPath === "/phones/reviews/";
-          } else if (href === "/phones/") {
-            active = currentPath === "/phones/" && !currentHash;
+          } else if (targetPath === "/phones/" || targetPath === "/de/phones/") {
+            active = currentPath === targetPath && !currentHash;
           } else {
             active = currentPath === targetPath;
           }
