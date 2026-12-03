@@ -4,8 +4,11 @@ import Layout from "@/layouts/Layout.astro";
 import PhonesHeader from "@/components/Phones/Header.astro";
 import PhonesFooter from "@/components/Footer.astro";
 import config from "@/config";
+import { translatePhonesText } from "@/data/phonesTranslations";
 
-const locale = Astro.currentLocale ?? config.site.lang;
+const isGerman = /^\/de(?:\/|$)/.test(Astro.url.pathname);
+const locale = isGerman ? "de" : (Astro.currentLocale ?? config.site.lang);
+const t = (text: string) => translatePhonesText(text, isGerman ? "de" : "en");
 const dgStep1Path = getRelativeLocaleUrl(locale, "guides");
 
 const quickHelp = [
@@ -76,35 +79,35 @@ const chooseGalleryPhonesUrl = "/phones/gallery/";
 const chooseGalleryTabletsUrl = "/tablets/gallery/";
 ---
 
-<Layout>
+<Layout title={isGerman ? "Smartphones & Tablets | ONOCRA" : "Phones & Tablets | ONOCRA"} description={isGerman ? "Ratgeber, Fehlerbehebung, unabhängige Vergleiche und Kaufberatung für Smartphones und Tablets." : "Guides, troubleshooting, independent comparisons and buying advice for phones and tablets."}>
 
   <!-- ========================================
        PHONES HUB HEADER
   ========================================= -->
   <PhonesHeader />
 
-  <main id="main-content" class="phones-hub internet-hub phones-internet-parity">
+  <main lang={isGerman ? "de" : "en"} id="main-content" class="phones-hub internet-hub phones-internet-parity">
 <!-- ========================================
          HERO
     ========================================= -->
     <section class="phones-hero phones-hero-refined phones-hero-marketing" aria-labelledby="phones-hero-title">
       <div class="hero-copy">
-        <p class="eyebrow">ONOCRA DEVICE HUB</p>
+        <p class="eyebrow">{t("ONOCRA DEVICE HUB")}</p>
 
-        <h1 id="phones-hero-title">Phones &amp; Tablets</h1>
+        <h1 id="phones-hero-title">{t("Phones & Tablets")}</h1>
 
         <p class="brand-scope">
-          <span>We focus on 6 trusted brands in</span>
-          <span class="hero-market-flags" aria-label="United States, United Kingdom and Germany">
-            <span class="hero-flag-item"><img src="/internet/flag-us.png" alt="United States flag" loading="eager" decoding="async" /><strong>US</strong></span>
-            <span class="hero-flag-item"><img src="/internet/flag-uk.png" alt="United Kingdom flag" loading="eager" decoding="async" /><strong>UK</strong></span>
-            <span class="hero-flag-item"><img src="/internet/flag-germany.png" alt="Germany flag" loading="eager" decoding="async" /><strong>Germany</strong></span>
+          <span>{t("We focus on 6 trusted brands in")}</span>
+          <span class="hero-market-flags" aria-label={t("United States, United Kingdom and Germany")}>
+            <span class="hero-flag-item"><img src="/internet/flag-us.png" alt={t("United States flag")} loading="eager" decoding="async" /><strong>US</strong></span>
+            <span class="hero-flag-item"><img src="/internet/flag-uk.png" alt={t("United Kingdom flag")} loading="eager" decoding="async" /><strong>UK</strong></span>
+            <span class="hero-flag-item"><img src="/internet/flag-germany.png" alt={t("Germany flag")} loading="eager" decoding="async" /><strong>{t("Germany")}</strong></span>
           </span>
         </p>
 
-        <p class="regional-focus">Regional reviews, comparisons &amp; buying advice.</p>
+        <p class="regional-focus">{t("Regional reviews, comparisons & buying advice.")}</p>
 
-        <div class="brand-row brand-row--logos" aria-label="Six brands covered by ONOCRA">
+        <div class="brand-row brand-row--logos" aria-label={t("Six brands covered by ONOCRA")}>
           <span class="brand-logo-chip"><img src="/apple.png" alt="" loading="eager" /><span>Apple</span></span>
           <span class="brand-logo-chip"><img src="/samsung.png" alt="" loading="eager" /><span>Samsung</span></span>
           <span class="brand-logo-chip"><img src="/google.png" alt="" loading="eager" /><span>Google</span></span>
@@ -115,17 +118,16 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
 
         <div class="hero-marketing-row">
           <div class="hero-marketing-copy">
-            <span class="hero-feature-tag">CHOOSE &amp; COMPARE</span>
+            <span class="hero-feature-tag">{t("CHOOSE & COMPARE")}</span>
             <p class="hero-message">
-              Get help, clear advice and confident decisions for the devices
-              your family uses every day.
+              {t("Get help, clear advice and confident decisions for the devices your family uses every day.")}
             </p>
-            <p class="hero-marketing-note">Compare current models, understand the real differences and choose with confidence.</p>
+            <p class="hero-marketing-note">{t("Compare current models, understand the real differences and choose with confidence.")}</p>
           </div>
 
         </div>
 
-        <div class="hero-botanical-tagline" aria-label="Guided by ONOCRA — our three avenues of comparison">
+        <div class="hero-botanical-tagline" aria-label={t("Guided by ONOCRA — our three avenues of comparison")}>
           <span class="hero-vine hero-vine--top" aria-hidden="true">
             <i class="leaf leaf-a"></i>
             <i class="leaf leaf-b"></i>
@@ -143,29 +145,29 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
           </span>
 
           <div class="hero-tagline-copy">
-            <p class="hero-tagline-kicker">Guided by ONOCRA</p>
-            <p class="hero-tagline-main">Compare smart. Choose with confidence.</p>
-            <p class="hero-tagline-sub">Clearer choices, better value and safer decisions for the phones and tablets your family depends on every day.</p>
+            <p class="hero-tagline-kicker">{t("Guided by ONOCRA")}</p>
+            <p class="hero-tagline-main">{t("Compare smart. Choose with confidence.")}</p>
+            <p class="hero-tagline-sub">{t("Clearer choices, better value and safer decisions for the phones and tablets your family depends on every day.")}</p>
 
-            <p class="hero-method-heading">Three Avenues of Comparison.</p>
-            <p class="hero-method-intro">We look beyond specifications to evaluate meaningful progress, real-world value and independent evidence before reaching a balanced verdict.</p>
+            <p class="hero-method-heading">{t("Three Avenues of Comparison.")}</p>
+            <p class="hero-method-intro">{t("We look beyond specifications to evaluate meaningful progress, real-world value and independent evidence before reaching a balanced verdict.")}</p>
             <dl class="hero-method-avenues">
               <div class="hero-method-row">
-                <dt>GL · Generational Leap</dt>
-                <dd>Understand what has genuinely improved from one generation to the next.</dd>
+                <dt>{t("GL · Generational Leap")}</dt>
+                <dd>{t("Understand what has genuinely improved from one generation to the next.")}</dd>
               </div>
               <div class="hero-method-row">
-                <dt>VM · Value Matrix</dt>
-                <dd>Weigh everyday usefulness, cost and long-term support against the alternatives.</dd>
+                <dt>{t("VM · Value Matrix")}</dt>
+                <dd>{t("Weigh everyday usefulness, cost and long-term support against the alternatives.")}</dd>
               </div>
               <div class="hero-method-row">
-                <dt>ISR · Independent Source Reports</dt>
-                <dd>Examine published independent evidence and make the trade-offs clear.</dd>
+                <dt>{t("ISR · Independent Source Reports")}</dt>
+                <dd>{t("Examine published independent evidence and make the trade-offs clear.")}</dd>
               </div>
             </dl>
             <div class="hero-method-signature">
-              <p class="hero-method-verdict">One Balanced Verdict.</p>
-              <p class="hero-method-motto">For a more balanced tomorrow.</p>
+              <p class="hero-method-verdict">{t("One Balanced Verdict.")}</p>
+              <p class="hero-method-motto">{t("For a more balanced tomorrow.")}</p>
             </div>
           </div>
         </div>
@@ -175,14 +177,14 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
         <img
           class="hero-image-light"
           src="/phonestablets.png"
-          alt="ONOCRA Pelican presenting phones, tablets and four services: fix device problems, compare and buy, understand new technology, and stay safe online. Three Avenues of Comparison. One Balanced Verdict."
+          alt={t("ONOCRA Pelican presenting phones, tablets and four services: fix device problems, compare and buy, understand new technology, and stay safe online. Three Avenues of Comparison. One Balanced Verdict.")}
           loading="eager"
           decoding="async"
         />
         <img
           class="hero-image-dark"
           src="/phonestablets-dark.png"
-          alt="ONOCRA Pelican presenting phones, tablets and four services: fix device problems, compare and buy, understand new technology, and stay safe online. Three Avenues of Comparison. One Balanced Verdict."
+          alt={t("ONOCRA Pelican presenting phones, tablets and four services: fix device problems, compare and buy, understand new technology, and stay safe online. Three Avenues of Comparison. One Balanced Verdict.")}
           loading="eager"
           decoding="async"
           onerror="this.onerror=null;this.src='/phonestablets.png';"
@@ -197,13 +199,12 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
 
       <div class="ask-heading-video-row">
         <div class="ask-heading ask-heading-copy">
-          <p class="eyebrow">START HERE</p>
+          <p class="eyebrow">{t("START HERE")}</p>
 
-          <h2 id="ask-heading">How can ONOCRA help you today?</h2>
+          <h2 id="ask-heading">{t("How can ONOCRA help you today?")}</h2>
 
           <p>
-            Describe the problem, product or question. We’ll help you find
-            the clearest route.
+            {t("Describe the problem, product or question. We’ll help you find the clearest route.")}
           </p>
         </div>
 
@@ -213,22 +214,22 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
             data-ask-feature-video
             preload="auto"
             playsinline
-            aria-label="ONOCRA Phones comparison and choosing video"
+            aria-label={t("ONOCRA Phones comparison and choosing video")}
           >
             <source src="/phones/phonescomparisons.mp4" type="video/mp4" />
-            Your browser does not support HTML video.
+            {t("Your browser does not support HTML video.")}
           </video>
 
           <button
             class="ask-video-launch"
             type="button"
             data-ask-video-launch
-            aria-label="Play ONOCRA Phones comparison and choosing video"
+            aria-label={t("Play ONOCRA Phones comparison and choosing video")}
           >
             <span class="ask-video-play-icon" aria-hidden="true">▶</span>
             <span class="ask-video-play-copy">
-              <strong>Watch</strong>
-              <small>Choose &amp; Compare</small>
+              <strong>{t("Watch")}</strong>
+              <small>{t("Choose & Compare")}</small>
             </span>
           </button>
 
@@ -239,14 +240,14 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
             target="_blank"
             rel="noopener"
             hidden
-          >Open video directly</a>
+          >{t("Open video directly")}</a>
 
           <button
             class="ask-video-close"
             type="button"
             data-ask-video-close
-            aria-label="Close video"
-            title="Close video"
+            aria-label={t("Close video")}
+            title={t("Close video")}
           >×</button>
         </div>
       </div>
@@ -268,16 +269,16 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
             id="phones-search"
             name="q"
             type="search"
-            placeholder="Ask about your phone or tablet..."
-            aria-label="Ask ONOCRA"
+            placeholder={t("Ask about your phone or tablet...")}
+            aria-label={t("Ask ONOCRA")}
           />
 
           <button
             class="icon-button"
             id="phones-mic"
             type="button"
-            aria-label="Use microphone"
-            title="Use microphone"
+            aria-label={t("Use microphone")}
+            title={t("Use microphone")}
           >
             ♫
           </button>
@@ -285,8 +286,8 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
           <label
             class="icon-button"
             for="phones-image"
-            aria-label="Choose an image"
-            title="Choose an image"
+            aria-label={t("Choose an image")}
+            title={t("Choose an image")}
           >
             ▣
           </label>
@@ -302,7 +303,7 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
             class="search-button"
             type="submit"
           >
-            Search
+            {t("Search")}
           </button>
 
         </div>
@@ -313,21 +314,21 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
           aria-live="polite"
         ></p>
       </form>
-      <div class="try-row" aria-label="Try these searches"><span>Try:</span>
+      <div class="try-row" aria-label={t("Try these searches")}><span>{t("Try:")}</span>
         {['Switching iPhone to Android', 'Phone battery draining', 'What is IMEI?', 'Best tablet for family', 'Tablet not charging'].map((term) => (
-          <a class="try-chip" href={`/search/?q=${encodeURIComponent(term)}`}>{term}</a>
+          <a class="try-chip" href={`/search/?q=${encodeURIComponent(term)}`}>{t(term)}</a>
         ))}
       </div>
       </div>
-      <details class="video-browser"><summary><span aria-hidden="true">▶</span> Browse video solutions <small>Find a short tutorial for your question</small></summary>
-        <div class="video-browser-body"><p>Explore these five popular video topics. Links open YouTube searches; ONOCRA videos can replace them when published.</p>
-          <div class="video-topic-row">{['Phone battery draining','Transfer to a new phone','Tablet parental controls','Tablet not charging','Connect a tablet keyboard'].map((topic) => (<a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(topic + ' official tutorial')}`} target="_blank" rel="noopener noreferrer">▶ {topic} ↗</a>))}</div>
-          <p class="video-help-note">Don't see your solution? No problem — <a href={dgStep1Path}>start ONOCRA Interactive Diagnostics &amp; Guidance →</a></p>
+      <details class="video-browser"><summary><span aria-hidden="true">▶</span> {t("Browse video solutions")} <small>{t("Find a short tutorial for your question")}</small></summary>
+        <div class="video-browser-body"><p>{t("Explore these five popular video topics. Links open YouTube searches; ONOCRA videos can replace them when published.")}</p>
+          <div class="video-topic-row">{['Phone battery draining','Transfer to a new phone','Tablet parental controls','Tablet not charging','Connect a tablet keyboard'].map((topic) => (<a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(topic + ' official tutorial')}`} target="_blank" rel="noopener noreferrer">▶ {t(topic)} ↗</a>))}</div>
+          <p class="video-help-note">{t("Don't see your solution? No problem —")} <a href={dgStep1Path}>{t("start ONOCRA Interactive Diagnostics & Guidance →")}</a></p>
         </div>
       </details>
     </section>
 
-    <section class="mid-ad" aria-label="Reserved advertisement space"><span>ADVERTISEMENT · RESERVED SPACE</span></section>
+    <section class="mid-ad" aria-label={t("Reserved advertisement space")}><span>{t("ADVERTISEMENT · RESERVED SPACE")}</span></section>
 
     <!-- BP01 — Two complementary phone and tablet service cards. -->
     <section class="device-section device-section--two" aria-labelledby="device-heading">
@@ -408,42 +409,42 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
 </svg></div>
 </div>
       <div class="device-heading">
-        <p class="eyebrow">EXPLORE YOUR DEVICES</p>
-        <h2 id="device-heading">Find help for your device</h2>
-        <p>Choose Phones or Tablets, then explore the complimentary services relevant to you.</p>
+        <p class="eyebrow">{t("EXPLORE YOUR DEVICES")}</p>
+        <h2 id="device-heading">{t("Find help for your device")}</h2>
+        <p>{t("Choose Phones or Tablets, then explore the complimentary services relevant to you.")}</p>
       </div>
       <div class="device-grid">
         <article class="device-card phones-card">
           <div class="device-image">
-            <img src="/phones/phones.png" alt="Illustration of today's smartphones" loading="lazy" decoding="async" />
+            <img src="/phones/phones.png" alt={t("Illustration of today's smartphones")} loading="lazy" decoding="async" />
           </div>
           <div class="device-copy">
-            <h3>Phones</h3>
-            <p class="device-description">iPhone, Galaxy, Pixel, Motorola and more</p>
+            <h3>{t("Phones")}</h3>
+            <p class="device-description">{t("iPhone, Galaxy, Pixel, Motorola and more")}</p>
             <ul class="device-questions">
-              <li>Are you facing a problem with your phone?</li>
-              <li>Do you need to understand phone technology?</li>
-              <li>Do you want to explore and compare two models to understand the generational leap?</li>
-              <li>Are you looking to buy a new phone or upgrade your existing phone?</li>
+              <li>{t("Are you facing a problem with your phone?")}</li>
+              <li>{t("Do you need to understand phone technology?")}</li>
+              <li>{t("Do you want to explore and compare two models to understand the generational leap?")}</li>
+              <li>{t("Are you looking to buy a new phone or upgrade your existing phone?")}</li>
             </ul>
             <details class="device-dropdown">
               <summary>
                 <span class="service-label">
-                  <strong>EXPLORE</strong>
-                  <small>Our Complimentary Services</small>
+                  <strong>{t("EXPLORE")}</strong>
+                  <small>{t("Our Complimentary Services")}</small>
                 </span>
                 <span class="service-chevron" aria-hidden="true"></span>
               </summary>
-              <div class="device-menu" aria-label="Explore the four ONOCRA services">
+              <div class="device-menu" aria-label={t("Explore the four ONOCRA services")}>
                 {deviceServiceGroups.map((group) => (
                   <details class="device-service-group">
                     <summary>
-                      <span class="device-service-heading"><strong>{group.title}</strong><small>{group.summary}</small></span>
+                      <span class="device-service-heading"><strong>{t(group.title)}</strong><small>{t(group.summary)}</small></span>
                       <span class="device-service-plus" aria-hidden="true"></span>
                     </summary>
-                    <nav class="device-submenu" aria-label={`${group.title} resources`}>
+                    <nav class="device-submenu" aria-label={`${t(group.title)} · ${t("resources")}`}>
                       {group.links.map((link) => (
-                        <a href={link.href}>{link.title} <span aria-hidden="true">↗</span></a>
+                        <a href={link.href}>{t(link.title)} <span aria-hidden="true">↗</span></a>
                       ))}
                     </nav>
                   </details>
@@ -455,35 +456,35 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
 
         <article class="device-card tablets-card">
           <div class="device-image">
-            <img src="/phones/tablets.png" alt="Illustration of tablet devices" loading="lazy" decoding="async" />
+            <img src="/phones/tablets.png" alt={t("Illustration of tablet devices")} loading="lazy" decoding="async" />
           </div>
           <div class="device-copy">
             <h3>Tablets</h3>
-            <p class="device-description">iPad, Galaxy Tab, Pixel Tablet and more</p>
+            <p class="device-description">{t("iPad, Galaxy Tab, Pixel Tablet and more")}</p>
             <ul class="device-questions">
-              <li>Are you having a problem with your tablet?</li>
-              <li>Would you like to understand tablet technology and features?</li>
-              <li>Do you want to explore tablet generations and compare models?</li>
-              <li>Are you considering a new tablet or an upgrade for home, study or work?</li>
+              <li>{t("Are you having a problem with your tablet?")}</li>
+              <li>{t("Would you like to understand tablet technology and features?")}</li>
+              <li>{t("Do you want to explore tablet generations and compare models?")}</li>
+              <li>{t("Are you considering a new tablet or an upgrade for home, study or work?")}</li>
             </ul>
             <details class="device-dropdown">
               <summary>
                 <span class="service-label">
-                  <strong>EXPLORE</strong>
-                  <small>Our Complimentary Services</small>
+                  <strong>{t("EXPLORE")}</strong>
+                  <small>{t("Our Complimentary Services")}</small>
                 </span>
                 <span class="service-chevron" aria-hidden="true"></span>
               </summary>
-              <div class="device-menu" aria-label="Explore the four ONOCRA services">
+              <div class="device-menu" aria-label={t("Explore the four ONOCRA services")}>
                 {deviceServiceGroups.map((group) => (
                   <details class="device-service-group">
                     <summary>
-                      <span class="device-service-heading"><strong>{group.title}</strong><small>{group.summary}</small></span>
+                      <span class="device-service-heading"><strong>{t(group.title)}</strong><small>{t(group.summary)}</small></span>
                       <span class="device-service-plus" aria-hidden="true"></span>
                     </summary>
-                    <nav class="device-submenu" aria-label={`${group.title} resources`}>
+                    <nav class="device-submenu" aria-label={`${t(group.title)} · ${t("resources")}`}>
                       {group.links.map((link) => (
-                        <a href={link.href}>{link.title} <span aria-hidden="true">↗</span></a>
+                        <a href={link.href}>{t(link.title)} <span aria-hidden="true">↗</span></a>
                       ))}
                     </nav>
                   </details>
@@ -498,46 +499,46 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
     <!-- QUICK HELP — 15 researched phone and tablet questions -->
     <section class="popular-section" aria-labelledby="popular-heading" id="quick-help" data-quick-help={JSON.stringify(quickHelp)}>
       <div class="popular-header">
-        <div><p class="eyebrow">QUICK HELP · PRACTICAL ANSWERS</p><h2 id="popular-heading">What can we help you with?</h2>
-        <p class="quick-intro">Everyday answers for the devices your family uses. Choose a category, then open a question.</p></div>
+        <div><p class="eyebrow">{t("QUICK HELP · PRACTICAL ANSWERS")}</p><h2 id="popular-heading">{t("What can we help you with?")}</h2>
+        <p class="quick-intro">{t("Everyday answers for the devices your family uses. Choose a category, then open a question.")}</p></div>
         <div class="quick-header-aside">
-          <span class="quick-fix-signature">FIX</span>
-          <span class="quick-count">15 helpful topics</span>
+          <span class="quick-fix-signature">{t("FIX")}</span>
+          <span class="quick-count">{t("15 helpful topics")}</span>
         </div>
       </div>
       <div class="quick-layout">
-        <nav class="quick-categories" aria-label="Quick help device categories">
-          <button type="button" class="quick-tab is-active" data-category="phones" aria-pressed="true"><span>Phones</span><small>10 questions</small></button>
-          <button type="button" class="quick-tab" data-category="tablets" aria-pressed="false"><span>Tablets</span><small>5 questions</small></button>
+        <nav class="quick-categories" aria-label={t("Quick help device categories")}>
+          <button type="button" class="quick-tab is-active" data-category="phones" aria-pressed="true"><span>{t("Phones")}</span><small>{t("10 questions")}</small></button>
+          <button type="button" class="quick-tab" data-category="tablets" aria-pressed="false"><span>Tablets</span><small>{t("5 questions")}</small></button>
         </nav>
         <div class="quick-content">
-          <div class="quick-topline"><h3 id="quick-category-heading">Phone questions</h3><span id="quick-results-count">10 questions</span></div>
+          <div class="quick-topline"><h3 id="quick-category-heading">{t("Phone questions")}</h3><span id="quick-results-count">{t("10 questions")}</span></div>
           <div class="quick-questions" id="quick-questions">
             {(['phones','tablets'] as const).map((category) => (
               <div class="quick-question-group" data-question-group={category} hidden={category !== 'phones'}>
                 {quickHelp.filter((item) => item.category === category).map((item) => (
-                  <details class="quick-question"><summary><span>{item.question}</span><span class="quick-plus" aria-hidden="true">+</span></summary><div class="quick-answer"><p>{item.answer}</p><a href={`/search/?q=${encodeURIComponent(item.question)}`}>Explore this topic →</a></div></details>
+                  <details class="quick-question"><summary><span>{t(item.question)}</span><span class="quick-plus" aria-hidden="true">+</span></summary><div class="quick-answer"><p>{t(item.answer)}</p><a href={`/search/?q=${encodeURIComponent(item.question)}`}>{t("Explore this topic →")}</a></div></details>
                 ))}
               </div>
             ))}
           </div>
-          <p class="quick-note">Short guidance to get started. For device-specific instructions, check the manufacturer's current support guidance before changing settings.</p>
+          <p class="quick-note">{t("Short guidance to get started. For device-specific instructions, check the manufacturer's current support guidance before changing settings.")}</p>
         </div>
       </div>
     </section>
 
     <!-- GUIDES + DIGITAL PARENTING | LATEST FROM ONOCRA -->
-    <section class="editorial-section" aria-label="Guides, digital parenting and latest ONOCRA topics">
+    <section class="editorial-section" aria-label={t("Guides, digital parenting and latest ONOCRA topics")}>
       <div class="editorial-left-stack">
         <section class="guides-panel" aria-labelledby="guides-heading">
           <!-- BP07: the complete panel uses a 60/40 copy-to-art layout. -->
           <div class="guides-content-grid">
             <div class="guides-copy-column">
-              <p class="eyebrow">FIX &amp; DECODE · STEP BY STEP</p>
-              <h2 id="guides-heading" class="guides-section-title">Diagnostics &amp; Guides</h2>
+              <p class="eyebrow">{t("FIX & DECODE · STEP BY STEP")}</p>
+              <h2 id="guides-heading" class="guides-section-title">{t("Diagnostics & Guides")}</h2>
               <div class="guides-heading">
-                <p>Open a guide for practical steps, then find a video demonstration when useful.</p>
-                <a class="guides-view-all" href={dgStep1Path} aria-label="Browse the ONOCRA Phones and Tablets Knowledge Base">Browse the Phones &amp; Tablets Knowledge Base →</a>
+                <p>{t("Open a guide for practical steps, then find a video demonstration when useful.")}</p>
+                <a class="guides-view-all" href={dgStep1Path} aria-label={t("Browse the ONOCRA Phones and Tablets Knowledge Base")}>{t("Browse the Phones & Tablets Knowledge Base →")}</a>
               </div>
             <div class="guide-questions">
               {[
@@ -547,27 +548,27 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
                 {title:'Set up a tablet keyboard or stylus',description:'Confirm compatibility with your tablet, check charge or battery level and follow the maker’s pairing instructions.',query:'official tablet keyboard stylus pairing setup'},
                 {title:'Transfer photos between a phone and tablet',description:'Use a supported cloud account or the manufacturer’s transfer options. Verify your files before deleting old copies.',query:'official transfer photos phone tablet guide'}
               ].map((guide) => (
-                <details class="guide-item"><summary><span>{guide.title}</span><span class="guide-plus" aria-hidden="true">+</span></summary>
-                  <div class="guide-detail"><p>{guide.description}</p><div class="guide-actions"><a href={dgStep1Path}>Open Guides Knowledge Base →</a><a href={`/search/?q=${encodeURIComponent(guide.title)}`}>Search related help →</a><a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(guide.query)}`} target="_blank" rel="noopener noreferrer">Find a video tutorial ↗</a></div></div>
+                <details class="guide-item"><summary><span>{t(guide.title)}</span><span class="guide-plus" aria-hidden="true">+</span></summary>
+                  <div class="guide-detail"><p>{t(guide.description)}</p><div class="guide-actions"><a href={dgStep1Path}>{t("Open Guides Knowledge Base →")}</a><a href={`/search/?q=${encodeURIComponent(guide.title)}`}>{t("Search related help →")}</a><a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(guide.query)}`} target="_blank" rel="noopener noreferrer">{t("Find a video tutorial ↗")}</a></div></div>
                 </details>
               ))}
             </div>
             </div>
             <div class="guides-art-column">
-              <img src="/phones/guides.png" alt="ONOCRA guides for phones and tablets" loading="lazy" />
+              <img src="/phones/guides.png" alt={t("ONOCRA guides for phones and tablets")} loading="lazy" />
             </div>
           </div>
         </section>
         <section class="parenting-panel" aria-labelledby="parenting-heading">
           <div class="parenting-top-layout">
             <div class="parenting-top-copy">
-              <p class="eyebrow">DIGITAL PARENTING · FAMILY FIRST</p>
-              <h2 id="parenting-heading">Helping families use<br />devices safely</h2>
-              <p class="parenting-intro">Simple, age-aware steps for phones and tablets used by children and teenagers.</p>
+              <p class="eyebrow">{t("DIGITAL PARENTING · FAMILY FIRST")}</p>
+              <h2 id="parenting-heading">{t("Helping families use")}<br />{t("devices safely")}</h2>
+              <p class="parenting-intro">{t("Simple, age-aware steps for phones and tablets used by children and teenagers.")}</p>
             </div>
-            <img class="parenting-feature-image" src="/phones/phoneparenting.png" alt="Digital parenting and safer family device use" loading="lazy" />
+            <img class="parenting-feature-image" src="/phones/phoneparenting.png" alt={t("Digital parenting and safer family device use")} loading="lazy" />
           </div>
-          <div class="parenting-topics" aria-label="Phone and tablet parenting questions">
+          <div class="parenting-topics" aria-label={t("Phone and tablet parenting questions")}>
             {[
               {title:'Set up a child’s first phone',description:'Create the right child or family account, set a secure lock, select trusted contacts and check the phone’s communication and privacy settings.'},
               {title:'Make a tablet suitable for younger children',description:'Use an age-appropriate tablet profile, restrict purchases, set content limits and choose apps that match the child’s needs.'},
@@ -578,34 +579,34 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
               {title:'Hand down an old phone or tablet safely',description:'Back up the original owner’s data, sign out and reset the device, verify ongoing updates, then set it up with the child’s account.'},
               {title:'Choose contacts and calling controls for a child',description:'Review permitted contacts, communication limits and emergency calling options in the phone’s current parental-control settings.'}
             ].map((topic) => (
-              <details class="guide-item"><summary><span>{topic.title}</span><span class="guide-plus" aria-hidden="true">+</span></summary><div class="guide-detail"><p>{topic.description}</p><a href={`/search/?q=${encodeURIComponent(topic.title)}`}>Explore guidance →</a></div></details>
+              <details class="guide-item"><summary><span>{t(topic.title)}</span><span class="guide-plus" aria-hidden="true">+</span></summary><div class="guide-detail"><p>{t(topic.description)}</p><a href={`/search/?q=${encodeURIComponent(topic.title)}`}>{t("Explore guidance →")}</a></div></details>
             ))}
           </div>
-          <div class="parenting-partner" aria-label="In collaboration with Seed and Sapling">
-            <img src="/seed%20and%20sapling.png" alt="Seed & Sapling logo" loading="lazy" width="176" height="100" />
+          <div class="parenting-partner" aria-label={t("In collaboration with Seed and Sapling")}>
+            <img src="/seed%20and%20sapling.png" alt={t("Seed & Sapling logo")} loading="lazy" width="176" height="100" />
             <div class="parenting-partner-copy">
-              <span>In collaboration with</span>
+              <span>{t("In collaboration with")}</span>
               <strong>Seed &amp; Sapling</strong>
             </div>
           </div>
-          <a class="guides-view-all parenting-link" href="/digital-parenting/">Explore Digital Parenting →</a>
+          <a class="guides-view-all parenting-link" href="/digital-parenting/">{t("Explore Digital Parenting →")}</a>
         </section>
       </div>
       <aside class="editorial-latest" aria-labelledby="editorial-latest-heading">
-        <p class="eyebrow">READ · LEARN · DISCOVER</p>
-        <h2 id="editorial-latest-heading">Latest from ONOCRA</h2>
-        <p class="latest-intro">Independent perspective on phones, tablets and safer buying decisions.</p>
-        <article class="featured-article featured-article--published" aria-label="Featured smartphone buying article">
-          <a class="featured-visual featured-visual--published" href="/phones/articles/smartphone-holiday-buying-2026/" aria-label="Read The Smartphone Buying Trap">
-            <span class="featured-visual-kicker">ONOCRA EDITOR'S PICK · OCTOBER 2026</span>
-            <img src="/phones/articles/holiday-value-2026.png" alt="Visual comparison of smart phone value and deal hype: check current price, update support and total cost" loading="lazy" width="1672" height="941" />
+        <p class="eyebrow">{t("READ · LEARN · DISCOVER")}</p>
+        <h2 id="editorial-latest-heading">{t("Latest from ONOCRA")}</h2>
+        <p class="latest-intro">{t("Independent perspective on phones, tablets and safer buying decisions.")}</p>
+        <article class="featured-article featured-article--published" aria-label={t("Featured smartphone buying article")}>
+          <a class="featured-visual featured-visual--published" href="/phones/articles/smartphone-holiday-buying-2026/" aria-label={t("Read The Smartphone Buying Trap")}>
+            <span class="featured-visual-kicker">{t("ONOCRA EDITOR'S PICK · OCTOBER 2026")}</span>
+            <img src="/phones/articles/holiday-value-2026.png" alt={t("Visual comparison of smart phone value and deal hype: check current price, update support and total cost")} loading="lazy" width="1672" height="941" />
           </a>
           <div class="featured-copy">
-            <span class="featured-label">FEATURED ARTICLE · BUY SMARTER</span>
-            <h3><a href="/phones/articles/smartphone-holiday-buying-2026/">The Smartphone Buying Trap: How to Spot Real Value Before Black Friday 2026</a></h3>
-            <p>A newer phone is not automatically better value. Learn to compare real prices, useful generational improvements, security-update support and carrier offers before deciding.</p>
-            <div class="featured-meta"><span>16 October 2026</span><span aria-hidden="true">·</span><span>ONOCRA Editorial</span></div>
-            <a class="featured-read-more" href="/phones/articles/smartphone-holiday-buying-2026/">Read the complete buying guide <span aria-hidden="true">→</span></a>
+            <span class="featured-label">{t("FEATURED ARTICLE · BUY SMARTER")}</span>
+            <h3><a href="/phones/articles/smartphone-holiday-buying-2026/">{t("The Smartphone Buying Trap: How to Spot Real Value Before Black Friday 2026")}</a></h3>
+            <p>{t("A newer phone is not automatically better value. Learn to compare real prices, useful generational improvements, security-update support and carrier offers before deciding.")}</p>
+            <div class="featured-meta"><span>{t("16 October 2026")}</span><span aria-hidden="true">·</span><span>{t("ONOCRA Editorial")}</span></div>
+            <a class="featured-read-more" href="/phones/articles/smartphone-holiday-buying-2026/">{t("Read the complete buying guide")} <span aria-hidden="true">→</span></a>
           </div>
         </article>
         <div class="latest-topic-list">
@@ -615,95 +616,95 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
             {label:'Phones',title:'When is it worth upgrading your existing phone?',description:'Compare useful improvements, software support, resale value and the upgrade cost.'},
             {label:'Tablets',title:'Choosing tablet storage and connectivity',description:'Consider offline files, Wi-Fi versus cellular, apps and keyboard or stylus needs.'}
           ].map((topic) => (
-            <details class="latest-topic"><summary><span><small>{topic.label}</small>{topic.title}</span><span aria-hidden="true">⌄</span></summary><div class="latest-topic-body"><p>{topic.description}</p><a href={`/search/?q=${encodeURIComponent(topic.title)}`}>Explore topic →</a></div></details>
+            <details class="latest-topic"><summary><span><small>{t(topic.label)}</small>{t(topic.title)}</span><span aria-hidden="true">⌄</span></summary><div class="latest-topic-body"><p>{t(topic.description)}</p><a href={`/search/?q=${encodeURIComponent(topic.title)}`}>{t("Explore topic →")}</a></div></details>
           ))}
         </div>
-        <a class="latest-view-all" href="/posts/">View published articles →</a>
+        <a class="latest-view-all" href="/posts/">{t("View published articles →")}</a>
       </aside>
     </section>
 
-    <section class="mid-ad route-ad" aria-label="Reserved advertisement space"><span>ADVERTISEMENT · RESERVED SPACE</span></section>
+    <section class="mid-ad route-ad" aria-label={t("Reserved advertisement space")}><span>{t("ADVERTISEMENT · RESERVED SPACE")}</span></section>
 
     <!-- BP11 — Reviews: ONOCRA pelican illustration and device-category images -->
     <section class="phones-reviews review-v8 reviews-bp10" id="reviews" aria-labelledby="phones-reviews-heading">
       <header class="bp10-review-heading">
-        <p class="eyebrow bp10-review-tag">COMPARE WITH CONFIDENCE</p>
-        <h2 id="phones-reviews-heading">Reviews &amp; Comparisons</h2>
-        <p class="bp10-review-deck">Clear answers, sensible comparisons and independent evidence — made for everyday households.</p>
+        <p class="eyebrow bp10-review-tag">{t("COMPARE WITH CONFIDENCE")}</p>
+        <h2 id="phones-reviews-heading">{t("Reviews & Comparisons")}</h2>
+        <p class="bp10-review-deck">{t("Clear answers, sensible comparisons and independent evidence — made for everyday households.")}</p>
       </header>
       <div class="bp10-compare-layout">
         <div class="bp10-compare-copy">
-          <h3>What would you compare?</h3>
-          <p>Choose the type of device to begin. ONOCRA guides you through a simple five-step journey, from what matters to you to an evidence-based verdict.</p>
-          <div class="bp10-journey-cards" aria-label="Choose a comparison journey">
+          <h3>{t("What would you compare?")}</h3>
+          <p>{t("Choose the type of device to begin. ONOCRA guides you through a simple five-step journey, from what matters to you to an evidence-based verdict.")}</p>
+          <div class="bp10-journey-cards" aria-label={t("Choose a comparison journey")}>
             <!-- Images stored in public/phones/reviews/categories/ -->
-            <a class="bp10-journey-card bp10-phones-card" href="/phones/reviews/" aria-label="Start the phones five-step review and comparison journey">
+            <a class="bp10-journey-card bp10-phones-card" href="/phones/reviews/" aria-label={t("Start the phones five-step review and comparison journey")}>
               <span class="bp11-card-image">
                 <img src="/phones/reviews/categories/phones-phoneshub.png" alt="" loading="lazy" decoding="async" />
               </span>
               <span class="bp10-card-copy">
-                <strong>Phones</strong>
-                <small>Find the right phone for your needs and priorities in five guided steps.</small>
-                <b>Start 5-step journey <span aria-hidden="true">→</span></b>
+                <strong>{t("Phones")}</strong>
+                <small>{t("Find the right phone for your needs and priorities in five guided steps.")}</small>
+                <b>{t("Start 5-step journey")} <span aria-hidden="true">→</span></b>
               </span>
             </a>
-            <a class="bp10-journey-card bp10-tablets-card" href="/tablets/reviews/" aria-label="Start Step 1 of the tablets five-step review and comparison journey">
+            <a class="bp10-journey-card bp10-tablets-card" href="/tablets/reviews/" aria-label={t("Start Step 1 of the tablets five-step review and comparison journey")}>
               <span class="bp11-card-image">
                 <img src="/phones/reviews/categories/tablets-phoneshub.png" alt="" loading="lazy" decoding="async" />
               </span>
               <span class="bp10-card-copy">
                 <strong>Tablets</strong>
-                <small>Find a tablet for study, family or work in five guided steps.</small>
-                <b>Start 5-step journey <span aria-hidden="true">→</span></b>
+                <small>{t("Find a tablet for study, family or work in five guided steps.")}</small>
+                <b>{t("Start 5-step journey")} <span aria-hidden="true">→</span></b>
               </span>
             </a>
           </div>
-          <div class="bp12-five-steps" aria-label="The five-step ONOCRA review journey">
-            <h4>Our five steps</h4>
+          <div class="bp12-five-steps" aria-label={t("The five-step ONOCRA review journey")}>
+            <h4>{t("Our five steps")}</h4>
             <ol>
-              <li><strong>Route</strong><span>Choose Explore &amp; Compare or Help Me Choose.</span></li>
-              <li><strong>Who</strong><span>Tell us who will use the device.</span></li>
-              <li><strong>Priorities</strong><span>Rank the features that matter most.</span></li>
-              <li><strong>Models</strong><span>Choose the devices you want to compare.</span></li>
-              <li><strong>Verdict</strong><span>Read ONOCRA’s evidence-based guidance.</span></li>
+              <li><strong>{t("Route")}</strong><span>{t("Choose Explore & Compare or Help Me Choose.")}</span></li>
+              <li><strong>{t("Who")}</strong><span>{t("Tell us who will use the device.")}</span></li>
+              <li><strong>{t("Priorities")}</strong><span>{t("Rank the features that matter most.")}</span></li>
+              <li><strong>{t("Models")}</strong><span>{t("Choose the devices you want to compare.")}</span></li>
+              <li><strong>{t("Verdict")}</strong><span>{t("Read ONOCRA’s evidence-based guidance.")}</span></li>
             </ol>
           </div>
         </div>
         <figure class="bp10-product-visual">
           <!-- Existing ONOCRA artwork stored in public/phones/ -->
-          <img src="/phones/ONOCRA_Pelican_Two_Phones_Comparison.png" alt="ONOCRA pelican comparing two phones to help visitors make informed decisions" loading="lazy" decoding="async" />
+          <img src="/phones/ONOCRA_Pelican_Two_Phones_Comparison.png" alt={t("ONOCRA pelican comparing two phones to help visitors make informed decisions")} loading="lazy" decoding="async" />
         </figure>
       </div>
-      <div class="rv8-evaluation" id="onocra-evaluation"><div class="rv8-eval-heading"><img src="/phones/brand/faviconsignature.png" alt="ONOCRA O. signature" loading="lazy" /><div><h3>Our Evaluation Approach</h3><p>We assess devices using the factors that matter most in real life.</p></div></div><a class="bp10-methodology-link net53-method-link" href="/phones/reviews/methodology/">Read our detailed methodology <span aria-hidden="true">→</span></a><div class="rv8-eval-item"><img src="/phones/everydayuse.png" alt="" loading="lazy" /><div><strong>Everyday Use</strong><small>Real-life performance for your daily needs.</small></div></div><div class="rv8-eval-item"><img src="/phones/technicalperformance.png" alt="" loading="lazy" /><div><strong>Technical Performance</strong><small>Speed, screen, battery, camera and more.</small></div></div><div class="rv8-eval-item"><img src="/phones/vfm.png" alt="" loading="lazy" /><div><strong>Value for Money</strong><small>Features and support for what you pay.</small></div></div></div>
-      <div class="rv8-sources"><div class="rv8-sources-title"><h3>Independent Sources</h3><p>We cite published research; ONOCRA does not claim to conduct laboratory tests.</p></div><div><img src="/phones/consumersreport.png" alt="Consumer Reports" loading="lazy" /><small>US consumer testing and reliability</small></div><div><img src="/phones/pcmag.png" alt="PCMag" loading="lazy" /><small>Expert reviews and performance</small></div><div><img src="/phones/which.png" alt="Which?" loading="lazy" /><small>UK consumer advice and testing</small></div><div><img src="/phones/notebookcheck.png" alt="Notebookcheck" loading="lazy" /><small>Technical analysis and benchmarks</small></div></div>
+      <div class="rv8-evaluation" id="onocra-evaluation"><div class="rv8-eval-heading"><img src="/phones/brand/faviconsignature.png" alt={t("ONOCRA O. signature")} loading="lazy" /><div><h3>{t("Our Evaluation Approach")}</h3><p>{t("We assess devices using the factors that matter most in real life.")}</p></div></div><a class="bp10-methodology-link net53-method-link" href="/phones/reviews/methodology/">{t("Read our detailed methodology")} <span aria-hidden="true">→</span></a><div class="rv8-eval-item"><img src="/phones/everydayuse.png" alt="" loading="lazy" /><div><strong>{t("Everyday Use")}</strong><small>{t("Real-life performance for your daily needs.")}</small></div></div><div class="rv8-eval-item"><img src="/phones/technicalperformance.png" alt="" loading="lazy" /><div><strong>{t("Technical Performance")}</strong><small>{t("Speed, screen, battery, camera and more.")}</small></div></div><div class="rv8-eval-item"><img src="/phones/vfm.png" alt="" loading="lazy" /><div><strong>{t("Value for Money")}</strong><small>{t("Features and support for what you pay.")}</small></div></div></div>
+      <div class="rv8-sources"><div class="rv8-sources-title"><h3>{t("Independent Sources")}</h3><p>{t("We cite published research; ONOCRA does not claim to conduct laboratory tests.")}</p></div><div><img src="/phones/consumersreport.png" alt="Consumer Reports" loading="lazy" /><small>{t("US consumer testing and reliability")}</small></div><div><img src="/phones/pcmag.png" alt="PCMag" loading="lazy" /><small>{t("Expert reviews and performance")}</small></div><div><img src="/phones/which.png" alt="Which?" loading="lazy" /><small>{t("UK consumer advice and testing")}</small></div><div><img src="/phones/notebookcheck.png" alt="Notebookcheck" loading="lazy" /><small>{t("Technical analysis and benchmarks")}</small></div></div>
     </section>
 
     <!-- BP13 — CHOOSE: category galleries, pelican illustration and region-specific stores. -->
     <section class="bp13-choose-section" id="choose" aria-labelledby="bp13-choose-heading">
       <header class="bp13-choose-heading">
-        <p class="eyebrow bp13-choose-tag">CHOOSE WITH CONFIDENCE</p>
-        <h2 id="bp13-choose-heading">Choose the right device</h2>
-        <p>Explore phones or tablets before you buy. Browse the models, check what matters to your household and compare current offers.</p>
+        <p class="eyebrow bp13-choose-tag">{t("CHOOSE WITH CONFIDENCE")}</p>
+        <h2 id="bp13-choose-heading">{t("Choose the right device")}</h2>
+        <p>{t("Explore phones or tablets before you buy. Browse the models, check what matters to your household and compare current offers.")}</p>
       </header>
 
       <div class="bp13-choose-comparison">
         <div class="bp13-choose-categories">
-          <h3>What would you like to choose?</h3>
-          <p>Start with a product gallery, then review features, suitability and buying options.</p>
+          <h3>{t("What would you like to choose?")}</h3>
+          <p>{t("Start with a product gallery, then review features, suitability and buying options.")}</p>
           <div class="bp13-choice-grid">
-            <a href={chooseGalleryPhonesUrl} class="bp13-choice-card bp13-choice-phones" aria-label="Open the phones gallery">
-              <span class="bp13-choice-image"><img src="/phones/reviews/categories/phones-phoneshub.png" alt="Modern smartphones" loading="lazy" decoding="async" /></span>
-              <span class="bp13-choice-body"><strong>Phones</strong><small>Explore smartphones across ONOCRA’s six focus brands.</small><b>Open phones gallery <span aria-hidden="true">→</span></b></span>
+            <a href={chooseGalleryPhonesUrl} class="bp13-choice-card bp13-choice-phones" aria-label={t("Open the phones gallery")}>
+              <span class="bp13-choice-image"><img src="/phones/reviews/categories/phones-phoneshub.png" alt={t("Modern smartphones")} loading="lazy" decoding="async" /></span>
+              <span class="bp13-choice-body"><strong>{t("Phones")}</strong><small>{t("Explore smartphones across ONOCRA’s six focus brands.")}</small><b>{t("Open phones gallery")} <span aria-hidden="true">→</span></b></span>
             </a>
-            <a href={chooseGalleryTabletsUrl} class="bp13-choice-card bp13-choice-tablets" aria-label="Open the tablets gallery">
-              <span class="bp13-choice-image"><img src="/phones/reviews/categories/tablets-phoneshub.png" alt="Modern tablets" loading="lazy" decoding="async" /></span>
-              <span class="bp13-choice-body"><strong>Tablets</strong><small>Browse tablets for everyday use, family, study and work.</small><b>Open tablets gallery <span aria-hidden="true">→</span></b></span>
+            <a href={chooseGalleryTabletsUrl} class="bp13-choice-card bp13-choice-tablets" aria-label={t("Open the tablets gallery")}>
+              <span class="bp13-choice-image"><img src="/phones/reviews/categories/tablets-phoneshub.png" alt={t("Modern tablets")} loading="lazy" decoding="async" /></span>
+              <span class="bp13-choice-body"><strong>Tablets</strong><small>{t("Browse tablets for everyday use, family, study and work.")}</small><b>{t("Open tablets gallery")} <span aria-hidden="true">→</span></b></span>
             </a>
           </div>
-          <p class="bp13-choice-caption">Choose your device first. ONOCRA’s comparisons and evidence-based guidance remain independent of retailer links.</p>
+          <p class="bp13-choice-caption">{t("Choose your device first. ONOCRA’s comparisons and evidence-based guidance remain independent of retailer links.")}</p>
         </div>
         <figure class="bp13-choose-art">
-          <img src="/phones/ONOCRA_Pelican_Choose_Transparent.png" alt="ONOCRA pelican helping families choose a phone or tablet with a helpful buying checklist" loading="lazy" decoding="async" width="1586" height="992" />
+          <img src="/phones/ONOCRA_Pelican_Choose_Transparent.png" alt={t("ONOCRA pelican helping families choose a phone or tablet with a helpful buying checklist")} loading="lazy" decoding="async" width="1586" height="992" />
         </figure>
       </div>
 
@@ -730,22 +731,22 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
         </svg>
         <div class="bp13-stores-heading">
           <div>
-            <p class="eyebrow bp13-choose-tag">RETAILER REFERENCE · US · UK · GERMANY</p>
-            <h3 id="bp13-stores-title">Stores &amp; buying platforms</h3>
+            <p class="eyebrow bp13-choose-tag">{t("RETAILER REFERENCE · US · UK · GERMANY")}</p>
+            <h3 id="bp13-stores-title">{t("Stores & buying platforms")}</h3>
           </div>
-          <p>Compare offers by region — seller identity, sealed-new condition, warranty and final price all matter.</p>
+          <p>{t("Compare offers by region — seller identity, sealed-new condition, warranty and final price all matter.")}</p>
         </div>
         <div class="bp13-retailer-rows">
           {chooseRetailerRegions.map((region) => (
-            <div class="bp13-retailer-row" aria-label={`${region.name} buying platforms`}>
+            <div class="bp13-retailer-row" aria-label={`${t(region.name)} · ${t("buying platforms")}`}>
               <div class="bp13-region-label">
-                <strong>{region.name}</strong>
-                <img class="bp13-country-flag" src={region.flagImage} alt={`${region.name} flag`} loading="lazy" decoding="async" />
-                <span class="bp13-country-subtitle">Stores &amp; buying platforms</span>
+                <strong>{t(region.name)}</strong>
+                <img class="bp13-country-flag" src={region.flagImage} alt={`${t(region.name)} · ${t("flag")}`} loading="lazy" decoding="async" />
+                <span class="bp13-country-subtitle">{t("Stores & buying platforms")}</span>
               </div>
               <div class="bp13-retailer-links">
                 {region.stores.map((store) => (
-                  <a class="bp13-retailer-link" href={store.url} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${store.name} — opens external retailer website in a new tab`}>
+                  <a class="bp13-retailer-link" href={store.url} target="_blank" rel="noopener noreferrer" aria-label={`${t("Visit")} ${store.name} ${t("— opens external retailer website in a new tab")}`}>
                     <img src={store.logo} alt="" loading="lazy" decoding="async" width="155" height="40" />
                     <small>{store.name} <span aria-hidden="true">↗</span></small>
                   </a>
@@ -754,7 +755,7 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
             </div>
           ))}
         </div>
-        <p class="bp13-retailer-note">Independent listing for convenient browsing, not an endorsement, certification or claim of partnership. Check who sells and fulfils each item; some platforms also list used, refurbished or third-party products. ONOCRA’s new-device research covers factory-sealed new models only. Affiliate relationships, if introduced, will be disclosed and will not influence editorial order.</p>
+        <p class="bp13-retailer-note">{t("Independent listing for convenient browsing, not an endorsement, certification or claim of partnership. Check who sells and fulfils each item; some platforms also list used, refurbished or third-party products. ONOCRA’s new-device research covers factory-sealed new models only. Affiliate relationships, if introduced, will be disclosed and will not influence editorial order.")}</p>
       </div>
     </section>
 
@@ -762,11 +763,11 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
     <section class="onocra-route" id="onocra-route" aria-labelledby="route-heading">
       <div class="route-heading route-heading-with-image">
         <div class="route-heading-copy">
-          <p class="eyebrow">ONOCRA ROUTE · BEYOND OUR COVERED BRANDS</p>
-          <h2 id="route-heading">More brands, official help<br class="route-desktop-break" /> and useful resources</h2>
-          <p>Our main coverage focuses on six brands. For other devices, follow these links to manufacturers’ own websites and support resources.</p>
+          <p class="eyebrow">{t("ONOCRA ROUTE · BEYOND OUR COVERED BRANDS")}</p>
+          <h2 id="route-heading">{t("More brands, official help")}<br class="route-desktop-break" /> {t("and useful resources")}</h2>
+          <p>{t("Our main coverage focuses on six brands. For other devices, follow these links to manufacturers’ own websites and support resources.")}</p>
         </div>
-        <img class="route-heading-image" src="/phones/phoneroute.png" alt="Explore more phone and tablet brands with ONOCRA" loading="lazy" decoding="async" />
+        <img class="route-heading-image" src="/phones/phoneroute.png" alt={t("Explore more phone and tablet brands with ONOCRA")} loading="lazy" decoding="async" />
       </div>
       <div class="route-directories">
         {[
@@ -790,23 +791,23 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
             {name:'TCL',url:'https://www.tcl.com/',note:'TCL tablets'}]},
 
         ].map((group) => (
-          <details class="route-category"><summary><span><strong>{group.title}</strong><small>{group.description}</small></span><span class="route-plus" aria-hidden="true">+</span></summary>
+          <details class="route-category"><summary><span><strong>{t(group.title)}</strong><small>{t(group.description)}</small></span><span class="route-plus" aria-hidden="true">+</span></summary>
             <div class="route-brand-list">{group.brands.map((brand) => (
-              <details class="route-brand"><summary><span>{brand.name}</span><span class="route-plus" aria-hidden="true">+</span></summary><div class="route-brand-body"><p>{brand.note}. Check availability and support for your country.</p><a href={brand.url} target="_blank" rel="noopener noreferrer">Visit official manufacturer website ↗</a></div></details>
+              <details class="route-brand"><summary><span>{brand.name}</span><span class="route-plus" aria-hidden="true">+</span></summary><div class="route-brand-body"><p>{t(brand.note)}{t(". Check availability and support for your country.")}</p><a href={brand.url} target="_blank" rel="noopener noreferrer">{t("Visit official manufacturer website ↗")}</a></div></details>
             ))}</div>
           </details>
         ))}
       </div>
-      <p class="route-disclaimer">External manufacturer links open in a new tab. Product ranges and support pages vary by country. ONOCRA is independent of these brands.</p>
+      <p class="route-disclaimer">{t("External manufacturer links open in a new tab. Product ranges and support pages vary by country. ONOCRA is independent of these brands.")}</p>
     </section>
 
     <!-- USEFUL NOW + STAY IN THE LOOP: complete integrated section -->
     <section class="phones-useful useful-v2" id="useful-now" aria-labelledby="phones-useful-heading">
-      <div class="useful-visual useful-mascot-column"><img src="/phones/phonesusefulnow.png" alt="Friendly ONOCRA pelican giving a thumbs-up" loading="lazy" /></div>
+      <div class="useful-visual useful-mascot-column"><img src="/phones/phonesusefulnow.png" alt={t("Friendly ONOCRA pelican giving a thumbs-up")} loading="lazy" /></div>
       <div class="useful-feedback-column">
-        <p class="eyebrow">USEFUL NOW</p>
-        <h2 id="phones-useful-heading">Did ONOCRA help you today?</h2>
-        <p class="useful-intro">Tell us how helpful you found ONOCRA. Your feedback helps us improve.</p>
+        <p class="eyebrow">{t("USEFUL NOW")}</p>
+        <h2 id="phones-useful-heading">{t("Did ONOCRA help you today?")}</h2>
+        <p class="useful-intro">{t("Tell us how helpful you found ONOCRA. Your feedback helps us improve.")}</p>
         <div class="useful-feedback-layout">
           <form id="phones-feedback" class="useful-questions">
             {[
@@ -815,29 +816,29 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
               'Did our guidance help you decide what to do next?',
               'Would you recommend ONOCRA to someone else?'
             ].map((question, index) => (
-              <details class="useful-question"><summary><span>{question}</span><span class="useful-plus" aria-hidden="true">+</span></summary>
-                <fieldset><legend class="visually-hidden">{question}</legend>
-                  <label><input type="radio" name={`answer-${index + 1}`} value="Yes" /> Yes</label>
-                  <label><input type="radio" name={`answer-${index + 1}`} value="No" /> No</label>
+              <details class="useful-question"><summary><span>{t(question)}</span><span class="useful-plus" aria-hidden="true">+</span></summary>
+                <fieldset><legend class="visually-hidden">{t(question)}</legend>
+                  <label><input type="radio" name={`answer-${index + 1}`} value="Yes" /> {t("Yes")}</label>
+                  <label><input type="radio" name={`answer-${index + 1}`} value="No" /> {t("No")}</label>
                 </fieldset>
               </details>
             ))}
-            <details class="useful-question"><summary><span>What else would you like us to improve?</span><span class="useful-plus" aria-hidden="true">+</span></summary>
-              <div class="useful-comment"><label for="phones-feedback-comment">Your comments or suggestions</label><textarea id="phones-feedback-comment" name="comment" rows="3" maxlength="1000" placeholder="Tell us what worked or what could be better..."></textarea></div>
+            <details class="useful-question"><summary><span>{t("What else would you like us to improve?")}</span><span class="useful-plus" aria-hidden="true">+</span></summary>
+              <div class="useful-comment"><label for="phones-feedback-comment">{t("Your comments or suggestions")}</label><textarea id="phones-feedback-comment" name="comment" rows="3" maxlength="1000" placeholder={t("Tell us what worked or what could be better...")}></textarea></div>
             </details>
-            <button type="submit" id="phones-feedback-submit">Submit my feedback →</button>
-            <p class="feedback-status" id="phones-feedback-status" role="status" aria-live="polite">Online feedback collection is being prepared.</p>
+            <button type="submit" id="phones-feedback-submit">{t("Submit my feedback →")}</button>
+            <p class="feedback-status" id="phones-feedback-status" role="status" aria-live="polite">{t("Online feedback collection is being prepared.")}</p>
           </form>
         </div>
       </div>
       <aside class="useful-loop-column" aria-labelledby="phones-loop-heading">
-        <p class="eyebrow">STAY IN THE LOOP</p>
-        <h2 id="phones-loop-heading">Useful technology, without the noise.</h2>
-        <p class="loop-description">Follow ONOCRA for practical household tech tips, latest updates and smarter digital decisions.</p>
-        <div class="loop-subscribe"><label class="visually-hidden" for="phones-loop-email">Email address</label><input type="email" id="phones-loop-email" placeholder="Your email address" autocomplete="email" /><button type="button" id="phones-loop-subscribe">Subscribe →</button></div>
-        <p class="loop-status" id="phones-loop-status" role="status" aria-live="polite">Newsletter signup is coming soon.</p>
-        <p class="loop-follow-label">FOLLOW ONOCRA</p>
-        <nav class="loop-socials loop-socials-stacked" aria-label="Follow ONOCRA on social media">
+        <p class="eyebrow">{t("STAY IN THE LOOP")}</p>
+        <h2 id="phones-loop-heading">{t("Useful technology, without the noise.")}</h2>
+        <p class="loop-description">{t("Follow ONOCRA for practical household tech tips, latest updates and smarter digital decisions.")}</p>
+        <div class="loop-subscribe"><label class="visually-hidden" for="phones-loop-email">{t("Email address")}</label><input type="email" id="phones-loop-email" placeholder={t("Your email address")} autocomplete="email" /><button type="button" id="phones-loop-subscribe">{t("Subscribe →")}</button></div>
+        <p class="loop-status" id="phones-loop-status" role="status" aria-live="polite">{t("Newsletter signup is coming soon.")}</p>
+        <p class="loop-follow-label">{t("FOLLOW ONOCRA")}</p>
+        <nav class="loop-socials loop-socials-stacked" aria-label={t("Follow ONOCRA on social media")}>
           <a class="loop-youtube" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><img src="/homepage/youtube.png" alt="YouTube" loading="lazy" /></a>
           <div class="loop-socials-five">
             {[
@@ -853,8 +854,8 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
     </section>
 
     <!-- BP15: Reserved advertising area, inactive until monetization approval. -->
-    <section class="mid-ad footer-ad" aria-label="Reserved advertisement space">
-      <span>ADVERTISEMENT · RESERVED SPACE</span>
+    <section class="mid-ad footer-ad" aria-label={t("Reserved advertisement space")}>
+      <span>{t("ADVERTISEMENT · RESERVED SPACE")}</span>
     </section>
 
   </main>
@@ -867,6 +868,9 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
 </Layout>
 
 <script>
+  import { translatePhonesText } from "@/data/phonesTranslations";
+  const phoneLanguage = () => /^\/de(?:\/|$)/.test(window.location.pathname) ? "de" : "en";
+  const tx = (text: string) => translatePhonesText(text, phoneLanguage());
 
   // The question panels are server-rendered, so switching categories never
   // depends on JSON parsing or constructing new HTML in the browser.
@@ -887,8 +891,8 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
         });
         groups.forEach((group) => { group.hidden = group.dataset.questionGroup !== category; });
         const selected = quickSection.querySelector<HTMLElement>(`[data-question-group="${category}"]`);
-        if (heading) heading.textContent = names[category] || "Questions";
-        if (count) count.textContent = `${selected?.querySelectorAll("details").length || 0} questions`;
+        if (heading) heading.textContent = tx(names[category] || "Questions");
+        if (count) count.textContent = `${selected?.querySelectorAll("details").length || 0} ${phoneLanguage() === "de" ? "Fragen" : "questions"}`;
       });
     });
   }
@@ -940,13 +944,13 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
 
       if (!Recognition) {
         searchInput.placeholder =
-          "Voice input is not supported by this browser.";
+          tx("Voice input is not supported by this browser.");
         return;
       }
 
       const recognition = new Recognition();
 
-      recognition.lang = "en-US";
+      recognition.lang = phoneLanguage() === "de" ? "de-DE" : "en-US";
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
@@ -969,7 +973,7 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
       const file = imageInput.files?.[0];
 
       imageName.textContent = file
-        ? `Selected image: ${file.name}`
+        ? `${tx("Selected image:")} ${file.name}`
         : "";
     });
   }
@@ -979,11 +983,11 @@ const chooseGalleryTabletsUrl = "/tablets/gallery/";
   feedbackForm?.addEventListener('submit', (event) => {
     event.preventDefault();
     const status = document.getElementById('phones-feedback-status');
-    if (status) status.textContent = 'Thanks for taking the time. Online submission is not connected yet; your answers have not been sent.';
+    if (status) status.textContent = tx("Thanks for taking the time. Online submission is not connected yet; your answers have not been sent.");
   });
   document.getElementById('phones-loop-subscribe')?.addEventListener('click', () => {
     const status = document.getElementById('phones-loop-status');
-    if (status) status.textContent = 'Newsletter signup is coming soon. Your email address has not been sent or stored.';
+    if (status) status.textContent = tx("Newsletter signup is coming soon. Your email address has not been sent or stored.");
   });
 
 
