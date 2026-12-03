@@ -1,7 +1,7 @@
 ---
 /**
  * ONOCRA Home Internet & Wi-Fi footer — BP41
- * Target: src/components/Internet/Footer.astro
+ * Target: src/components/Footer.astro
  *
  * BP40 keeps the approved BP38 footer, removing only the short vertical
  * separator immediately after the O. signature.
@@ -12,9 +12,36 @@
  * narrowly scoped theme protections without changing the locked hub content.
  * Signature source: public/phones/brand/faviconsignature.png (already uploaded).
  * Remaining Wi-Fi, Computers and Security hubs can reuse this pattern.
- * Preserves all six site links, social icon order, existing URLs and Astro props.
+ * V3: three consolidated site links and a floating back-to-top control.
  */
 import type { HTMLAttributes } from "astro/types";
+
+import { getSiteLanguage, createTranslator } from "@/utils/languageEngine";
+import { commonTranslations } from "@/data/commonTranslations";
+
+const language = getSiteLanguage(Astro.url.pathname, Astro.currentLocale);
+const footerTranslations = {
+  "Caring": "Fürsorge",
+  "Authenticity": "Authentizität",
+  "Perseverance": "Ausdauer",
+  "ONOCRA home": "ONOCRA-Startseite",
+  "ONOCRA O. signature": "ONOCRA O.-Signatur",
+  "ONOCRA values": "ONOCRA-Werte",
+  "Footer navigation": "Fußzeilennavigation",
+  "ONOCRA social links": "ONOCRA in sozialen Medien",
+  "Email ONOCRA": "E-Mail an ONOCRA",
+  "Email": "E-Mail",
+  "ONOCRA on X": "ONOCRA auf X",
+  "ONOCRA on YouTube": "ONOCRA auf YouTube",
+  "ONOCRA on TikTok": "ONOCRA auf TikTok",
+  "ONOCRA on Pinterest": "ONOCRA auf Pinterest",
+  "ONOCRA on Facebook": "ONOCRA auf Facebook",
+  "ONOCRA on Instagram": "ONOCRA auf Instagram",
+  "Policies & Site Information": "Richtlinien & Website-Infos",
+  "Back to top": "Nach oben"
+};
+const t = createTranslator(language, commonTranslations, footerTranslations);
+
 
 type Props = HTMLAttributes<"footer"> & {
   noMarginTop?: boolean;
@@ -155,10 +182,10 @@ const { class: className, noMarginTop = false, ...attrs } = Astro.props;
   <div class="phones-footer-inner">
     <!-- Signature at the extreme left, followed by ONOCRA's three pelican values. -->
     <div class="footer-identity">
-      <a class="footer-brand" href="/" aria-label="ONOCRA home">
+      <a class="footer-brand" href="/" aria-label={t("ONOCRA home")}>
         <img
           src="/phones/brand/faviconsignature.png"
-          alt="ONOCRA O. signature"
+          alt={t("ONOCRA O. signature")}
           class="footer-signature"
           width="112"
           height="112"
@@ -166,45 +193,104 @@ const { class: className, noMarginTop = false, ...attrs } = Astro.props;
           decoding="async"
         />
       </a>
-      <div class="footer-values" aria-label="ONOCRA values">
-        <span>Caring</span>
-        <span>Authenticity</span>
-        <span>Perseverance</span>
+      <div class="footer-values" aria-label={t("ONOCRA values")}>
+        <span>{t("Caring")}</span>
+        <span>{t("Authenticity")}</span>
+        <span>{t("Perseverance")}</span>
       </div>
     </div>
 
-    <!-- Six approved site links: font size doubled from the former 9px to 18px. -->
-    <nav class="footer-links" aria-label="Footer navigation">
-      <a href="/about/">About</a>
-      <a href="/contact/">Contact</a>
-      <a href="/privacy/">Privacy</a>
-      <a href="/terms/">Terms</a>
-      <a href="/sitemap-index.xml">Sitemap</a>
-      <a href="/archives/">Archives</a>
+    <!-- Consolidated site navigation: the policies page includes privacy, terms and sitemap. -->
+    <nav class="footer-links" aria-label={t("Footer navigation")}>
+      <a href="/philosophy/">{t("About & Philosophy")}</a>
+      <a href="/contact/">{t("Contact")}</a>
+      <a href="/policies/">{t("Policies & Site Information")}</a>
     </nav>
 
     <!-- Original social order retained; '#' placeholders await real profile URLs. -->
-    <nav class="footer-socials" aria-label="ONOCRA social links">
-      <a href="#" class="social-link social-x" aria-label="ONOCRA on X" title="X">𝕏</a>
-      <a href="#" class="social-link" aria-label="ONOCRA on YouTube" title="YouTube">
+    <nav class="footer-socials" aria-label={t("ONOCRA social links")}>
+      <a href="#" class="social-link social-x" aria-label={t("ONOCRA on X")} title="X">𝕏</a>
+      <a href="#" class="social-link" aria-label={t("ONOCRA on YouTube")} title="YouTube">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
       </a>
-      <a href="#" class="social-link social-tiktok" aria-label="ONOCRA on TikTok" title="TikTok">♪</a>
-      <a href="#" class="social-link" aria-label="ONOCRA on Pinterest" title="Pinterest">
+      <a href="#" class="social-link social-tiktok" aria-label={t("ONOCRA on TikTok")} title="TikTok">♪</a>
+      <a href="#" class="social-link" aria-label={t("ONOCRA on Pinterest")} title="Pinterest">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0a12 12 0 0 0-4.4 23.2c-.1-1.9 0-4.1.5-6.1l1.5-6.3s-.4-.8-.4-2c0-1.9 1.1-3.3 2.5-3.3 1.2 0 1.7.9 1.7 2 0 1.2-.7 2.9-1.1 4.5-.3 1.3.7 2.4 2 2.4 2.4 0 4.2-2.5 4.2-6.1 0-3.2-2.3-5.4-5.6-5.4-3.8 0-6.1 2.9-6.1 5.8 0 1.2.4 2.4 1 3 .1.1.1.3.1.5l-.4 1.5c-.1.5-.5.6-.9.4-2.2-1-3.5-4.1-3.5-6.6C3.1 4.1 6.9 1 13.1 1c5.3 0 9.4 3.8 9.4 8.8 0 5.2-3.3 9.4-7.8 9.4-1.5 0-3-.8-3.4-1.7l-.9 3.6c-.3 1.3-1.3 2.9-1.9 3.8A12 12 0 1 0 12 0Z"/></svg>
       </a>
-      <a href="#" class="social-link" aria-label="ONOCRA on Facebook" title="Facebook">
+      <a href="#" class="social-link" aria-label={t("ONOCRA on Facebook")} title="Facebook">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.3c0-3 1.8-4.7 4.6-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12Z"/></svg>
       </a>
-      <a href="#" class="social-link" aria-label="ONOCRA on Instagram" title="Instagram">
+      <a href="#" class="social-link" aria-label={t("ONOCRA on Instagram")} title="Instagram">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4A5.8 5.8 0 0 1 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8A5.8 5.8 0 0 1 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2Zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8A3.6 3.6 0 0 0 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6A3.6 3.6 0 0 0 16.4 4H7.6Zm9.2 1.5a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM12 6.9a5.1 5.1 0 1 1 0 10.2 5.1 5.1 0 0 1 0-10.2Zm0 2a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2Z"/></svg>
       </a>
-      <a href="mailto:hello@onocra.com" class="social-link" aria-label="Email ONOCRA" title="Email">
+      <a href="mailto:hello@onocra.com" class="social-link" aria-label={t("Email ONOCRA")} title={t("Email")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm0 2 9 6 9-6H3Zm19 2.4-9.4 6.3a1 1 0 0 1-1.2 0L2 8.4V17a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V8.4Z"/></svg>
       </a>
     </nav>
   </div>
 </footer>
+
+<!-- Floating navigation remains available halfway down long hub pages. -->
+<button type="button" class="onocra-back-to-top" data-onocra-back-to-top
+  aria-label={t("Back to top")} title={t("Back to top")} hidden>
+  <span aria-hidden="true">↑</span>
+  <span class="back-to-top-label">{t("Back to top")}</span>
+</button>
+
+<style is:global>
+  .onocra-back-to-top[hidden] { display: none !important; }
+  .onocra-back-to-top {
+    position: fixed;
+    right: 20px;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    z-index: 180;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 14px;
+    min-height: 44px;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 999px;
+    background: #1d5646;
+    color: #fff;
+    font: 700 13px/1.2 var(--font-manrope), Arial, sans-serif;
+    box-shadow: 0 4px 18px rgba(0,0,0,.22);
+    cursor: pointer;
+  }
+  .onocra-back-to-top:hover { background: #12392d; }
+  .onocra-back-to-top:focus-visible { outline: 3px solid #dfad62; outline-offset: 3px; }
+  html:is(.dark,[data-theme="dark"]) .onocra-back-to-top { background: #bde6d4; color: #12392d; border-color: #1d5646; }
+  @media (max-width: 680px) {
+    .onocra-back-to-top { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); padding: 11px 13px; }
+    .onocra-back-to-top .back-to-top-label { display: none; }
+    .onocra-back-to-top span[aria-hidden="true"] { font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+</style>
+
+<script>
+  // Event delegation survives Astro ClientRouter navigation without duplicate listeners.
+  if (!(window as Window & { __onocraBackTopBound?: boolean }).__onocraBackTopBound) {
+    (window as Window & { __onocraBackTopBound?: boolean }).__onocraBackTopBound = true;
+    const updateBackTop = () => {
+      document.querySelectorAll<HTMLButtonElement>('[data-onocra-back-to-top]').forEach(button => {
+        button.hidden = window.scrollY < 400;
+      });
+    };
+    document.addEventListener('click', event => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-onocra-back-to-top]')) {
+        window.scrollTo({top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+      }
+    });
+    window.addEventListener('scroll', updateBackTop, {passive: true});
+    document.addEventListener('astro:page-load', updateBackTop);
+    updateBackTop();
+  }
+</script>
 
 <style>
   /* BP37 — phones footer uses the approved homepage header gradient in both themes.
