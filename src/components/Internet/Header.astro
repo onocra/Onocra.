@@ -375,8 +375,8 @@ const sidebarLinks = [
 <!-- Route-based language control: independent of the scrollable sidebar. -->
 {(isGermanHub || Astro.url.pathname.replace(/\/+$/, "") === "/internet") && (
   <nav class="internet-sticky-language" aria-label={isGermanHub ? "Sprache auswählen" : "Select language"}>
-    <a href="/internet/" data-astro-reload lang="en" title="English" aria-current={!isGermanHub ? "page" : undefined}>EN</a>
-    <a href="/de/internet/" data-astro-reload lang="de" title="Deutsch" aria-current={isGermanHub ? "page" : undefined}>DE</a>
+    <a href="/internet/" data-astro-reload lang="en" title="English" data-language-name="English" aria-label="Switch to English" aria-current={!isGermanHub ? "page" : undefined}>EN</a>
+    <a href="/de/internet/" data-astro-reload lang="de" title="Deutsch" data-language-name="Deutsch (German)" aria-label="Zu Deutsch wechseln" aria-current={isGermanHub ? "page" : undefined}>DE</a>
   </nav>
 )}
 
@@ -1933,6 +1933,32 @@ html:is(.dark,[data-theme="dark"]) .ph-sidebar .ph-flat-sidebar > a:focus-visibl
     background: rgba(255,255,255,.5);
     transition: transform .15s ease, box-shadow .15s ease;
   }
+  /* Tooltip appears to the LEFT of the right-edge control, never over the scrollbar. */
+  .internet-sticky-language a::after {
+    content: attr(data-language-name);
+    position: absolute;
+    right: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%) translateX(5px);
+    padding: 8px 11px;
+    border-radius: 9px;
+    background: #183b31;
+    color: #fff;
+    font: 700 12px/1.2 var(--font-manrope), Arial, sans-serif;
+    white-space: nowrap;
+    box-shadow: 0 5px 14px rgba(0,0,0,.22);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
+  }
+  .internet-sticky-language a {position: relative;}
+  .internet-sticky-language a:hover::after,
+  .internet-sticky-language a:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(0);
+  }
   .internet-sticky-language a:hover {transform: translateY(-1px);box-shadow: 0 3px 7px rgba(19,55,41,.15);}
   .internet-sticky-language a[aria-current="page"] {
     color: #fff;
@@ -1952,6 +1978,6 @@ html:is(.dark,[data-theme="dark"]) .ph-sidebar .ph-flat-sidebar > a:focus-visibl
     .internet-sticky-language a {width: 36px;height: 40px;}
   }
   @media (prefers-reduced-motion: reduce) {
-    .internet-sticky-language a {transition:none;}
+    .internet-sticky-language a, .internet-sticky-language a::after {transition:none;}
   }
 </style>
