@@ -135,11 +135,11 @@ const localizeInternet = (text: string) => translateInternetText(text, isGerman 
 <Layout title={isGerman ? "Internet & WLAN zu Hause | ONOCRA" : "Home Internet & Wi-Fi | ONOCRA"} description={isGerman ? "Ratgeber, Fehlerbehebung und Kaufberatung für Internet und WLAN zu Hause." : "Guides, troubleshooting and buying advice for home internet and Wi-Fi."}>
  <InternetHeader />
  <main id="main-content" class="phones-hub internet-hub">
-   <!-- BP43 — local German-language demonstration. No language route, API or machine-translation service. -->
-   <div class="net-lang-toolbar" aria-label="Language preview for the Internet and Wi-Fi hub">
-     <div class="net-language-options" role="group" aria-label="Switch language preview">
-       <button type="button" class="is-current" data-net-language="en" aria-pressed="true" lang="en">EN<span>Englis</span></button>
-       <button type="button" data-net-language="de" aria-pressed="false" lang="de">DE<span>Deutsc</span></button>
+   <!-- ONOCRA: route-based language selection. -->
+   <div class="net-lang-toolbar" aria-label={isGerman ? "Sprache für Internet und WLAN" : "Language for the Internet and Wi-Fi hub"}>
+     <div class="net-language-options" role="group" aria-label={isGerman ? "Sprache wechseln" : "Switch language"}>
+       <button type="button" class:list={[{"is-current": !isGerman}]} data-net-language="en" aria-pressed={!isGerman} lang="en">EN<span>English</span></button>
+       <button type="button" class:list={[{"is-current": isGerman}]} data-net-language="de" aria-pressed={isGerman} lang="de">DE<span>Deutsch</span></button>
      </div>
    </div>
 
@@ -869,7 +869,7 @@ const localizeInternet = (text: string) => translateInternetText(text, isGerman 
     const quickCount = document.getElementById('quick-results-count');
     if (quickHeading) quickHeading.textContent = german ? (tabName==='wifi'?'Fragen zum WLAN':'Fragen zum Internetanschluss') : (tabName==='wifi'?'Wi-Fi questions':'Internet questions');
     if (quickCount) quickCount.textContent = german ? '8 Fragen' : '8 questions';
-    if (caveat) caveat.textContent = german ? germanCaveat : englishCaveat;
+    if (caveat) caveat.textContent = german ? (germanCaveat || englishCaveat) : englishCaveat;
     choices.forEach(btn => {const selected=btn.dataset.netLanguage===lang;btn.classList.toggle('is-current',selected);btn.setAttribute('aria-pressed',String(selected));});
     document.documentElement.dataset.internetPreviewLang = lang;
     if (scope) scope.lang = lang;
@@ -893,7 +893,12 @@ const localizeInternet = (text: string) => translateInternetText(text, isGerman 
     img.addEventListener('error',()=>wrapper.classList.remove('is-ready'));
     if (img.complete) show();
   });
-  choices.forEach(btn=>btn.addEventListener('click',()=>setLang(btn.dataset.netLanguage==='de'?'de':'en')));
+  choices.forEach(btn => btn.addEventListener('click', () => {
+    const target = new URL(window.location.href);
+    target.pathname = btn.dataset.netLanguage === 'de' ? '/de/internet/' : '/internet/';
+    target.searchParams.delete('lang');
+    if (target.href !== window.location.href) window.location.assign(target.href);
+  }));
   document.querySelectorAll('.quick-tab').forEach(tab=>tab.addEventListener('click',()=>{
     if(document.documentElement.dataset.internetPreviewLang==='de'){
       const heading=document.getElementById('quick-category-heading');
@@ -902,7 +907,7 @@ const localizeInternet = (text: string) => translateInternetText(text, isGerman 
       if(count)count.textContent='8 Fragen';
     }
   }));
-  setLang(new URLSearchParams(window.location.search).get('lang') === 'de' ? 'de' : 'en');
+  setLang(/^\/de(?:\/|$)/.test(window.location.pathname) ? 'de' : 'en');
 })();
 </script>
 
