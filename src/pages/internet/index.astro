@@ -135,14 +135,6 @@ const localizeInternet = (text: string) => translateInternetText(text, isGerman 
 <Layout title={isGerman ? "Internet & WLAN zu Hause | ONOCRA" : "Home Internet & Wi-Fi | ONOCRA"} description={isGerman ? "Ratgeber, Fehlerbehebung und Kaufberatung für Internet und WLAN zu Hause." : "Guides, troubleshooting and buying advice for home internet and Wi-Fi."}>
  <InternetHeader />
  <main id="main-content" class="phones-hub internet-hub">
-   <!-- ONOCRA: route-based language selection. -->
-   <div class="net-lang-toolbar" aria-label={isGerman ? "Sprache für Internet und WLAN" : "Language for the Internet and Wi-Fi hub"}>
-     <div class="net-language-options" role="group" aria-label={isGerman ? "Sprache wechseln" : "Switch language"}>
-       <button type="button" class:list={[{"is-current": !isGerman}]} data-net-language="en" aria-pressed={!isGerman} lang="en">EN<span>English</span></button>
-       <button type="button" class:list={[{"is-current": isGerman}]} data-net-language="de" aria-pressed={isGerman} lang="de">DE<span>Deutsch</span></button>
-     </div>
-   </div>
-
    <!-- BP47 — refined opening section: clear title foliage, matched blue hero,
          image with boxed manufacturers, local flag assets, bottom-note artwork. -->
    <section class="phones-hero internet-hero-v2 internet-hero-bp47" aria-labelledby="internet-hero-title">
@@ -850,7 +842,6 @@ const localizeInternet = (text: string) => translateInternetText(text, isGerman 
     ['#phones-loop-email','placeholder','Your email address','Ihre E-Mail-Adresse'],
     ['#phones-feedback-comment','placeholder','Which question should ONOCRA cover next?','Welches Thema soll ONOCRA als Nächstes behandeln?']
   ];
-  const choices = document.querySelectorAll('[data-net-language]');
   const scope = document.querySelector('.internet-hub');
   const caveat = document.getElementById('net-language-caveat');
   const englishCaveat = caveat ? caveat.textContent : '';
@@ -870,7 +861,6 @@ const localizeInternet = (text: string) => translateInternetText(text, isGerman 
     if (quickHeading) quickHeading.textContent = german ? (tabName==='wifi'?'Fragen zum WLAN':'Fragen zum Internetanschluss') : (tabName==='wifi'?'Wi-Fi questions':'Internet questions');
     if (quickCount) quickCount.textContent = german ? '8 Fragen' : '8 questions';
     if (caveat) caveat.textContent = german ? (germanCaveat || englishCaveat) : englishCaveat;
-    choices.forEach(btn => {const selected=btn.dataset.netLanguage===lang;btn.classList.toggle('is-current',selected);btn.setAttribute('aria-pressed',String(selected));});
     document.documentElement.dataset.internetPreviewLang = lang;
     if (scope) scope.lang = lang;
     ['.ph-hub-header','.ph-sidebar'].forEach(selector => {const element=document.querySelector(selector);if(element)element.lang=lang;});
@@ -893,12 +883,6 @@ const localizeInternet = (text: string) => translateInternetText(text, isGerman 
     img.addEventListener('error',()=>wrapper.classList.remove('is-ready'));
     if (img.complete) show();
   });
-  choices.forEach(btn => btn.addEventListener('click', () => {
-    const target = new URL(window.location.href);
-    target.pathname = btn.dataset.netLanguage === 'de' ? '/de/internet/' : '/internet/';
-    target.searchParams.delete('lang');
-    if (target.href !== window.location.href) window.location.assign(target.href);
-  }));
   document.querySelectorAll('.quick-tab').forEach(tab=>tab.addEventListener('click',()=>{
     if(document.documentElement.dataset.internetPreviewLang==='de'){
       const heading=document.getElementById('quick-category-heading');
@@ -9391,5 +9375,76 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main.ph
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main.phones-hub.internet-hub) .ph-hub-header :is(a.ph-header-home,a.ph-mobile-home):focus-visible {
   outline: 2px solid #ffe99b !important;
   outline-offset: 2px !important;
+}
+</style>
+
+<style is:global>
+/* ONOCRA — evaluation approach: independent methodology row.
+   Only the Internet hub evaluation panel is affected. The link previously
+   used absolute positioning, which overlapped the Value for Money box
+   after later spacing adjustments reduced the panel's top padding. */
+#main-content.internet-hub #onocra-evaluation {
+  display: grid !important;
+  grid-template-columns: minmax(0,2.15fr) repeat(3,minmax(0,.9fr)) !important;
+  grid-auto-flow: row !important;
+  grid-auto-rows: auto !important;
+  align-items: center !important;
+  row-gap: 7px !important;
+  height: auto !important;
+}
+#main-content.internet-hub #onocra-evaluation > .net53-method-link {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  justify-self: end !important;
+  align-self: center !important;
+  display: inline-block !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: right;
+  z-index: auto !important;
+}
+#main-content.internet-hub #onocra-evaluation > .rv8-eval-heading {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  min-width: 0 !important;
+}
+#main-content.internet-hub #onocra-evaluation > .rv8-eval-item {
+  grid-row: 2 !important;
+  grid-column: auto !important;
+  min-width: 0 !important;
+}
+#main-content.internet-hub #onocra-evaluation > :is(.rv8-eval-heading,.rv8-eval-item) > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Tablets: heading across the panel, with the three boxes in their own row. */
+@media (max-width: 1090px) {
+  #main-content.internet-hub #onocra-evaluation {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+  }
+  #main-content.internet-hub #onocra-evaluation > .rv8-eval-heading {
+    grid-column: 1 / -1 !important;
+  }
+  #main-content.internet-hub #onocra-evaluation > .rv8-eval-item {
+    grid-row: 3 !important;
+  }
+}
+
+/* Phones: the link, heading and three factors each have their own row. */
+@media (max-width: 700px) {
+  #main-content.internet-hub #onocra-evaluation {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+  #main-content.internet-hub #onocra-evaluation > .rv8-eval-item {
+    grid-row: auto !important;
+    grid-column: 1 !important;
+  }
 }
 </style>
