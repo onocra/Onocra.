@@ -256,7 +256,7 @@ const routeGroups = [
         <div class="try-row" aria-label="Try these searches">
           <span>Try:</span>
           {["Windows PC slow", "Laptop battery draining", "Computer not connecting to Wi-Fi", "Printer not working", "Mac or Windows?"].map((term) => (
-            <a class="try-chip" href={searchHref(term)}>{term}</a>
+            <a class:list={["try-chip", { "try-chip--windows": term === "Windows PC slow", "try-chip--mac": term === "Mac or Windows?" }]} href={searchHref(term)}>{term}</a>
           ))}
         </div>
       </div>
@@ -267,7 +267,7 @@ const routeGroups = [
           <p>Browse common computer and laptop video topics. ONOCRA videos can replace external searches as the video library grows.</p>
           <div class="video-topic-row">
             {["Speed up Windows PC", "Laptop battery problem", "Connect printer to computer", "Move files to new computer", "Fix laptop Wi-Fi"].map((topic) => (
-              <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(topic + " official tutorial")}`} target="_blank" rel="noopener noreferrer">▶ {topic} ↗</a>
+              <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(topic + " official tutorial")}`} target="_blank" rel="noopener noreferrer">▶ <span>{topic}</span> ↗</a>
             ))}
           </div>
           <p class="video-help-note">Need guided help? <a href={dgPlatformPath}>Start ONOCRA Interactive Diagnostics &amp; Guidance →</a></p>
@@ -835,6 +835,7 @@ const routeGroups = [
           });
           if (heading) heading.textContent = category === "laptops" ? "Laptop questions" : "Computer questions";
           if (count) count.textContent = category === "laptops" ? "6 questions" : "9 questions";
+          document.dispatchEvent(new Event("onocra:computers-content-updated"));
         });
       });
     }
@@ -848,6 +849,7 @@ const routeGroups = [
       if (status) {
         status.textContent =
           "Thanks for taking the time. Online submission is not connected yet; your answers have not been sent.";
+        document.dispatchEvent(new Event("onocra:computers-content-updated"));
       }
     });
     }
@@ -860,6 +862,7 @@ const routeGroups = [
       if (status) {
         status.textContent =
           "Newsletter signup is coming soon. Your email address has not been sent or stored.";
+        document.dispatchEvent(new Event("onocra:computers-content-updated"));
       }
     });
     }
@@ -3069,3 +3072,569 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
   }
 }
 </style>
+
+<style is:global>
+/* ONOCRA COMPUTERS V4 — narrowly scoped formatting refinements. */
+
+/* User-requested white explanatory line in DARK appearance only.
+   Gold journey kicker and supporting note remain as approved in V2. */
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.computer-hub.computer-phones-parity .computer-hero .hero-marketing-row > div .hero-message {
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+}
+
+/* Brand artwork +20% (34 → 40.8px); brand name +15% (11 → 12.65px).
+   Each logo is still stacked above a single-line name. */
+#main-content.computer-hub.computer-phones-parity .computer-hero .brand-logo-chip {
+  min-height:75px !important;
+  padding:6px 1px !important;
+  gap:5px !important;
+}
+#main-content.computer-hub.computer-phones-parity .computer-hero .brand-logo-chip > img {
+  width:40.8px !important;
+  height:40.8px !important;
+  max-width:100% !important;
+  flex:0 0 40.8px !important;
+  object-fit:contain !important;
+}
+#main-content.computer-hub.computer-phones-parity .computer-hero .brand-logo-chip > span {
+  font-size:12.65px !important;
+  line-height:1.2 !important;
+  white-space:nowrap !important;
+}
+#main-content.computer-hub.computer-phones-parity .computer-hero .brand-row {
+  max-width:none;
+  gap:5px !important;
+}
+/* Preserve six across on desktop where all six fit; allow a clean 3+3
+   when the hero is especially narrow (including German copy). */
+@media(min-width:951px) and (max-width:1080px) {
+  #main-content.computer-hub.computer-phones-parity .computer-hero .brand-row {
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  }
+}
+
+/* Search chips share a grid: Mac or Windows? directly under
+   Windows PC slow, independent of width and language. */
+#main-content.computer-hub.computer-phones-parity .ask-section .try-row {
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  grid-auto-rows:auto;
+  align-items:stretch;
+  justify-items:stretch;
+  min-width:0;
+  gap:6px !important;
+}
+#main-content.computer-hub.computer-phones-parity .ask-section .try-row > span {
+  grid-column:1 / -1;
+  grid-row:1;
+}
+#main-content.computer-hub.computer-phones-parity .ask-section .try-row > .try-chip {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  min-width:0;
+  min-height:34px;
+  white-space:normal !important;
+  overflow-wrap:anywhere;
+  padding:6px 8px !important;
+}
+#main-content.computer-hub.computer-phones-parity .ask-section .try-row > .try-chip--windows {
+  grid-column:1;
+  grid-row:2;
+}
+#main-content.computer-hub.computer-phones-parity .ask-section .try-row > .try-chip--mac {
+  grid-column:1;
+  grid-row:3;
+}
+
+/* Retailers: move the country heading above its four retailer boxes
+   to recover the former 205px country column. At the standard desktop
+   layout this yields roughly 25% more retailer width while retaining
+   all four across. Logo/name stacking creates space for up to 3×
+   the former 12px retailer name font (36px). */
+#main-content.computer-hub.computer-phones-parity .choose-section .retailer-row {
+  grid-template-columns:minmax(0,1fr) !important;
+  gap:8px !important;
+  align-items:stretch;
+}
+#main-content.computer-hub.computer-phones-parity .choose-section .retailer-row > .region-label {
+  display:flex !important;
+  align-items:center;
+  gap:9px !important;
+}
+#main-content.computer-hub.computer-phones-parity .choose-section .retailer-links {
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  width:100%;
+  gap:8px !important;
+}
+#main-content.computer-hub.computer-phones-parity .choose-section .retailer-links > a {
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:center;
+  align-items:center;
+  gap:8px !important;
+  text-align:center;
+  min-width:0 !important;
+  min-height:104px !important;
+  padding:10px 6px !important;
+}
+#main-content.computer-hub.computer-phones-parity .choose-section .retailer-links > a > img {
+  flex:0 0 auto;
+  max-width:100%;
+  object-fit:contain;
+}
+#main-content.computer-hub.computer-phones-parity .choose-section .retailer-links > a > span {
+  display:block;
+  width:100%;
+  min-width:0;
+}
+#main-content.computer-hub.computer-phones-parity .choose-section .retailer-links > a strong {
+  display:block;
+  font-size:clamp(18px,2.45vw,36px) !important;
+  font-weight:800 !important;
+  line-height:1.12 !important;
+  overflow-wrap:anywhere !important;
+  word-break:normal !important;
+}
+#main-content.computer-hub.computer-phones-parity .choose-section .retailer-links > a small {
+  margin-top:5px;
+  font-size:12px !important;
+  line-height:1.3;
+}
+@media(max-width:1050px) {
+  #main-content.computer-hub.computer-phones-parity .choose-section .retailer-links {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  }
+  #main-content.computer-hub.computer-phones-parity .choose-section .retailer-links > a strong {
+    font-size:clamp(18px,3.4vw,30px) !important;
+  }
+}
+@media(max-width:650px) {
+  #main-content.computer-hub.computer-phones-parity .ask-section .try-row {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  }
+}
+</style>
+
+<script>
+  const computersGerman: Record<string,string> = {
+  "ONOCRA DEVICE HUB": "ONOCRA GERÄTE-HUB",
+  "Computers & Laptops": "Computer & Laptops",
+  "We focus on 6 trusted brands in": "Wir konzentrieren uns auf 6 bewährte Marken in",
+  "United States, United Kingdom and Germany": "USA, Vereinigtes Königreich und Deutschland",
+  "United States flag": "Flagge der USA",
+  "United Kingdom flag": "Flagge des Vereinigten Königreichs",
+  "Germany flag": "Flagge Deutschlands",
+  "United States": "USA",
+  "United Kingdom": "Vereinigtes Königreich",
+  "Germany": "Deutschland",
+  "Regional help, comparisons & buying advice.": "Regionale Hilfe, Vergleiche und Kaufberatung.",
+  "Six computer brands covered by ONOCRA": "Sechs Computermarken bei ONOCRA",
+  "FIX · UNDERSTAND · COMPARE · CHOOSE": "REPARIEREN · VERSTEHEN · VERGLEICHEN · AUSWÄHLEN",
+  "Clear computer guidance for the devices your household uses for home, study, work and entertainment.": "Verständliche Computerberatung für Geräte, die Ihr Haushalt zu Hause, zum Lernen, Arbeiten und zur Unterhaltung nutzt.",
+  "Start with the problem or decision — then move to the technical detail only when it helps.": "Beginnen Sie mit dem Problem oder der Entscheidung – technische Details folgen, wenn sie helfen.",
+  "Need practical help?": "Praktische Hilfe benötigt?",
+  "Open the shared ONOCRA Diagnostics & Guides Platform": "Gemeinsame ONOCRA-Diagnose- und Ratgeberplattform öffnen",
+  "Guided by ONOCRA": "Begleitet von ONOCRA",
+  "Fix clearly. Compare sensibly. Choose with confidence.": "Probleme gezielt lösen. Sinnvoll vergleichen. Sicher entscheiden.",
+  "Everyday household computing without unnecessary technical jargon.": "Computertechnik für den Alltag ohne unnötige Fachsprache.",
+  "Three Avenues of Comparison.": "Drei Wege zum Vergleich.",
+  "GL · Generational Leap": "GL · Generationssprung",
+  "VM · Value Matrix": "VM · Preis-Leistungs-Matrix",
+  "ISR · Independent Source Reports": "ISR · Berichte unabhängiger Quellen",
+  "One Balanced Verdict.": "Ein ausgewogenes Urteil.",
+  "For a more balanced tomorrow.": "Für ein ausgewogeneres Morgen.",
+  "Premium desktop computer, laptop and high-performance gaming PC with ONOCRA’s Three Avenues of Comparison, One Balanced Verdict signature": "Hochwertiger Desktop-Computer, Laptop und leistungsstarker Gaming-PC mit ONOCRA-Motto: Drei Wege zum Vergleich, ein ausgewogenes Urteil",
+  "START HERE": "HIER BEGINNEN",
+  "How can ONOCRA help you today?": "Wie kann ONOCRA Ihnen heute helfen?",
+  "Describe the problem, product or question. We’ll help you find the clearest route.": "Beschreiben Sie Ihr Problem, Produkt oder Ihre Frage. Wir helfen Ihnen, den passenden Weg zu finden.",
+  "Ask about your computer or laptop...": "Frage zu Ihrem Computer oder Laptop ...",
+  "Ask ONOCRA": "ONOCRA fragen",
+  "Search": "Suchen",
+  "Try these searches": "Diese Suchanfragen ausprobieren",
+  "Try:": "Probieren Sie:",
+  "Windows PC slow": "Windows-PC langsam",
+  "Laptop battery draining": "Laptop-Akku entlädt sich schnell",
+  "Computer not connecting to Wi-Fi": "Computer verbindet sich nicht mit WLAN",
+  "Printer not working": "Drucker funktioniert nicht",
+  "Mac or Windows?": "Mac oder Windows?",
+  "Browse video solutions": "Video-Lösungen ansehen",
+  "Find a short tutorial for your question": "Kurze Videoanleitung zu Ihrer Frage finden",
+  "Browse common computer and laptop video topics. ONOCRA videos can replace external searches as the video library grows.": "Entdecken Sie häufige Videothemen zu Computern und Laptops. Mit wachsender Videobibliothek können ONOCRA-Videos externe Suchen ersetzen.",
+  "Speed up Windows PC": "Windows-PC beschleunigen",
+  "Laptop battery problem": "Laptop-Akkuproblem",
+  "Connect printer to computer": "Drucker mit Computer verbinden",
+  "Move files to new computer": "Dateien auf einen neuen Computer übertragen",
+  "Fix laptop Wi-Fi": "Laptop-WLAN reparieren",
+  "Need guided help?": "Schrittweise Hilfe benötigt?",
+  "Start ONOCRA Interactive Diagnostics & Guidance →": "Interaktive ONOCRA-Diagnose und Beratung starten →",
+  "Reserved advertisement space": "Reservierter Werbeplatz",
+  "ADVERTISEMENT · RESERVED SPACE": "WERBUNG · RESERVIERTER PLATZ",
+  "EXPLORE YOUR DEVICES": "IHRE GERÄTE ENTDECKEN",
+  "Find help for your device": "Finden Sie Hilfe für Ihr Gerät",
+  "Choose Computers or Laptops, then explore the same ONOCRA services available across our device hubs.": "Wählen Sie Computer oder Laptops und entdecken Sie die ONOCRA-Dienste unserer Geräte-Hubs.",
+  "Explore computer technologies including desktop, mini and performance systems": "Computertechnik entdecken: Desktop-PCs, Mini-PCs und leistungsstarke Systeme",
+  "Computers": "Computer",
+  "Windows PCs, Macs, all-in-ones, mini PCs and gaming desktops": "Windows-PCs, Macs, All-in-One-Geräte, Mini-PCs und Gaming-PCs",
+  "Are you facing a problem with your computer?": "Haben Sie ein Problem mit Ihrem Computer?",
+  "Do you want to understand desktop hardware or software?": "Möchten Sie Desktop-Hardware oder Software verstehen?",
+  "Would you like to compare different computer types?": "Möchten Sie verschiedene Computertypen vergleichen?",
+  "Are you deciding whether to upgrade, repair or buy?": "Überlegen Sie, ob Sie aufrüsten, reparieren oder kaufen sollen?",
+  "EXPLORE": "ENTDECKEN",
+  "Our Complimentary Services": "Unsere kostenlosen Angebote",
+  "Computer Quick Help · D&G Platform": "Computer-Soforthilfe · Diagnose- und Ratgeberplattform",
+  "Explore Windows laptops, MacBooks, Chromebooks, gaming laptops and convertible computers": "Windows-Laptops, MacBooks, Chromebooks, Gaming-Laptops und Convertibles entdecken",
+  "Laptops": "Laptops",
+  "Windows laptops, MacBooks, Chromebooks, gaming laptops and 2-in-1s": "Windows-Laptops, MacBooks, Chromebooks, Gaming-Laptops und 2-in-1-Geräte",
+  "Is your laptop slow, hot, not charging or not connecting?": "Ist Ihr Laptop langsam, heiß, lädt er nicht oder verbindet er sich nicht?",
+  "Do you need help understanding laptop specifications?": "Benötigen Sie Hilfe beim Verstehen von Laptop-Spezifikationen?",
+  "Would you like to compare laptop types or platforms?": "Möchten Sie Laptop-Typen oder Plattformen vergleichen?",
+  "Are you choosing a laptop for home, study, work or gaming?": "Suchen Sie einen Laptop für Zuhause, Studium, Arbeit oder Gaming?",
+  "Laptop Quick Help · D&G Platform": "Laptop-Soforthilfe · Diagnose- und Ratgeberplattform",
+  "QUICK HELP · PRACTICAL ANSWERS": "SOFORTHILFE · PRAKTISCHE ANTWORTEN",
+  "What can we help you with?": "Wobei können wir Ihnen helfen?",
+  "Everyday answers for household computers. Choose a category, then open a question.": "Antworten zu Alltagsfragen rund um Computer. Wählen Sie eine Kategorie und öffnen Sie eine Frage.",
+  "FIX": "REPARIEREN",
+  "15 helpful topics": "15 hilfreiche Themen",
+  "Quick Help categories": "Kategorien der Soforthilfe",
+  "9 questions": "9 Fragen",
+  "6 questions": "6 Fragen",
+  "Computer questions": "Fragen zu Computern",
+  "Laptop questions": "Fragen zu Laptops",
+  "Explore this topic →": "Dieses Thema erkunden →",
+  "Short guidance to get started. For model-specific instructions, check the manufacturer’s current support guidance before changing advanced settings.": "Kurze Hilfe für den Einstieg. Prüfen Sie bei modellspezifischen Fragen die aktuellen Herstellerhinweise, bevor Sie erweiterte Einstellungen ändern.",
+  "Guides, family computing and latest ONOCRA topics": "Ratgeber, Familiencomputer und aktuelle ONOCRA-Themen",
+  "FIX & DECODE · STEP BY STEP": "REPARIEREN & VERSTEHEN · SCHRITT FÜR SCHRITT",
+  "Diagnostics & Guides": "Diagnose & Ratgeber",
+  "Open a practical guide, then use a video demonstration when seeing the steps is useful.": "Öffnen Sie einen praktischen Ratgeber und nutzen Sie bei Bedarf ein Video, um die Schritte zu sehen.",
+  "Open ONOCRA Diagnostics & Guides Platform →": "ONOCRA-Diagnose- und Ratgeberplattform öffnen →",
+  "Start Diagnostics & Guides →": "Diagnose & Ratgeber starten →",
+  "Search related help →": "Passende Hilfe suchen →",
+  "Find a video tutorial ↗": "Videoanleitung finden ↗",
+  "ONOCRA pelican guiding computer and laptop diagnostics and step-by-step help": "ONOCRA-Pelikan für Computer- und Laptop-Diagnose und schrittweise Hilfe",
+  "DIGITAL PARENTING · FAMILY FIRST": "DIGITALE ERZIEHUNG · FAMILIE ZUERST",
+  "Safer family computing": "Sicherer Umgang mit Familiencomputern",
+  "Practical steps for shared PCs, school laptops, accounts, downloads, webcams and household privacy.": "Praktische Schritte für gemeinsam genutzte PCs, Schullaptops, Konten, Downloads, Webcams und Privatsphäre im Haushalt.",
+  "Digital parenting and safer family computing with computers and laptops": "Digitale Erziehung und sicherer Umgang mit Familiencomputern und Laptops",
+  "Explore guidance →": "Ratgeber entdecken →",
+  "In collaboration with": "In Zusammenarbeit mit",
+  "READ · LEARN · DISCOVER": "LESEN · LERNEN · ENTDECKEN",
+  "Latest from ONOCRA": "Neues von ONOCRA",
+  "Independent perspective on computers, laptops and smarter household decisions.": "Unabhängige Perspektiven auf Computer, Laptops und klügere Entscheidungen im Haushalt.",
+  "Computers and laptops": "Computer und Laptops",
+  "FEATURED · BUY SMARTER": "IM FOKUS · KLÜGER KAUFEN",
+  "Do you really need a new computer — or just the right upgrade?": "Brauchen Sie wirklich einen neuen Computer – oder nur die richtige Aufrüstung?",
+  "Start with support status, storage, memory, battery condition and the work you actually do before replacing a usable machine.": "Prüfen Sie Supportstatus, Speicher, Arbeitsspeicher, Akkuzustand und Ihre tatsächlichen Aufgaben, bevor Sie ein nutzbares Gerät ersetzen.",
+  "Explore topic →": "Thema erkunden →",
+  "COMPARE WITH CONFIDENCE": "SICHER VERGLEICHEN",
+  "Reviews & Comparisons": "Tests & Vergleiche",
+  "Clear answers, sensible comparisons and independent evidence — made for everyday households.": "Klare Antworten, sinnvolle Vergleiche und unabhängige Belege – für den Alltag im Haushalt.",
+  "What would you compare?": "Was möchten Sie vergleichen?",
+  "Choose the type of computer to begin. ONOCRA’s full computer comparison journey can build on this hub without changing the page structure.": "Wählen Sie zunächst den Computertyp. ONOCRAs vollständiger Computervergleich kann auf diesem Hub aufbauen, ohne dessen Seitenstruktur zu ändern.",
+  "Compare desktops, all-in-ones, mini PCs and other home computers.": "Vergleichen Sie Desktop-PCs, All-in-One-Geräte, Mini-PCs und andere Heimcomputer.",
+  "Explore comparisons →": "Vergleiche entdecken →",
+  "Compare Windows laptops, MacBooks, Chromebooks, gaming laptops and 2-in-1s.": "Vergleichen Sie Windows-Laptops, MacBooks, Chromebooks, Gaming-Laptops und 2-in-1-Geräte.",
+  "Our five steps": "Unsere fünf Schritte",
+  "Route": "Weg",
+  "Choose Explore & Compare or Help Me Choose.": "Wählen Sie Entdecken & Vergleichen oder Entscheidungshilfe.",
+  "Who": "Wer",
+  "Tell us who will use the device.": "Sagen Sie uns, wer das Gerät nutzen wird.",
+  "Priorities": "Prioritäten",
+  "Rank what matters most.": "Ordnen Sie ein, was Ihnen am wichtigsten ist.",
+  "Models": "Modelle",
+  "Choose the products you want to compare.": "Wählen Sie die Produkte, die Sie vergleichen möchten.",
+  "Verdict": "Urteil",
+  "Read ONOCRA’s evidence-based guidance.": "Lesen Sie ONOCRAs evidenzbasierte Beratung.",
+  "ONOCRA Computers and Laptops Reviews and Comparisons with Generational Leap, Value Matrix and ONOCRA Verdict": "ONOCRA-Tests und Vergleiche von Computern und Laptops mit Generationssprung, Preis-Leistungs-Matrix und ONOCRA-Urteil",
+  "Evidence first. Household needs first.": "Belege zuerst. Haushaltsbedürfnisse zuerst.",
+  "Our Evaluation Approach": "Unser Bewertungsansatz",
+  "We assess computers using the factors that matter most in real life.": "Wir beurteilen Computer anhand der Faktoren, die im Alltag wirklich zählen.",
+  "Everyday Use": "Alltagsnutzung",
+  "Real-life performance for home, study, work and family needs.": "Leistung im Alltag für Zuhause, Studium, Arbeit und Familie.",
+  "Technical Performance": "Technische Leistung",
+  "Processor, memory, storage, graphics, display and battery.": "Prozessor, Arbeitsspeicher, Speicherplatz, Grafik, Display und Akku.",
+  "Value for Money": "Preis-Leistung",
+  "Useful performance, support and total cost for what you pay.": "Nutzbare Leistung, Support und Gesamtkosten im Verhältnis zum Preis.",
+  "Independent Sources": "Unabhängige Quellen",
+  "We cite published research; ONOCRA does not claim to conduct laboratory tests.": "Wir zitieren veröffentlichte Untersuchungen; ONOCRA beansprucht nicht, selbst Labortests durchzuführen.",
+  "US consumer testing and reliability": "US-Verbrauchertests und Zuverlässigkeit",
+  "Expert reviews and performance": "Fachtests und Leistung",
+  "UK consumer advice and testing": "Britische Verbraucherberatung und Tests",
+  "Technical analysis and benchmarks": "Technische Analysen und Benchmarks",
+  "CHOOSE WITH CONFIDENCE": "SICHER ENTSCHEIDEN",
+  "Choose the right computer": "Den richtigen Computer auswählen",
+  "Start with the type of device and household use, then compare specifications, support and current offers.": "Beginnen Sie mit Gerätetyp und Nutzung im Haushalt; vergleichen Sie danach Spezifikationen, Support und aktuelle Angebote.",
+  "What would you like to choose?": "Was möchten Sie auswählen?",
+  "Start with the device type, then narrow the choice by use, budget and practical priorities.": "Beginnen Sie mit dem Gerätetyp und grenzen Sie die Auswahl nach Nutzung, Budget und praktischen Prioritäten ein.",
+  "Explore desktop, all-in-one and mini-PC choices for home, work and study.": "Entdecken Sie Desktop-PCs, All-in-One-Geräte und Mini-PCs für Zuhause, Arbeit und Studium.",
+  "Explore computers →": "Computer entdecken →",
+  "Explore portable computers for study, home, business, creative work and travel.": "Entdecken Sie mobile Computer für Studium, Zuhause, Beruf, kreative Arbeit und Reisen.",
+  "Explore laptops →": "Laptops entdecken →",
+  "ONOCRA’s guidance remains independent of retailer links and commercial relationships.": "ONOCRAs Beratung bleibt unabhängig von Händlerlinks und Geschäftsbeziehungen.",
+  "ONOCRA Choose Computers and Laptops guidance": "ONOCRA-Kaufberatung für Computer und Laptops",
+  "RETAILER REFERENCE · US · UK · GERMANY": "HÄNDLERÜBERSICHT · USA · UK · DEUTSCHLAND",
+  "Stores & buying platforms": "Händler & Kaufplattformen",
+  "Compare the final price, seller, configuration, warranty and return policy — not only the headline discount.": "Vergleichen Sie Endpreis, Verkäufer, Ausstattung, Garantie und Rückgaberegeln – nicht nur den beworbenen Rabatt.",
+  "Visit store ↗": "Zum Händler ↗",
+  "ONOCRA ROUTES": "ONOCRA-WEGE",
+  "Need something beyond our selected brands?": "Suchen Sie etwas außerhalb unserer ausgewählten Marken?",
+  "Our core coverage stays focused. These official resources can help when your computer or platform sits outside that core.": "Unser Kernangebot bleibt fokussiert. Diese offiziellen Ressourcen helfen, wenn Ihr Computer oder Ihre Plattform außerhalb unseres Schwerpunkts liegt.",
+  "ONOCRA Routes for computer and laptop brands beyond ONOCRA's selected core brands": "ONOCRA-Wegweiser für weitere Computer- und Laptopmarken",
+  "Visit official website ↗": "Offizielle Website besuchen ↗",
+  "External links open in a new tab. Product ranges and support pages vary by country. ONOCRA is independent of these brands and platforms.": "Externe Links öffnen sich in einem neuen Tab. Angebote und Supportseiten unterscheiden sich nach Land. ONOCRA ist unabhängig von diesen Marken und Plattformen.",
+  "Friendly ONOCRA pelican giving a thumbs-up": "Freundlicher ONOCRA-Pelikan mit Daumen nach oben",
+  "USEFUL NOW": "JETZT HILFREICH",
+  "Did ONOCRA help you today?": "Hat ONOCRA Ihnen heute geholfen?",
+  "Tell us how helpful you found ONOCRA. Your feedback helps us improve.": "Sagen Sie uns, wie hilfreich ONOCRA war. Ihr Feedback hilft uns, besser zu werden.",
+  "Yes": "Ja",
+  "No": "Nein",
+  "What else would you like us to improve?": "Was sollten wir noch verbessern?",
+  "Your comments or suggestions": "Ihre Kommentare oder Vorschläge",
+  "Tell us what worked or what could be better...": "Was hat funktioniert, was könnte besser sein ...",
+  "Submit my feedback →": "Feedback senden →",
+  "Online feedback collection is being prepared.": "Die Online-Feedbackfunktion wird vorbereitet.",
+  "STAY IN THE LOOP": "INFORMIERT BLEIBEN",
+  "Useful technology, without the noise.": "Nützliche Technik, ohne unnötigen Lärm.",
+  "Follow ONOCRA for practical household tech tips, latest updates and smarter digital decisions.": "Folgen Sie ONOCRA für praktische Techniktipps, Neuigkeiten und klügere digitale Entscheidungen im Haushalt.",
+  "Email address": "E-Mail-Adresse",
+  "Your email address": "Ihre E-Mail-Adresse",
+  "Subscribe →": "Abonnieren →",
+  "Newsletter signup is coming soon.": "Die Newsletter-Anmeldung folgt in Kürze.",
+  "FOLLOW ONOCRA": "ONOCRA FOLGEN",
+  "Follow ONOCRA on social media": "ONOCRA in sozialen Medien folgen",
+  "Did you find information relevant to your device?": "Haben Sie Informationen passend zu Ihrem Gerät gefunden?",
+  "Were the explanations easy to understand?": "Waren die Erklärungen leicht verständlich?",
+  "Did our guidance help you decide what to do next?": "Hat unsere Beratung Ihnen bei der nächsten Entscheidung geholfen?",
+  "Would you recommend ONOCRA to someone else?": "Würden Sie ONOCRA weiterempfehlen?",
+  "Thanks for taking the time. Online submission is not connected yet; your answers have not been sent.": "Vielen Dank für Ihre Zeit. Die Online-Übermittlung ist noch nicht eingerichtet; Ihre Antworten wurden nicht gesendet.",
+  "Newsletter signup is coming soon. Your email address has not been sent or stored.": "Die Newsletter-Anmeldung folgt in Kürze. Ihre E-Mail-Adresse wurde weder gesendet noch gespeichert.",
+  "Fix": "Reparieren",
+  "Decode": "Verstehen",
+  "Compare": "Vergleichen",
+  "Choose": "Auswählen",
+  "Solve a device problem": "Ein Geräteproblem lösen",
+  "Understand your device": "Ihr Gerät verstehen",
+  "Explore reviews and evidence": "Tests und Belege entdecken",
+  "Find devices and buying platforms": "Geräte und Kaufplattformen finden",
+  "Quick Help · Start D&G Platform": "Soforthilfe · Diagnoseplattform starten",
+  "Diagnostics · Step by Step": "Diagnose · Schritt für Schritt",
+  "Family & Digital Safety": "Familie & digitale Sicherheit",
+  "Guides · Start D&G Platform": "Ratgeber · Diagnoseplattform starten",
+  "Read & Learn · Start D&G Platform": "Lesen & Lernen · Diagnoseplattform starten",
+  "Choose with Confidence": "Sicher entscheiden",
+  "Stores & Buying Platforms": "Händler & Kaufplattformen",
+  "More Computer Brands": "Weitere Computermarken",
+  "Official manufacturer resources": "Offizielle Herstellerressourcen",
+  "Operating Systems & Support": "Betriebssysteme & Support",
+  "Official platform help": "Offizielle Plattformhilfe",
+  "Surface computers, laptops and support": "Surface-Computer, Laptops und Support",
+  "Gaming, creator and business computers": "Computer für Gaming, Kreative und Unternehmen",
+  "Gaming laptops and systems": "Gaming-Laptops und Systeme",
+  "Repairable and modular laptops": "Reparierbare und modulare Laptops",
+  "Windows help and support": "Windows-Hilfe und Support",
+  "Mac help and support": "Mac-Hilfe und Support",
+  "ChromeOS and Chromebook support": "ChromeOS- und Chromebook-Support",
+  "Buying": "Kaufberatung",
+  "Search ONOCRA": "ONOCRA durchsuchen",
+  "Search…": "Suchen …",
+  "Switch between light and dark theme": "Zwischen hellem und dunklem Design wechseln",
+  "Change appearance": "Darstellung ändern",
+  "Open Computers and Laptops navigation": "Navigation für Computer und Laptops öffnen",
+  "Go to ONOCRA home page": "Zur ONOCRA-Startseite",
+  "HOME": "START",
+  "Home": "Startseite",
+  "DECODE": "VERSTEHEN",
+  "COMPARE": "VERGLEICHEN",
+  "CHOOSE": "AUSWÄHLEN",
+  "Fix, decode, compare and choose": "Reparieren, verstehen, vergleichen und auswählen",
+  "Computers and Laptops navigation": "Navigation für Computer und Laptops",
+  "Computers and Laptops section navigation": "Bereichsnavigation für Computer und Laptops",
+  "Fix Your Computer or Laptop": "Ihren Computer oder Laptop reparieren",
+  "Solve device problems with practical, step-by-step help.": "Lösen Sie Geräteprobleme mit praktischer Schritt-für-Schritt-Hilfe.",
+  "Quick Help": "Soforthilfe",
+  "Digital Parenting": "Digitale Erziehung",
+  "Understand Computers & Laptops": "Computer & Laptops verstehen",
+  "Build the know-how before comparing, buying or upgrading.": "Bauen Sie Wissen auf, bevor Sie vergleichen, kaufen oder aufrüsten.",
+  "Explore Your Devices": "Ihre Geräte entdecken",
+  "Guides": "Ratgeber",
+  "Compare Computers & Laptops": "Computer & Laptops vergleichen",
+  "Compare generations, models, value, evidence and family fit.": "Vergleichen Sie Generationen, Modelle, Preis-Leistung, Belege und Familientauglichkeit.",
+  "Compare Computers": "Computer vergleichen",
+  "Compare Laptops": "Laptops vergleichen",
+  "Choose What You Buy": "Bewusst kaufen",
+  "Move from comparison to the right computer or laptop for your needs.": "Finden Sie nach dem Vergleich den richtigen Computer oder Laptop für Ihre Bedürfnisse.",
+  "Explore Computers & Laptops": "Computer & Laptops entdecken",
+  "Computers & Laptops Hub": "Computer & Laptop-Hub",
+  "ONOCRA Help": "ONOCRA-Hilfe",
+  "Quick Help · Practical Answers": "Soforthilfe · Praktische Antworten",
+  "Start Comparison · Step 1": "Vergleich starten · Schritt 1",
+  "Stay in the Loop": "Informiert bleiben",
+  "Contact": "Kontakt",
+  "Select language": "Sprache auswählen",
+  "English": "English",
+  "Why is my Windows PC suddenly very slow?": "Warum ist mein Windows-PC plötzlich sehr langsam?",
+  "Restart first, check free storage, Task Manager activity, pending Windows updates and recently installed software. Back up important files before making major changes or resetting Windows.": "Starten Sie zuerst neu und prüfen Sie freien Speicherplatz, Task-Manager, ausstehende Windows-Updates und kürzlich installierte Software. Sichern Sie wichtige Dateien vor größeren Änderungen oder dem Zurücksetzen von Windows.",
+  "My computer keeps freezing or crashing. What should I check?": "Mein Computer friert immer wieder ein oder stürzt ab. Was sollte ich prüfen?",
+  "Note when the crash occurs, install official operating-system and driver updates, check storage space and disconnect recently added peripherals. Repeated blue screens or hardware errors may need qualified service.": "Notieren Sie, wann der Absturz auftritt. Installieren Sie offizielle Betriebssystem- und Treiberupdates, prüfen Sie Speicherplatz und trennen Sie kürzlich angeschlossene Geräte. Wiederholte Bluescreens oder Hardwarefehler können professionelle Hilfe erfordern.",
+  "My desktop has no internet connection": "Mein Desktop-PC hat keine Internetverbindung",
+  "Check whether other devices can connect, inspect Ethernet or Wi-Fi status, restart the computer and router, and verify the correct network. Avoid changing advanced network settings until the basic checks are complete.": "Prüfen Sie, ob andere Geräte eine Verbindung haben, kontrollieren Sie Ethernet oder WLAN, starten Sie Computer und Router neu und überprüfen Sie das richtige Netzwerk. Ändern Sie erweiterte Netzwerkeinstellungen erst nach den Grundprüfungen.",
+  "My printer is connected but will not print": "Mein Drucker ist verbunden, druckt aber nicht",
+  "Check power, paper, cable or Wi-Fi connection, the selected printer and the print queue. Restart the printer and computer, then use the printer maker’s current driver or support tool.": "Prüfen Sie Stromversorgung, Papier, Kabel oder WLAN, den ausgewählten Drucker und die Druckwarteschlange. Starten Sie Drucker und Computer neu und nutzen Sie den aktuellen Herstellertreiber oder das Supporttool.",
+  "Should I upgrade RAM, storage or replace the computer?": "Sollte ich RAM oder Speicher aufrüsten oder den Computer ersetzen?",
+  "Start with the actual bottleneck. More RAM helps heavy multitasking, an SSD can transform an older HDD-based PC, while a very old unsupported system may be better replaced than upgraded.": "Ermitteln Sie zuerst den tatsächlichen Engpass. Mehr RAM hilft bei intensivem Multitasking; eine SSD kann einen älteren PC mit Festplatte deutlich beschleunigen. Ein sehr altes, nicht mehr unterstütztes System sollte eventuell ersetzt werden.",
+  "My PC will not turn on": "Mein PC lässt sich nicht einschalten",
+  "Check the wall socket, power cable, power strip and any visible power indicators. Disconnect non-essential peripherals. If there is a burning smell, liquid damage or electrical damage, stop and seek qualified service.": "Prüfen Sie Steckdose, Netzkabel, Steckdosenleiste und sichtbare Betriebsanzeigen. Trennen Sie nicht benötigte Peripheriegeräte. Bei Brandgeruch, Flüssigkeits- oder elektrischen Schäden nicht weitermachen und Fachpersonal aufsuchen.",
+  "How do I free storage without deleting something important?": "Wie gebe ich Speicherplatz frei, ohne etwas Wichtiges zu löschen?",
+  "Review Downloads, large videos, old installers and temporary files first. Back up personal files before deleting them, and avoid unfamiliar registry or 'cleaner' utilities.": "Prüfen Sie zuerst Downloads, große Videos, alte Installationsdateien und temporäre Dateien. Sichern Sie persönliche Dateien vor dem Löschen und vermeiden Sie unbekannte Registry- oder Bereinigungsprogramme.",
+  "Windows update is stuck or failed": "Windows-Update hängt oder ist fehlgeschlagen",
+  "Restart, confirm stable internet and enough free disk space, then retry through Windows Update. Record the error code before using repair options so you can search Microsoft’s current guidance.": "Starten Sie neu, prüfen Sie stabiles Internet und freien Speicherplatz und versuchen Sie es über Windows Update erneut. Notieren Sie den Fehlercode vor Reparaturversuchen, um Microsofts aktuelle Hinweise zu finden.",
+  "How do I back up my computer properly?": "Wie sichere ich meinen Computer richtig?",
+  "Keep important files in at least two places, such as the computer plus an external drive or trusted cloud service. Verify that important folders are actually included and test that files can be opened.": "Bewahren Sie wichtige Dateien an mindestens zwei Orten auf, etwa auf dem Computer und einem externen Laufwerk oder vertrauenswürdigen Clouddienst. Prüfen Sie, ob wichtige Ordner enthalten sind und Dateien geöffnet werden können.",
+  "Why is my laptop battery draining so quickly?": "Warum entlädt sich mein Laptop-Akku so schnell?",
+  "Check battery usage, screen brightness, background apps and recent updates. Compare performance on battery versus plugged in. If the battery is swollen, stop using the laptop and seek qualified service.": "Prüfen Sie Akkuverbrauch, Displayhelligkeit, Hintergrund-Apps und aktuelle Updates. Vergleichen Sie die Leistung im Akku- und Netzbetrieb. Bei einem aufgeblähten Akku den Laptop nicht weiter benutzen und Fachpersonal kontaktieren.",
+  "My laptop gets very hot and the fan is loud": "Mein Laptop wird sehr heiß und der Lüfter ist laut",
+  "Use it on a hard surface, clear external vents carefully, reduce heavy background work and check for updates. Persistent overheating, shutdowns or unusual smells deserve service.": "Nutzen Sie ihn auf einer festen Unterlage, halten Sie äußere Lüftungsöffnungen vorsichtig frei, reduzieren Sie ressourcenintensive Hintergrundaufgaben und prüfen Sie Updates. Anhaltende Überhitzung, Abschaltungen oder ungewöhnliche Gerüche erfordern Service.",
+  "My laptop will not charge": "Mein Laptop lädt nicht",
+  "Try a known-good compatible adapter and outlet, inspect the cable and charging port visually, and check for charging indicators. Do not force damaged connectors or use an unsafe third-party charger.": "Testen Sie ein funktionierendes kompatibles Netzteil und eine Steckdose. Prüfen Sie Kabel, Ladeanschluss und Ladeanzeige. Erzwingen Sie keine beschädigten Steckverbindungen und verwenden Sie kein unsicheres Fremdnetzteil.",
+  "My laptop will not connect to Wi-Fi": "Mein Laptop verbindet sich nicht mit dem WLAN",
+  "Confirm Wi-Fi is on and airplane mode is off, reconnect to the correct network, restart the laptop and router, and test another device before changing network settings.": "Prüfen Sie, ob WLAN eingeschaltet und der Flugmodus ausgeschaltet ist. Verbinden Sie sich erneut mit dem richtigen Netzwerk, starten Sie Laptop und Router neu und testen Sie ein anderes Gerät, bevor Sie Netzwerkeinstellungen ändern.",
+  "My keyboard or touchpad stopped working": "Meine Tastatur oder mein Touchpad funktioniert nicht mehr",
+  "Restart, test whether an external mouse or keyboard works, check accessibility and function-key settings, and install official device updates. Liquid damage requires professional inspection.": "Starten Sie neu, testen Sie eine externe Maus oder Tastatur, prüfen Sie Bedienungshilfe- und Funktionstasteneinstellungen und installieren Sie offizielle Geräteupdates. Flüssigkeitsschäden erfordern eine professionelle Prüfung.",
+  "Should I repair my laptop or replace it?": "Sollte ich meinen Laptop reparieren oder ersetzen?",
+  "Compare the repair quote with the laptop’s age, battery condition, security-update support, performance and replacement cost. A recent, supported laptop may still be worth repairing.": "Vergleichen Sie das Reparaturangebot mit Alter, Akkuzustand, Sicherheitsupdates, Leistung und Ersatzkosten. Bei einem neueren, noch unterstützten Laptop kann sich eine Reparatur lohnen.",
+  "When is a slow PC worth upgrading instead of replacing?": "Wann lohnt sich die Aufrüstung eines langsamen PCs statt eines Neukaufs?",
+  "Start with storage, memory, support status and the actual bottleneck before buying a new machine.": "Prüfen Sie Speicher, Arbeitsspeicher, Supportstatus und den tatsächlichen Engpass, bevor Sie ein neues Gerät kaufen.",
+  "How much RAM does an ordinary household really need?": "Wie viel RAM benötigt ein gewöhnlicher Haushalt wirklich?",
+  "Match memory to browsing, office work, study, creative tools and heavier multitasking.": "Stimmen Sie den Arbeitsspeicher auf Surfen, Büroarbeit, Studium, kreative Werkzeuge und intensiveres Multitasking ab.",
+  "Mac or Windows for home and family use?": "Mac oder Windows für Zuhause und Familie?",
+  "Compare software needs, familiarity, ecosystem, repair options, price and support.": "Vergleichen Sie Softwarebedarf, Vertrautheit, Ökosystem, Reparaturmöglichkeiten, Preis und Support.",
+  "Laptop specifications that matter more than marketing labels": "Laptop-Spezifikationen, die wichtiger als Werbebegriffe sind",
+  "Processor class, usable memory, storage, display, battery, support and total price matter more than badges.": "Prozessorklasse, nutzbarer Arbeitsspeicher, Speicherplatz, Display, Akku, Support und Gesamtpreis sind wichtiger als Werbeabzeichen.",
+  "Set up a family or child account on a computer": "Ein Familien- oder Kinderkonto auf einem Computer einrichten",
+  "Use the operating system’s family-account tools where available, review permissions and avoid giving a child an unrestricted administrator account.": "Nutzen Sie verfügbare Familienkontofunktionen des Betriebssystems, prüfen Sie Berechtigungen und geben Sie Kindern kein uneingeschränktes Administratorkonto.",
+  "Prepare a school laptop safely": "Einen Schullaptop sicher vorbereiten",
+  "Install required school software, use a strong account password, enable updates and backups, and review webcam, microphone and browser permissions.": "Installieren Sie erforderliche Schulsoftware, nutzen Sie ein starkes Kontopasswort, aktivieren Sie Updates und Backups und prüfen Sie Webcam-, Mikrofon- und Browserberechtigungen.",
+  "Manage games and downloads on a shared PC": "Spiele und Downloads auf einem gemeinsam genutzten PC verwalten",
+  "Use separate accounts, review age ratings, set purchase controls and keep the operating system and security protections current.": "Nutzen Sie getrennte Konten, prüfen Sie Altersfreigaben, richten Sie Kaufbeschränkungen ein und halten Sie Betriebssystem und Sicherheitsfunktionen aktuell.",
+  "Protect family files on a shared computer": "Familiendateien auf einem gemeinsam genutzten Computer schützen",
+  "Keep separate user accounts, use backups and teach household members not to save passwords or sensitive documents in shared public folders.": "Nutzen Sie getrennte Benutzerkonten und Backups und erklären Sie allen Haushaltsmitgliedern, dass Passwörter und sensible Dateien nicht in öffentlichen gemeinsamen Ordnern gespeichert werden sollten.",
+  "Check webcam and microphone privacy": "Datenschutz für Webcam und Mikrofon prüfen",
+  "Review which apps can access the camera and microphone, close unused apps and use physical privacy controls where provided.": "Prüfen Sie, welche Apps auf Kamera und Mikrofon zugreifen dürfen, schließen Sie unbenutzte Apps und verwenden Sie vorhandene physische Schutzfunktionen.",
+  "Speed up a slow Windows PC safely": "Einen langsamen Windows-PC sicher beschleunigen",
+  "Check startup apps, free space, updates and demanding processes before changing advanced settings or installing third-party cleaners.": "Prüfen Sie Autostart-Apps, freien Speicherplatz, Updates und ressourcenintensive Prozesse, bevor Sie erweiterte Einstellungen ändern oder fremde Bereinigungsprogramme installieren.",
+  "Back up first, use a trusted drive or cloud account, verify the transferred files and keep the old copy until everything is confirmed.": "Erstellen Sie zuerst ein Backup, nutzen Sie ein vertrauenswürdiges Laufwerk oder Cloudkonto, prüfen Sie die übertragenen Dateien und behalten Sie die alte Kopie bis zur Bestätigung.",
+  "Fix common Wi-Fi problems on a laptop": "Häufige WLAN-Probleme auf einem Laptop beheben",
+  "Test another device, reconnect to the correct network, restart the laptop and router, then use the maker’s current network guidance.": "Testen Sie ein anderes Gerät, verbinden Sie sich mit dem richtigen Netzwerk, starten Sie Laptop und Router neu und nutzen Sie danach die aktuellen Netzwerkhinweise des Herstellers.",
+  "Connect a printer or peripheral": "Einen Drucker oder ein Peripheriegerät anschließen",
+  "Confirm compatibility, use the correct cable or wireless setup, then install current software from the manufacturer.": "Prüfen Sie die Kompatibilität, nutzen Sie das passende Kabel oder die richtige Drahtlosverbindung und installieren Sie aktuelle Herstellersoftware.",
+  "Create a reliable backup routine": "Eine zuverlässige Backup-Routine erstellen",
+  "Keep important files in more than one place and verify that the backup can actually restore what you need.": "Bewahren Sie wichtige Dateien an mehreren Orten auf und prüfen Sie, ob die Sicherung tatsächlich die benötigten Dateien wiederherstellen kann.",
+  "About": "Über uns",
+  "Privacy": "Datenschutz",
+  "Terms": "Nutzungsbedingungen",
+  "Sitemap": "Sitemap",
+  "Archives": "Archiv",
+  "Move files to a new computer": "Dateien auf einen neuen Computer übertragen",
+  "ONOCRA Home — TechnoNavigation Made Easy": "ONOCRA-Startseite – Technik einfach navigieren",
+  "ONOCRA — TechnoNavigation Made Easy": "ONOCRA – Technik einfach navigieren",
+  "ONOCRA O. signature": "ONOCRA O.-Signatur",
+  "Computers & Laptops | ONOCRA": "Computer & Laptops | ONOCRA"
+};
+  const germanToEnglish = new Map<string,string>();
+  Object.entries(computersGerman).forEach(([en,de]) => {
+    if (!germanToEnglish.has(de)) germanToEnglish.set(de,en);
+  });
+  const computersOriginalText = new WeakMap<Text,{en:string,de:string}>();
+  const computersOriginalAttrs = new WeakMap<Element,Map<string,{en:string,de:string}>>();
+  const normalized = (v:string) => v.trim().replace(/\s+/g," ");
+  function translatedPair(value:string) {
+    const key = normalized(value);
+    if (!key) return undefined;
+    const english = Object.prototype.hasOwnProperty.call(computersGerman,key) ? key : germanToEnglish.get(key);
+    if (!english) return undefined;
+    const spaces = value.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    const leading = spaces?.[1] || "";
+    const trailing = spaces?.[3] || "";
+    return {en:leading+english+trailing,de:leading+computersGerman[english]+trailing};
+  }
+
+  function renderComputersLanguage(lang:"en"|"de") {
+    const main = document.querySelector<HTMLElement>("#main-content.computer-hub.computer-phones-parity");
+    if (!main) return;
+    const roots = [
+      main,
+      document.querySelector<HTMLElement>(".computer-hub-header"),
+      document.querySelector<HTMLElement>(".computer-sidebar"),
+      main.parentElement?.querySelector<HTMLElement>(":scope > footer") || null,
+    ];
+    for (const scope of roots) {
+      if (!scope) continue;
+      scope.lang = lang;
+      const walker = document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode as Text;
+        if (!node.parentElement || node.parentElement.closest("script,style,svg,noscript,textarea,[data-computers-language]")) continue;
+        const value = node.nodeValue || "";
+        let pair = computersOriginalText.get(node);
+        if (!pair || (value !== pair.en && value !== pair.de)) {
+          pair = translatedPair(value);
+          if (pair) computersOriginalText.set(node,pair);
+        }
+        if (pair && node.nodeValue !== pair[lang]) node.nodeValue = pair[lang];
+      }
+      const attributes = ["placeholder","aria-label","title","alt"];
+      for (const el of [scope,...Array.from(scope.querySelectorAll(attributes.map(a=>"["+a+"]").join(",")))]) {
+        if (el.closest("svg,[data-computers-language]")) continue;
+        for (const attr of attributes) {
+          const value = el.getAttribute(attr);
+          if (!value) continue;
+          let pairs = computersOriginalAttrs.get(el);
+          if (!pairs) { pairs = new Map(); computersOriginalAttrs.set(el,pairs); }
+          let pair = pairs.get(attr);
+          if (!pair || (value!==pair.en && value!==pair.de)) {
+            pair = translatedPair(value);
+            if (pair) pairs.set(attr,pair);
+          }
+          if (pair && el.getAttribute(attr)!==pair[lang]) el.setAttribute(attr,pair[lang]);
+        }
+      }
+    }
+    main.dataset.computersLang = lang;
+    const rail = document.querySelector(".computers-sticky-language");
+    rail?.setAttribute("aria-label",lang==="de"?"Sprache auswählen":"Select language");
+    rail?.querySelectorAll<HTMLAnchorElement>("a[data-computers-language]").forEach(link => {
+      if (link.dataset.computersLanguage===lang) link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
+    });
+  }
+  function readComputersLanguage():"en"|"de" {
+    const requested = new URLSearchParams(location.search).get("lang");
+    if (requested==="en" || requested==="de") return requested;
+    return /^\/de(?:\/|$)/.test(location.pathname)?"de":"en";
+  }
+  function mountComputersLanguage() {
+    renderComputersLanguage(readComputersLanguage());
+  }
+  // Links remain usable in a new tab, while a normal click translates the
+  // current page immediately, retaining the scroll position and open panels.
+  document.addEventListener("click",(event)=>{
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>(".computers-sticky-language a[data-computers-language]");
+    if (!link || !document.querySelector("#main-content.computer-hub")) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button!==0) return;
+    const lang = link.dataset.computersLanguage;
+    if (lang!=="en" && lang!=="de") return;
+    event.preventDefault();
+    const current = new URL(location.href);
+    current.searchParams.set("lang",lang);
+    history.replaceState(history.state,"",current.pathname+current.search+current.hash);
+    renderComputersLanguage(lang);
+  });
+  document.addEventListener("onocra:computers-content-updated",mountComputersLanguage);
+  document.addEventListener("astro:page-load",mountComputersLanguage);
+  window.addEventListener("popstate",mountComputersLanguage);
+  mountComputersLanguage();
+</script>
