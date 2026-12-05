@@ -329,6 +329,8 @@ const promiseCards = [
   }
 ];
 
+const workPrinciples = ["FIX", "DECODE", "COMPARE", "CHOOSE"] as const;
+
 const workHubs = [
   {
     id: "phones",
@@ -377,7 +379,7 @@ const workHubs = [
 ];
 ---
 
-<!-- ONOCRA About & Philosophy — integrated edition; existing V10 design and reserves retained -->
+<!-- ONOCRA About & Philosophy V2 — compact alignment, media fit, principles matrix and map; bilingual -->
 <Layout
   title={tr("About ONOCRA & Our Core Philosophy")}
   description={tr("Meet ONOCRA: people-first technology guidance, digital safety, Diagnostics & Guides, developing skills and research initiatives, and our philosophy of Care, Authenticity and Perseverance.")}
@@ -793,24 +795,40 @@ const workHubs = [
         <p>{tr("Across the technology topics ordinary households use every day.")}</p>
       </header>
 
-      <div class="ph-work-grid">
-        {workHubs.map((hub) => (
-          <article class={`ph-work-card ph-work-card--${hub.id}`}>
-            <header>
-              <span aria-hidden="true">{hub.icon}</span>
-              <h3>{tr(hub.title)}</h3>
-            </header>
-
-            <div class="ph-work-body">
-              {hub.examples.map(([action, text]) => (
-                <div class="ph-work-row">
-                  <span class={`ph-action ph-action--${action.toLowerCase()}`}>{tr(action)}</span>
-                  <p>{tr(text)}</p>
-                </div>
+      <div class="ph-work-matrix">
+        <table class="ph-principles-table" aria-label={isDe ? "Grundprinzipien nach Technikbereich" : "Core principles by technology domain"}>
+          <colgroup>
+            <col class="ph-principle-col" />
+            {workHubs.map(hub => <col class={`ph-domain-col ph-domain-col--${hub.id}`} />)}
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" class="ph-matrix-principle">{isDe ? "Grundprinzip" : "Core principle"}</th>
+              {workHubs.map(hub => (
+                <th scope="col" class={`ph-matrix-domain ph-matrix--${hub.id}`}>
+                  <span class="ph-matrix-icon" aria-hidden="true">{hub.icon}</span>
+                  <span>{tr(hub.title)}</span>
+                </th>
               ))}
-            </div>
-          </article>
-        ))}
+            </tr>
+          </thead>
+          <tbody>
+            {workPrinciples.map(action => (
+              <tr>
+                <th scope="row" class="ph-matrix-principle ph-matrix-action">{tr(action)}</th>
+                {workHubs.map(hub => {
+                  const example = hub.examples.find(([name]) => name === action);
+                  return (
+                    <td class={`ph-matrix-domain ph-matrix--${hub.id}`}>
+                      <span class="ph-matrix-mobile-label" aria-hidden="true">{tr(hub.title)}</span>
+                      <p>{example ? tr(example[1]) : ""}</p>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       <p class="ph-working-note">
@@ -862,14 +880,13 @@ const workHubs = [
           <strong>{tr("United States · United Kingdom · Germany")}</strong>
         </figcaption>
 
-        <div class="ph-focus-oval" aria-hidden="true"></div>
-
-        <svg class="ph-focus-map-svg" viewBox="0 0 1000 560" role="img" aria-label={tr("World map showing ONOCRA initial focus in the United States, United Kingdom and Germany and future direction across Europe, Africa, the Gulf and Asia-Pacific")}>
+        <div class="ph-focus-map-stage">
+        <svg class="ph-focus-map-svg" viewBox="35 38 930 476" preserveAspectRatio="xMidYMid meet" role="img" aria-label={tr("World map showing ONOCRA initial focus in the United States, United Kingdom and Germany and future direction across Europe, Africa, the Gulf and Asia-Pacific")}>
           <defs>
             <linearGradient id="phFocusLand" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#c8dcc0"/>
-              <stop offset=".55" stop-color="#8eb896"/>
-              <stop offset="1" stop-color="#5f8e70"/>
+              <stop offset="0" stop-color="#d5dfbc"/>
+              <stop offset=".55" stop-color="#9fb58b"/>
+              <stop offset="1" stop-color="#6f916b"/>
             </linearGradient>
             <filter id="phFocusShadow" x="-20%" y="-20%" width="140%" height="140%">
               <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#204739" flood-opacity=".16"/>
@@ -886,7 +903,7 @@ const workHubs = [
             <path d="M73 210H927M60 278H940M73 346H927"/>
           </g>
 
-          <g fill="url(#phFocusLand)" filter="url(#phFocusShadow)" opacity=".96">
+          <g fill="url(#phFocusLand)" stroke="#768f6e" stroke-width="1.25" stroke-linejoin="round" filter="url(#phFocusShadow)" opacity=".96">
             <!-- North America -->
             <path d="M92 174c34-44 91-71 153-66 45 4 80 24 110 54l-12 28-32 12-18 34-38 9-18 32-45 1-21-26-37-11-29-25-13-42Z"/>
             <!-- Central / South America -->
@@ -911,29 +928,29 @@ const workHubs = [
           <!-- exact initial-focus markers -->
           <g class="ph-focus-pin ph-focus-pin--primary">
             <circle cx="222" cy="213" r="11"/><circle class="halo" cx="222" cy="213" r="22"/>
-            <text x="247" y="208">{tr("United States")}</text>
+            <path class="ph-map-leader" d="M222 202V186"/><text x="222" y="179" text-anchor="middle">{isDe ? "USA" : "United States"}</text>
           </g>
           <g class="ph-focus-pin ph-focus-pin--primary">
             <circle cx="489" cy="174" r="11"/><circle class="halo" cx="489" cy="174" r="22"/>
-            <text x="438" y="143">{tr("United Kingdom")}</text>
+            <path class="ph-map-leader" d="M489 162L477 133H460"/><text x="455" y="127" text-anchor="end">{tr("United Kingdom")}</text>
           </g>
           <g class="ph-focus-pin ph-focus-pin--primary">
             <circle cx="526" cy="181" r="11"/><circle class="halo" cx="526" cy="181" r="22"/>
-            <text x="548" y="177">{tr("Germany")}</text>
+            <path class="ph-map-leader" d="M531 170L564 137H580"/><text x="585" y="134">{tr("Germany")}</text>
           </g>
 
           <!-- long-term direction markers -->
           <g class="ph-focus-pin ph-focus-pin--future">
-            <circle cx="533" cy="205" r="7"/><text x="548" y="218">{tr("Europe")}</text>
+            <circle cx="533" cy="205" r="7"/><text x="549" y="226">{tr("Europe")}</text>
           </g>
           <g class="ph-focus-pin ph-focus-pin--future">
-            <circle cx="540" cy="300" r="7"/><text x="553" y="317">{tr("Africa")}</text>
+            <circle cx="540" cy="300" r="7"/><text x="554" y="327">{tr("Africa")}</text>
           </g>
           <g class="ph-focus-pin ph-focus-pin--future">
             <circle cx="635" cy="271" r="7"/><text x="650" y="266">{tr("Gulf")}</text>
           </g>
           <g class="ph-focus-pin ph-focus-pin--future">
-            <circle cx="803" cy="318" r="7"/><text x="819" y="314">{tr("Asia-Pacific")}</text>
+            <circle cx="803" cy="318" r="7"/><path class="ph-map-leader" d="M803 326V339"/><text x="803" y="359" text-anchor="middle">{tr("Asia-Pacific")}</text>
           </g>
 
           <g class="ph-focus-routes" fill="none" stroke="#d39843" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="6 8" opacity=".72">
@@ -942,6 +959,7 @@ const workHubs = [
             <path d="M526 181C517 215 522 257 540 300"/>
           </g>
         </svg>
+        </div>
 
         <div class="ph-focus-footer">
           <div class="ph-focus-flags" aria-label={tr("ONOCRA initial markets")}>
@@ -952,10 +970,26 @@ const workHubs = [
 
           <div class="ph-focus-legend" aria-label={tr("Map legend")}>
             <span><i class="ph-dot ph-dot--initial"></i>{tr("Initial focus")}</span>
-            <span><i class="ph-dot ph-dot--future"></i>{tr("Longer-term direction")}</span>
+            <span><i class="ph-dot ph-dot--future"></i><span>{tr("Longer-term direction")}: {tr("Europe")} · {tr("Africa")} · {tr("Gulf")} · {tr("Asia-Pacific")}</span></span>
           </div>
 
-          <div class="ph-focus-compass" aria-hidden="true">🧭</div>
+          <div class="ph-focus-compass" aria-hidden="true">
+            <svg viewBox="0 0 90 90" focusable="false">
+              <circle cx="45" cy="45" r="42" fill="none" stroke="currentColor" stroke-width="1.3"/>
+              <circle cx="45" cy="45" r="34" fill="none" stroke="currentColor" stroke-width=".65" stroke-dasharray="1 4"/>
+              <circle cx="45" cy="45" r="27" fill="none" stroke="currentColor" stroke-width=".65"/>
+              <g stroke="currentColor" stroke-width=".65" stroke-linejoin="round">
+                <path d="M45 13L51 39 77 45 51 51 45 77 39 51 13 45 39 39Z" fill="none"/>
+                <path d="M45 13L45 45 39 39Z M77 45L45 45 51 39Z M45 77L45 45 51 51Z M13 45L45 45 39 51Z" fill="currentColor"/>
+                <path d="M24 24L45 36 66 24 54 45 66 66 45 54 24 66 36 45Z" fill="none"/>
+                <circle cx="45" cy="45" r="3.5" fill="currentColor"/>
+              </g>
+              <text x="45" y="10" text-anchor="middle" fill="currentColor" font-size="7" font-family="Georgia,serif">N</text>
+              <text x="45" y="87" text-anchor="middle" fill="currentColor" font-size="7" font-family="Georgia,serif">S</text>
+              <text x="8" y="48" text-anchor="middle" fill="currentColor" font-size="7" font-family="Georgia,serif">W</text>
+              <text x="82" y="48" text-anchor="middle" fill="currentColor" font-size="7" font-family="Georgia,serif">{isDe ? "O" : "E"}</text>
+            </svg>
+          </div>
         </div>
       </figure>
     </section>
@@ -5317,5 +5351,701 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
 }
 @media(max-width:600px) {
  #main-content.philosophy-page :is(.ph-about-platform-grid,.ph-work-grid,.ph-how-grid,.ph-country-grid,.ph-people-grid,.ph-promise-portraits) {grid-template-columns:minmax(0,1fr) !important;}
+}
+</style>
+
+<style is:global>
+/* ================================================================
+   ONOCRA PHILOSOPHY V2 — final local formatting authority
+   Keeps the shared header, footer, language routing and content intact.
+   ================================================================ */
+#main-content.philosophy-page {
+  --ph-v2-gap:8px;
+  --ph-v2-card-radius:11px;
+  --ph-v2-card-ink:#263b35;
+  --ph-v2-card-muted:#384f47;
+  --ph-v2-sage:#edf4e7;
+  --ph-v2-sky:#edf4f9;
+  --ph-v2-sand:#f9f1e2;
+  --ph-v2-lilac:#f2edf7;
+  --ph-v2-rose:#f8efec;
+  --ph-v2-base:#f5f1e6;
+  padding:5px 34px 6px 3px !important;
+}
+
+/* The dedicated sidebar is 148px; reserve that exact width rather than the
+   previous inherited 156.4px (or larger) and keep a 3px breathing line. */
+@media (min-width:900px) {
+  html:has(.ph-hub-header) .onocra-site-shell:has(.hubbar) .onocra-site-content {
+    padding-left:148px !important;
+    column-gap:0 !important;
+  }
+  html:has(.ph-hub-header) .onocra-site-shell:has(.hubbar) .ph-sidebar {
+    width:148px !important;
+    right:auto !important;
+    margin-right:0 !important;
+  }
+  html:has(.ph-hub-header) .onocra-site-content > footer.philosophy-footer {
+    width:calc(100% + 148px) !important;
+    margin-left:-148px !important;
+  }
+}
+#main-content.philosophy-page > .ph-block {
+  margin:0 0 var(--ph-v2-gap) !important;
+  padding:clamp(12px,1.45vw,21px) !important;
+  gap:var(--ph-v2-gap) !important;
+}
+
+/* 1. Full portrait inside its panel: no cropping, fixed viewport heights,
+   padding in the artwork box, or stretching the original aspect ratio. */
+#main-content.philosophy-page > .ph-hero {
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) !important;
+  align-items:stretch !important;
+  padding:var(--ph-v2-gap) !important;
+  min-height:0 !important;
+}
+#main-content.philosophy-page .ph-hero-copy {
+  height:auto !important;
+  min-height:0 !important;
+  padding:clamp(16px,2.15vw,30px) !important;
+  justify-content:center !important;
+  align-self:stretch !important;
+}
+#main-content.philosophy-page .ph-hero-visual {
+  display:grid !important;
+  grid-template: minmax(0,1fr) / minmax(0,1fr) !important;
+  align-items:stretch !important;
+  justify-items:stretch !important;
+  align-self:stretch !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  border-radius:var(--ph-v2-card-radius) !important;
+}
+#main-content.philosophy-page .ph-hero-visual img {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  object-fit:contain !important;
+  object-position:center center !important;
+}
+
+/* 2. Motion: keep the actual portrait video, not a cropped cover.
+   The portrait column determines the player width; both panels stretch
+   together and the Watch larger control sits immediately under the video. */
+#main-content.philosophy-page > .ph-motion {
+  grid-template-columns:minmax(0,clamp(240px,33%,365px)) minmax(0,1fr) !important;
+  align-items:stretch !important;
+  min-height:0 !important;
+  padding:var(--ph-v2-gap) !important;
+}
+#main-content.philosophy-page .ph-motion-media {
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:center !important;
+  align-items:stretch !important;
+  align-self:stretch !important;
+  gap:5px !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  padding:0 !important;
+  margin:0 !important;
+  background:transparent !important;
+  border:0 !important;
+}
+#main-content.philosophy-page .ph-phone-frame {
+  display:block !important;
+  flex:1 1 auto !important;
+  width:100% !important;
+  max-width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  aspect-ratio:9/16 !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  border:1px solid var(--about-line) !important;
+  border-radius:var(--ph-v2-card-radius) !important;
+  box-shadow:none !important;
+}
+#main-content.philosophy-page .ph-phone-frame::before {display:none !important;}
+#main-content.philosophy-page .ph-phone-frame video[data-ph-inline-video] {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  max-width:100% !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  border-radius:inherit !important;
+  object-fit:contain !important;
+  object-position:center center !important;
+}
+#main-content.philosophy-page .ph-expand-video {
+  display:flex !important;
+  flex:0 0 auto !important;
+  justify-content:center !important;
+  align-self:stretch !important;
+  margin:0 !important;
+  min-height:35px;
+  border-radius:8px !important;
+}
+#main-content.philosophy-page .ph-motion-copy {
+  height:auto !important;
+  min-height:0 !important;
+  padding:clamp(18px,2.4vw,32px) !important;
+  justify-content:center !important;
+  align-self:stretch !important;
+}
+
+/* 3. WHY THIS MATTERS — a single eight-card grid geometry. The nested
+   country wrapper is layout-transparent, so every gap is precisely 8px. */
+#main-content.philosophy-page .ph-evidence-band {
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  gap:var(--ph-v2-gap) !important;
+  align-items:stretch !important;
+  padding:0 !important;
+  margin:0 !important;
+  border:0 !important;
+}
+#main-content.philosophy-page .ph-evidence-band + .ph-evidence-band {
+  margin-top:var(--ph-v2-gap) !important;
+  padding:0 !important;
+  border:0 !important;
+}
+#main-content.philosophy-page .ph-evidence-band .ph-country-grid {display:contents !important;}
+#main-content.philosophy-page .ph-evidence-band :is(.ph-evidence-intro,.ph-stat-card) {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  box-sizing:border-box !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  height:100% !important;
+  padding:clamp(13px,1.3vw,18px) !important;
+  margin:0 !important;
+  gap:7px !important;
+  border:1px solid var(--about-line) !important;
+  border-radius:var(--ph-v2-card-radius) !important;
+  box-shadow:none !important;
+  background:var(--ph-v2-base) !important;
+  color:var(--ph-v2-card-ink) !important;
+}
+#main-content.philosophy-page .ph-evidence-band:first-of-type .ph-evidence-intro,
+#main-content.philosophy-page .ph-evidence-intro {background:var(--ph-v2-sage) !important;}
+#main-content.philosophy-page .ph-evidence-band--older .ph-evidence-intro {background:var(--ph-v2-rose) !important;}
+#main-content.philosophy-page .ph-evidence-band .ph-stat-card:nth-child(1) {background:var(--ph-v2-sky) !important;}
+#main-content.philosophy-page .ph-evidence-band .ph-stat-card:nth-child(2) {background:var(--ph-v2-sand) !important;}
+#main-content.philosophy-page .ph-evidence-band .ph-stat-card:nth-child(3) {background:var(--ph-v2-lilac) !important;}
+#main-content.philosophy-page .ph-evidence-band :is(h3,h4,.ph-country,.ph-country span) {
+  color:var(--ph-v2-card-ink) !important;
+  text-shadow:none !important;
+}
+#main-content.philosophy-page .ph-evidence-band :is(p,.ph-stat-card a) {
+  color:var(--ph-v2-card-muted) !important;
+  text-shadow:none !important;
+  line-height:1.48 !important;
+  overflow-wrap:break-word !important;
+  word-break:normal !important;
+}
+#main-content.philosophy-page .ph-evidence-band .ph-stat-card p {margin:0 0 7px !important;font-size:.88rem !important;}
+#main-content.philosophy-page .ph-evidence-band .ph-evidence-intro p {font-size:.9rem !important;}
+#main-content.philosophy-page .ph-evidence-band .ph-stat-card a:first-of-type {margin-top:auto !important;padding-top:3px;}
+#main-content.philosophy-page .ph-evidence-band .ph-stat-card a + a {margin-top:1px !important;}
+#main-content.philosophy-page .ph-evidence-band .ph-country {min-height:24px;flex-wrap:wrap;}
+#main-content.philosophy-page .ph-evidence-band .ph-stat {margin-top:1px !important;line-height:1.06 !important;}
+#main-content.philosophy-page .ph-evidence-band h4 {margin:0 !important;font-size:1rem !important;line-height:1.3 !important;}
+
+/* 4. Working philosophy: one real table, with a core principle column,
+   four equally sized domain columns, matched rows and neutral bold labels. */
+#main-content.philosophy-page .ph-work-matrix {
+  min-width:0 !important;
+  max-width:100% !important;
+  width:100% !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+#main-content.philosophy-page .ph-principles-table {
+  table-layout:fixed !important;
+  width:calc(100% + 16px) !important;
+  max-width:none !important;
+  border-collapse:separate !important;
+  border-spacing:var(--ph-v2-gap) !important;
+  margin:-8px !important;
+  padding:0 !important;
+  color:var(--ph-v2-card-ink) !important;
+}
+#main-content.philosophy-page .ph-principle-col {width:16% !important;}
+#main-content.philosophy-page .ph-domain-col {width:21% !important;}
+#main-content.philosophy-page .ph-principles-table :is(th,td) {
+  box-sizing:border-box !important;
+  min-width:0 !important;
+  text-align:left !important;
+  vertical-align:top !important;
+  padding:clamp(12px,1.4vw,18px) !important;
+  border:1px solid var(--about-line) !important;
+  border-radius:var(--ph-v2-card-radius) !important;
+  background:var(--ph-v2-base) !important;
+  color:var(--ph-v2-card-ink) !important;
+  overflow-wrap:break-word !important;
+  word-break:normal !important;
+  hyphens:auto;
+  font-size:clamp(.86rem,1.08vw,1rem) !important;
+  line-height:1.43 !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+}
+#main-content.philosophy-page .ph-principles-table thead th {
+  font-weight:800 !important;
+  vertical-align:middle !important;
+  min-height:62px;
+  line-height:1.28 !important;
+}
+#main-content.philosophy-page .ph-principles-table .ph-matrix-action {
+  font-weight:900 !important;
+  letter-spacing:.02em !important;
+  color:var(--ph-v2-card-ink) !important;
+  vertical-align:middle !important;
+}
+#main-content.philosophy-page .ph-principles-table .ph-matrix--phones {background:var(--ph-v2-sage) !important;}
+#main-content.philosophy-page .ph-principles-table .ph-matrix--internet {background:var(--ph-v2-sand) !important;}
+#main-content.philosophy-page .ph-principles-table .ph-matrix--computers {background:var(--ph-v2-sky) !important;}
+#main-content.philosophy-page .ph-principles-table .ph-matrix--security {background:var(--ph-v2-lilac) !important;}
+#main-content.philosophy-page .ph-principles-table p {
+  color:var(--ph-v2-card-muted) !important;
+  margin:0 !important;
+  padding:0 !important;
+  font:inherit !important;
+  line-height:1.5 !important;
+  text-shadow:none !important;
+}
+#main-content.philosophy-page .ph-matrix-icon {
+  display:inline-block;
+  color:inherit !important;
+  font-size:1.12em;
+  margin-right:5px;
+  font-weight:800;
+}
+#main-content.philosophy-page .ph-matrix-mobile-label {display:none;}
+#main-content.philosophy-page .ph-working-watermark {opacity:.055 !important;pointer-events:none !important;}
+#main-content.philosophy-page .ph-working-note {margin-top:14px !important;}
+
+/* 5. HOW WE WORK — equal-height pastel cards; identical inner alignment. */
+#main-content.philosophy-page .ph-how-grid {
+  display:grid !important;
+  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+  gap:var(--ph-v2-gap) !important;
+  align-items:stretch !important;
+}
+#main-content.philosophy-page .ph-how-grid > article {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  gap:8px !important;
+  box-sizing:border-box !important;
+  height:100% !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  padding:clamp(13px,1.4vw,18px) !important;
+  margin:0 !important;
+  border:1px solid var(--about-line) !important;
+  border-radius:var(--ph-v2-card-radius) !important;
+  background:var(--ph-v2-base) !important;
+  text-align:left !important;
+  box-shadow:none !important;
+}
+#main-content.philosophy-page .ph-how-grid > article:nth-child(1) {background:var(--ph-v2-sage) !important;}
+#main-content.philosophy-page .ph-how-grid > article:nth-child(2) {background:var(--ph-v2-sky) !important;}
+#main-content.philosophy-page .ph-how-grid > article:nth-child(3) {background:var(--ph-v2-sand) !important;}
+#main-content.philosophy-page .ph-how-grid > article:nth-child(4) {background:var(--ph-v2-lilac) !important;}
+#main-content.philosophy-page .ph-how-grid > article:nth-child(5) {background:var(--ph-v2-rose) !important;}
+#main-content.philosophy-page .ph-how-grid > article h3 {
+  color:var(--ph-v2-card-ink) !important;
+  margin:0 !important;
+  text-shadow:none !important;
+  font-size:1.06rem !important;
+  line-height:1.3 !important;
+}
+#main-content.philosophy-page .ph-how-grid > article p {
+  color:var(--ph-v2-card-muted) !important;
+  margin:0 !important;
+  font-size:.87rem !important;
+  line-height:1.5 !important;
+}
+#main-content.philosophy-page .ph-how-grid > article > span {
+  display:grid !important;
+  place-items:center !important;
+  color:var(--ph-v2-card-ink) !important;
+  background:transparent !important;
+  border:1px solid var(--about-line) !important;
+  box-shadow:none !important;
+  width:36px !important;
+  height:36px !important;
+  border-radius:9px !important;
+}
+
+/* 6. Antique cartography: title, map and compass/legend form three
+   in-flow rows. No absolute footer, minimum blank height or text clipping. */
+#main-content.philosophy-page > .ph-regions-v3 {
+  grid-template-columns:minmax(0,.72fr) minmax(0,1.68fr) !important;
+  align-items:stretch !important;
+  gap:var(--ph-v2-gap) !important;
+}
+#main-content.philosophy-page .ph-regions-v3 .ph-regions-copy {
+  padding:clamp(9px,1.25vw,18px) !important;
+  margin:0 !important;
+  align-self:stretch !important;
+  min-width:0 !important;
+  min-height:0 !important;
+}
+#main-content.philosophy-page .ph-focus-map {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  grid-template-rows:auto minmax(0,1fr) auto !important;
+  gap:7px !important;
+  align-self:stretch !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  margin:0 !important;
+  padding:10px !important;
+  overflow:visible !important;
+  border:1px solid #c6b798 !important;
+  border-radius:var(--ph-v2-card-radius) !important;
+  background:linear-gradient(135deg,#fff9e9,#f3ecda 50%,#faf6e9) !important;
+  box-shadow:none !important;
+}
+#main-content.philosophy-page .ph-focus-map-title {
+  display:flex !important;
+  flex-wrap:wrap !important;
+  justify-content:space-between !important;
+  align-items:baseline !important;
+  flex-direction:row !important;
+  gap:5px 12px !important;
+  position:static !important;
+  inset:auto !important;
+  min-width:0 !important;
+  margin:0 !important;
+  padding:3px 2px 8px !important;
+  border-bottom:1px solid #d0bea0 !important;
+  white-space:normal !important;
+}
+#main-content.philosophy-page .ph-focus-map-title span {
+  color:#805925 !important;
+  font-size:.71rem !important;
+  line-height:1.3 !important;
+}
+#main-content.philosophy-page .ph-focus-map-title strong {
+  color:#254738 !important;
+  font-size:clamp(.76rem,1.08vw,.95rem) !important;
+  line-height:1.35 !important;
+  overflow-wrap:break-word !important;
+}
+#main-content.philosophy-page .ph-focus-map-stage {
+  display:grid !important;
+  align-items:center !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  width:100% !important;
+  padding:2px !important;
+  background:radial-gradient(ellipse at center,#fffdf3 0%,#f6eedb 75%,#ece1c6 100%) !important;
+  border:1px solid #d9cbb0 !important;
+  border-radius:8px !important;
+}
+#main-content.philosophy-page .ph-focus-map-svg {
+  display:block !important;
+  width:100% !important;
+  max-width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  margin:0 !important;
+  overflow:visible !important;
+}
+#main-content.philosophy-page .ph-focus-pin text {
+  fill:#2b4635 !important;
+  stroke:#fbf4e0 !important;
+  stroke-width:3px !important;
+  paint-order:stroke !important;
+  stroke-linejoin:round;
+  font:800 17px/1 Georgia,Cambria,serif !important;
+}
+#main-content.philosophy-page .ph-map-leader {
+  fill:none;
+  stroke:#997039;
+  stroke-width:1.8px;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+#main-content.philosophy-page .ph-focus-footer {
+  position:static !important;
+  inset:auto !important;
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) auto !important;
+  grid-template-rows:auto auto !important;
+  align-items:center !important;
+  gap:6px 12px !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  width:100% !important;
+  margin:0 !important;
+  padding:9px 9px 7px !important;
+  border:1px solid #d0bea0 !important;
+  border-radius:8px !important;
+  background:linear-gradient(115deg,#f9f2df,#ebe1c9) !important;
+}
+#main-content.philosophy-page .ph-focus-footer :is(.ph-focus-flags,.ph-focus-legend,.ph-focus-compass) {
+  position:static !important;
+  inset:auto !important;
+  transform:none !important;
+  min-width:0 !important;
+  margin:0 !important;
+}
+#main-content.philosophy-page .ph-focus-footer .ph-focus-flags {
+  grid-column:1 !important;grid-row:1 !important;
+  display:flex !important; flex-wrap:wrap !important;
+  align-items:center !important; gap:5px !important;
+}
+#main-content.philosophy-page .ph-focus-footer .ph-focus-flags span {
+  min-width:0 !important;
+  max-width:100% !important;
+  font-size:.76rem !important;
+  line-height:1.4 !important;
+  padding:3px 7px !important;
+  color:#284939 !important;
+  background:#fffaf0 !important;
+  border-color:#cdbb98 !important;
+  text-shadow:none !important;
+  white-space:normal !important;
+}
+#main-content.philosophy-page .ph-focus-footer .ph-focus-flags img {
+  width:22px !important;height:15px !important;object-fit:contain !important;flex:0 0 22px;
+}
+#main-content.philosophy-page .ph-focus-footer .ph-focus-legend {
+  grid-column:1 !important;grid-row:2 !important;
+  display:flex !important;flex-wrap:wrap !important;
+  gap:6px 14px !important;white-space:normal !important;
+  color:#50634c !important;
+  font-size:.76rem !important;line-height:1.4 !important;
+}
+#main-content.philosophy-page .ph-focus-legend span {
+  display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:normal;overflow-wrap:break-word;
+}
+#main-content.philosophy-page .ph-focus-legend .ph-dot {flex:0 0 8px;margin:0 !important;}
+#main-content.philosophy-page .ph-focus-footer .ph-focus-compass {
+  grid-column:2 !important;grid-row:1 / 3 !important;
+  display:grid !important;place-items:center !important;
+  width:70px !important;height:70px !important;
+  margin:0 !important;padding:3px !important;
+  color:#8b642d !important;
+  border:1px solid #aa915f !important;
+  border-radius:50% !important;
+  background:radial-gradient(circle,#fff7e3,#e8d8b7) !important;
+  box-shadow:none !important;
+}
+#main-content.philosophy-page .ph-focus-compass svg {display:block;width:100%;height:100%;}
+
+/* Keep the distinct soft tones in dark mode, with comfortable contrast.
+   The action text is always neutral and bold; no multicolour badges. */
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page {
+  --ph-v2-card-ink:#f6f3e9;
+  --ph-v2-card-muted:#e2ebe4;
+  --ph-v2-sage:#304b40;
+  --ph-v2-sky:#2d4551;
+  --ph-v2-sand:#514735;
+  --ph-v2-lilac:#443e50;
+  --ph-v2-rose:#4b3f40;
+  --ph-v2-base:#373f38;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-evidence-band :is(.ph-evidence-intro,.ph-stat-card) {
+  background:var(--ph-v2-base) !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-evidence-band .ph-evidence-intro {background:var(--ph-v2-sage) !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-evidence-band--older .ph-evidence-intro {background:var(--ph-v2-rose) !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-evidence-band .ph-stat-card:nth-child(1) {background:var(--ph-v2-sky) !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-evidence-band .ph-stat-card:nth-child(2) {background:var(--ph-v2-sand) !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-evidence-band .ph-stat-card:nth-child(3) {background:var(--ph-v2-lilac) !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-focus-map {
+  border-color:#8d8569 !important;
+  background:linear-gradient(135deg,#283d35,#23372e) !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-focus-map-title {border-color:#897c5f !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-focus-map-title span {color:#ffda80 !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-focus-map-title strong {color:#f5f2e8 !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-focus-map-stage {
+  background:radial-gradient(ellipse at center,#344a3f,#263d33 70%,#21352d) !important;
+  border-color:#7d8264 !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-focus-pin text {
+  fill:#fff2d2 !important;stroke:#20362c !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-map-leader {stroke:#d0b078 !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-focus-footer {
+  background:linear-gradient(115deg,#35483b,#293b32) !important;border-color:#8b8061 !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-focus-flags span {
+  background:#354c40 !important;color:#fffaf0 !important;border-color:#837c64 !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-focus-legend {color:#f5eacb !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page .ph-focus-footer .ph-focus-compass {
+  color:#ead39a !important;background:radial-gradient(circle,#47604c,#293c31) !important;border-color:#ac9568 !important;
+}
+
+/* On medium screens the map uses the complete row; the narrative is a
+   balanced two-column introduction rather than a long narrow column. */
+@media(max-width:1399px) {
+  #main-content.philosophy-page > .ph-regions-v3 {grid-template-columns:minmax(0,1fr) !important;}
+  #main-content.philosophy-page .ph-regions-v3 .ph-regions-copy {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:12px !important;
+  }
+  #main-content.philosophy-page .ph-regions-v3 .ph-regions-copy .ph-section-head {grid-column:1/-1;}
+  #main-content.philosophy-page .ph-regions-v3 .ph-regions-copy > p {margin:0 !important;}
+}
+@media(max-width:1150px) {
+  #main-content.philosophy-page .ph-evidence-band {grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+  #main-content.philosophy-page .ph-how-grid {grid-template-columns:repeat(3,minmax(0,1fr)) !important;}
+}
+@media(max-width:1100px) {
+  #main-content.philosophy-page .ph-principles-table {
+    display:block !important;width:100% !important;margin:0 !important;border-spacing:0 !important;
+  }
+  #main-content.philosophy-page .ph-principles-table colgroup {display:none !important;}
+  /* Keep the real column headings available to assistive technology. */
+  #main-content.philosophy-page .ph-principles-table thead {
+    position:absolute !important;width:1px !important;height:1px !important;
+    overflow:hidden !important;clip-path:inset(50%) !important;white-space:nowrap !important;
+  }
+  #main-content.philosophy-page .ph-principles-table tbody {
+    display:grid !important;gap:var(--ph-v2-gap) !important;
+  }
+  #main-content.philosophy-page .ph-principles-table tbody tr {
+    display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:var(--ph-v2-gap) !important;
+  }
+  #main-content.philosophy-page .ph-principles-table tbody th {
+    grid-column:1/-1 !important;display:block !important;padding:9px 14px !important;
+  }
+  #main-content.philosophy-page .ph-principles-table tbody td {
+    display:block !important;min-width:0 !important;
+  }
+  #main-content.philosophy-page .ph-matrix-mobile-label {
+    display:block !important;color:var(--ph-v2-card-ink) !important;
+    font-weight:800 !important;font-size:.9rem !important;
+    margin:0 0 6px !important;line-height:1.25 !important;
+  }
+}
+@media(max-width:899px) {
+  #main-content.philosophy-page {padding:6px 33px 6px 4px !important;}
+  #main-content.philosophy-page > .ph-block {padding:12px !important;}
+  #main-content.philosophy-page > :is(.ph-hero,.ph-motion) {
+    grid-template-columns:minmax(0,1fr) !important;
+    padding:var(--ph-v2-gap) !important;
+  }
+  #main-content.philosophy-page .ph-hero-visual {grid-template-rows:auto !important;}
+  #main-content.philosophy-page .ph-hero-visual img {height:auto !important;}
+  #main-content.philosophy-page .ph-motion-media {order:1 !important;max-width:390px !important;justify-self:center !important;}
+  #main-content.philosophy-page .ph-motion-copy {order:0 !important;}
+  #main-content.philosophy-page .ph-phone-frame {flex:0 0 auto !important;}
+  #main-content.philosophy-page .ph-regions-v3 .ph-regions-copy {display:block !important;padding:7px !important;}
+  #main-content.philosophy-page .ph-regions-v3 .ph-regions-copy > p {margin:0 0 12px !important;}
+  #main-content.philosophy-page .ph-how-grid {grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+}
+@media(max-width:560px) {
+  #main-content.philosophy-page .ph-evidence-band,
+  #main-content.philosophy-page .ph-how-grid,
+  #main-content.philosophy-page .ph-principles-table tbody tr {grid-template-columns:minmax(0,1fr) !important;}
+  #main-content.philosophy-page .ph-focus-map {padding:7px !important;}
+  #main-content.philosophy-page .ph-focus-footer {gap:6px !important;padding:7px !important;}
+  #main-content.philosophy-page .ph-focus-footer .ph-focus-compass {width:49px !important;height:49px !important;}
+  #main-content.philosophy-page .ph-focus-pin text {font-size:21px !important;}
+}
+</style>
+
+<style is:global>
+/* V2 TYPE LOCK — exact approved homepage V34A / Wi-Fi parity text scale.
+   The only exceptions are compact evidence/source labels and map artwork. */
+#main-content.philosophy-page {
+  --about-ink:#263b35;
+  --about-head:#414443;
+  font-family:var(--font-manrope),Arial,sans-serif !important;
+  font-size:14px !important;
+  line-height:1.55 !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.philosophy-page {
+  --about-ink:#ffffff;
+  --about-head:#ffda80;
+}
+#main-content.philosophy-page :is(h1,h2,h3) {
+  font-family:Georgia,"Times New Roman",serif !important;
+  font-weight:700 !important;
+  line-height:1.18 !important;
+  letter-spacing:-.015em !important;
+  white-space:normal !important;
+  overflow-wrap:break-word !important;
+  text-shadow:none !important;
+}
+#main-content.philosophy-page h1 {font-size:clamp(26px,3vw,43px) !important;}
+#main-content.philosophy-page h2 {font-size:clamp(25px,2.5vw,36px) !important;}
+#main-content.philosophy-page h3,
+#main-content.philosophy-page .ph-how-grid > article h3 {
+  font-family:Georgia,"Times New Roman",serif !important;
+  font-size:clamp(18px,1.7vw,23px) !important;
+  line-height:1.18 !important;
+  font-weight:700 !important;
+}
+#main-content.philosophy-page .ph-about-subtitle {
+  font-family:Georgia,"Times New Roman",serif !important;
+  font-size:clamp(21px,2.15vw,31px) !important;
+  line-height:1.18 !important;
+  letter-spacing:-.015em !important;
+  font-weight:700 !important;
+}
+#main-content.philosophy-page :is(p,li),
+#main-content.philosophy-page .ph-evidence-band :is(.ph-stat-card,.ph-evidence-intro) p,
+#main-content.philosophy-page .ph-how-grid > article p,
+#main-content.philosophy-page .ph-principles-table p {
+  font-family:var(--font-manrope),Arial,sans-serif !important;
+  font-size:14px !important;
+  line-height:1.5 !important;
+  white-space:normal !important;
+  overflow-wrap:break-word !important;
+  text-shadow:none !important;
+}
+#main-content.philosophy-page :is(.ph-deck,.ph-motion-signature) {font-weight:700 !important;}
+#main-content.philosophy-page :is(.ph-kicker,.ph-about-platform-kicker) {
+  font-size:11px !important;
+  line-height:1.4 !important;
+  font-weight:800 !important;
+  letter-spacing:.12em !important;
+}
+#main-content.philosophy-page .ph-evidence-band .ph-stat-card h4 {
+  font-family:Georgia,"Times New Roman",serif !important;
+  font-size:16px !important;line-height:1.3 !important; font-weight:700 !important;
+}
+#main-content.philosophy-page .ph-evidence-band .ph-stat-card a {font-size:12px !important;line-height:1.4 !important;}
+#main-content.philosophy-page .ph-principles-table :is(th,td) {font-size:14px !important;}
+#main-content.philosophy-page .ph-principles-table thead th {
+  font-family:Georgia,"Times New Roman",serif !important;
+  font-size:16px !important;font-weight:700 !important;
+}
+#main-content.philosophy-page .ph-principles-table .ph-matrix-action {
+  font-family:var(--font-manrope),Arial,sans-serif !important;
+  font-weight:800 !important;
 }
 </style>
