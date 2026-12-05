@@ -439,7 +439,7 @@ const hubs = HUBS.map((h) => {
 
   <div class="hb-nav-row">
     <!-- Raised hub buttons align right, below the upper-right utility buttons. -->
-    <nav class="hb-hubs" aria-label={t("Technology hubs")}>
+    <nav class="hb-hubs" aria-label={locale === "de" ? "Technikbereiche" : "Technology topics"}>
       {
         hubs.map((h) => (
           <div class="hb-hub" style={`--hub:${h.color}`}>
@@ -485,7 +485,9 @@ const hubs = HUBS.map((h) => {
                   ))}
                 </div>
               )}
-              <a class="hb-all" href={h.href}>{locale === "de" ? `${h.short} öffnen →` : `Open the ${h.short} hub →`}</a>
+              <a class="hb-all" href={h.href} aria-label={locale === "de" ? `${h.short} öffnen` : `Open ${h.short}`} title={locale === "de" ? `${h.short} öffnen` : `Open ${h.short}`}>
+                <svg class="hb-entry-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+              </a>
             </div>
           </div>
         ))
@@ -2684,5 +2686,39 @@ html:is(.dark,[data-theme="dark"]) .hubbar .hb-leaves .wifi-flower ellipse {
   .hubbar .hb-search input,.hubbar .hb-search input:focus {width:100%!important;min-width:0!important;}
   .hubbar .hb-search input::placeholder {color:var(--hb-muted)!important;}
   .hubbar .hb-nav-row {top:97px!important;}
+}
+</style>
+<style is:global>
+/* Homepage V5: just the navigation arrow, no redundant destination wording.
+   Preserve the dropdown link's full keyboard and pointer hit area. */
+header.onocra-home-header .hb-all {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  min-height: 44px !important;
+  padding: 6px 10px !important;
+  text-decoration: none !important;
+}
+header.onocra-home-header .hb-all .hb-entry-arrow {
+  display: block !important;
+  flex: 0 0 24px !important;
+  width: 24px !important;
+  height: 24px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  transition: transform .16s ease;
+}
+header.onocra-home-header .hb-all:hover .hb-entry-arrow {
+  transform: translateX(3px);
+}
+header.onocra-home-header .hb-all:focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion:reduce) {
+  header.onocra-home-header .hb-all .hb-entry-arrow {
+    transition: none !important;
+    transform: none !important;
+  }
 }
 </style>
