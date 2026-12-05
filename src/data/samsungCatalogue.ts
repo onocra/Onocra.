@@ -12,6 +12,7 @@ export const samsungDevices:Device[]=samsungReferences.map(r=>{
  }
  return {id:r.id,brand:'Samsung',family:'samsung-'+r.tier.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name:r.name,
   year:r.year,generation:r.year,category:'phones',catalogueRole:r.role,identitySource:r.identitySource,
+  image:`/phones/samsung/${r.slug}.png`,
   summary:'Source-market model reference. Exact local configuration, independent comparisons and current price remain subject to verification.',
   specs:samsungSpecSet(r.id),regionalSpecs,regionalVariants,regionalOffers:{},prices:{},fit:{},strengths:[],tradeoffs:[],status:'specimen'};
 });
