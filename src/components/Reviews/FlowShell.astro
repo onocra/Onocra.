@@ -30,7 +30,7 @@ const phoneSteps = ["Route", "Profile", "Priorities", "Compare", "Verdict"];
         <nav class="flow-breadcrumb" aria-label="Breadcrumb">
           <a href="/phones/">Phones</a>
           <span aria-hidden="true">›</span>
-          <a href="/phones/reviews/">Reviews &amp; Comparisons</a>
+          <a href="/phones/reviews/" data-astro-reload>Reviews &amp; Comparisons</a>
           <span aria-hidden="true">›</span>
           <strong aria-current="page">Step {step}</strong>
         </nav>
@@ -69,6 +69,12 @@ const phoneSteps = ["Route", "Profile", "Priorities", "Compare", "Verdict"];
 
       {phoneReview && step >= 4 && <p class="flow-note" data-phone-locale-note hidden>The following source descriptions and specifications may appear in their original language. Model names, evidence, prices and ratings remain unchanged.</p>}
       <slot />
+      {phoneReview && step === 1 && (
+        <aside class="flow-refresh-help" aria-label="Page refresh help">
+          <span>If Continue stays inactive after choosing an option, refresh the page.</span>
+          <button class="flow-refresh-button" type="button" data-phone-review-refresh>↻ Refresh page</button>
+        </aside>
+      )}
 
 
     </section>
@@ -78,6 +84,43 @@ const phoneSteps = ["Route", "Profile", "Priorities", "Compare", "Verdict"];
     </div>
   </main>
   <PhonesFooter />
+  {phoneReview && step === 1 && (
+    <script is:inline data-astro-rerun>
+      (() => {
+        const button = document.querySelector("[data-phone-review-refresh]");
+        if (!button || button.dataset.refreshBound === "yes") return;
+        button.dataset.refreshBound = "yes";
+        button.addEventListener("click", () => {
+          const url = new URL(window.location.href);
+          const choice = document.querySelector('input[name="journey-choice"]:checked')?.value;
+          // Preserve the choice a visitor already made, even if the original
+          // continuation script failed to update the Next button.
+          if (choice === "explore") {
+            url.searchParams.set("mode", "brands");
+            url.searchParams.set("journey", "explore");
+            url.searchParams.set("intent", "researching");
+            url.searchParams.delete("purchase");
+          } else if (choice === "new" || choice === "upgrade") {
+            url.searchParams.set("mode", "match");
+            url.searchParams.set("journey", "buy");
+            url.searchParams.set("intent", "buying");
+            url.searchParams.set("purchase", choice);
+          }
+          const language = url.searchParams.get("lang");
+          if (language !== "en" && language !== "de") {
+            try {
+              const saved = sessionStorage.getItem("onocra.phones.review.language");
+              if (saved === "en" || saved === "de") url.searchParams.set("lang", saved);
+            } catch { /* the current URL remains valid */ }
+          }
+          // Change the URL without creating an extra browser-history entry.
+          try { history.replaceState(history.state, "", url.pathname + url.search + url.hash); }
+          catch { window.location.replace(url.href); return; }
+          window.location.reload();
+        });
+      })();
+    </script>
+  )}
 </Layout>
 
 <script>
@@ -87,6 +130,9 @@ const phoneSteps = ["Route", "Profile", "Priorities", "Compare", "Verdict"];
 
 <script>
 const localePairs: [string,string][] = [
+ ["Page refresh help","Hilfe zum Neuladen der Seite"],
+ ["If Continue stays inactive after choosing an option, refresh the page.","Falls Weiter trotz Ihrer Auswahl inaktiv bleibt, laden Sie die Seite neu."],
+ ["↻ Refresh page","↻ Seite neu laden"],
  [
   "What would you like to do?",
   "Was möchten Sie tun?"
@@ -3427,9 +3473,9 @@ const localized = (value:string,lang:ReviewLocale):string => {
   return (value.match(/^\s*/)?.[0]??'')+de+(value.match(/\s*$/)?.[0]??'');
 };
 
-const localeWindow=window as Window & {__onocraPhoneFlowLocaleV3?:boolean};
-if(!localeWindow.__onocraPhoneFlowLocaleV3){
-  localeWindow.__onocraPhoneFlowLocaleV3=true;
+const localeWindow=window as Window & {__onocraPhoneFlowLocaleV4?:boolean};
+if(!localeWindow.__onocraPhoneFlowLocaleV4){
+  localeWindow.__onocraPhoneFlowLocaleV4=true;
   const preferenceKey='onocra.phones.review.language';
   const isReviewRoute=()=>/^\/(?:de\/)?phones\/reviews(?:\/|$)/.test(location.pathname);
   const language=():ReviewLocale=>{
@@ -3479,6 +3525,8 @@ if(!localeWindow.__onocraPhoneFlowLocaleV3){
     try{
       const url=new URL(raw,location.href);
       if(url.origin!==location.origin||!/^\/(?:de\/)?phones\/reviews(?:\/|$)/.test(url.pathname))return;
+      // Astro's ClientRouter must never reuse a stale phone-review page.
+      if(!a.hasAttribute('data-astro-reload'))a.setAttribute('data-astro-reload','');
       if(url.searchParams.get('lang')===lang)return;
       url.searchParams.set('lang',lang);a.setAttribute('href',url.pathname+url.search+url.hash);
     }catch{/* invalid or non-navigation link remains unchanged */}
@@ -3832,4 +3880,27 @@ if(!localeWindow.__onocraPhoneFlowLocaleV3){
     }
   }
 
+</style>
+
+<style is:global>
+  /* V4: compact Step 1 recovery option only. Existing layout/theme stay intact. */
+  .flow.flow--phone-review[data-review-shell-step="1"] .flow-refresh-help {
+    display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap;
+    gap:7px 11px; margin:12px 0 0; padding:7px 0 0;
+    border-top:1px solid var(--phone-border,#c5dccc);
+    color:var(--phone-muted,#52675a); font-size:12px; line-height:1.5;
+  }
+  .flow.flow--phone-review[data-review-shell-step="1"] .flow-refresh-button {
+    display:inline-flex; align-items:center; flex:0 0 auto; cursor:pointer;
+    font:inherit; font-weight:700; padding:5px 10px; border-radius:9px;
+    border:1px solid var(--phone-secondary-border,#b6d0b8);
+    color:var(--phone-secondary-ink,#235c40); background:var(--phone-secondary,#fffdf6);
+  }
+  .flow.flow--phone-review[data-review-shell-step="1"] .flow-refresh-button:hover {filter:brightness(.96);}
+  .flow.flow--phone-review[data-review-shell-step="1"] .flow-refresh-button:focus-visible {
+    outline:2px solid var(--phone-focus,#db9b58); outline-offset:2px;
+  }
+  @media(max-width:600px) {
+    .flow.flow--phone-review[data-review-shell-step="1"] .flow-refresh-help {justify-content:flex-start;}
+  }
 </style>
