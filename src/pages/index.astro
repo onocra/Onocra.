@@ -18,7 +18,7 @@ const guidesPath = getRelativeLocaleUrl(locale, "guides");
 const applicantTrainingUrl: string = "";
 ---
 
-<!-- ONOCRA Homepage V31 — Wi-Fi blueprint parity + reversible EN/DE translation -->
+<!-- ONOCRA Homepage V32 — V31 EN/DE translation + strict TypeScript build correction -->
 
 <Layout
   title="ONOCRA — Practical Technology Help for Everyday Households"
@@ -7931,7 +7931,10 @@ html:has(#main-content.onocra-home-wifi-parity) .hubbar button.hb-pill :is(.hb-n
 
 <script>
 
-const homeGerman = {
+type HomeLanguage = "en" | "de";
+type HomeTranslationPair = { en: string; de: string; original: string };
+
+const homeGerman: Record<string, string> = {
   "ONOCRA — Practical Technology Help for Everyday Households": "ONOCRA – Praktische Technikhilfe für den Alltag",
   "Welcome to ONOCRA. TechnoNavigation made easy with practical technology help for ordinary householders, including Fix, Decode, Compare and Choose guidance.": "Willkommen bei ONOCRA. Technik einfach erklärt: praktische Hilfe für Haushalte beim Beheben, Verstehen, Vergleichen und Auswählen.",
   "Practical technology help for elderly, children": "Praktische Technikhilfe für ältere Menschen, Kinder",
@@ -8191,26 +8194,26 @@ const homeGerman = {
   "Caring. Authenticity. Perseverance.": "Fürsorge. Authentizität. Beharrlichkeit.",
   "Policy": "Richtlinien"
 };
-/* Homepage V31: page-local EN/DE dictionary. No external translation service.
+/* Homepage V32: strictly typed page-local EN/DE dictionary. No external translation service.
    The URL selects the language; clicking the rail keeps search parameters,
    scroll position, focus, selected filters and the active video intact. */
-const homeTextPairs = new WeakMap();
-const homeAttributePairs = new WeakMap();
-const homeHrefOriginals = new WeakMap();
-const homeOriginalLanguages = new Map();
-const homeDuplicateRails = new Set();
+const homeTextPairs = new WeakMap<Node, HomeTranslationPair>();
+const homeAttributePairs = new WeakMap<Element, Map<string, HomeTranslationPair>>();
+const homeHrefOriginals = new WeakMap<HTMLAnchorElement, string>();
+const homeOriginalLanguages = new Map<Element, string | null>();
+const homeDuplicateRails = new Set<Element>();
 const homeLanguageAttributes = ["placeholder", "aria-label", "title", "alt"];
-const homeNormalize = value => value.trim().replace(/\s+/g, " ");
-const homeGermanToEnglish = new Map();
+const homeNormalize = (value: string): string => value.trim().replace(/\s+/g, " ");
+const homeGermanToEnglish = new Map<string, string>();
 for (const [en, de] of Object.entries(homeGerman)) {
   if (!homeGermanToEnglish.has(de)) homeGermanToEnglish.set(de, en);
 }
-const getHomeLanguage = () => {
+const getHomeLanguage = (): HomeLanguage => {
   const request = new URLSearchParams(location.search).get("lang");
   if (request === "en" || request === "de") return request;
   return /^\/de(?:\/|$)/.test(location.pathname) ? "de" : "en";
 };
-const makeHomePair = value => {
+const makeHomePair = (value: string): HomeTranslationPair | undefined => {
   const key = homeNormalize(value);
   if (!key) return;
   // Only translate known copy; never translate filenames, typed input or brands.
@@ -8222,8 +8225,8 @@ const makeHomePair = value => {
   const en = homeGermanToEnglish.get(key);
   if (en) return { en: leading + en + trailing, de: value, original: value };
 };
-const getHomeRoots = () => {
-  const main = document.querySelector("#main-content.onocra-home-wifi-parity");
+const getHomeRoots = (): Element[] => {
+  const main = document.querySelector<HTMLElement>("#main-content.onocra-home-wifi-parity");
   if (!main) return [];
   return [...new Set([
     main,
@@ -8233,14 +8236,14 @@ const getHomeRoots = () => {
     main.parentElement?.querySelector(":scope > .onocra-final-ad-reserve"),
     document.querySelector("#onocra-vertical-scroll-top"),
     document.querySelector("#onocra-scroll-top"),
-  ].filter(Boolean))];
+  ].filter((root): root is Element => root != null))];
 };
-const skipHomeTranslation = el => !el || el.closest("script,style,svg,noscript,textarea,[data-home-lang],.home-sticky-language,[data-no-translate],#onocra-image-name:not(:empty)[data-user-file]");
-const putHomeAttribute = (el, attr, lang) => {
+const skipHomeTranslation = (el: Element | null) => !el || el.closest("script,style,svg,noscript,textarea,[data-home-lang],.home-sticky-language,[data-no-translate],#onocra-image-name:not(:empty)[data-user-file]");
+const putHomeAttribute = (el: Element, attr: string, lang: HomeLanguage): void => {
   const value = el.getAttribute(attr);
   if (!value) return;
   let pairs = homeAttributePairs.get(el);
-  if (!pairs) { pairs = new Map(); homeAttributePairs.set(el, pairs); }
+  if (!pairs) { pairs = new Map<string, HomeTranslationPair>(); homeAttributePairs.set(el, pairs); }
   let pair = pairs.get(attr);
   if (!pair || (value !== pair.en && value !== pair.de)) {
     pair = makeHomePair(value);
@@ -8249,13 +8252,13 @@ const putHomeAttribute = (el, attr, lang) => {
   }
   if (pair && value !== pair[lang]) el.setAttribute(attr, pair[lang]);
 };
-const setHomeScopeLang = (scope, lang) => {
+const setHomeScopeLang = (scope: Element, lang: HomeLanguage): void => {
   if (!homeOriginalLanguages.has(scope)) homeOriginalLanguages.set(scope, scope.getAttribute("lang"));
   if (scope.getAttribute("lang") !== lang) scope.setAttribute("lang",lang);
 };
 // A language setting follows known hub destinations only. Other external,
 // search, article, social, and asset links keep their original targets.
-const setHomeHubLink = (anchor, lang) => {
+const setHomeHubLink = (anchor: HTMLAnchorElement, lang: HomeLanguage): void => {
   const href = anchor.getAttribute("href");
   if (!href || !href.startsWith("/") || href.startsWith("//")) return;
   let original = homeHrefOriginals.get(anchor);
@@ -8263,7 +8266,7 @@ const setHomeHubLink = (anchor, lang) => {
     original = href;
     homeHrefOriginals.set(anchor, href);
   }
-  let u;
+  let u: URL;
   try { u = new URL(original, location.origin); } catch { return; }
   const path = u.pathname.replace(/^\/de(?=\/|$)/,"").replace(/\/+$/,"") || "/";
   if (!["/", "/internet", "/phones", "/computers", "/safety"].includes(path)) return;
@@ -8296,8 +8299,8 @@ const cleanHomeDuplicateRails = () => {
     homeDuplicateRails.add(candidate);
   }
 };
-function renderHomeLanguage(lang) {
-  const main = document.querySelector("#main-content.onocra-home-wifi-parity");
+function renderHomeLanguage(lang: HomeLanguage): void {
+  const main = document.querySelector<HTMLElement>("#main-content.onocra-home-wifi-parity");
   if (!main) return;
   setHomeScopeLang(document.documentElement, lang);
   if (main.dataset.homeLanguage !== lang) main.dataset.homeLanguage = lang;
@@ -8322,7 +8325,7 @@ function renderHomeLanguage(lang) {
     }
     // Leave the established English hrefs untouched, and restore them exactly
     // when switching back. DE only changes known hub entry links.
-    for (const a of scope.querySelectorAll("a[href]")) {
+    for (const a of scope.querySelectorAll<HTMLAnchorElement>("a[href]")) {
       if (a.closest(".home-sticky-language")) continue;
       if (lang === "de" || /^\/de(?:\/|$)/.test(location.pathname)) setHomeHubLink(a,lang);
       else {
@@ -8334,8 +8337,9 @@ function renderHomeLanguage(lang) {
   const rail = document.querySelector(".home-sticky-language");
   if (rail) {
     rail.setAttribute("aria-label",lang === "de" ? "Sprache auswählen" : "Select language");
-    for (const link of rail.querySelectorAll("a[data-home-lang]")) {
+    for (const link of rail.querySelectorAll<HTMLAnchorElement>("a[data-home-lang]")) {
       const choice = link.dataset.homeLang;
+      if (choice !== "en" && choice !== "de") continue;
       const url = new URL(location.href);
       url.searchParams.set("lang",choice);
       link.setAttribute("href",url.pathname+url.search+url.hash);
@@ -8352,7 +8356,7 @@ function renderHomeLanguage(lang) {
     if (pair && description.getAttribute("content") !== pair[lang]) description.setAttribute("content",pair[lang]);
   }
 }
-let homeLanguageObserver;
+let homeLanguageObserver: MutationObserver | undefined;
 let homeLanguageFrame = 0;
 function scheduleHomeTranslation() {
   if (homeLanguageFrame) return;
@@ -8390,7 +8394,7 @@ function releaseHomeLanguage() {
 }
 document.addEventListener("click", event => {
   if (!(event.target instanceof Element)) return;
-  const link = event.target.closest(".home-sticky-language a[data-home-lang]");
+  const link = event.target.closest<HTMLAnchorElement>(".home-sticky-language a[data-home-lang]");
   if (!link || !document.querySelector("#main-content.onocra-home-wifi-parity")) return;
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
   const lang = link.dataset.homeLang;
@@ -8406,3 +8410,4 @@ document.addEventListener("astro:page-load", mountHomeLanguage);
 window.addEventListener("popstate", mountHomeLanguage);
 mountHomeLanguage();
 </script>
+
