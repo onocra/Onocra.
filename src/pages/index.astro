@@ -5,7 +5,7 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import config from "@/config";
 
-const locale = Astro.currentLocale ?? config.site.lang;
+const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
 const homePath = getRelativeLocaleUrl(locale, "");
 const searchPath = getRelativeLocaleUrl(locale, "search");
 const phonesPath = getRelativeLocaleUrl(locale, "phones");
@@ -18,13 +18,19 @@ const guidesPath = getRelativeLocaleUrl(locale, "guides");
 const applicantTrainingUrl: string = "";
 ---
 
-<!-- ONOCRA Homepage V30 — Wi-Fi blueprint parity; V29 content and functionality retained -->
+<!-- ONOCRA Homepage V31 — Wi-Fi blueprint parity + reversible EN/DE translation -->
 
 <Layout
   title="ONOCRA — Practical Technology Help for Everyday Households"
   description="ONOCRA makes technology easier for ordinary householders with clear, practical answers, step-by-step fixes, plain-English explanations, useful comparisons and smarter buying guidance."
 >
   <Header />
+  <!-- V31: page-local language control, same right-edge EN/DE style as Wi-Fi. -->
+  <nav class="home-sticky-language" aria-label="Select language">
+    <a href="?lang=en" data-astro-reload data-home-lang="en" lang="en" title="English" data-language-name="English" aria-label="Switch to English" aria-current="page">EN</a>
+    <a href="?lang=de" data-astro-reload data-home-lang="de" lang="de" title="Deutsch" data-language-name="Deutsch (German)" aria-label="Zu Deutsch wechseln">DE</a>
+  </nav>
+
 
 
   <main
@@ -1036,6 +1042,7 @@ const applicantTrainingUrl: string = "";
       if (!file) return;
 
       if (imageName) {
+        imageName.dataset.userFile = "true";
         imageName.textContent = file.name;
       }
 
@@ -1073,10 +1080,11 @@ const applicantTrainingUrl: string = "";
         recognition.continuous = false;
         recognition.interimResults = false;
         recognition.lang =
-          navigator.language || "en-US";
+          document.documentElement.lang === "de" ? "de-DE" : "en-US";
 
         micButton.addEventListener("click", () => {
           try {
+            recognition.lang = document.documentElement.lang === "de" ? "de-DE" : "en-US";
             recognition.start();
 
             micButton.classList.add(
@@ -7807,4 +7815,594 @@ html:has(#main-content.onocra-home-wifi-parity) .hubbar button.hb-pill :is(.hb-n
   document.addEventListener("astro:page-load", mountHomeFooter);
   window.addEventListener("resize", measureHomeFooter, { passive: true });
   mountHomeFooter();
+</script>
+
+<style is:global>
+  /* V5: raised, low-contrast right-edge vertical language switcher at the right viewport edge.
+     Independent of the sidebar scroll area and browser scrollbar. */
+  .home-sticky-language {
+    position: fixed;
+    right: 5px;
+    left: auto;
+    top: calc(var(--onocra-header-height, 116px) + 24px);
+    bottom: auto;
+    transform: none;
+    z-index: 240;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    width: 30px;
+    border: 1px solid rgba(120,157,137,.18);
+    border-radius: 10px;
+    background: linear-gradient(145deg, #fffef9, #e7eee7);
+    box-shadow: 0 2px 5px rgba(12,37,30,.08);
+    font: 800 9px/1 var(--font-manrope), Arial, sans-serif;
+  }
+  .home-sticky-language a {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 29px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    color: #31594a;
+    text-decoration: none;
+    background: rgba(255,255,255,.5);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  /* Tooltip appears to the LEFT of the right-edge control, never over the scrollbar. */
+  .home-sticky-language a::after {
+    content: attr(data-language-name);
+    position: absolute;
+    right: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%) translateX(5px);
+    padding: 8px 11px;
+    border-radius: 9px;
+    background: #183b31;
+    color: #fff;
+    font: 700 12px/1.2 var(--font-manrope), Arial, sans-serif;
+    white-space: nowrap;
+    box-shadow: 0 5px 14px rgba(0,0,0,.22);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
+  }
+  .home-sticky-language a {position: relative;}
+  .home-sticky-language a:hover::after,
+  .home-sticky-language a:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(0);
+  }
+  .home-sticky-language a:hover {transform: translateY(-1px);box-shadow: 0 3px 7px rgba(19,55,41,.15);}
+  .home-sticky-language a[aria-current="page"] {
+    color: #fff;
+    background: linear-gradient(160deg,#3b956f,#205a43);
+    border-color: #74b694;
+    box-shadow: 0 3px 0 #164532, inset 0 1px 0 #8ac9a4;
+  }
+  .home-sticky-language a:focus-visible {outline: 3px solid #bd581d;outline-offset: 2px;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .home-sticky-language {
+    background: linear-gradient(145deg,#344a49,#1c3033);
+    border-color: rgba(125,160,141,.18);
+    box-shadow: 0 2px 6px rgba(0,0,0,.2), inset 0 1px 0 rgba(180,205,190,.14);
+  }
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .home-sticky-language a:not([aria-current]) {color:#e7f1ea;background:#2c4543;}
+  @media (max-width: 899px) {
+    .home-sticky-language {right: 4px;top: calc(var(--onocra-header-height, 108px) + 8px);width: 30px;padding: 3px;}
+    .home-sticky-language a {width: 22px;height: 30px;}
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-sticky-language a, .home-sticky-language a::after {transition:none;}
+  }
+
+  html:has(#main-content.onocra-home-wifi-parity) [data-home-language-duplicate="true"] {
+    display: none !important;
+  }
+  html:has(.hubbar .hb-menu-button[aria-expanded="true"]) .home-sticky-language,
+  html.onocra-promo-open .home-sticky-language { display:none !important; }
+  .home-sticky-language { box-sizing: border-box; }
+  .home-sticky-language a { box-sizing: border-box; }
+  /* Preserve legibility of longer German labels without changing EN geometry. */
+  html[lang="de"]:has(#main-content.onocra-home-wifi-parity) .hubbar .hb-name {
+    white-space: normal !important;
+    line-height: 1.15 !important;
+    overflow-wrap: break-word;
+    text-overflow: clip !important;
+  }
+  #main-content.onocra-home-wifi-parity[data-home-language="de"] .onocra-try-chip {
+    white-space: normal !important;
+  }
+  @media (max-width: 710px) {
+    .home-sticky-language { top:calc(var(--onocra-header-height,108px) + 8px); }
+    #main-content.onocra-home-wifi-parity[data-home-language="de"] #topics article > nav a {
+      font-size: 10.5px !important;
+      gap: 3px !important;
+    }
+  }
+  @media (max-width:899px) and (hover:none) {
+    .home-sticky-language a:not(:focus-visible)::after {opacity:0 !important;visibility:hidden !important;}
+  }
+</style>
+
+<script>
+
+const homeGerman = {
+  "ONOCRA — Practical Technology Help for Everyday Households": "ONOCRA – Praktische Technikhilfe für den Alltag",
+  "Welcome to ONOCRA. TechnoNavigation made easy with practical technology help for ordinary householders, including Fix, Decode, Compare and Choose guidance.": "Willkommen bei ONOCRA. Technik einfach erklärt: praktische Hilfe für Haushalte beim Beheben, Verstehen, Vergleichen und Auswählen.",
+  "Practical technology help for elderly, children": "Praktische Technikhilfe für ältere Menschen, Kinder",
+  "and Ordinary householders in US, UK & Germany": "und Haushalte in den USA, Großbritannien und Deutschland",
+  "How ONOCRA helps": "So hilft ONOCRA",
+  "ONOCRA makes TechnoNavigation easy with clear, practical answers for everyday technology questions.": "ONOCRA macht den Umgang mit Technik einfach – mit klaren, praktischen Antworten auf alltägliche Technikfragen.",
+  "Fix problems, understand technology, compare options and choose with confidence — without the technical jargon.": "Probleme beheben, Technik verstehen, Optionen vergleichen und sicher auswählen – ohne Fachjargon.",
+  "We focus on selected brands and services for the": "Wir konzentrieren uns auf ausgewählte Marken und Angebote in den",
+  "US, UK and Germany": "USA, Großbritannien und Deutschland",
+  ". We care about our visitors, so if you don’t see what you need,": ". Uns liegen unsere Besucher am Herzen. Wenn Sie nicht finden, was Sie brauchen,",
+  "ONOCRA Routes": "ONOCRA Routes",
+  "points you to trustworthy resources beyond our core coverage.": "weist Ihnen den Weg zu vertrauenswürdigen Quellen außerhalb unseres Kernangebots.",
+  "ONOCRA introduction video": "ONOCRA-Einführungsvideo",
+  "Your browser does not support HTML video.": "Ihr Browser unterstützt keine HTML-Videos.",
+  "Play ONOCRA introduction video": "ONOCRA-Einführungsvideo abspielen",
+  "Watch ONOCRA": "ONOCRA kennenlernen",
+  "See how we make technology easier": "Sehen Sie, wie wir Technik einfacher machen",
+  "Close ONOCRA introduction video": "ONOCRA-Einführungsvideo schließen",
+  "Close video": "Video schließen",
+  "Ask ONOCRA": "ONOCRA fragen",
+  "Type, speak or show me": "Tippen, sprechen oder ein Bild zeigen",
+  "Tell me what's happening...": "Beschreiben Sie, was passiert …",
+  "Upload an image": "Bild hochladen",
+  "Speak your question": "Frage einsprechen",
+  "Ask": "Fragen",
+  "Try:": "Beispiele:",
+  "Wi-Fi not working": "WLAN funktioniert nicht",
+  "Best phone for parents": "Bestes Handy für Eltern",
+  "Windows update": "Windows-Update",
+  "Is this a scam?": "Ist das Betrug?",
+  "Set parental controls": "Kindersicherung einrichten",
+  "Image selected": "Bild ausgewählt",
+  "Remove selected image": "Ausgewähltes Bild entfernen",
+  "Advertisement": "Werbung",
+  "BUILD MY SKILLS · APPLICANT TRAINING": "KOMPETENZEN AUSBAUEN · BEWERBERTRAINING",
+  "Field Research & Interview Skills": "Feldforschung & Interviewkompetenz",
+  "Develop practical research, communication and interviewing skills through structured digital learning, interactive practice and competency assessments.": "Entwickeln Sie praktische Forschungs-, Kommunikations- und Interviewkompetenzen durch strukturiertes digitales Lernen, interaktive Übungen und Kompetenzbewertungen.",
+  "For students and aspiring field researchers in Pakistan.": "Für Studierende und angehende Feldforscher in Pakistan.",
+  "Enter applicant training": "Zum Bewerbertraining",
+  "COMING SOON": "DEMNÄCHST",
+  "Training portal opening soon": "Das Trainingsportal öffnet in Kürze",
+  "Explore Build My Skills": "Kompetenzen ausbauen",
+  "Start with what you need": "Beginnen Sie mit dem, was Sie brauchen",
+  "Explore Technology Topics": "Technologiethemen entdecken",
+  "Choose a topic below to fix, understand, compare or choose.": "Wählen Sie ein Thema zum Beheben, Verstehen, Vergleichen oder Auswählen.",
+  "Explore Phones & Tablets": "Smartphones & Tablets entdecken",
+  "Phones and tablets for everyday households": "Smartphones und Tablets für den Alltag",
+  "Phones & Tablets": "Smartphones & Tablets",
+  "Setup, problems, features and buying help.": "Einrichtung, Probleme, Funktionen und Kaufhilfe.",
+  "Phones & Tablets help options": "Hilfe zu Smartphones & Tablets",
+  "Fix Phones & Tablets problems": "Probleme mit Smartphones & Tablets beheben",
+  "FIX": "BEHEBEN",
+  "Understand Phones & Tablets": "Smartphones & Tablets verstehen",
+  "DECODE": "VERSTEHEN",
+  "Compare Phones & Tablets options": "Smartphones & Tablets vergleichen",
+  "COMPARE": "VERGLEICHEN",
+  "Choose Phones & Tablets products": "Smartphones & Tablets auswählen",
+  "CHOOSE": "AUSWÄHLEN",
+  "Explore Home Internet & Wi-Fi": "Internet zu Hause & WLAN entdecken",
+  "Home internet and Wi-Fi": "Internet zu Hause und WLAN",
+  "Home Internet & Wi-Fi": "Internet zu Hause & WLAN",
+  "Connections, routers, speed and coverage.": "Anschlüsse, Router, Geschwindigkeit und Reichweite.",
+  "Home Internet & Wi-Fi help options": "Hilfe zu Internet & WLAN",
+  "Fix Home Internet & Wi-Fi problems": "Internet- und WLAN-Probleme beheben",
+  "Understand Home Internet & Wi-Fi": "Internet & WLAN verstehen",
+  "Compare Home Internet & Wi-Fi options": "Internet- und WLAN-Angebote vergleichen",
+  "Choose Home Internet & Wi-Fi products": "Internet- und WLAN-Produkte auswählen",
+  "Explore Computers & Laptops": "Computer & Laptops entdecken",
+  "Computers and laptops": "Computer und Laptops",
+  "Computers & Laptops": "Computer & Laptops",
+  "Windows, Mac, software and everyday fixes.": "Windows, Mac, Software und Alltagshilfe.",
+  "Computers & Laptops help options": "Hilfe zu Computern & Laptops",
+  "Fix Computers & Laptops problems": "Computer- und Laptop-Probleme beheben",
+  "Understand Computers & Laptops": "Computer & Laptops verstehen",
+  "Compare Computers & Laptops options": "Computer & Laptops vergleichen",
+  "Choose Computers & Laptops products": "Computer & Laptops auswählen",
+  "Explore Digital Security": "Digitale Sicherheit entdecken",
+  "Digital safety, scams and security": "Digitale Sicherheit und Betrugsschutz",
+  "Digital Security": "Digitale Sicherheit",
+  "Scams, privacy, passwords and safer accounts.": "Betrug, Datenschutz, Passwörter und sicherere Konten.",
+  "Digital Security help options": "Hilfe zur digitalen Sicherheit",
+  "Fix Digital Security problems": "Probleme der digitalen Sicherheit beheben",
+  "Understand Digital Security": "Digitale Sicherheit verstehen",
+  "Compare Digital Security options": "Optionen für digitale Sicherheit vergleichen",
+  "Choose Digital Security products": "Produkte für digitale Sicherheit auswählen",
+  "ONOCRA diagnostics and practical technology guides": "ONOCRA-Diagnose und praktische Technikratgeber",
+  "Diagnostics & Guides": "Diagnose & Anleitungen",
+  "Find the problem. Build your skills.": "Das Problem finden. Kompetenzen ausbauen.",
+  "Our central knowledge and learning platform: fix problems, understand technology, explore career pathways and develop practical skills.": "Unsere zentrale Wissens- und Lernplattform: Probleme beheben, Technik verstehen, Berufswege erkunden und praktische Kompetenzen entwickeln.",
+  "Want to explore more?": "Möchten Sie mehr entdecken?",
+  "Diagnostics & Guides pathways": "Angebote für Diagnose & Ratgeber",
+  "Quick Help": "Schnelle Hilfe",
+  "Read & Learn": "Lesen & Lernen",
+  "Watch & Learn": "Ansehen & Lernen",
+  "Peer Guidance": "Rat von anderen",
+  "Build My Skills": "Kompetenzen ausbauen",
+  "ONOCRA technology reviews and comparisons": "ONOCRA-Techniktests und Vergleiche",
+  "Reviews & Comparisons": "Tests & Vergleiche",
+  "Compare clearly. Choose with confidence.": "Klar vergleichen. Sicher auswählen.",
+  "Evidence-led reviews and comparisons designed around ordinary household needs.": "Fundierte Tests und Vergleiche, ausgerichtet auf die Bedürfnisse von Haushalten.",
+  "Reviews & Comparisons technology hubs": "Technikbereiche für Tests & Vergleiche",
+  "Latest from ONOCRA": "Neu bei ONOCRA",
+  "Filter Latest from ONOCRA by topic": "Neues von ONOCRA nach Thema filtern",
+  "All topics": "Alle Themen",
+  "Parent and child learning about smartphone safety settings": "Elternteil und Kind lernen Sicherheitseinstellungen am Smartphone kennen",
+  "MOST FEATURED": "IM FOKUS",
+  "New iPhone child-safety tools: what parents should actually turn on": "Neue Kinderschutzfunktionen auf dem iPhone: Was Eltern wirklich aktivieren sollten",
+  "A practical look at the settings that matter for safer family phone use.": "Ein praktischer Blick auf wichtige Einstellungen für eine sicherere Handynutzung in der Familie.",
+  "Featured article from this hub": "Ausgewählter Artikel aus diesem Themenbereich",
+  "Choose with confidence": "Sicher auswählen",
+  "Ready to choose?": "Bereit für die richtige Wahl?",
+  "Start with the technology you need.": "Beginnen Sie mit der Technik, die Sie brauchen.",
+  "Move from understanding and comparison to practical buying guidance for your household.": "Vom Verstehen und Vergleichen zur praktischen Kaufberatung für Ihren Haushalt.",
+  "Choose the right device": "Das passende Gerät auswählen",
+  "Choose service & equipment": "Dienste & Geräte auswählen",
+  "Choose for work, study & home": "Für Arbeit, Studium & Zuhause auswählen",
+  "Choose safer digital options": "Sicherere digitale Angebote auswählen",
+  "Digital Parenting": "Digitale Erziehung",
+  "Helping families navigate": "Familien dabei unterstützen,",
+  "technology together": "Technik gemeinsam zu nutzen",
+  "Practical help with screen time, first phones, parental controls, gaming, social media, online safety and AI.": "Praktische Hilfe zu Bildschirmzeit, ersten Handys, Kindersicherung, Gaming, sozialen Medien, Online-Sicherheit und KI.",
+  "◷ Screen time": "◷ Bildschirmzeit",
+  "▯ First phone": "▯ Erstes Handy",
+  "♙ Parental controls": "♙ Kindersicherung",
+  "♢ Online safety": "♢ Online-Sicherheit",
+  "In collaboration with": "In Zusammenarbeit mit",
+  "Explore Digital Parenting": "Digitale Erziehung entdecken",
+  "Parent and child using technology together": "Elternteil und Kind nutzen gemeinsam Technik",
+  "Technology guidance": "Technikratgeber",
+  "for the whole family.": "für die ganze Familie.",
+  "ONOCRA pelican beside a colorful technology route signpost": "ONOCRA-Pelikan neben einem farbenfrohen Technik-Wegweiser",
+  "ROUTES": "WEGWEISER",
+  "Presently": "Derzeit ist",
+  "works in": "aktiv in",
+  "United States": "Vereinigte Staaten",
+  "United Kingdom": "Vereinigtes Königreich",
+  "Germany": "Deutschland",
+  "We focus on selected brands and services in these markets. However, much of ONOCRA’s content, diagnostics, guides and everyday technology help is equally useful for people around the world. If you still do not find exactly what you need, ONOCRA Routes helps point you toward trustworthy resources beyond our present core coverage.": "Wir konzentrieren uns auf ausgewählte Marken und Angebote in diesen Märkten. Viele Inhalte, Diagnosen, Ratgeber und Alltagstipps von ONOCRA sind jedoch auch weltweit hilfreich. Falls Sie nicht genau das finden, was Sie brauchen, weist ONOCRA Routes Ihnen den Weg zu vertrauenswürdigen Quellen außerhalb unseres Kernangebots.",
+  "ONOCRA category coverage": "ONOCRA-Themenbereiche",
+  "Selected brands": "Ausgewählte Marken",
+  "Phones and Tablets selected brands": "Ausgewählte Smartphone- und Tablet-Marken",
+  "Selected connectivity brands": "Ausgewählte Netzwerkmarken",
+  "Home Internet and Wi-Fi selected brands": "Ausgewählte Marken für Internet und WLAN",
+  "Computers and Laptops selected brands": "Ausgewählte Computer- und Laptop-Marken",
+  "Selected solutions": "Ausgewählte Lösungen",
+  "Digital Security selected brands": "Ausgewählte Marken für digitale Sicherheit",
+  "Explore ONOCRA Routes — guides, diagnostics and trusted resources": "ONOCRA Routes entdecken – Ratgeber, Diagnosen und vertrauenswürdige Quellen",
+  "Explore ONOCRA Routes categories": "Themenbereiche von ONOCRA Routes",
+  "Explore devices": "Geräte entdecken",
+  "Explore connectivity": "Verbindungen entdecken",
+  "Explore computing": "Computertechnik entdecken",
+  "Explore online safety": "Online-Sicherheit entdecken",
+  "ONOCRA helpful technology tips": "Hilfreiche Techniktipps von ONOCRA",
+  "Stay in the Loop": "Auf dem Laufenden",
+  "Useful technology, without the noise.": "Nützliche Technik, ohne Informationsflut.",
+  "Follow ONOCRA for practical household tech tips, latest updates": "Folgen Sie ONOCRA für praktische Techniktipps, aktuelle Neuigkeiten",
+  "and smarter digital decisions.": "und fundierte digitale Entscheidungen.",
+  "Follow our official channels for updates, practical tips and training announcements.": "Folgen Sie unseren offiziellen Kanälen für Neuigkeiten, praktische Tipps und Trainingsankündigungen.",
+  "Follow ONOCRA": "ONOCRA folgen",
+  "ONOCRA on YouTube": "ONOCRA auf YouTube",
+  "ONOCRA on TikTok": "ONOCRA auf TikTok",
+  "ONOCRA on Facebook": "ONOCRA auf Facebook",
+  "ONOCRA on X": "ONOCRA auf X",
+  "ONOCRA on Pinterest": "ONOCRA auf Pinterest",
+  "Why ONOCRA works this way": "Warum ONOCRA so arbeitet",
+  "About & Philosophy": "Über uns & Philosophie",
+  "Care, clarity and independent guidance — and the meaning behind Fix · Decode · Compare · Choose.": "Fürsorge, Klarheit und unabhängige Beratung – und die Bedeutung von Beheben · Verstehen · Vergleichen · Auswählen.",
+  "Explore ONOCRA About & Philosophy": "Über ONOCRA & unsere Philosophie erfahren",
+  "Open About & Philosophy": "Über uns & Philosophie öffnen",
+  "Reserved space": "Reservierte Fläche",
+  "ONOCRA makes technology easier for ordinary householders with clear, practical answers, step-by-step fixes, plain-English explanations, useful comparisons and smarter buying guidance.": "ONOCRA macht Technik für Haushalte einfacher – mit klaren, praktischen Antworten, Schritt-für-Schritt-Lösungen, verständlichen Erklärungen, nützlichen Vergleichen und fundierter Kaufberatung.",
+  "ONOCRA Home — TechnoNavigation Made Easy": "ONOCRA-Startseite – Technik einfach erklärt",
+  "ONOCRA — TechnoNavigation Made Easy": "ONOCRA – Technik einfach erklärt",
+  "Search ONOCRA": "ONOCRA durchsuchen",
+  "Search…": "Suchen …",
+  "Search...": "Suchen …",
+  "Search": "Suchen",
+  "Switch between light and dark theme": "Zwischen heller und dunkler Darstellung wechseln",
+  "Change appearance": "Darstellung ändern",
+  "Open ONOCRA navigation": "ONOCRA-Navigation öffnen",
+  "Close ONOCRA navigation": "ONOCRA-Navigation schließen",
+  "Technology hubs": "Technikbereiche",
+  "ONOCRA navigation": "ONOCRA-Navigation",
+  "Fix": "Beheben",
+  "Decode": "Verstehen",
+  "Compare": "Vergleichen",
+  "Choose": "Auswählen",
+  "Solve a problem step by step": "Ein Problem Schritt für Schritt lösen",
+  "Understand the jargon": "Fachbegriffe verstehen",
+  "Options side by side": "Optionen direkt vergleichen",
+  "Pick with confidence": "Sicher auswählen",
+  "Home Wi-Fi": "WLAN zu Hause",
+  "Computers": "Computer",
+  "Also in Phones & Tablets": "Weitere Themen: Smartphones & Tablets",
+  "Open the Phones & Tablets hub →": "Smartphones & Tablets öffnen →",
+  "Open the Home Wi-Fi hub →": "Internet & WLAN öffnen →",
+  "Open the Computers hub →": "Computer-Übersicht öffnen →",
+  "Open the Digital Security hub →": "Digitale Sicherheit öffnen →",
+  "Phones & Tablets: Fix, Decode, Compare, Choose": "Smartphones & Tablets: Beheben, Verstehen, Vergleichen, Auswählen",
+  "Home Internet & Wi-Fi: Fix, Decode, Compare, Choose": "Internet & WLAN: Beheben, Verstehen, Vergleichen, Auswählen",
+  "Computers & Laptops: Fix, Decode, Compare, Choose": "Computer & Laptops: Beheben, Verstehen, Vergleichen, Auswählen",
+  "Digital Security: Fix, Decode, Compare, Choose": "Digitale Sicherheit: Beheben, Verstehen, Vergleichen, Auswählen",
+  "Home": "Startseite",
+  "HOME": "START",
+  "Welcome to ONOCRA": "Willkommen bei ONOCRA",
+  "Explore Technology": "Technik entdecken",
+  "How can ONOCRA help you today?": "Wie kann ONOCRA Ihnen heute helfen?",
+  "Useful Now": "Jetzt hilfreich",
+  "USEFUL NOW": "JETZT HILFREICH",
+  "Stay In The Loop": "Auf dem Laufenden bleiben",
+  "Our Core Philosophy": "Unsere Philosophie",
+  "Contact": "Kontakt",
+  "About": "Über uns",
+  "Privacy": "Datenschutz",
+  "Terms": "Nutzungsbedingungen",
+  "Sitemap": "Sitemap",
+  "Archives": "Archiv",
+  "Policies & Site Information": "Richtlinien & Website-Infos",
+  "Policies": "Richtlinien",
+  "Caring · Authenticity · Perseverance": "Fürsorge · Authentizität · Beharrlichkeit",
+  "Caring": "Fürsorge",
+  "Authenticity": "Authentizität",
+  "Perseverance": "Beharrlichkeit",
+  "Back to top": "Nach oben",
+  "Back to Top": "Nach oben",
+  "BACK TO TOP": "NACH OBEN",
+  "Scroll to top": "Nach oben scrollen",
+  "Email": "ONOCRA per E-Mail",
+  "Email ONOCRA": "E-Mail an ONOCRA",
+  "ONOCRA on Instagram": "ONOCRA auf Instagram",
+  "Listening": "Aufnahme läuft",
+  "Voice input is not supported by this browser": "Dieser Browser unterstützt keine Spracheingabe",
+  "Research & Training": "Forschung & Training",
+  "Applicant Training": "Bewerbertraining",
+  "Research and Applicant Training": "Forschung und Bewerbertraining",
+  "ONOCRA Routes — trusted resources": "ONOCRA Routes – vertrauenswürdige Quellen",
+  "Guides": "Ratgeber",
+  "Latest Updates": "Aktuelle Neuigkeiten",
+  "Choose with Confidence": "Sicher auswählen",
+  "Technology Topics": "Technikthemen",
+  "Start here": "Hier beginnen",
+  "Home ONOCRA": "ONOCRA-Startseite",
+  "Technonavigation Made Easy": "Technik einfach erklärt",
+  "TechnoNavigation Made Easy": "Technik einfach erklärt",
+  "Open the": "Öffnen:",
+  "hub →": "→",
+  "Also in": "Weitere Themen:",
+  "Diagnostics and Guides": "Diagnose und Ratgeber",
+  "Reviews and Comparisons": "Tests und Vergleiche",
+  "Start Here": "Hier beginnen",
+  "Explore ONOCRA Routes": "ONOCRA Routes entdecken",
+  "Our Philosophy": "Unsere Philosophie",
+  "Privacy Policy": "Datenschutzerklärung",
+  "Terms of Use": "Nutzungsbedingungen",
+  "Stay in the loop": "Auf dem Laufenden bleiben",
+  "Research & Applicant Training": "Forschung & Bewerbertraining",
+  "Caring. Authenticity. Perseverance.": "Fürsorge. Authentizität. Beharrlichkeit.",
+  "Policy": "Richtlinien"
+};
+/* Homepage V31: page-local EN/DE dictionary. No external translation service.
+   The URL selects the language; clicking the rail keeps search parameters,
+   scroll position, focus, selected filters and the active video intact. */
+const homeTextPairs = new WeakMap();
+const homeAttributePairs = new WeakMap();
+const homeHrefOriginals = new WeakMap();
+const homeOriginalLanguages = new Map();
+const homeDuplicateRails = new Set();
+const homeLanguageAttributes = ["placeholder", "aria-label", "title", "alt"];
+const homeNormalize = value => value.trim().replace(/\s+/g, " ");
+const homeGermanToEnglish = new Map();
+for (const [en, de] of Object.entries(homeGerman)) {
+  if (!homeGermanToEnglish.has(de)) homeGermanToEnglish.set(de, en);
+}
+const getHomeLanguage = () => {
+  const request = new URLSearchParams(location.search).get("lang");
+  if (request === "en" || request === "de") return request;
+  return /^\/de(?:\/|$)/.test(location.pathname) ? "de" : "en";
+};
+const makeHomePair = value => {
+  const key = homeNormalize(value);
+  if (!key) return;
+  // Only translate known copy; never translate filenames, typed input or brands.
+  const leading = value.match(/^\s*/)?.[0] || "";
+  const trailing = value.match(/\s*$/)?.[0] || "";
+  if (Object.prototype.hasOwnProperty.call(homeGerman, key)) {
+    return { en: value, de: leading + homeGerman[key] + trailing, original: value };
+  }
+  const en = homeGermanToEnglish.get(key);
+  if (en) return { en: leading + en + trailing, de: value, original: value };
+};
+const getHomeRoots = () => {
+  const main = document.querySelector("#main-content.onocra-home-wifi-parity");
+  if (!main) return [];
+  return [...new Set([
+    main,
+    document.querySelector("header.hubbar"),
+    document.querySelector(".onocra-sidebar"),
+    main.parentElement?.querySelector(":scope > footer"),
+    main.parentElement?.querySelector(":scope > .onocra-final-ad-reserve"),
+    document.querySelector("#onocra-vertical-scroll-top"),
+    document.querySelector("#onocra-scroll-top"),
+  ].filter(Boolean))];
+};
+const skipHomeTranslation = el => !el || el.closest("script,style,svg,noscript,textarea,[data-home-lang],.home-sticky-language,[data-no-translate],#onocra-image-name:not(:empty)[data-user-file]");
+const putHomeAttribute = (el, attr, lang) => {
+  const value = el.getAttribute(attr);
+  if (!value) return;
+  let pairs = homeAttributePairs.get(el);
+  if (!pairs) { pairs = new Map(); homeAttributePairs.set(el, pairs); }
+  let pair = pairs.get(attr);
+  if (!pair || (value !== pair.en && value !== pair.de)) {
+    pair = makeHomePair(value);
+    if (pair) pairs.set(attr, pair);
+    else pairs.delete(attr);
+  }
+  if (pair && value !== pair[lang]) el.setAttribute(attr, pair[lang]);
+};
+const setHomeScopeLang = (scope, lang) => {
+  if (!homeOriginalLanguages.has(scope)) homeOriginalLanguages.set(scope, scope.getAttribute("lang"));
+  if (scope.getAttribute("lang") !== lang) scope.setAttribute("lang",lang);
+};
+// A language setting follows known hub destinations only. Other external,
+// search, article, social, and asset links keep their original targets.
+const setHomeHubLink = (anchor, lang) => {
+  const href = anchor.getAttribute("href");
+  if (!href || !href.startsWith("/") || href.startsWith("//")) return;
+  let original = homeHrefOriginals.get(anchor);
+  if (!original) {
+    original = href;
+    homeHrefOriginals.set(anchor, href);
+  }
+  let u;
+  try { u = new URL(original, location.origin); } catch { return; }
+  const path = u.pathname.replace(/^\/de(?=\/|$)/,"").replace(/\/+$/,"") || "/";
+  if (!["/", "/internet", "/phones", "/computers", "/safety"].includes(path)) return;
+  if (path === "/") {
+    // Keep homepage anchors in the same document and retain the chosen query.
+    u.pathname = "/";
+    u.searchParams.set("lang",lang);
+  } else if (path === "/internet") {
+    // Approved Wi-Fi Hub uses genuine locale routes.
+    u.pathname = lang === "de" ? "/de/internet/" : "/internet/";
+    u.searchParams.delete("lang");
+  } else {
+    // Computers and Safety (and Phones where supported) use page-local lang.
+    u.pathname = path + "/";
+    u.searchParams.set("lang",lang);
+  }
+  const target = u.pathname + u.search + u.hash;
+  if (href !== target) anchor.setAttribute("href", target);
+};
+const cleanHomeDuplicateRails = () => {
+  // If a shared Layout also exposes a language rail, show just one.
+  // Only hide a dedicated wrapper containing exactly the EN and DE controls.
+  for (const candidate of document.querySelectorAll('nav,[data-language-switcher],[class*="sticky-language"],[class*="language-switch"],[class*="lang-switch"]')) {
+    if (candidate.closest(".home-sticky-language") || candidate.querySelector(".home-sticky-language")) continue;
+    const controls = [...candidate.querySelectorAll("a,button")];
+    if (controls.length !== 2) continue;
+    const labels = controls.map(el => homeNormalize(el.textContent || "").toUpperCase()).sort();
+    if (labels.join(",") !== "DE,EN") continue;
+    candidate.setAttribute("data-home-language-duplicate","true");
+    homeDuplicateRails.add(candidate);
+  }
+};
+function renderHomeLanguage(lang) {
+  const main = document.querySelector("#main-content.onocra-home-wifi-parity");
+  if (!main) return;
+  setHomeScopeLang(document.documentElement, lang);
+  if (main.dataset.homeLanguage !== lang) main.dataset.homeLanguage = lang;
+  for (const scope of getHomeRoots()) {
+    setHomeScopeLang(scope, lang);
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (skipHomeTranslation(node.parentElement)) continue;
+      const value = node.nodeValue || "";
+      let pair = homeTextPairs.get(node);
+      if (!pair || (value !== pair.en && value !== pair.de)) {
+        pair = makeHomePair(value);
+        if (pair) homeTextPairs.set(node,pair);
+        else homeTextPairs.delete(node);
+      }
+      if (pair && value !== pair[lang]) node.nodeValue = pair[lang];
+    }
+    for (const el of [scope,...scope.querySelectorAll(homeLanguageAttributes.map(a=>"["+a+"]").join(","))]) {
+      if (skipHomeTranslation(el)) continue;
+      for (const attr of homeLanguageAttributes) putHomeAttribute(el,attr,lang);
+    }
+    // Leave the established English hrefs untouched, and restore them exactly
+    // when switching back. DE only changes known hub entry links.
+    for (const a of scope.querySelectorAll("a[href]")) {
+      if (a.closest(".home-sticky-language")) continue;
+      if (lang === "de" || /^\/de(?:\/|$)/.test(location.pathname)) setHomeHubLink(a,lang);
+      else {
+        const original = homeHrefOriginals.get(a);
+        if (original && a.getAttribute("href") !== original) a.setAttribute("href",original);
+      }
+    }
+  }
+  const rail = document.querySelector(".home-sticky-language");
+  if (rail) {
+    rail.setAttribute("aria-label",lang === "de" ? "Sprache auswählen" : "Select language");
+    for (const link of rail.querySelectorAll("a[data-home-lang]")) {
+      const choice = link.dataset.homeLang;
+      const url = new URL(location.href);
+      url.searchParams.set("lang",choice);
+      link.setAttribute("href",url.pathname+url.search+url.hash);
+      if (lang === choice) link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  cleanHomeDuplicateRails();
+  const titlePair = makeHomePair(document.title);
+  if (titlePair && document.title !== titlePair[lang]) document.title = titlePair[lang];
+  const description = document.querySelector('meta[name="description"]');
+  if (description) {
+    const pair = makeHomePair(description.getAttribute("content") || "");
+    if (pair && description.getAttribute("content") !== pair[lang]) description.setAttribute("content",pair[lang]);
+  }
+}
+let homeLanguageObserver;
+let homeLanguageFrame = 0;
+function scheduleHomeTranslation() {
+  if (homeLanguageFrame) return;
+  homeLanguageFrame = requestAnimationFrame(() => {
+    homeLanguageFrame = 0;
+    renderHomeLanguage(getHomeLanguage());
+  });
+}
+function mountHomeLanguage() {
+  homeLanguageObserver?.disconnect();
+  if (!document.querySelector("#main-content.onocra-home-wifi-parity")) return;
+  renderHomeLanguage(getHomeLanguage());
+  // The shared sidebar/footer and microphone labels can be rendered or
+  // replaced after hydration. Observe only those roots, not the whole page.
+  homeLanguageObserver = new MutationObserver(scheduleHomeTranslation);
+  for (const root of getHomeRoots()) {
+    homeLanguageObserver.observe(root,{
+      subtree: true, childList: true, characterData: true,
+      attributes: true, attributeFilter: homeLanguageAttributes
+    });
+  }
+}
+function releaseHomeLanguage() {
+  homeLanguageObserver?.disconnect();
+  if (homeLanguageFrame) cancelAnimationFrame(homeLanguageFrame);
+  homeLanguageFrame = 0;
+  // Do not leak the homepage-only lang or duplicate-rail markers to other hubs.
+  for (const [el,original] of homeOriginalLanguages) {
+    if (original === null) el.removeAttribute("lang");
+    else el.setAttribute("lang",original);
+  }
+  homeOriginalLanguages.clear();
+  for (const el of homeDuplicateRails) el.removeAttribute("data-home-language-duplicate");
+  homeDuplicateRails.clear();
+}
+document.addEventListener("click", event => {
+  if (!(event.target instanceof Element)) return;
+  const link = event.target.closest(".home-sticky-language a[data-home-lang]");
+  if (!link || !document.querySelector("#main-content.onocra-home-wifi-parity")) return;
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  const lang = link.dataset.homeLang;
+  if (lang !== "en" && lang !== "de") return;
+  event.preventDefault();
+  const url = new URL(location.href);
+  url.searchParams.set("lang",lang);
+  history.replaceState(history.state,"",url.pathname+url.search+url.hash);
+  renderHomeLanguage(lang);
+});
+document.addEventListener("astro:before-swap", releaseHomeLanguage);
+document.addEventListener("astro:page-load", mountHomeLanguage);
+window.addEventListener("popstate", mountHomeLanguage);
+mountHomeLanguage();
 </script>
