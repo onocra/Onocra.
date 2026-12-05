@@ -16,4 +16,3 @@ export const samsungDevices:Device[]=samsungReferences.map(r=>{
   specs:samsungSpecSet(r.id),regionalSpecs,regionalVariants,regionalOffers:{},prices:{},fit:{},strengths:[],tradeoffs:[],status:'specimen'};
 });
 export const activeSamsungPhones=samsungDevices.filter(d=>d.catalogueRole==='Active research candidate');
-
