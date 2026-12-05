@@ -7,12 +7,12 @@
 import { esc, money, regionInfo, type RegionId } from "./reviewFlow";
 const safeMoney = (region: RegionId, amount: number) => money(region, amount) ?? "Price unavailable";
 import { upgradeMatrices, crossMatrices, CROSS_WEIGHTS, type Pillar, type Tone } from "../data/valueMatrixData";
-import { comparableRetailPrices, pricingCaveat } from "./priceComparability";
+import { comparableRetailPrices, pricingCaveat, verifiedRetailPrice } from "./priceComparability";
 
 const NEUTRAL = { label: "Verdict pending", tone: "neutral" as Tone };
 
 type Price = { amount: number; config?: string; asOf?: string; seller?: string };
-const priceOf = (d: any, region: RegionId): Price | null => d?.prices?.[region] ?? null;
+const priceOf = (d: any, region: RegionId): Price | null => verifiedRetailPrice(d,region);
 
 function delta(base: any, other: any, region: RegionId) {
   const p = comparableRetailPrices(base, other, region);
@@ -58,7 +58,7 @@ export function buildUpgradeMatrix(o: { model: any; prev: any | null; set: any |
   }
 
   const entry = upgradeMatrices.find((e) => e.from === prev.id && e.to === model.id);
-  const pub = !!entry?.published;
+  const pub = !!entry?.published && !['Apple','Samsung'].includes(model?.brand) && !['Apple','Samsung'].includes(prev?.brand); // Apple V11: no scores approved
   const t = { improved: 0, unchanged: 0, regressed: 0, unverified: 0 } as Record<string, number>;
   set?.rows?.forEach((r: any) => t[r.status]++);
   const d = delta(model, prev, region);
@@ -67,7 +67,7 @@ export function buildUpgradeMatrix(o: { model: any; prev: any | null; set: any |
     ? `${d.diff >= 0 ? "+" : "−"}${esc(safeMoney(region, Math.abs(d.diff)))}`
     : "Comparable retail price unavailable";
   const costSub = d
-    ? d.diff === 0 ? "Same verified price" : `${d.pct}% ${d.diff > 0 ? "more" : "less"} than the ${esc(prev.name)}`
+    ? d.diff === 0 ? "Same verified price" : `${Math.round(Math.abs(d.diff)/d.b.amount*100)}% ${d.diff > 0 ? "more" : "less"} than the ${esc(prev.name)}`
     : `for ${esc(country)}`;
 
   const status = pub && entry?.status ? entry.status : NEUTRAL;
@@ -92,7 +92,7 @@ export function buildUpgradeMatrix(o: { model: any; prev: any | null; set: any |
       ${d.sameConfig ? "" : `<p class="flow-note">The two prices are for different configurations. Compare like with like before deciding.</p>`}`
     : `<p><strong>Not assessed.</strong> Upgrade Value depends on verified prices in your country (${esc(country)}) for the exact configuration, seller and date. ${esc(pricingCaveat)}</p>`;
 
-  const pillars = (entry?.pillars ?? []).map(
+  const pillars = (pub ? entry?.pillars ?? [] : []).map(
     (p: Pillar) => `<li class="vm-pil"><div class="vm-pil-h"><strong>${esc(p.label)}</strong></div>${pub && p.score != null ? track(p.label, p.score) : ""}<p>${esc(p.note)}</p></li>`,
   ).join("");
   const scoreBody = `<div class="vm-score">${gauge(pub && entry?.score != null ? entry.score : null)}
@@ -146,7 +146,7 @@ export function crossBody(o: { model: any; other: any; region: RegionId }): stri
   const swap = !direct && !!flipped; // entry's A is the other model
   const A = swap ? other : model;
   const B = swap ? model : other;
-  const pub = !!entry?.published;
+  const pub = !!entry?.published && !['Apple','Samsung'].includes(model?.brand) && !['Apple','Samsung'].includes(other?.brand);
   const d = delta(A, B, region);
   const tot = pub ? totals(entry) : null;
 
@@ -180,7 +180,7 @@ export function crossBody(o: { model: any; other: any; region: RegionId }): stri
     const scored = pub && p && p.scoreA != null && p.scoreB != null;
     return `<li class="vm-pil"><div class="vm-pil-h"><strong>${esc(w.label)}</strong><small>${w.weight}% of score</small></div>
       ${scored ? track(w.label, p!.scoreA!, A.brand) + track(w.label, p!.scoreB!, B.brand) : ""}
-      <p>${esc(p?.note ?? "Not assessed yet.")}</p></li>`;
+      <p>${esc(pub ? p?.note ?? "Not assessed yet." : w.logic)}</p></li>`;
   }).join("");
   const scoreBody = `<ul class="vm-pils">${pills}</ul>
     ${tot ? `<p class="vm-tot"><strong>${esc(A.brand)} ${tot.a}/100</strong> · <strong>${esc(B.brand)} ${tot.b}/100</strong></p>` : `<p class="flow-note">Scores are prepared but not published until the scoring method is validated.</p>`}`;
