@@ -9,6 +9,10 @@ import { hasGermanTranslation } from "@/data/translatedRoutes";
 import config from "@/config";
 import "@/styles/global.css";
 
+// Phone review pages require full document navigation to rerun step scripts.
+const phoneReviewPath = Astro.url.pathname.replace(/^\/de(?=\/|$)/, "");
+const enableClientRouter = phoneReviewPath !== "/phones/reviews" && !phoneReviewPath.startsWith("/phones/reviews/");
+
 type Props = {
   title?: string;
   description?: string;
@@ -225,7 +229,7 @@ const isActive = (id: string) => {
       })();
     </script>
 
-    {!/^\/(?:de\/)?phones\/reviews(?:\/|$)/.test(Astro.url.pathname) && <ClientRouter />}
+    {enableClientRouter ? <ClientRouter /> : null}
 
     <!-- ONOCRA DESIGN TOKENS: one palette and type scale shared by the sidebar,
          HubBar and the comparison flow. Change a colour here and all three follow. -->
