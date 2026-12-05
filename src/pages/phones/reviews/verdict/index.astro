@@ -12,7 +12,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   wide
 >
   <div id="verdict" aria-live="polite"><div class="empty">Loading your verdict…</div></div>
-  <script type="application/json" id="data" set:html={JSON.stringify({ devices, leaps, sourcesNote, glApple: appleRegionalData })} />
+  <script type="application/json" id="data" set:html={JSON.stringify({ devices, leaps, sourcesNote, glApple: appleRegionalData }).replace(/</g, "\\u003c")} />
 </FlowShell>
 
 <script>
@@ -21,8 +21,11 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   } from "../../../../lib/reviewFlow";
   import { buildLeapReport } from "../../../../lib/leapReport";
   import { buildUpgradeMatrix, buildCrossBrandMatrix, crossBody } from "../../../../lib/valueMatrix";
-  import { comparableRetailPrices, pricingCaveat } from "../../../../lib/priceComparability";
+  import { comparableRetailPrices, pricingCaveat, verifiedRetailPrice } from "../../../../lib/priceComparability";
   import { buildAppleGLFromEvidence, appleEvidenceSynopsis } from "../../../../lib/appleVerdictBridge";
+  import { samsungPredecessor, samsungRelationship, samsungField, buildSamsungGLFromEvidence } from "../../../../lib/samsungEvidenceBridge";
+
+  import { resolvePhoneId, selectedPhones } from "../../../../data/phoneSelectionV19";
 
   // BP-05: design/dashboard layer. It uses the existing research modules without
   // manufacturing a number from a count of improvements or unverified prices.
@@ -43,7 +46,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     if (override && typeof override === "object") d.specs = { ...(d.specs || {}), ...override };
   });
 
-  const byId = (id: string) => devs.find(d => d.id === id);
+  const byId = (id: string) => devs.find(d => d.id === resolvePhoneId(id));
   const model = byId(state.model);
   const buying = state.mode === "match";
   const mix = buying
@@ -94,10 +97,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     const x = type === "buy" ? {technical:15,value:30,fit:45,ownership:10} : {technical:45,value:30,fit:15,ownership:10};
     return `<div class="s5-weights" role="img" aria-label="Technical ${x.technical} percent, Value ${x.value} percent, Personal Fit ${x.fit} percent, Ownership ${x.ownership} percent">${LEGEND.map(o=>`<span style="width:${x[o.key]}%;background:${o.color}">${x[o.key]}%</span>`).join("")}</div>`;
   };
-  const selected = model
-    ? [model, ...state.compare.map(byId).filter((d:any) => d && d.id !== model.id && d.category === model.category)]
-        .filter((d:any,i:number,all:any[])=>all.findIndex(x=>x.id===d.id)===i).slice(0,3)
-    : [];
+  const selected = model ? selectedPhones(model.id,state.compare,devs) : [];
 
   // Generational reference is automatic. Prefer the immediately preceding model
   // in the SAME product line and tier. If missing, fall back to the immediately
@@ -117,6 +117,18 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   };
   const automaticPredecessor = (current: any): any | null => {
     if (!current) return null;
+    if (current.brand==='Samsung') {
+      const id=samsungPredecessor(current.id);
+      return id ? devs.find(d=>d.id===id&&d.brand==='Samsung')||null : null;
+    }
+    if (current.brand==='Apple') {
+      // Only the adjacent calendar year in the same explicit catalogue family.
+      // Air and first-generation e have no automatic predecessor.
+      const year=Number(current.year);
+      if (!current.family || !Number.isInteger(year)) return null;
+      return devs.find(d=>d.id!==current.id && d.brand==='Apple' && d.category===current.category &&
+        d.family===current.family && Number(d.year)===year-1) || null;
+    }
     const key = seriesKey(current);
     const orderByTier: Record<string,string[]> = {
       entry: ["entry","standard","plus","pro","ultra"],
@@ -147,21 +159,20 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   // Raw specification comparisons do not claim measured performance, scoring,
   // or a generation-to-generation improvement where no reviewed pair exists.
   const comparisonSpecRows:[string,string][]=[
-    ['display','Display'],['refresh','Refresh rate'],['battery','Battery size'],
-    ['ram','Memory (RAM)'],['storage','Storage space'],['cameras','Main cameras'],['charging','Charging by cable'],
+    ['display','Display'],['refresh','Refresh rate'],['battery','Battery information'],
+    ['ram','Memory (RAM)'],['storage','Storage space'],['cameras','Main cameras'],['charging','Charging capability'],
   ];
   const specCell=(d:any,k:string)=>{
-    const o=d?.specs?.[k];
+    const o=(d?.brand==='Apple' ? d?.regionalSpecs?.[state.region]?.[k] ?? d?.specs?.[k] : d?.specs?.[k]);
     if(!o || o.kind==='unverified' || !o.value)return '<span class="s5-unknown">No checked information</span>';
     const src=String(o.source||"");
     const link=/^https:\/\/[^\s]+$/i.test(src)
       ? `<a href="${esc(src)}" target="_blank" rel="noopener noreferrer">Evidence source ↗</a>`
       : src ? safeText(src,76) : "";
-    return `${safeText(o.value,140)}${link?`<small class="s5-spec-source">${link} · ${safeText(o.kind||'source not classified',26)}</small>`:''}`;
+    return `${safeText(o.value,140)}${link?`<small class="s5-spec-source">${link} · ${safeText(o.researchOnly?'Research reference · '+(o.sourceScope||'local SKU pending'):o.kind||'source not classified',180)}</small>`:''}`;
   };
   const specCoverage=(current:any,reference:any)=>comparisonSpecRows.filter(([k])=>
-    current?.specs?.[k]?.value && current.specs[k].kind!=='unverified'
-    && reference?.specs?.[k]?.value && reference.specs[k].kind!=='unverified').length;
+    [current,reference].every(d=>{const e=d?.brand==='Apple' ? d?.regionalSpecs?.[state.region]?.[k] ?? d?.specs?.[k] : d?.specs?.[k];return e?.value && e.kind!=='unverified';})).length;
   const specComparisonTable = (first:any,second:any, firstTag:string, secondTag:string):string => {
     const complete=comparisonSpecRows.filter(([k])=>first?.specs?.[k]?.value || second?.specs?.[k]?.value);
     return complete.length
@@ -169,13 +180,13 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       : '<p>We do not yet have enough checked details to compare these two phones fairly.</p>';
   };
   const provisionalGl=(current:any,reference:any):string=>{
-    if(!reference)return '<p>We do not yet have enough information about last year’s matching phone to compare it fairly.</p>';
+    if(!reference)return current?.id==='iphone17-air' ? '<p>iPhone Air is the first generation of its own family. Select another phone for a technical comparison; no direct Generational Leap exists.</p>' : '<p>No direct previous-generation model in this catalogue.</p>';
     const a=seriesKey(current),b=seriesKey(reference);
     const sameTier=!!a&&!!b&&a.tier===b.tier;
     return `<div class="s5-reference-comparison">
       <p class="s5-evidence-warning"><strong>Automatic last-generation reference: ${safeText(reference.name,85)}.</strong> ${sameTier?'This is the closest match from the previous generation.':'We used the closest available model from last year because the matching version is missing from our records.'} These details show what the makers say about each phone. They don't prove which one feels better in everyday use.</p>
       ${specComparisonTable(reference,current,'previous generation','primary')}
-      <p class="flow-note">We have checked ${specCoverage(current,reference)} of ${comparisonSpecRows.length} phone details for both models. A bigger number does not always mean a better experience.</p>
+      <p class="flow-note">We have source-linked ${specCoverage(current,reference)} of ${comparisonSpecRows.length} phone details for both models. A bigger number does not always mean a better experience.</p>
     </div>`;
   };
   const directComparison=(current:any,other:any,index:number):string=>{
@@ -185,13 +196,13 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       <h3>Comparison ${index}: ${safeText(current.name,80)} versus ${safeText(other.name,80)}</h3>
       <p class="s5-pair-caption">These are two phones you picked to compare. ${sameBrand?'They are from the same brand.':'They are from different brands.'} This shows what each phone offers today, not how much it improved from last year.</p>
       ${specComparisonTable(current,other,'primary',`comparison ${index}`)}
-      <p class="flow-note">We have checked ${specCoverage(current,other)} of ${comparisonSpecRows.length} details for both phones. To say which is faster, takes better photos or lasts longer on a charge, we need reliable tests of both phones.</p>
+      <p class="flow-note">We have source-linked ${specCoverage(current,other)} of ${comparisonSpecRows.length} details for both phones. To say which is faster, takes better photos or lasts longer on a charge, we need reliable tests of both phones.</p>
     </section>`;
   };
 
   const modelCard = (d:any, i:number) => {
     const photo = safePhoto(d);
-    const recorded = d.prices?.[state.region];
+    const recorded = verifiedRetailPrice(d,state.region);
     const price = typeof recorded?.amount === "number" && Number.isFinite(recorded.amount)
       ? money(state.region, recorded.amount) : null;
     const date = recorded?.asOf ? ` · ${safeText(recorded.asOf,22)}` : "";
@@ -277,7 +288,8 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   };
   const pairReason = (primary:any, other:any) => {
     const match = leaps.find(l => l.from === other.id && l.to === primary.id)
-      || buildAppleGLFromEvidence(other,primary);
+      || buildAppleGLFromEvidence(other,primary)
+      || buildSamsungGLFromEvidence(other,primary,state.region);
     const appleSummary = appleEvidenceSynopsis(other,primary);
     const comparable = comparableRetailPrices(primary,other,state.region);
     const first = buying ? 'price' : 'changes';
@@ -311,7 +323,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       <div><strong>${safeText(d.name,70)}</strong><small><span class="s5-v18-spec-line">${safeText(meta,85)}</span>${storage?'<span class="s5-v18-starting-label">(starting storage)</span>':''}</small></div>
     </div>`;
   };
-  const pairDashboard = (primary:any, alternatives:any[]):string => {
+  const pairDashboard = (primary:any, alternatives:any[], automatic=false):string => {
     if (!alternatives.length) return `<div class="s5-v16-no-pair"><p>Select an alternative to see ONOCRA's comparison and recommendation.</p><a href="${esc(stepUrl('models',state))}">Choose phones to compare →</a></div>`;
     const partDefs = [
       {key:'technical', label:'What has changed (GL)', color:'#329581'},
@@ -337,7 +349,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
           : `We can show their recorded differences now, but the complete technical, price and personal-fit scoring for this exact comparison has not been validated.`;
       const leading=vmLeadPriorities.length?vmPriorityStrip(true):`<a href="${esc(stepUrl('priorities',state))}">Choose your priorities →</a>`;
       return `<article class="s5-v16-board" aria-label="ONOCRA Verdict comparison with ${safeText(other.name,60)}">
-        <div class="s5-v16-board-head"><span class="s5-v16-board-tag">SELECTED ALTERNATIVE ${index+1}</span></div>
+        <div class="s5-v16-board-head"><span class="s5-v16-board-tag">${automatic?"AUTOMATIC PREVIOUS-GENERATION REFERENCE":`SELECTED ALTERNATIVE ${index+1}`}</span></div>
         <div class="s5-v16-main-grid">
           <section class="s5-v16-visual" aria-label="Side by side phone comparison">
             <h3>AT A GLANCE · SIDE-BY-SIDE</h3>
@@ -427,32 +439,19 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   };
   const glField=(device:any,field:string):any|null=>{
     if(!device)return null;
+    if(device.brand==='Samsung'){
+      const f=samsungField(device.id,field,state.region);
+      return f?{...f,researchOnly:true,sourceType:'Samsung manufacturer reference · local SKU and independent tests pending'}:null;
+    }
     const record=glApple[device.id];
     if(device.brand==='Apple' && record){
       const local=record.regions?.[state.region];
-      // Narrow subtopics reuse the original attributable manufacturer source;
-      // derived figures are stated specifications, never independent lab results.
-      let evidence=(field==='sim'||field==='network')?local?.[field]:local?.specifications?.[field] ?? record.common?.[field];
-      if(field==='refresh'||field==='brightness'){
-        const base=local?.specifications?.display ?? record.common?.display;
-        const txt=String(base?.value??'');
-        const match=field==='refresh' ? txt.match(/(\d{2,3})\s*(?:Hz|hertz)\b/i)
-          : txt.match(/(?:up to\s*)?(\d[\d,]*)\s*nits\b/i);
-        evidence=base && match ? {...base,value:`${match[1]} ${field==='refresh'?'Hz':'nits'} (${field==='refresh'?'published refresh rate':'published brightness claim'})`} : undefined;
-      } else if(field==='ipRating'){
-        const base=local?.specifications?.connectivity ?? record.common?.connectivity;
-        const match=String(base?.value??'').match(/\bIP\d{2}\b/i);
-        evidence=base&&match?{...base,value:`${match[0].toUpperCase()} (claimed protection rating)`}:undefined;
-      } else if(field==='zoom'){
-        const base=local?.specifications?.cameras ?? record.common?.cameras;
-        const txt=String(base?.value??'');
-        const match=txt.match(/(?:\b\d+(?:\.\d+)?x\s*(?:optical(?:-quality)?|zoom)\b|\btelephoto\b)/i);
-        evidence=base&&match?{...base,value:`${match[0]} (published camera capability)`}:undefined;
-      }
-      // Independent tests and explicit support commitments require their own
-      // comparable records; never derive them from a chipset name or iOS number.
-      if(!evidence || typeof evidence.value!=='string'||!evidence.value.trim()||!safeExternal(evidence.source))return null;
-      return {...evidence,sourceType:/^https:\/\/(?:[^/]+\.)?apple\.com\//i.test(evidence.source)?'Apple manufacturer':'Outside source'};
+      // Use checked, explicit fields only. Do not derive refresh, brightness,
+      // zoom or IP from arbitrary text, or substitute a different market.
+      const evidence=(field==='sim'||field==='network')?local?.[field]:local?.specifications?.[field] ?? record.common?.[field];
+      if(!evidence || evidence.publicationApproved!==true || typeof evidence.value!=='string' || !evidence.value.trim() || !safeExternal(evidence.source))return null;
+      try{const u=new URL(evidence.source);if(u.protocol!=='https:'||!(u.hostname==='apple.com'||u.hostname.endsWith('.apple.com')))return null;}catch{return null;}
+      return {...evidence,sourceType:'Apple manufacturer (published specification)'};
     }
     const mapped:Record<string,string>={ram:'ram',storage:'storage',cameras:'cameras',battery:'battery',charging:'charging',display:'display'};
     const item=device.specs?.[mapped[field]];
@@ -460,7 +459,8 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     return {value:item.value,source:item.source,checkedAt:'Not recorded in current catalogue export',confidence:'not graded',sourceType:item.kind};
   };
   const glNumber=(s:any,key:string):{n:number,unit:string}|null=>{
-    if(!s)return null;
+    // Research-only references may describe different screen panels, configurations or methods.
+    if(!s||s.researchOnly)return null;
     const val=String(s.value);
     let m:RegExpMatchArray|null=null;
     if(key==='display')m=val.match(/(\d+(?:\.\d+)?)\s*(?:-?inch|["“”])/i);
@@ -485,7 +485,8 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     return `<div class="gl6-bars"><div><span>${safeText(other.name,35)}</span><i><b style="width:${(old.n/limit*100).toFixed(2)}%;background:#a8c3c7"></b></i><em>${fmt(old.n)} ${old.unit}</em></div><div><span>${safeText(primary.name,35)}</span><i><b style="width:${(now.n/limit*100).toFixed(2)}%;background:#36918b"></b></i><em>${fmt(now.n)} ${now.unit}</em></div><small>${esc(label)}: ${delta>0?'+':''}${delta.toFixed(1)}%. This is a physical/specification difference, not an ONOCRA quality score.</small></div>`;
   };
   const glPairKind=(current:any,other:any):string=>{
-    if(current.brand!==other.brand)return 'Different-brand technical comparison';
+    if(current.brand!==other.brand)return 'Different-brand technical comparison (not a generational leap)';
+    if(current.brand==='Samsung')return samsungRelationship(other.id,current.id);
     const a=seriesKey(current),b=seriesKey(other);
     if(a&&b&&a.line===b.line&&a.number===b.number+1&&a.tier===b.tier)return 'Direct generational comparison';
     if(a&&b&&a.line===b.line&&a.number===b.number+1)return 'Previous generation · different model tier';
@@ -496,7 +497,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     const oldText=old?safeText(old.value,340):'Not documented';
     const newText=now?safeText(now.value,340):'Not documented';
     const same=old&&now&&String(old.value).trim().toLowerCase()===String(now.value).trim().toLowerCase();
-    const status= !old||!now?'Not comparable':same?'Same recorded description':'Recorded difference';
+    const status= !old||!now?'Not comparable':old.researchOnly||now.researchOnly?'Source-linked reference; assessment pending':same?'Same recorded description':'Recorded difference';
     const src=(e:any)=>e?`<a href="${esc(e.source)}" target="_blank" rel="noopener noreferrer">${esc(e.sourceType||'Source')} ↗</a>${e.checkedAt?` · checked ${safeText(e.checkedAt,20)}`:''}${e.confidence?` · stated confidence ${safeText(e.confidence,12)}`:''}`:'Source not in website research';
     return `<div class="gl6-evidence-row"><div class="gl6-evidence-top"><b>${esc(glNames[field]||field)}</b><span class="gl6-mark">${status}</span></div>
       <div class="gl6-values"><div><small>${safeText(other.name,55)}</small><p>${oldText}</p><small>${src(old)}</small></div><div><small>${safeText(primary.name,55)}</small><p>${newText}</p><small>${src(now)}</small></div></div>
@@ -574,6 +575,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   const glComparisonMeaning=(older:any,newer:any,key:string):{change:string,impact:string,tone:string,highlight:string}=>{
     const a=glField(older,key),b=glField(newer,key);
     if(!a||!b)return {change:'Not established',impact:'More research needed',tone:'unknown',highlight:''};
+    if(a.researchOnly||b.researchOnly)return {change:'Reference comparison',impact:'Source-market descriptions; exact variant and real-world benefit unverified',tone:'neutral',highlight:'Source-linked reference only'};
     const oldNum=glNumber(a,key),newNum=glNumber(b,key);
     if(oldNum&&newNum&&oldNum.unit===newNum.unit){
       const d=newNum.n-oldNum.n;
@@ -607,7 +609,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   };
   const glShownSpec=(d:any,key:string)=>{
     const e=glField(d,key);
-    return e?safeText(e.value,220):'<span class="gl10-missing">Not documented</span>';
+    return e? safeText(e.value,220)+(e.researchOnly?`<small class="s5-spec-source">${safeText(e.scope,130)} · <a href="${esc(e.source)}" target="_blank" rel="noopener noreferrer">Manufacturer reference ↗</a> · ${safeText(e.note,220)}</small>`:''):'<span class="gl10-missing">Not documented</span>';
   };
   const glCategoryHighlight=(primary:any,other:any,cat:any):string=>{
     const changes=(cat.keys as string[]).map((key)=>({key,out:glComparisonMeaning(other,primary,key)}))
@@ -637,6 +639,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     const old=glField(older,key),now=glField(newer,key);
     const a=glNumber(old,key),b=glNumber(now,key);
     if(!old||!now)return {signal:'unknown',arrow:'?',change:'Not checked',result:'Unverified',explanation:'Comparable evidence is missing'};
+    if(old.researchOnly||now.researchOnly)return {signal:'neutral',arrow:'↔',change:'Source-linked reference',result:'Assessment pending',explanation:meaning.impact};
     if(signal==='same'){
       const exact=String(old.value||'').trim().toLowerCase()===String(now.value||'').trim().toLowerCase();
       if(!exact && a&&b&&a.unit===b.unit){
@@ -913,7 +916,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     let main:number|null=null,alt:number|null=null;
     if(a!==null&&b!==null){
       if(Math.abs((a-b)-diff)<epsilon){main=a;alt=b;}
-      else if(Math.abs((b-a)-diff)<epsilon){main=b;alt=a;}
+      // No reverse attribution: the gate always returns primary minus alternative.
     }
     return {diff,main,alt,percent:alt!==null?diff/alt*100:null,found:main!==null&&alt!==null};
   };
@@ -1120,7 +1123,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     return `<details class="s5-panel vm16-main" id="s5-vm">
       <summary class="s5-report-title vm16-main-summary"><span class="s5-num">5</span><h2>Value Matrix (VM)</h2><span class="s5-chip">Is the extra cost justified?</span><span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span></summary>
       <div class="vm16-main-body"><p class="vm16-intro">Buyer-focused value: four fixed assessment areas and your ranked priorities, balanced against the verified extra cost. A verdict appears only when the evidence supports it.</p>
-        ${matches.map((other:any,i:number)=>vmCard(primary,other,i+1,alternatives.length===0)).join('')}
+        ${matches.map((other:any,i:number)=>primary.brand!==other.brand && [primary.brand,other.brand].some(b=>b==='Apple'||b==='Samsung') ? `<article class="vm16-card"><h3>Different-brand Value Matrix · ${safeText(primary.name,70)} vs ${safeText(other.name,70)}</h3>${crossBody({model:primary,other,region:state.region})}</article>` : vmCard(primary,other,i+1,alternatives.length===0)).join('')}
         ${matches.length?'':'<p class="s5-quiet">Please select an alternative model in Step 4 before asking for a value comparison.</p>'}
       </div>
     </details>`;
@@ -1131,7 +1134,8 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   } else {
     const prev=automaticPredecessor(model);
     const topSet=prev ? (leaps.find(l=>l.to===model.id && l.from===prev.id)
-      || buildAppleGLFromEvidence(prev,model)) : null;
+      || buildAppleGLFromEvidence(prev,model)
+      || buildSamsungGLFromEvidence(prev,model,state.region)) : null;
     const chain:any[]=[];
     if(topSet){
       let cur=model.id;
@@ -1175,9 +1179,10 @@ import { appleRegionalData } from "@/data/appleRegionalData";
           <span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span>
         </summary>
         <div class="gl14-verdict-body" id="s5-verdict-more">
-          ${pairDashboard(model,selected.slice(1))}
+          ${pairDashboard(model,selected.length>1?selected.slice(1):prev?[prev]:[],selected.length===1&&!!prev)}
         </div>
       </details>
+      ${selected.some(d=>d.brand==="Samsung")?`<p class="flow-note">Samsung V19: source-market manufacturer research references. Local availability, variant, independent tests and numerical judgements remain unverified.</p>`:""}
       ${gl7Report(model,selected.slice(1),prev)}
       ${vmReport(model,selected.slice(1),prev)}
       ${footer()}`;
