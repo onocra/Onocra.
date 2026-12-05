@@ -14,8 +14,58 @@ import { translatePhonesText } from "@/data/phonesTranslations";
 const hubPathname = Astro.url.pathname.replace(/\/+$/, "");
 const isPhonesHub = hubPathname === "/phones" || hubPathname === "/de/phones";
 const isGermanHub = hubPathname === "/de/phones";
+const isPhonesReview = /^\/(?:de\/)?phones\/reviews(?:\/|$)/.test(hubPathname);
+const isGermanReviewPath = isPhonesReview && hubPathname.startsWith("/de/");
+const usePhonesMaster = isPhonesHub || isPhonesReview;
 const locale = isGermanHub ? "de" : (Astro.currentLocale ?? config.site.lang);
 const t = (text: string) => translatePhonesText(text, isGermanHub ? "de" : "en");
+// Review routes are static and do not yet have a translated verdict body. A
+// review-specific, query-aware navigation switch must not send a visitor to a
+// different model-selection route, or silently claim the research is translated.
+const reviewGerman: Record<string, string> = {
+  "HOME": "START", "Home": "Startseite", "FIX": "REPARIEREN", "DECODE": "VERSTEHEN",
+  "COMPARE": "VERGLEICHEN", "CHOOSE": "AUSWÄHLEN",
+  "Fix Your Phone or Tablet": "Probleme mit Smartphone oder Tablet lösen",
+  "Solve device problems with practical, step-by-step help.": "Geräteprobleme mit praktischen Schritt-für-Schritt-Hilfen lösen.",
+  "Understand Phones & Tablets": "Smartphones und Tablets verstehen",
+  "Build the know-how before comparing, buying or upgrading.": "Wissen aufbauen, bevor Sie vergleichen, kaufen oder ein Upgrade planen.",
+  "Compare Phones & Tablets": "Smartphones und Tablets vergleichen",
+  "Compare generations, models, value, evidence and family fit.": "Generationen, Modelle, Preis-Leistung, Quellen und Familientauglichkeit vergleichen.",
+  "Choose What You Buy": "Das passende Gerät auswählen",
+  "Move from comparison to the right phone or tablet for your needs.": "Vom Vergleich zum passenden Smartphone oder Tablet für Ihre Bedürfnisse.",
+  "How can ONOCRA help you today?": "Wie kann ONOCRA Ihnen heute helfen?",
+  "Quick Help": "Soforthilfe", "Diagnostics & Guides": "Diagnose & Anleitungen",
+  "Digital Parenting": "Digitale Erziehung", "Explore Your Devices": "Ihre Geräte entdecken",
+  "Guides": "Anleitungen", "Latest from ONOCRA": "Neues von ONOCRA",
+  "Reviews & Comparisons": "Tests & Vergleiche", "Compare Phones": "Smartphones vergleichen",
+  "Compare Tablets": "Tablets vergleichen", "Our Evaluation Approach": "Unser Bewertungsansatz",
+  "Choose with Confidence": "Sicher auswählen", "Phones Gallery": "Smartphone-Galerie",
+  "Tablets Gallery": "Tablet-Galerie", "Stores & Buying Platforms": "Händler & Kaufplattformen",
+  "Phones & Tablets Hub": "Smartphones & Tablets", "ONOCRA Help": "ONOCRA-Hilfe",
+  "Quick Help · Practical Answers": "Soforthilfe · Praktische Antworten",
+  "Start Comparison · Step 1": "Vergleich starten · Schritt 1", "Stay in the Loop": "Auf dem Laufenden bleiben",
+  "Contact": "Kontakt", "Search ONOCRA": "ONOCRA durchsuchen", "Search…": "Suchen…",
+  "Go to ONOCRA home page": "Zur ONOCRA-Startseite",
+  "ONOCRA Home — TechnoNavigation Made Easy": "ONOCRA-Startseite — TechnoNavigation Made Easy",
+  "ONOCRA — TechnoNavigation Made Easy": "ONOCRA — TechnoNavigation Made Easy",
+  "Switch between light and dark theme": "Zwischen hellem und dunklem Design wechseln",
+  "Change appearance": "Darstellung ändern",
+  "Open Phones and Tablets navigation": "Smartphone- und Tablet-Navigation öffnen",
+  "Fix, decode, compare and choose": "Reparieren, verstehen, vergleichen und auswählen",
+  "Phones and Tablets navigation": "Smartphone- und Tablet-Navigation",
+  "Phones and Tablets section navigation": "Bereichsnavigation für Smartphones und Tablets",
+};
+const reviewDE = (text: string) => reviewGerman[text] ?? translatePhonesText(text, "de");
+const reviewText = (text: string) => isPhonesReview ? { "data-ph-copy-en": text, "data-ph-copy-de": reviewDE(text) } : {};
+const reviewAttr = (attr: string, text: string) => isPhonesReview ? {
+  [`data-ph-${attr}-en`]: text, [`data-ph-${attr}-de`]: reviewDE(text),
+} : {};
+const reviewLink = (path: string) => {
+  if (!isPhonesReview) return {};
+  const en = path === homeURL ? "/" : path;
+  const de = en === "/" ? "/de/" : en === "/phones/" || en.startsWith("/phones/#") ? `/de${en}` : en;
+  return { "data-ph-href-en": en, "data-ph-href-de": de };
+};
 const hubPath = (path: string) =>
   isGermanHub && (path === "/phones/" || path.startsWith("/phones/#")) ? `/de${path}` : path;
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
@@ -89,7 +139,7 @@ const sidebarLinks = [
   { icon: "✉", label: "Contact", path: "/contact/" },
 ];
 ---
-<header class="hubbar ph-hub-header" data-hubbar data-phones-master={isPhonesHub ? "true" : undefined}>
+<header class="hubbar ph-hub-header" data-hubbar data-phones-master={usePhonesMaster ? "true" : undefined} data-phones-review={isPhonesReview ? "true" : undefined}>
   <svg class="hb-leaves hb-leaves--left" viewBox="0 0 180 170" aria-hidden="true" focusable="false">
   <g class="hb-sprig-stem">
     <path d="M7 169 C20 134 39 102 69 73 C103 40 129 24 169 -4" />
@@ -246,60 +296,60 @@ const sidebarLinks = [
   </svg>
 
   <div class="hb-utility-row">
-    <a href={homeURL} class="hb-logo" aria-label={t("ONOCRA Home — TechnoNavigation Made Easy")}>
+    <a href={homeURL} class="hb-logo" aria-label={t("ONOCRA Home — TechnoNavigation Made Easy")} {...reviewLink(homeURL)} {...reviewAttr("aria", "ONOCRA Home — TechnoNavigation Made Easy")}>
       <!-- Same approved dual-artwork approach as the locked homepage header. -->
-      <img class="hb-logo-light" src="/Header/logonamehero.png" alt={t("ONOCRA — TechnoNavigation Made Easy")} width="2048" height="682" loading="eager" decoding="async" />
+      <img class="hb-logo-light" src="/Header/logonamehero.png" alt={t("ONOCRA — TechnoNavigation Made Easy")} {...reviewAttr("alt", "ONOCRA — TechnoNavigation Made Easy")} width="2048" height="682" loading="eager" decoding="async" />
       <img class="hb-logo-dark" src="/Header/logonamehero-dark.png" alt="" aria-hidden="true" width="2172" height="724" loading="eager" decoding="async" />
     </a>
     <div class="hb-tools">
       <form class="hb-search" action={searchURL} method="get" role="search">
-        <label class="hb-sr" for="hb-q">{t("Search ONOCRA")}</label>
+        <label class="hb-sr" for="hb-q" {...reviewText("Search ONOCRA")}>{t("Search ONOCRA")}</label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m20 20-4.2-4.2"></path></svg>
-        <input id="hb-q" name="q" type="search" placeholder={t("Search…")} autocomplete="off" />
+        <input id="hb-q" name="q" type="search" placeholder={t("Search…")} {...reviewAttr("placeholder", "Search…")} autocomplete="off" />
       </form>
-      <button id="theme-btn" type="button" class="hb-icon" aria-label={t("Switch between light and dark theme")} title={t("Change appearance")}>
+      <button id="theme-btn" type="button" class="hb-icon" aria-label={t("Switch between light and dark theme")} title={t("Change appearance")} {...reviewAttr("aria", "Switch between light and dark theme")} {...reviewAttr("title", "Change appearance")}>
         <svg class="hb-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg>
         <svg class="hb-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path></svg>
       </button>
-      <button type="button" class="hb-icon hb-menu-button" data-hb-toggle aria-expanded="false" aria-controls="hb-menu" aria-label={t("Open Phones and Tablets navigation")}>
+      <button type="button" class="hb-icon hb-menu-button" data-hb-toggle aria-expanded="false" aria-controls="hb-menu" aria-label={t("Open Phones and Tablets navigation")} {...reviewAttr("aria", "Open Phones and Tablets navigation")}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
       </button>
     </div>
   </div>
   <div class="hb-nav-row">
-    <a class="ph-header-home" href={homeURL} aria-label={t("Go to ONOCRA home page")}>{t("HOME")}</a>
-    <nav class="ph-journey-nav" aria-label={t("Fix, decode, compare and choose")}>
+    <a class="ph-header-home" href={homeURL} aria-label={t("Go to ONOCRA home page")} {...reviewLink(homeURL)} {...reviewText("HOME")} {...reviewAttr("aria", "Go to ONOCRA home page")}>{t("HOME")}</a>
+    <nav class="ph-journey-nav" aria-label={t("Fix, decode, compare and choose")} {...reviewAttr("aria", "Fix, decode, compare and choose")}>
       {journeyGroups.map((group) => (
         <details class={`ph-journey-group ph-journey-${group.id}`}>
           <summary class="ph-journey-button">
-            <span>{t(group.label)}</span>{!isPhonesHub && <span class="ph-journey-caret" aria-hidden="true">⌄</span>}
+            <span {...reviewText(group.label)}>{t(group.label)}</span>{!usePhonesMaster && <span class="ph-journey-caret" aria-hidden="true">⌄</span>}
           </summary>
           <div class="ph-journey-dropdown">
-            <p class="ph-journey-kicker">{t(group.label)}</p>
-            <strong>{t(group.title)}</strong>
-            <small>{t(group.summary)}</small>
+            <p class="ph-journey-kicker" {...reviewText(group.label)}>{t(group.label)}</p>
+            <strong {...reviewText(group.title)}>{t(group.title)}</strong>
+            <small {...reviewText(group.summary)}>{t(group.summary)}</small>
             <div class="ph-journey-links">
-              {group.links.map((item) => <a href={hubPath(item.path)}>{t(item.label)}<span aria-hidden="true">→</span></a>)}
+              {group.links.map((item) => <a href={hubPath(item.path)} {...reviewText(item.label)} {...reviewLink(item.path)}>{t(item.label)}<span aria-hidden="true">→</span></a>)}
             </div>
           </div>
         </details>
       ))}
     </nav>
   </div>
-  <nav class="hb-panel hb-menu ph-mobile-nav" id="hb-menu" aria-label={t("Phones and Tablets navigation")} hidden>
-    <a class="ph-mobile-home" href={homeURL}>{t("Home")}</a>
+  <nav class="hb-panel hb-menu ph-mobile-nav" id="hb-menu" aria-label={t("Phones and Tablets navigation")} {...reviewAttr("aria", "Phones and Tablets navigation")} hidden>
+    <a class="ph-mobile-home" href={homeURL} {...reviewText("Home")} {...reviewLink(homeURL)}>{t("Home")}</a>
     {journeyGroups.map((group) => (
       <div class="ph-mobile-group">
-        <strong>{t(group.label)}</strong>
-        <span>{t(group.title)}</span>
-        {group.links.map((item) => <a href={hubPath(item.path)}>{t(item.label)}</a>)}
+        <strong {...reviewText(group.label)}>{t(group.label)}</strong>
+        <span {...reviewText(group.title)}>{t(group.title)}</span>
+        {group.links.map((item) => <a href={hubPath(item.path)} {...reviewText(item.label)} {...reviewLink(item.path)}>{t(item.label)}</a>)}
       </div>
     ))}
   </nav>
 </header>
 
 <!-- Page-only sidebar. Layout's original sidebar remains unchanged on all other pages. -->
-<aside class="onocra-sidebar ph-sidebar" aria-label={t("Phones and Tablets section navigation")}>
+<aside class="onocra-sidebar ph-sidebar" aria-label={t("Phones and Tablets section navigation")} {...reviewAttr("aria", "Phones and Tablets section navigation")}>
   <svg class="ph-sidebar-leaf internet-sidebar-decor" viewBox="0 0 136 280" aria-hidden="true" focusable="false">
     <g class="wifi-vine-stems" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
       <path d="M6 272C19 226 49 213 40 163S57 77 112 8"/><path d="M40 177C13 149 4 132 9 109"/><path d="M48 122C84 132 109 113 125 90"/>
@@ -319,9 +369,9 @@ const sidebarLinks = [
     </g>
   </svg>
   <div class="onocra-sidebar-inner">
-    <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label={t("Phones and Tablets section navigation")}>
+    <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label={t("Phones and Tablets section navigation")} {...reviewAttr("aria", "Phones and Tablets section navigation")}>
       {sidebarLinks.map((item) => (
-        <a href={hubPath(item.path)} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{t(item.label)}</span></a>
+        <a href={hubPath(item.path)} data-ph-side-link {...reviewLink(item.path)}><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span {...reviewText(item.label)}>{t(item.label)}</span></a>
       ))}
     </nav>
   </div>
@@ -335,7 +385,13 @@ const sidebarLinks = [
     <a href="/de/phones/" data-astro-reload lang="de" title="Deutsch" data-language-name="Deutsch (German)" aria-label="Zu Deutsch wechseln" aria-current={isGermanHub ? "page" : undefined}>DE</a>
   </nav>
 )}
-
+{isPhonesReview && (
+  <nav class="phones-sticky-language" data-ph-review-switch aria-label="Review navigation language">
+    <a href={`${Astro.url.pathname}?lang=en`} data-ph-review-language="en" lang="en" title="English" data-language-name="English" aria-label="Switch navigation to English" aria-current={!isGermanReviewPath ? "page" : undefined}>EN</a>
+    <a href={`${Astro.url.pathname}?lang=de`} data-ph-review-language="de" lang="de" title="Deutsch — Navigation; Vergleichsinhalte auf Englisch" data-language-name="Deutsch · Navigation (Vergleichsinhalte auf Englisch)" aria-label="Navigation auf Deutsch; Vergleichsinhalte derzeit auf Englisch" aria-current={isGermanReviewPath ? "page" : undefined}>DE</a>
+    <span class="ph-review-language-announcement" aria-live="polite"></span>
+  </nav>
+)}
 
 <style is:global>
   .hubbar {
@@ -2038,3 +2094,121 @@ html:is(.dark,[data-theme="dark"]) .ph-sidebar .ph-flat-sidebar > a:focus-visibl
   opacity: .7;
 }
 </style>
+
+
+<style is:global>
+/* V3: Phones review header only. Retain all existing navigation destinations,
+   menu interactions, review controls and the shared light/dark theme. */
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .ph-hub-header .ph-header-home {
+  background: linear-gradient(180deg,#30483f,#263b34) !important;
+  border-color:#71877a !important;
+  color:#f1f5ed !important;
+  -webkit-text-fill-color:#f1f5ed !important;
+  box-shadow:0 3px 0 #6e6347,0 7px 12px -8px #000 !important;
+  opacity:1 !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .ph-hub-header .ph-header-home:is(:hover,:focus-visible) {
+  color:#ffdb91 !important;
+  -webkit-text-fill-color:#ffdb91 !important;
+  border-color:#d6b470 !important;
+}
+.ph-hub-header[data-phones-review="true"] .ph-journey-group > summary {list-style:none;}
+.ph-hub-header[data-phones-review="true"] .ph-journey-group > summary::marker {content:"";}
+.ph-hub-header[data-phones-review="true"] .ph-journey-group > summary::-webkit-details-marker {display:none;}
+.ph-hub-header[data-phones-review="true"] .ph-journey-caret {display:none !important;}
+/* Only the decorative artwork is softened. Leave logo, labels, search and
+   menu controls at full opacity; artwork must never capture a pointer. */
+.ph-hub-header[data-phones-review="true"] > svg.hb-leaves,
+.ph-hub-header[data-phones-review="true"] > svg.hb-botanical-ribbon {
+  opacity:.18 !important;
+  filter:none !important;
+  pointer-events:none !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .ph-hub-header[data-phones-review="true"] > svg.hb-leaves,
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .ph-hub-header[data-phones-review="true"] > svg.hb-botanical-ribbon {
+  opacity:.13 !important;
+  filter:saturate(.7) !important;
+}
+/* The slim existing right-hand rail keeps its hub styling. */
+.phones-sticky-language[data-ph-review-switch] {isolation:isolate;}
+.ph-review-language-announcement {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+</style>
+
+<script>
+  // Query-aware review navigation language. No reload when switching; this
+  // preserves unsubmitted selections, current comparison and scroll position.
+  // Isolated session preference also survives each static Astro step's URL builder.
+  const reviewLanguageWindow = window as Window & { __phReviewLangV3?: boolean };
+  if (!reviewLanguageWindow.__phReviewLangV3) {
+    reviewLanguageWindow.__phReviewLangV3 = true;
+    type ReviewLang = "en" | "de";
+    const preferenceKey = "onocra.phones.review.language";
+    const isReviewRoute = () => /^\/(?:de\/)?phones\/reviews(?:\/|$)/.test(location.pathname);
+    const validLanguage = (val: string | null): ReviewLang | null => val === "en" || val === "de" ? val : null;
+    const currentLanguage = (): ReviewLang => {
+      const inURL = validLanguage(new URLSearchParams(location.search).get("lang"));
+      if (inURL) return inURL;
+      if (location.pathname.startsWith("/de/")) return "de";
+      try { return validLanguage(sessionStorage.getItem(preferenceKey)) ?? "en"; } catch { return "en"; }
+    };
+    const remember = (lang: ReviewLang) => { try { sessionStorage.setItem(preferenceKey, lang); } catch { /* URL remains authoritative. */ } };
+    const linkFor = (lang: ReviewLang) => {
+      const url = new URL(location.href);
+      url.searchParams.set("lang", lang);
+      return url.pathname + url.search + url.hash;
+    };
+    const paint = (lang: ReviewLang, announce = false) => {
+      if (!isReviewRoute()) return;
+      const rail = document.querySelector<HTMLElement>("[data-ph-review-switch]");
+      if (!rail) return;
+      remember(lang);
+      const scopes = document.querySelectorAll<HTMLElement>('.ph-hub-header[data-phones-review="true"], .ph-sidebar');
+      scopes.forEach(scope => {
+        scope.lang = lang;
+        scope.querySelectorAll<HTMLElement>("[data-ph-copy-en]").forEach(el => {
+          const copy = el.getAttribute(`data-ph-copy-${lang}`);
+          if (copy == null) return;
+          // The dropdown links contain a decorative arrow; keep it intact.
+          const node = Array.from(el.childNodes).find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+          if (node) node.textContent = copy;
+          else if (!el.children.length) el.textContent = copy;
+        });
+        // Include the scope itself for the sidebar's aria-label.
+        for (const attr of ["aria", "placeholder", "title", "alt", "href"]) {
+          const candidates = [...scope.querySelectorAll<HTMLElement>(`[data-ph-${attr}-en]`)];
+          if (scope.hasAttribute(`data-ph-${attr}-en`)) candidates.unshift(scope);
+          candidates.forEach(el => {
+            const value = el.getAttribute(`data-ph-${attr}-${lang}`);
+            if (value != null) el.setAttribute(attr === "aria" ? "aria-label" : attr, value);
+          });
+        }
+      });
+      rail.lang = lang;
+      rail.setAttribute("aria-label", lang === "de" ? "Navigationssprache auswählen" : "Review navigation language");
+      rail.querySelectorAll<HTMLAnchorElement>("[data-ph-review-language]").forEach(link => {
+        const target = validLanguage(link.dataset.phReviewLanguage ?? null);
+        if (!target) return;
+        link.href = linkFor(target);
+        if (target === lang) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+      const status = rail.querySelector<HTMLElement>(".ph-review-language-announcement");
+      if (status && announce) status.textContent = lang === "de" ? "Navigation auf Deutsch. Vergleichsinhalte derzeit auf Englisch." : "Navigation in English.";
+    };
+    const init = () => paint(currentLanguage());
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element) || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const button = event.target.closest<HTMLAnchorElement>("[data-ph-review-switch] [data-ph-review-language]");
+      if (!button || !isReviewRoute()) return;
+      const lang = validLanguage(button.dataset.phReviewLanguage ?? null);
+      if (!lang) return;
+      event.preventDefault();
+      history.replaceState(history.state, "", linkFor(lang));
+      paint(lang, true);
+    });
+    document.addEventListener("astro:page-load", init);
+    window.addEventListener("pageshow", init);
+    window.addEventListener("popstate", init);
+    init();
+  }
+</script>
