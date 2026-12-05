@@ -57,7 +57,9 @@ const de: Record<string, string> = {
   "Search": "Suchen",
   "Menu": "Menü",
   "Close": "Schließen",
-  "Policies & Site Information": "Richtlinien & Website-Infos"
+  "Policies & Site Information": "Richtlinien & Website-Infos",
+  "About & Philosophy": "Über ONOCRA & Philosophie",
+  "Policies & Sitemap": "Richtlinien & Sitemap"
 };
 const tr = (value: string): string => isDe ? (de[value] ?? value) : value;
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
@@ -71,7 +73,7 @@ const journeyGroups = [
     title: "Why ONOCRA Exists",
     summary: "Purpose first — then the evidence that makes the mission matter.",
     links: [
-      { label: "Our Core Philosophy", path: "/philosophy/" },
+      { label: "About & Philosophy", path: "/philosophy/" },
       { label: "Philosophy in Motion", path: "/philosophy/#philosophy-video" },
       { label: "Why This Matters", path: "/philosophy/#why-it-matters" },
     ],
@@ -113,7 +115,7 @@ const journeyGroups = [
 
 const sidebarLinks = [
   { icon: "⌂", label: "Home", path: homeURL },
-  { icon: "◎", label: "Our Core Philosophy", path: "/philosophy/" },
+  { icon: "◎", label: "About & Philosophy", path: "/philosophy/" },
   { icon: "▶", label: "Philosophy in Motion", path: "/philosophy/#philosophy-video" },
   { icon: "?", label: "Why This Matters", path: "/philosophy/#why-it-matters" },
   { icon: "✦", label: "What ONOCRA Stands For", path: "/philosophy/#what-we-stand-for" },
@@ -124,7 +126,7 @@ const sidebarLinks = [
   { icon: "◆", label: "The ONOCRA Promise", path: "/philosophy/#onocra-promise" },
   { icon: "➜", label: "Continue with ONOCRA", path: "/philosophy/#explore-onocra" },
   { icon: "✉", label: "Contact", path: "/contact/" },
-  { icon: "▤", label: "Policies & Site Information", path: "/policies/" },
+  { icon: "▤", label: "Policies & Sitemap", path: "/policies/" },
 ];
 
 const localPath = (p: string) => {
@@ -316,7 +318,7 @@ const localPath = (p: string) => {
       {journeyGroups.map((group) => (
         <details class={`ph-journey-group ph-journey-${group.id}`}>
           <summary class="ph-journey-button">
-            <span>{tr(group.label)}</span><span class="ph-journey-caret" aria-hidden="true">⌄</span>
+            <span>{tr(group.label)}</span>
           </summary>
           <div class="ph-journey-dropdown">
             <p class="ph-journey-kicker">{tr(group.label)}</p>
@@ -339,6 +341,8 @@ const localPath = (p: string) => {
         {group.links.map((item) => <a href={localPath(item.path)}>{tr(item.label)}</a>)}
       </div>
     ))}
+    <a class="ph-mobile-home" href={url("contact/")}>{tr("Contact")}</a>
+    <a class="ph-mobile-home" href={url("policies/")}>{tr("Policies & Sitemap")}</a>
   </nav>
 </header>
 
@@ -365,7 +369,7 @@ const localPath = (p: string) => {
   <div class="onocra-sidebar-inner">
     <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label={tr("Core Philosophy section navigation")}>
       {sidebarLinks.map((item) => (
-        <a href={localPath(item.path)} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{tr(item.label)}</span></a>
+        <a href={localPath(item.path)} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span class="onocra-sidebar-nav-label">{tr(item.label)}</span></a>
       ))}
     </nav>
   </div>
@@ -2002,4 +2006,62 @@ html body .ph-hub-header svg.hb-leaves--left {left:-48px !important;}
 html:is(.dark,[data-theme="dark"]) body .ph-hub-header svg.hb-leaves {opacity:.17 !important;}
 .ph-hub-header .ph-journey-nav, .ph-hub-header .ph-journey-group {min-width:0;}
 .ph-hub-header .ph-journey-group summary {white-space:normal;overflow-wrap:break-word;}
+</style>
+
+<style is:global>
+/* V2 — match Homepage navigation typography, with no chevron on the summary. */
+html body .ph-hub-header :is(.ph-journey-button,.ph-header-home) {
+  font-family:var(--font-manrope),Arial,sans-serif !important;
+  font-size:10.5px !important;
+  line-height:1.2 !important;
+  font-weight:800 !important;
+  letter-spacing:.01em !important;
+}
+.ph-hub-header .ph-journey-button {list-style:none !important;}
+.ph-hub-header .ph-journey-button::marker {content:"" !important;}
+.ph-hub-header .ph-journey-button::-webkit-details-marker {display:none !important;}
+.ph-hub-header .ph-journey-button::after {display:none !important;content:none !important;}
+html body .ph-hub-header svg.hb-leaves {
+  opacity:.085 !important;
+  filter:saturate(.5);
+  pointer-events:none !important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) body .ph-hub-header svg.hb-leaves {
+  opacity:.07 !important;
+}
+html:has(.ph-hub-header) .ph-sidebar .internet-sidebar-decor {
+  opacity:.08 !important;
+  filter:saturate(.5);
+  pointer-events:none !important;
+}
+@media(min-width:900px) {
+  html:has(.ph-hub-header) .ph-sidebar .onocra-sidebar-inner {
+    padding:8px 6px 12px !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+  }
+  html:has(.ph-hub-header) .ph-sidebar .ph-flat-sidebar {gap:3px !important;}
+  html:has(.ph-hub-header) .ph-sidebar .ph-flat-sidebar > a {
+    min-height:42px !important;
+    padding:5px 6px !important;
+    gap:6px !important;
+    border-radius:8px !important;
+  }
+  html:has(.ph-hub-header) .ph-sidebar .onocra-sidebar-nav-label {
+    font-family:var(--font-manrope),Arial,sans-serif !important;
+    font-size:12px !important;
+    line-height:1.28 !important;
+    font-weight:700 !important;
+    letter-spacing:.005em !important;
+    white-space:normal !important;
+    overflow-wrap:break-word !important;
+    min-width:0;
+  }
+}
+.ph-hub-header .ph-mobile-nav a {
+  font-family:var(--font-manrope),Arial,sans-serif !important;
+  font-size:12px !important;
+  line-height:1.28 !important;
+  font-weight:700 !important;
+}
 </style>
