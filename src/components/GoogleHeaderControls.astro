@@ -4,7 +4,7 @@
  * Google discovery links — not account registration or authentication.
  * Canonical host comes from Astro's site configuration, not a preview URL.
  * Supply newsPublicationUrl only when ONOCRA's actual Google News publication
- * address is known; until then, the Follow link opens a publication search.
+ * address is known; until then, the Follow link is not rendered.
  */
 interface Props {
   placement?: "header" | "menu";
@@ -16,21 +16,17 @@ const { placement = "header", newsPublicationUrl, siteDomain } = Astro.props;
 const host = siteDomain?.trim() || Astro.site?.hostname || "";
 const favoriteUrl = new URL("https://www.google.com/preferences/favorites");
 if (host) favoriteUrl.searchParams.set("q", host);
-const newsSearchUrl = new URL("https://news.google.com/search");
-newsSearchUrl.searchParams.set("q", "ONOCRA");
 let directNewsUrl: URL | undefined;
 if (newsPublicationUrl) {
   try {
     const candidate = new URL(newsPublicationUrl);
-    if (candidate.origin === "https://news.google.com" && candidate.pathname.startsWith("/publications/")) {
+    if (candidate.origin === "https://news.google.com" && /^\/publications\/[^/]+\/?$/.test(candidate.pathname)) {
       directNewsUrl = candidate;
     }
-  } catch { /* Keep the safe Google News search fallback. */ }
+  } catch { /* No verified publication URL: keep Follow hidden. */ }
 }
 const german = Astro.currentLocale === "de" || Astro.url.searchParams.get("lang") === "de";
-const followHint = directNewsUrl
-  ? (german ? "ONOCRA auf Google News folgen" : "Follow ONOCRA on Google News")
-  : (german ? "ONOCRA in Google News suchen und folgen, falls verfügbar" : "Find ONOCRA on Google News and follow if listed");
+const followHint = german ? "ONOCRA auf Google News folgen" : "Follow ONOCRA on Google News";
 ---
 <div class:list={["on-google-controls", `on-google-controls--${placement}`]} role="group" aria-label={german ? "ONOCRA bei Google entdecken" : "Discover ONOCRA on Google"}>
   <svg class="on-google-mark" viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false">
@@ -42,10 +38,12 @@ const followHint = directNewsUrl
   <a class="on-google-link" href={favoriteUrl.toString()} target="_blank" rel="noopener noreferrer" title={german ? "ONOCRA zu Google-Favoriten hinzufügen" : "Add ONOCRA to Google favorites"}>
     <span class="on-google-en" lang="en">Add to favorites</span><span class="on-google-de" lang="de">Zu Favoriten</span>
   </a>
-  <a class="on-google-link" href={(directNewsUrl ?? newsSearchUrl).toString()} target="_blank" rel="noopener noreferrer" title={followHint}>
-    <span class="on-google-en" lang="en">{directNewsUrl ? "Follow" : "Follow on News"}</span><span class="on-google-de" lang="de">{directNewsUrl ? "Folgen" : "News folgen"}</span>
-    <span class="on-google-visually-hidden">{directNewsUrl ? " — Google News" : german ? " — Quelle suchen, falls verfügbar" : " — find the publication if listed"}</span>
-  </a>
+  {directNewsUrl && (
+    <a class="on-google-link" href={directNewsUrl.toString()} target="_blank" rel="noopener noreferrer" title={followHint}>
+      <span class="on-google-en" lang="en">Follow</span><span class="on-google-de" lang="de">Folgen</span>
+      <span class="on-google-visually-hidden"> — Google News</span>
+    </a>
+  )}
 </div>
 <style>
   .on-google-controls {
@@ -120,4 +118,3 @@ const followHint = directNewsUrl
   }
   @media (prefers-reduced-motion: reduce) { .on-google-link { transition: none; } }
 </style>
-
