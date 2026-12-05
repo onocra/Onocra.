@@ -5,7 +5,76 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import config from "@/config";
 
-const locale = Astro.currentLocale ?? config.site.lang;
+const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
+const isGerman = locale === "de";
+const dgWords: Record<string, string> = {
+  "Interactive Diagnostics & Guidance | ONOCRA": "Interaktive Diagnose & Ratgeber | ONOCRA",
+  "Start with what you need today: quick help, reading, video learning, peer guidance, or skills and certification. ONOCRA guides you step by step.": "Beginnen Sie mit Ihrem Anliegen: Soforthilfe, Lesen, Videolernen, Beratung oder Kompetenzaufbau und Zertifizierung. ONOCRA führt Sie Schritt für Schritt.",
+  "Interactive D&G Platform": "Interaktive Diagnose & Ratgeber",
+  "What do you want to do today?": "Was möchten Sie heute tun?",
+  "Choose your main purpose. We’ll narrow it down step by step and take you to the most relevant ONOCRA help, knowledge, learning or guidance.": "Wählen Sie Ihr Hauptanliegen. Schritt für Schritt gelangen Sie zur passenden Hilfe, zu Wissen, Lernangeboten oder Beratung von ONOCRA.",
+  "Simple": "Einfach",
+  "Personalised": "Individuell",
+  "Step by Step": "Schritt für Schritt",
+  "For Ordinary Householders": "Für den Alltag zu Hause",
+  "I’ll guide you to the right section based on your needs. You can change your choice at any time.": "Ich führe Sie zum passenden Bereich. Sie können Ihre Auswahl jederzeit ändern.",
+  "Main purpose": "Hauptanliegen",
+  "Choose what you want to do": "Wählen Sie Ihr Ziel",
+  "Choose your area": "Bereich wählen",
+  "Relevant to your purpose": "Passend zu Ihrem Ziel",
+  "Choose a category": "Kategorie wählen",
+  "More specific": "Genauer auswählen",
+  "Refine your need": "Anliegen präzisieren",
+  "Exact topic or issue": "Konkretes Thema oder Problem",
+  "Your ONOCRA platform": "Ihre ONOCRA-Plattform",
+  "Exact interaction you need": "Die passende Unterstützung",
+  "Choose what you want to do today": "Wählen Sie, was Sie heute tun möchten",
+  "Fix a Problem": "Problem beheben",
+  "(FIX · Quick Help)": "(FIX · Soforthilfe)",
+  "Get quick, step-by-step help to solve an issue with your device, internet, account or app.": "Erhalten Sie schnelle Hilfe in einzelnen Schritten bei Problemen mit Geräten, Internet, Konten oder Apps.",
+  "Common problems and fixes": "Häufige Probleme und Lösungen",
+  "Troubleshooting guidance": "Anleitung zur Fehlersuche",
+  "Quick and practical steps": "Schnelle, praktische Schritte",
+  "Read and Learn": "Lesen und lernen",
+  "(DECODE · Read & Learn)": "(DECODE · Lesen & Lernen)",
+  "Learn through easy guides, articles and explainers that make everyday technology clearer.": "Verständliche Ratgeber, Artikel und Erklärungen machen Alltagstechnik übersichtlicher.",
+  "Easy-to-follow articles": "Leicht verständliche Artikel",
+  "Step-by-step guides": "Schritt-für-Schritt-Anleitungen",
+  "Plain-language explanations": "Erklärungen in einfacher Sprache",
+  "Watch and Learn": "Ansehen und lernen",
+  "(DECODE · Watch & Learn)": "(DECODE · Ansehen & Lernen)",
+  "Watch short explainers, demonstrations and expert-led visual guidance.": "Sehen Sie kurze Erklärvideos, Vorführungen und anschauliche fachliche Anleitungen.",
+  "Short explainer videos": "Kurze Erklärvideos",
+  "Demos and tutorials": "Demos und Anleitungen",
+  "Topic and skill playlists": "Wiedergabelisten zu Themen und Fähigkeiten",
+  "Peer Guidance": "Beratung & Austausch",
+  "(COMPARE · Career Guidance)": "(COMPARE · Berufsberatung)",
+  "Explore career options, compare learning pathways and prepare for professional qualifications. AI-assisted counselling is planned.": "Erkunden Sie Berufswege, vergleichen Sie Lernangebote und bereiten Sie sich auf berufliche Qualifikationen vor. KI-gestützte Beratung ist geplant.",
+  "Explore career options": "Berufswege erkunden",
+  "Compare skills and qualifications": "Fähigkeiten und Qualifikationen vergleichen",
+  "Plan your next learning step": "Den nächsten Lernschritt planen",
+  "Build My Skills": "Kompetenzen aufbauen",
+  "(CHOOSE · Certification)": "(CHOOSE · Zertifizierung)",
+  "Take structured learning from basics to advanced skills, with professional certification pathways where relevant.": "Lernen Sie strukturiert von den Grundlagen bis zu fortgeschrittenen Fähigkeiten, gegebenenfalls mit Zertifizierungswegen.",
+  "Basic to advanced learning": "Grundlagen bis Fortgeschrittene",
+  "Practical skills development": "Praktische Fähigkeiten entwickeln",
+  "Certification pathways": "Zertifizierungswege",
+  "APPLICANT TRAINING": "BEWERBERSCHULUNG",
+  "Field Research & Interview Skills": "Feldforschung & Interviewtechniken",
+  "Enter applicant training": "Zur Bewerberschulung",
+  "Training portal opening soon": "Schulungsportal startet in Kürze",
+  "Not sure yet?": "Noch unsicher?",
+  "Choose the option that feels closest to what you want to do. Step 2 will narrow it down.": "Wählen Sie die Option, die Ihrem Anliegen am nächsten kommt. Schritt 2 grenzt es weiter ein.",
+  "Continue to Step 2": "Weiter zu Schritt 2",
+  "ONOCRA guide note": "Hinweis von ONOCRA",
+  "Diagnostics and Guidance progress": "Fortschritt bei Diagnose und Beratung",
+  "ONOCRA guidance principles": "Grundsätze der ONOCRA-Beratung",
+  "Begin with simple checks before making unnecessary changes.": "Beginnen Sie mit einfachen Prüfungen, bevor Sie unnötige Änderungen vornehmen.",
+  "Understand what matters before choosing your next step.": "Verstehen Sie, worauf es ankommt, bevor Sie den nächsten Schritt wählen.",
+  "Watch first, then follow the steps at your own pace.": "Sehen Sie zunächst zu und folgen Sie den Schritten in Ihrem Tempo.",
+  "Compare your options before investing time in a new pathway.": "Vergleichen Sie Ihre Möglichkeiten, bevor Sie Zeit in einen neuen Weg investieren."
+};
+const dgT = (text: string) => isGerman ? (dgWords[text] ?? text) : text;
 const step2Path = getRelativeLocaleUrl(locale, "guides/step-2");
 // Set the confirmed HTTPS applicant portal URL here when the training is deployed.
 // Leave blank until access is ready; do not link to a local test server.
@@ -13,8 +82,8 @@ const applicantTrainingUrl: string = "";
 ---
 
 <Layout
-  title="Interactive Diagnostics & Guidance | ONOCRA"
-  description="Start with what you need today: quick help, reading, video learning, peer guidance, or skills and certification. ONOCRA guides you step by step."
+  title={dgT("Interactive Diagnostics & Guidance | ONOCRA")}
+  description={dgT("Start with what you need today: quick help, reading, video learning, peer guidance, or skills and certification. ONOCRA guides you step by step.")}
 >
   <Header />
 
@@ -22,30 +91,30 @@ const applicantTrainingUrl: string = "";
     id="main-content"
     class="dg-step-page"
     data-dg-step="1"
+    lang={locale}
     data-step2-path={step2Path}
   >
     <section class="dg-shell" aria-labelledby="dg-title">
       <header class="dg-hero">
         <div>
-          <p class="dg-eyebrow">Interactive D&amp;G Platform</p>
-          <h1 id="dg-title">What do you want to do today?</h1>
+          <p class="dg-eyebrow">{dgT("Interactive D&G Platform")}</p>
+          <h1 id="dg-title">{dgT("What do you want to do today?")}</h1>
           <p class="dg-subtitle">
-            Choose your main purpose. We’ll narrow it down step by step and take you to the
-            most relevant ONOCRA help, knowledge, learning or guidance.
+            {dgT("Choose your main purpose. We’ll narrow it down step by step and take you to the most relevant ONOCRA help, knowledge, learning or guidance.")}
           </p>
 
-          <div class="dg-values" aria-label="ONOCRA guidance principles">
-            <span>Simple</span>
+          <div class="dg-values" aria-label={dgT("ONOCRA guidance principles")}>
+            <span>{dgT("Simple")}</span>
             <i aria-hidden="true"></i>
-            <span>Personalised</span>
+            <span>{dgT("Personalised")}</span>
             <i aria-hidden="true"></i>
-            <span>Step by Step</span>
+            <span>{dgT("Step by Step")}</span>
             <i aria-hidden="true"></i>
-            <span>For Ordinary Householders</span>
+            <span>{dgT("For Ordinary Householders")}</span>
           </div>
         </div>
 
-        <aside class="dg-guide" aria-label="ONOCRA guide note">
+        <aside class="dg-guide" aria-label={dgT("ONOCRA guide note")}>
           <div class="dg-guide-mark" aria-hidden="true">
             <img
               class="dg-guide-pelican"
@@ -59,42 +128,42 @@ const applicantTrainingUrl: string = "";
           </div>
           <div class="dg-guide-copy">
             <p>
-              I’ll guide you to the right section based on your needs. You can change your choice at any time.
+              {dgT("I’ll guide you to the right section based on your needs. You can change your choice at any time.")}
             </p>
           </div>
         </aside>
       </header>
 
-      <nav class="dg-progress" aria-label="Diagnostics and Guidance progress">
+      <nav class="dg-progress" aria-label={dgT("Diagnostics and Guidance progress")}>
         <div class="dg-step is-active" aria-current="step">
           <span class="dg-step-number">1</span>
-          <span><strong>Main purpose</strong><small>Choose what you want to do</small></span>
+          <span><strong>{dgT("Main purpose")}</strong><small>{dgT("Choose what you want to do")}</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
         <div class="dg-step">
           <span class="dg-step-number">2</span>
-          <span><strong>Choose your area</strong><small>Relevant to your purpose</small></span>
+          <span><strong>{dgT("Choose your area")}</strong><small>{dgT("Relevant to your purpose")}</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
         <div class="dg-step">
           <span class="dg-step-number">3</span>
-          <span><strong>Choose a category</strong><small>More specific</small></span>
+          <span><strong>{dgT("Choose a category")}</strong><small>{dgT("More specific")}</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
         <div class="dg-step">
           <span class="dg-step-number">4</span>
-          <span><strong>Refine your need</strong><small>Exact topic or issue</small></span>
+          <span><strong>{dgT("Refine your need")}</strong><small>{dgT("Exact topic or issue")}</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
         <div class="dg-step">
           <span class="dg-step-number">5</span>
-          <span><strong>Your ONOCRA platform</strong><small>Exact interaction you need</small></span>
+          <span><strong>{dgT("Your ONOCRA platform")}</strong><small>{dgT("Exact interaction you need")}</small></span>
         </div>
       </nav>
 
       <form class="dg-form" id="dg-step-one-form" method="get" action={step2Path} data-astro-reload>
         <fieldset>
-          <legend class="sr-only">Choose what you want to do today</legend>
+          <legend class="sr-only">{dgT("Choose what you want to do today")}</legend>
 
           <div class="dg-card-grid">
             <label class="dg-card dg-card--blue">
@@ -114,14 +183,15 @@ const applicantTrainingUrl: string = "";
               </span>
 
               <span class="dg-card-copy">
-                <span class="dg-card-title">Fix a Problem</span>
-                <span class="dg-card-tag">(FIX · Quick Help)</span>
-                <span class="dg-card-desc">Get quick, step-by-step help to solve an issue with your device, internet, account or app.</span>
+                <span class="dg-card-title">{dgT("Fix a Problem")}</span>
+                <span class="dg-card-tag">{dgT("(FIX · Quick Help)")}</span>
+                <span class="dg-card-desc">{dgT("Get quick, step-by-step help to solve an issue with your device, internet, account or app.")}</span>
                 <span class="dg-card-points">
-                  <span>Common problems and fixes</span>
-                  <span>Troubleshooting guidance</span>
-                  <span>Quick and practical steps</span>
+                  <span>{dgT("Common problems and fixes")}</span>
+                  <span>{dgT("Troubleshooting guidance")}</span>
+                  <span>{dgT("Quick and practical steps")}</span>
                 </span>
+                <span class="dg-card-detail">{dgT("Begin with simple checks before making unnecessary changes.")}</span>
               </span>
             </label>
 
@@ -142,14 +212,15 @@ const applicantTrainingUrl: string = "";
               </span>
 
               <span class="dg-card-copy">
-                <span class="dg-card-title">Read and Learn</span>
-                <span class="dg-card-tag">(DECODE · Read &amp; Learn)</span>
-                <span class="dg-card-desc">Learn through easy guides, articles and explainers that make everyday technology clearer.</span>
+                <span class="dg-card-title">{dgT("Read and Learn")}</span>
+                <span class="dg-card-tag">{dgT("(DECODE · Read & Learn)")}</span>
+                <span class="dg-card-desc">{dgT("Learn through easy guides, articles and explainers that make everyday technology clearer.")}</span>
                 <span class="dg-card-points">
-                  <span>Easy-to-follow articles</span>
-                  <span>Step-by-step guides</span>
-                  <span>Plain-language explanations</span>
+                  <span>{dgT("Easy-to-follow articles")}</span>
+                  <span>{dgT("Step-by-step guides")}</span>
+                  <span>{dgT("Plain-language explanations")}</span>
                 </span>
+                <span class="dg-card-detail">{dgT("Understand what matters before choosing your next step.")}</span>
               </span>
             </label>
 
@@ -171,14 +242,15 @@ const applicantTrainingUrl: string = "";
               </span>
 
               <span class="dg-card-copy">
-                <span class="dg-card-title">Watch and Learn</span>
-                <span class="dg-card-tag">(DECODE · Watch &amp; Learn)</span>
-                <span class="dg-card-desc">Watch short explainers, demonstrations and expert-led visual guidance.</span>
+                <span class="dg-card-title">{dgT("Watch and Learn")}</span>
+                <span class="dg-card-tag">{dgT("(DECODE · Watch & Learn)")}</span>
+                <span class="dg-card-desc">{dgT("Watch short explainers, demonstrations and expert-led visual guidance.")}</span>
                 <span class="dg-card-points">
-                  <span>Short explainer videos</span>
-                  <span>Demos and tutorials</span>
-                  <span>Topic and skill playlists</span>
+                  <span>{dgT("Short explainer videos")}</span>
+                  <span>{dgT("Demos and tutorials")}</span>
+                  <span>{dgT("Topic and skill playlists")}</span>
                 </span>
+                <span class="dg-card-detail">{dgT("Watch first, then follow the steps at your own pace.")}</span>
               </span>
             </label>
 
@@ -201,14 +273,15 @@ const applicantTrainingUrl: string = "";
               </span>
 
               <span class="dg-card-copy">
-                <span class="dg-card-title">Peer Guidance</span>
-                <span class="dg-card-tag">(COMPARE · Career Guidance)</span>
-                <span class="dg-card-desc">Explore career options, compare learning pathways and prepare for professional qualifications. AI-assisted counselling is planned.</span>
+                <span class="dg-card-title">{dgT("Peer Guidance")}</span>
+                <span class="dg-card-tag">{dgT("(COMPARE · Career Guidance)")}</span>
+                <span class="dg-card-desc">{dgT("Explore career options, compare learning pathways and prepare for professional qualifications. AI-assisted counselling is planned.")}</span>
                 <span class="dg-card-points">
-                  <span>Explore career options</span>
-                  <span>Compare skills and qualifications</span>
-                  <span>Plan your next learning step</span>
+                  <span>{dgT("Explore career options")}</span>
+                  <span>{dgT("Compare skills and qualifications")}</span>
+                  <span>{dgT("Plan your next learning step")}</span>
                 </span>
+                <span class="dg-card-detail">{dgT("Compare your options before investing time in a new pathway.")}</span>
               </span>
             </label>
 
@@ -231,27 +304,27 @@ const applicantTrainingUrl: string = "";
                 </span>
 
                 <span class="dg-card-copy">
-                  <span class="dg-card-title">Build My Skills</span>
-                  <span class="dg-card-tag">(CHOOSE · Certification)</span>
-                  <span class="dg-card-desc">Take structured learning from basics to advanced skills, with professional certification pathways where relevant.</span>
+                  <span class="dg-card-title">{dgT("Build My Skills")}</span>
+                  <span class="dg-card-tag">{dgT("(CHOOSE · Certification)")}</span>
+                  <span class="dg-card-desc">{dgT("Take structured learning from basics to advanced skills, with professional certification pathways where relevant.")}</span>
                   <span class="dg-card-points">
-                    <span>Basic to advanced learning</span>
-                    <span>Practical skills development</span>
-                    <span>Certification pathways</span>
+                    <span>{dgT("Basic to advanced learning")}</span>
+                    <span>{dgT("Practical skills development")}</span>
+                    <span>{dgT("Certification pathways")}</span>
                   </span>
                 </span>
               </label>
               {applicantTrainingUrl ? (
                 <a class="dg-applicant-notice" href={applicantTrainingUrl}>
-                  <span class="dg-applicant-kicker"><span class="dg-applicant-dot" aria-hidden="true"></span> APPLICANT TRAINING</span>
-                  <strong>Field Research &amp; Interview Skills</strong>
-                  <span class="dg-applicant-action">Enter applicant training <span aria-hidden="true">→</span></span>
+                  <span class="dg-applicant-kicker"><span class="dg-applicant-dot" aria-hidden="true"></span> {dgT("APPLICANT TRAINING")}</span>
+                  <strong>{dgT("Field Research & Interview Skills")}</strong>
+                  <span class="dg-applicant-action">{dgT("Enter applicant training")} <span aria-hidden="true">→</span></span>
                 </a>
               ) : (
                 <div class="dg-applicant-notice">
-                  <span class="dg-applicant-kicker"><span class="dg-applicant-dot" aria-hidden="true"></span> APPLICANT TRAINING</span>
-                  <strong>Field Research &amp; Interview Skills</strong>
-                  <span class="dg-applicant-action">Training portal opening soon</span>
+                  <span class="dg-applicant-kicker"><span class="dg-applicant-dot" aria-hidden="true"></span> {dgT("APPLICANT TRAINING")}</span>
+                  <strong>{dgT("Field Research & Interview Skills")}</strong>
+                  <span class="dg-applicant-action">{dgT("Training portal opening soon")}</span>
                 </div>
               )}
             </div>
@@ -262,13 +335,13 @@ const applicantTrainingUrl: string = "";
           <div class="dg-unsure">
             <span class="dg-bulb" aria-hidden="true">?</span>
             <p>
-              <strong>Not sure yet?</strong>
-              Choose the option that feels closest to what you want to do. Step 2 will narrow it down.
+              <strong>{dgT("Not sure yet?")}</strong>
+              {dgT("Choose the option that feels closest to what you want to do. Step 2 will narrow it down.")}
             </p>
           </div>
 
           <button type="submit" class="dg-continue" disabled>
-            Continue to Step 2
+            {dgT("Continue to Step 2")}
             <span aria-hidden="true">→</span>
           </button>
         </div>
@@ -295,12 +368,14 @@ const applicantTrainingUrl: string = "";
     page.dataset.dgStep1Ready = "true";
     const status = page.querySelector<HTMLElement>("#dg-selection-status");
     const radios = form.querySelectorAll<HTMLInputElement>('input[name="zone"]');
+    const german = /^\/de(?:\/|$)/.test(window.location.pathname);
+    const deLabels: Record<string, string> = {"quick-help":"Problem beheben","read-learn":"Lesen und lernen","watch-learn":"Ansehen und lernen","peer-guidance":"Beratung & Austausch","build-skills":"Kompetenzen aufbauen"};
     const sync = (): void => {
       const selected = form.querySelector<HTMLInputElement>('input[name="zone"]:checked');
       const valid = !!selected && Object.prototype.hasOwnProperty.call(labels, selected.value);
       button.disabled = !valid;
       radios.forEach(r => r.closest<HTMLElement>(".dg-card")?.classList.toggle("is-selected", r.checked));
-      if (status) status.textContent = valid && selected ? `${labels[selected.value]} selected. Continue to Step 2.` : "";
+      if (status) status.textContent = valid && selected ? (german ? `${deLabels[selected.value]} ausgewählt. Weiter zu Schritt 2.` : `${labels[selected.value]} selected. Continue to Step 2.`) : "";
     };
     const requested = new URLSearchParams(window.location.search).get("zone");
     if (requested && Object.prototype.hasOwnProperty.call(labels, requested)) radios.forEach(r => { r.checked = r.value === requested; });
@@ -322,11 +397,6 @@ const applicantTrainingUrl: string = "";
 </script>
 
 <style>
-  :global(body) {
-    background:
-      radial-gradient(circle at 90% 9%, rgba(163, 207, 168, 0.13), transparent 25rem),
-      linear-gradient(180deg, #fffef9 0%, #fbfaf5 100%);
-  }
 
   .dg-step-page {
     --dg-forest: #0d584b;
@@ -1483,4 +1553,214 @@ const applicantTrainingUrl: string = "";
   @media (prefers-reduced-motion: reduce) {
     .dg-applicant-dot { animation: none; }
   }
+</style>
+<style is:global>
+/* ONOCRA D&G V1 — Wi-Fi / Homepage benchmark, scoped to D&G only.
+   Preserve all original controls, identifiers, link targets and scripts. */
+#main-content.dg-step-page {
+  --dg-canvas:#fffdf7; --dg-panel:#fffdf7; --dg-surface:#f8faf4; --dg-raised:#cee9de;
+  --dg-heading:#414443; --dg-ink:#263b35; --dg-muted:#4b6059; --dg-line:#c7d0cc;
+  --dg-gold:#825819; --dg-action:#0d584b; --dg-action-ink:#fffdf7;
+  --dg-shadow:rgba(32,57,48,.15); --dg-glint:rgba(255,255,255,.8);
+  --dg-gap:8px; --dg-pad:clamp(12px,1.45vw,21px); --dg-radius:16px;
+  box-sizing:border-box!important; width:100%!important; max-width:1540px!important; min-width:0!important;
+  margin:0 auto!important; padding:8px 10px 12px!important;
+  color:var(--dg-ink)!important; background:transparent!important;
+  font-size:14px!important; line-height:1.55!important;
+  container-type:inline-size;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page {
+  --dg-canvas:#192f29; --dg-panel:#192f29; --dg-surface:#243b33; --dg-raised:#2c473c;
+  --dg-heading:#ffda80; --dg-ink:#fffdf5; --dg-muted:#e5ede8; --dg-line:#6c8372;
+  --dg-gold:#ffda80; --dg-action:#ffda80; --dg-action-ink:#192f29;
+  --dg-shadow:rgba(3,15,12,.48); --dg-glint:rgba(255,255,255,.14);
+  color-scheme:dark;
+}
+#main-content.dg-step-page *,#main-content.dg-step-page *::before,#main-content.dg-step-page *::after {box-sizing:border-box;}
+#main-content.dg-step-page [hidden] {display:none!important;}
+#main-content.dg-step-page .dg-shell {
+  width:100%!important; max-width:none!important; min-width:0!important;
+  margin:0!important; display:grid!important; gap:var(--dg-gap)!important;
+}
+#main-content.dg-step-page .dg-hero {
+  min-width:0!important; display:grid!important; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important;
+  gap:var(--dg-gap)!important; align-items:stretch!important; margin:0!important; padding:var(--dg-pad)!important;
+  background:var(--dg-panel)!important; border:1px solid var(--dg-line)!important; border-radius:var(--dg-radius)!important;
+}
+#main-content.dg-step-page .dg-hero > div {min-width:0!important; align-self:center;}
+#main-content.dg-step-page .dg-eyebrow {
+  margin:0 0 6px!important; color:var(--dg-gold)!important; font-size:12px!important; font-weight:800!important;
+  letter-spacing:.09em!important; line-height:1.4!important;
+}
+#main-content.dg-step-page .dg-hero h1 {
+  margin:0!important; color:var(--dg-heading)!important;
+  font-family:Georgia,"Times New Roman",serif!important; font-size:clamp(29px,3.1vw,47px)!important;
+  line-height:1.12!important; letter-spacing:-.025em!important; overflow-wrap:anywhere!important;
+}
+#main-content.dg-step-page .dg-title-number {color:var(--dg-gold)!important;}
+#main-content.dg-step-page .dg-subtitle {font-size:14px!important; line-height:1.55!important; color:var(--dg-ink)!important; margin:8px 0 0!important;}
+#main-content.dg-step-page .dg-values {gap:6px 9px!important; padding:6px 10px!important; margin:10px 0 0!important; color:var(--dg-ink)!important; background:var(--dg-surface)!important; border:1px solid var(--dg-line)!important; border-radius:10px!important; font-size:12px!important;}
+#main-content.dg-step-page .dg-guide {
+  display:flex!important; align-items:center!important; align-self:stretch!important; width:100%!important; max-width:none!important;
+  height:auto!important; min-height:100px!important; max-height:none!important; margin:0!important; padding:10px!important; gap:10px!important;
+  border:1px solid var(--dg-line)!important; border-radius:12px!important; background:var(--dg-surface)!important;
+  box-shadow:none!important; overflow:visible!important; color:var(--dg-ink)!important;
+}
+#main-content.dg-step-page .dg-guide-mark {display:grid!important; place-items:center!important; flex:0 0 94px!important; width:94px!important; height:84px!important; overflow:visible!important;}
+#main-content.dg-step-page .dg-guide-pelican {display:block!important; width:100%!important; height:100%!important; max-width:100%!important; object-fit:contain!important; object-position:center!important; filter:none!important;}
+#main-content.dg-step-page .dg-guide-copy {min-width:0!important;}
+#main-content.dg-step-page .dg-guide p {color:var(--dg-ink)!important; font-size:13px!important; line-height:1.45!important; margin:0!important; overflow-wrap:anywhere!important;}
+#main-content.dg-step-page .dg-progress {
+  display:grid!important; grid-template-columns:repeat(5,minmax(0,1fr))!important; gap:var(--dg-gap)!important;
+  align-items:stretch!important; margin:0!important; padding:0!important; min-width:0!important; overflow:visible!important;
+}
+#main-content.dg-step-page .dg-connector {display:none!important;}
+#main-content.dg-step-page .dg-step {
+  display:flex!important; min-width:0!important; min-height:74px!important; height:auto!important; align-items:center!important;
+  gap:8px!important; padding:10px 9px!important; border:1px solid var(--dg-line)!important; border-radius:10px!important;
+  background:var(--dg-surface)!important; color:var(--dg-ink)!important; box-shadow:none!important;
+}
+#main-content.dg-step-page .dg-step > span:last-child {min-width:0!important; flex:1!important;}
+#main-content.dg-step-page .dg-step strong {display:block!important; color:var(--dg-heading)!important; font-family:Georgia,"Times New Roman",serif!important; font-size:13px!important; line-height:1.25!important; overflow-wrap:anywhere!important;}
+#main-content.dg-step-page .dg-step small {display:block!important; color:var(--dg-muted)!important; font-size:11px!important; line-height:1.35!important; margin:3px 0 0!important; overflow-wrap:anywhere!important;}
+#main-content.dg-step-page .dg-step-number {display:grid!important; place-items:center!important; flex:0 0 30px!important; width:30px!important; height:30px!important; border-radius:50%!important; font:700 15px Georgia,serif!important; background:var(--dg-raised)!important; color:var(--dg-ink)!important;}
+#main-content.dg-step-page .dg-step.is-active {border-color:var(--dg-action)!important; background:var(--dg-raised)!important; box-shadow:inset 0 -3px 0 var(--dg-action)!important;}
+#main-content.dg-step-page .dg-step.is-active .dg-step-number,#main-content.dg-step-page .dg-step.is-complete .dg-step-number {background:var(--dg-action)!important; color:var(--dg-action-ink)!important;}
+#main-content.dg-step-page .dg-step.is-complete {border-color:var(--dg-line)!important;}
+#main-content.dg-step-page .dg-form,#main-content.dg-step-page .qh-platform {
+  box-sizing:border-box!important; min-width:0!important; margin:0!important; padding:var(--dg-pad)!important; background:var(--dg-panel)!important;
+  color:var(--dg-ink)!important; border:1px solid var(--dg-line)!important; border-radius:var(--dg-radius)!important; box-shadow:none!important;
+}
+#main-content.dg-step-page .dg-form fieldset {border:0!important; padding:0!important; margin:0!important; min-width:0!important;}
+#main-content.dg-step-page :is(.dg-question-box,.dg-section-heading) {margin:0 0 14px!important; padding:0!important; text-align:left!important; background:none!important; border:0!important;}
+#main-content.dg-step-page :is(.dg-question-box,.dg-section-heading) h2 {font:700 clamp(22px,2.3vw,30px)/1.16 Georgia,serif!important; color:var(--dg-heading)!important; margin:0 0 5px!important; text-align:left!important;}
+#main-content.dg-step-page :is(.dg-question-box,.dg-section-heading) p {font-size:14px!important; color:var(--dg-ink)!important; line-height:1.5!important; text-align:left!important; margin:0!important;}
+#main-content.dg-step-page .dg-footer-row,#main-content.dg-step-page .qh-footer {display:flex!important; flex-wrap:wrap!important; justify-content:space-between!important; align-items:center!important; gap:10px!important; margin:14px 0 0!important; padding:0!important;}
+#main-content.dg-step-page :is(.dg-back,.dg-continue,.qh-back,.qh-restart) {
+  display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:10px!important;
+  min-width:0!important; min-height:46px!important; height:auto!important; width:auto!important; max-width:100%!important;
+  border:1px solid var(--dg-line)!important; border-bottom-width:3px!important; border-radius:10px!important; padding:10px 16px!important;
+  font-size:14px!important; font-weight:750!important; font-family:inherit!important;
+  background:var(--dg-surface)!important; color:var(--dg-ink)!important; text-decoration:none!important; box-shadow:0 3px 6px var(--dg-shadow)!important;
+}
+#main-content.dg-step-page :is(.dg-continue,.qh-restart) {background:var(--dg-action)!important;color:var(--dg-action-ink)!important; border-color:var(--dg-action)!important; margin-left:auto!important;}
+#main-content.dg-step-page :is(.dg-continue:disabled,.dg-continue[aria-disabled="true"],.dg-continue.is-disabled) {background:var(--dg-surface)!important; color:var(--dg-muted)!important; opacity:.8!important; box-shadow:none!important; cursor:not-allowed!important; border-color:var(--dg-line)!important;}
+#main-content.dg-step-page :is(.dg-selection-status,.dg-status) {font-size:13px!important; color:var(--dg-ink)!important; line-height:1.45!important; margin:8px 0 0!important;}
+#main-content.dg-step-page :is(.dg-unsure,.dg-area-empty) {background:var(--dg-surface)!important; color:var(--dg-ink)!important; border:1px solid var(--dg-line)!important; border-radius:10px!important; padding:10px!important; min-width:0!important;}
+#main-content.dg-step-page .dg-unsure {flex:1 1 340px!important;}
+#main-content.dg-step-page :is(.dg-unsure p,.dg-unsure strong,.dg-area-empty strong,.dg-area-empty span) {font-size:13px!important; color:var(--dg-ink)!important; line-height:1.45!important;}
+#main-content.dg-step-page :is(.dg-back,.dg-continue,.qh-back,.qh-restart):focus-visible {outline:2px solid var(--dg-action)!important; outline-offset:3px!important;}
+html:has(#main-content.dg-step-page) .onocra-sidebar-inner {padding:8px!important;}
+html:has(#main-content.dg-step-page) .onocra-sidebar-nav {gap:3px!important;}
+html:has(#main-content.dg-step-page) .onocra-sidebar-nav a {font-size:12px!important; line-height:1.25!important;}
+@container (max-width:860px) {
+ #main-content.dg-step-page .dg-hero {grid-template-columns:1fr!important;}
+ #main-content.dg-step-page .dg-progress {grid-template-columns:repeat(5,minmax(145px,1fr))!important; overflow-x:auto!important; padding-bottom:4px!important;}
+}
+@media (max-width:620px) {
+ #main-content.dg-step-page {padding:8px!important;}
+ #main-content.dg-step-page .dg-guide-mark {flex-basis:76px!important; width:76px!important; height:68px!important;}
+ #main-content.dg-step-page .dg-footer-row > :is(.dg-back,.dg-continue) {flex:1 1 100%!important;}
+}
+/* Same raised material and semantic colours on all selection cards. */
+#main-content.dg-step-page :is(.dg-card,.dg-area-card) {
+ --dg-card-top:#f2f8fd; --dg-card-bottom:#e3edf5; --dg-card-edge:#91adbf; --dg-card-accent:#215777;
+ --dg-card-ink:#263b35; --dg-card-text:#384e47;
+ min-width:0!important; border:1px solid var(--dg-card-edge)!important; border-bottom-width:3px!important;
+ border-radius:12px!important; color:var(--dg-card-ink)!important;
+ background:linear-gradient(160deg,var(--dg-card-top),var(--dg-card-bottom))!important;
+ box-shadow:0 4px 7px -2px var(--dg-shadow),inset 0 1px 0 var(--dg-glint)!important;
+ cursor:pointer; transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+#main-content.dg-step-page .dg-card--green {--dg-card-top:#f4faf3;--dg-card-bottom:#dcebdd;--dg-card-edge:#98b49a;--dg-card-accent:#286544;}
+#main-content.dg-step-page .dg-card--red {--dg-card-top:#fff5f1;--dg-card-bottom:#f2e1dc;--dg-card-edge:#c5a39a;--dg-card-accent:#933f37;}
+#main-content.dg-step-page .dg-card--purple {--dg-card-top:#faf6ff;--dg-card-bottom:#e7dff2;--dg-card-edge:#a99abe;--dg-card-accent:#634784;}
+#main-content.dg-step-page .dg-card--gold {--dg-card-top:#fffaf0;--dg-card-bottom:#f0e3c5;--dg-card-edge:#c5aa73;--dg-card-accent:#78501d;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page :is(.dg-card,.dg-area-card) {
+ --dg-card-top:#31505d;--dg-card-bottom:#203640;--dg-card-edge:#7796a6;--dg-card-accent:#bde6ff;
+ --dg-card-ink:#fffdf5;--dg-card-text:#f2f5f0;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page .dg-card--green {--dg-card-top:#3b554b;--dg-card-bottom:#253c33;--dg-card-edge:#789182;--dg-card-accent:#c2f0bf;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page .dg-card--red {--dg-card-top:#59403e;--dg-card-bottom:#372d30;--dg-card-edge:#ac837c;--dg-card-accent:#ffcec4;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page .dg-card--purple {--dg-card-top:#4a405b;--dg-card-bottom:#332d40;--dg-card-edge:#9e91b4;--dg-card-accent:#e4ccff;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page .dg-card--gold {--dg-card-top:#534a36;--dg-card-bottom:#36382c;--dg-card-edge:#b59e65;--dg-card-accent:#ffe1a0;}
+#main-content.dg-step-page :is(.dg-card,.dg-area-card).is-selected {
+ border-color:var(--dg-action)!important; box-shadow:0 0 0 2px var(--dg-action),0 5px 10px var(--dg-shadow)!important;
+}
+#main-content.dg-step-page :is(.dg-card,.dg-area-card):focus-within {outline:2px solid var(--dg-action)!important;outline-offset:3px!important;}
+@media (hover:hover) and (pointer:fine) {
+ #main-content.dg-step-page :is(.dg-card,.dg-area-card):hover {transform:translateY(-2px)!important;box-shadow:0 8px 12px -3px var(--dg-shadow)!important;}
+}
+#main-content.dg-step-page :is(.dg-card,.dg-area-card):active {transform:translateY(1px)!important;}
+#main-content.dg-step-page .dg-card-radio {width:25px!important; height:25px!important; border:2px solid #839e97!important; background:#fff!important; border-radius:50%!important; box-shadow:none!important;}
+#main-content.dg-step-page input[type="radio"]:checked + .dg-card-radio {display:grid!important;place-items:center!important;background:#0d584b!important;border-color:#0d584b!important;box-shadow:none!important;}
+#main-content.dg-step-page input[type="radio"]:checked + .dg-card-radio::after {content:"✓"!important;color:#fff!important;font-size:15px!important;font-weight:900!important;line-height:1!important;}
+#main-content.dg-step-page input[type="radio"]:focus-visible + .dg-card-radio {outline:2px solid var(--dg-action)!important;outline-offset:3px!important;}
+@media (prefers-reduced-motion:reduce) {
+ #main-content.dg-step-page :is(.dg-card,.dg-area-card,.dg-continue) {transition:none!important;transform:none!important;}
+}
+/* Step 1 — five complete illustrations; no 82px clipping.
+   The training notice remains part of the fifth grid column. */
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-grid {
+ display:grid!important; grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:10px!important; align-items:stretch!important; padding:0!important;
+}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card {
+ position:relative!important; display:flex!important; flex-direction:column!important; align-items:stretch!important;
+ min-width:0!important; min-height:0!important; height:auto!important; overflow:hidden!important;
+}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-visual {
+ position:relative!important; display:block!important; flex:0 0 156px!important;
+ width:100%!important; height:156px!important; min-height:156px!important; max-height:none!important;
+ overflow:hidden!important; border-bottom:1px solid var(--dg-card-edge)!important;
+ background:radial-gradient(circle at 68% 25%,rgba(255,255,255,.85),transparent 64%),linear-gradient(140deg,var(--card-tint),#fdfefb)!important;
+}
+/* Every illustration is drawn in the original 150 × 140 scene.
+   Shrink-to-fit as a unit so its edges, base, cap tassel and phone remain visible. */
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-scene {
+ position:absolute!important; inset:50% auto auto 50%!important;
+ width:150px!important; height:140px!important;
+ transform:translate(-50%,-50%) scale(.86)!important;
+ transform-origin:center!important; overflow:visible!important; pointer-events:none!important;
+}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-icon-badge {
+ top:auto!important; bottom:7px!important; left:7px!important; width:34px!important; height:34px!important; border-width:2px!important;
+}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-icon-badge svg {width:19px!important;height:19px!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-radio {top:7px!important; right:7px!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-copy {
+ flex:1 1 auto!important; display:flex!important; flex-direction:column!important; align-items:stretch!important;
+ gap:7px!important; padding:12px 10px 12px!important; text-align:left!important; min-width:0!important;
+}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-title {color:var(--dg-card-ink)!important; font:700 19px/1.16 Georgia,serif!important; text-align:center!important; overflow-wrap:break-word!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-tag {color:var(--dg-card-accent)!important; font-size:12px!important; line-height:1.35!important; margin:0!important; text-align:center!important; font-weight:700!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-desc {color:var(--dg-card-text)!important; font-size:13px!important; line-height:1.5!important; text-align:left!important; margin:0!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-points {display:grid!important; gap:6px!important; padding:8px 0 0!important; margin:0!important; border-top:1px solid var(--dg-card-edge)!important; color:var(--dg-card-text)!important; font-size:12px!important; line-height:1.42!important; text-align:left!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-points span {padding-left:17px!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-points span::before {color:var(--dg-card-accent)!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-detail {
+ display:block!important; margin-top:auto!important; padding:9px 8px!important; color:var(--dg-card-ink)!important;
+ border:1px solid var(--dg-card-edge)!important; border-radius:8px!important; font-size:12px!important;
+ line-height:1.42!important; text-align:left!important; background:var(--dg-card-top)!important;
+}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-skills-card-group {
+ display:flex!important; flex-direction:column!important; align-items:stretch!important; gap:6px!important; min-width:0!important;
+}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-skills-card-group > .dg-card {flex:1 1 auto!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-applicant-notice {
+ flex:0 0 auto!important; display:grid!important; gap:3px!important; padding:7px 6px!important; margin:0!important;
+ border:1px solid var(--dg-line)!important; border-radius:9px!important; color:var(--dg-ink)!important; background:var(--dg-surface)!important; text-align:center!important;
+}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-applicant-kicker {font-size:9.5px!important; line-height:1.15!important; letter-spacing:.045em!important; color:var(--dg-gold)!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-applicant-notice strong {font-size:12px!important; line-height:1.2!important; color:var(--dg-ink)!important;}
+#main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-applicant-action {color:var(--dg-gold)!important; font-size:10.5px!important; font-style:italic!important; font-weight:600!important; line-height:1.25!important;}
+@container (max-width:925px) {
+ #main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+}
+@container (max-width:620px) {
+ #main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+}
+@container (max-width:390px) {
+ #main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-grid {grid-template-columns:1fr!important;}
+}
 </style>
