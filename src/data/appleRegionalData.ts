@@ -1,3544 +1,3036 @@
-/** ONOCRA Apple sourced-specification snapshot — 2026-10-13.
- * Source-backed Apple manufacturer specs, launch MSRP and current direct Apple Store offers.
- * This is STATIC build-time data, not a live API. Store offers must be refreshed.
- * External RAM evidence is noted separately (medium confidence); not a GL/VM score.
- * DO NOT use historical MSRP in place of current retail price or resale value in VM.
- */
+/** ONOCRA Apple V11: source-checked manufacturer descriptions only, 2026-12-04.
+ * No old offers, independent lead values, ratings or derived scores are exported.
+ * A published specification is not an assessed user-experience gain. */
 export type Region = 'US' | 'UK' | 'DE';
-export type Evidence = { value: string; source: string; checkedAt: string; confidence: 'high' | 'medium' | 'low'; note?: string };
-export type PriceEvidence = Evidence & { storage: string; currency: 'USD' | 'GBP' | 'EUR'; channel: 'official-msrp' | 'retailer-new' | 'completed-resale' | 'dealer-buyback' | 'listing'; condition?: string };
-export type RegionalRecord = {
-  modelNumber?: Evidence;
-  availability?: Evidence;
-  sim?: Evidence;
-  network?: Evidence;
-  specifications?: Partial<Record<'display' | 'chipset' | 'ram' | 'storage' | 'cameras' | 'battery' | 'charging' | 'software' | 'dimensions' | 'connectivity', Evidence>>;
-  prices?: PriceEvidence[];
-};
-export type ModelResearch = { common?: RegionalRecord['specifications']; regions?: Partial<Record<Region, RegionalRecord>> };
-export const regions: {code:Region;label:string;currency:string}[] = [
- {code:'US',label:'United States',currency:'USD'},
- {code:'UK',label:'United Kingdom',currency:'GBP'},
- {code:'DE',label:'Germany',currency:'EUR'}
-];
+export type Evidence = { value:string; source:string; checkedAt:string; confidence:'high'|'medium'|'low'; note?:string; publicationApproved?:boolean; scope?:string };
+export type PriceEvidence = Evidence & { storage:string; currency:'USD'|'GBP'|'EUR'; channel:'official-msrp'|'retailer-new'|'completed-resale'|'dealer-buyback'|'listing'; condition?:string };
+export type RegionalRecord = { modelNumber?:Evidence; availability?:Evidence; sim?:Evidence; network?:Evidence; specifications?:Partial<Record<string,Evidence>>; prices?:PriceEvidence[] };
+export type ModelResearch = {common?:RegionalRecord['specifications']; regions?:Partial<Record<Region,RegionalRecord>> };
+export const regions: {code:Region;label:string;currency:string}[] = [{code:'US',label:'United States',currency:'USD'},{code:'UK',label:'United Kingdom',currency:'GBP'},{code:'DE',label:'Germany',currency:'EUR'}];
 export const appleRegionalData: Record<string, ModelResearch> = {
   "iphone18-pro": {
     "common": {
-      "chipset": {
-        "value": "A20 Pro, 6-core CPU, 7-core GPU, dual 16-core Neural Engine",
-        "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "256 GB, 512 GB, 1 TB, 2 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.3-inch Super Retina XDR OLED, 120Hz ProMotion, 2622×1206, up to 3000 nits outdoors",
-        "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.3-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "256GB · 512GB · 1TB · 2TB",
+      "chipset": {
+        "value": "A20 Pro",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP main with variable aperture (ƒ/1.48–ƒ/4) + 48MP ultra-wide + 48MP telephoto (4x); 18MP Center Stage front",
+        "value": "3 rear cameras: 48 MP main (variable aperture), 48 MP ultra-wide, 48 MP telephoto",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Apple-rated all-day battery; model-specific video endurance in linked technical sheet",
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "USB-C (USB 3, up to 10Gb/s); MagSafe and Qi2 up to 25W",
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 3000 nits outdoor peak",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Launched with iOS 27; Apple Intelligence and Siri AI",
-        "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "150.0 × 71.9 × 8.75 mm; 211 g",
+        "value": "8.75 mm; 211 g",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "connectivity": {
-        "value": "5G, Wi-Fi 7, Bluetooth 6, Apple C2 modem; IP68",
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "ram": {
-        "value": "12GB (independently reported)",
-        "source": "https://www.gsmarena.com/apple_iphone_18_pro-review-3003.php",
-        "checkedAt": "2026-10-13",
-        "confidence": "medium",
-        "note": "Third-party RAM figure; Apple does not publish RAM size in official tech specs."
+      "zoom": {
+        "value": "Dedicated 4x telephoto; 8x optical-quality crop",
+        "source": "https://www.apple.com/iphone-18-pro/specs/",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "availability": {
-          "value": "Released 18 September 2026",
-          "source": "https://www.apple.com/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Two active eSIMs, no physical SIM tray",
-          "source": "https://www.apple.com/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G (sub-6 GHz); regional bands vary",
-          "source": "https://www.apple.com/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "prices": [
-          {
-            "value": "$1,199",
-            "source": "https://www.apple.com/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "256GB",
-            "currency": "USD",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "$1,399",
-            "source": "https://www.apple.com/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "512GB",
-            "currency": "USD",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "$1,799",
-            "source": "https://www.apple.com/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "1TB",
-            "currency": "USD",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "$2,399",
-            "source": "https://www.apple.com/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "2TB",
-            "currency": "USD",
-            "channel": "retailer-new"
-          }
-        ],
         "modelNumber": {
           "value": "A3472",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3472"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3472"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 36 hours",
+            "source": "https://www.apple.com/iphone-18-pro/specs/",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh, independent web endurance or EU regulatory endurance.",
+            "publicationApproved": true,
+            "scope": "A3472"
+          }
+        },
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released 18 September 2026",
-          "source": "https://www.apple.com/uk/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM, with dual eSIM support",
-          "source": "https://www.apple.com/uk/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G (sub-6 GHz); regional bands vary",
-          "source": "https://www.apple.com/uk/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "prices": [
-          {
-            "value": "£1,199",
-            "source": "https://www.apple.com/uk/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "256GB",
-            "currency": "GBP",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "£1,399",
-            "source": "https://www.apple.com/uk/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "512GB",
-            "currency": "GBP",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "£1,799",
-            "source": "https://www.apple.com/uk/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "1TB",
-            "currency": "GBP",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "£2,399",
-            "source": "https://www.apple.com/uk/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "2TB",
-            "currency": "GBP",
-            "channel": "retailer-new"
-          }
-        ],
         "modelNumber": {
           "value": "A3714",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3714"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3714"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released 18 September 2026",
-          "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM, with dual eSIM support",
-          "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G (sub-6 GHz); regional bands vary",
-          "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "prices": [
-          {
-            "value": "€1,449",
-            "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "256GB",
-            "currency": "EUR",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "€1,699",
-            "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "512GB",
-            "currency": "EUR",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "€2,199",
-            "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "1TB",
-            "currency": "EUR",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "€2,949",
-            "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "2TB",
-            "currency": "EUR",
-            "channel": "retailer-new"
-          }
-        ],
         "modelNumber": {
           "value": "A3714",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3714"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3714"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone18-promax": {
     "common": {
-      "chipset": {
-        "value": "A20 Pro, 6-core CPU, 7-core GPU, dual 16-core Neural Engine",
-        "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "256 GB, 512 GB, 1 TB, 2 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.9-inch Super Retina XDR OLED, 120Hz ProMotion, 2868×1320, up to 3000 nits outdoors",
-        "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.9-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "256GB · 512GB · 1TB · 2TB",
+      "chipset": {
+        "value": "A20 Pro",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP main with variable aperture (ƒ/1.48–ƒ/4) + 48MP ultra-wide + 48MP telephoto (4x); 18MP Center Stage front",
+        "value": "3 rear cameras: 48 MP main (variable aperture), 48 MP ultra-wide, 48 MP telephoto",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Apple-rated all-day battery; model-specific video endurance in linked technical sheet",
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "USB-C (USB 3, up to 10Gb/s); MagSafe and Qi2 up to 25W",
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 3000 nits outdoor peak",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Launched with iOS 27; Apple Intelligence and Siri AI",
-        "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "163.4 × 78.0 × 8.75 mm; 249 g",
+        "value": "8.75 mm; 249 g",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "connectivity": {
-        "value": "5G, Wi-Fi 7, Bluetooth 6, Apple C2 modem; IP68",
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
         "source": "https://www.apple.com/iphone-18-pro/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "zoom": {
+        "value": "Dedicated 4x telephoto; 8x optical-quality crop",
+        "source": "https://www.apple.com/iphone-18-pro/specs/",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "availability": {
-          "value": "Released 18 September 2026",
-          "source": "https://www.apple.com/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Two active eSIMs, no physical SIM tray",
-          "source": "https://www.apple.com/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G (sub-6 GHz); regional bands vary",
-          "source": "https://www.apple.com/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "prices": [
-          {
-            "value": "$1,299",
-            "source": "https://www.apple.com/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "256GB",
-            "currency": "USD",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "$1,499",
-            "source": "https://www.apple.com/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "512GB",
-            "currency": "USD",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "$1,899",
-            "source": "https://www.apple.com/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "1TB",
-            "currency": "USD",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "$2,499",
-            "source": "https://www.apple.com/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "2TB",
-            "currency": "USD",
-            "channel": "retailer-new"
-          }
-        ],
         "modelNumber": {
           "value": "A3473",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3473"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3473"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 45 hours",
+            "source": "https://www.apple.com/iphone-18-pro/specs/",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh, independent web endurance or EU regulatory endurance.",
+            "publicationApproved": true,
+            "scope": "A3473"
+          }
+        },
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released 18 September 2026",
-          "source": "https://www.apple.com/uk/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM, with dual eSIM support",
-          "source": "https://www.apple.com/uk/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G (sub-6 GHz); regional bands vary",
-          "source": "https://www.apple.com/uk/iphone-18-pro/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "prices": [
-          {
-            "value": "£1,299",
-            "source": "https://www.apple.com/uk/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "256GB",
-            "currency": "GBP",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "£1,499",
-            "source": "https://www.apple.com/uk/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "512GB",
-            "currency": "GBP",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "£1,899",
-            "source": "https://www.apple.com/uk/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "1TB",
-            "currency": "GBP",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "£2,499",
-            "source": "https://www.apple.com/uk/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "2TB",
-            "currency": "GBP",
-            "channel": "retailer-new"
-          }
-        ],
         "modelNumber": {
           "value": "A3717",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3717"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3717"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released 18 September 2026",
-          "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM, with dual eSIM support",
-          "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G (sub-6 GHz); regional bands vary",
-          "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "prices": [
-          {
-            "value": "€1,599",
-            "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "256GB",
-            "currency": "EUR",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "€1,849",
-            "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "512GB",
-            "currency": "EUR",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "€2,349",
-            "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "1TB",
-            "currency": "EUR",
-            "channel": "retailer-new"
-          },
-          {
-            "value": "€3,099",
-            "source": "https://www.apple.com/de/shop/buy-iphone/iphone-18-pro",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Apple direct online store; US: connect to carrier later (unlocked), no carrier rebate. Snapshot 2026-10-13; recheck before purchase.",
-            "storage": "2TB",
-            "currency": "EUR",
-            "channel": "retailer-new"
-          }
-        ],
         "modelNumber": {
           "value": "A3717",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3717"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3717"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone17-standard": {
     "common": {
-      "chipset": {
-        "value": "A19, 6-core CPU / 5-core GPU",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "256 GB, 512 GB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.3-inch Super Retina XDR OLED, ProMotion 1–120Hz; 3000 nits outdoor",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.3-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "256GB · 512GB",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A19",
+        "source": "https://support.apple.com/en-us/125089",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP Fusion main (2x optical-quality) + 48MP Fusion ultra-wide; 18MP Center Stage front",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "2 rear cameras: main and ultra-wide",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 30 h video playback (Apple claim)",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
+        "source": "https://support.apple.com/en-us/125089",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "USB-C; up to 50% in 20 min with supported adapter; MagSafe",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 26",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 3000 nits outdoor peak",
+        "source": "https://support.apple.com/en-us/125089",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "149.6 × 71.5 × 7.95 mm; 177 g",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "7.95 mm; 177 g",
+        "source": "https://support.apple.com/en-us/125089",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-us/125089",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G, N1 Wi-Fi 7, Bluetooth 6, Thread; IP68",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "Wi-Fi 7",
+        "source": "https://support.apple.com/en-us/125089",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$799",
-            "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM; no physical SIM tray",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3258",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3258"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3258"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 30 hours",
+            "source": "https://support.apple.com/en-us/125089",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh, independent web endurance or EU regulatory endurance.",
+            "publicationApproved": true,
+            "scope": "A3258"
+          },
+          "charging": {
+            "value": "Apple claim: 50% in about 20 min using a 40 W or higher adapter",
+            "source": "https://support.apple.com/en-us/125089",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer charge-to-50% claim; adapter rating is not phone power draw or full charge time.",
+            "publicationApproved": true,
+            "scope": "A3258"
+          }
+        },
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM; dual eSIM capable",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3520",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3520"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3520"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "prices": [
-          {
-            "value": "€949",
-            "source": "https://www.apple.com/de/newsroom/2025/09/apple-introduces-iphone-17/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "EUR",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM; dual eSIM capable",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-debuts-iphone-17/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3520",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3520"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3520"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone17-pro": {
     "common": {
-      "chipset": {
-        "value": "A19 Pro with vapor-chamber thermal design",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "256 GB, 512 GB, 1 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.3-inch Super Retina XDR OLED, 120Hz ProMotion",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.3-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "256GB · 512GB · 1TB",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A19 Pro",
+        "source": "https://support.apple.com/en-us/125090",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "Triple 48MP Fusion cameras (main, ultra-wide, telephoto up to 8x optical-quality); 18MP Center Stage front",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "3 rear cameras: main, ultra-wide and telephoto",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Extended battery life; see Apple reference for model-specific rating",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
+        "source": "https://support.apple.com/en-us/125090",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "USB-C; fast charging; MagSafe wireless charging",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 26",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 3000 nits outdoor peak",
+        "source": "https://support.apple.com/en-us/125090",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "6.3-inch class, aluminum unibody",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "8.75 mm; 206 g",
+        "source": "https://support.apple.com/en-us/125090",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "connectivity": {
-        "value": "5G, Wi-Fi 7, Bluetooth 6; IP68",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-us/125090",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$1,099",
-            "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM; no physical SIM tray",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3256",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3256"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3256"
+        },
+        "specifications": {},
+        "prices": []
       },
       "UK": {
-        "prices": [
-          {
-            "value": "£1,099",
-            "source": "https://www.apple.com/uk/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max-the-most-powerful-and-advanced-pro-models-ever/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "GBP",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM; dual eSIM capable",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3523",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3523"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3523"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "prices": [
-          {
-            "value": "€1,299",
-            "source": "https://www.apple.com/de/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max-the-most-powerful-and-advanced-pro-models-ever/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "EUR",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM; dual eSIM capable",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3523",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3523"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3523"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone17-promax": {
     "common": {
-      "chipset": {
-        "value": "A19 Pro with vapor-chamber thermal design",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "256 GB, 512 GB, 1 TB, 2 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.9-inch Super Retina XDR OLED, 120Hz ProMotion",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.9-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "256GB · 512GB · 1TB · 2TB",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A19 Pro",
+        "source": "https://support.apple.com/en-us/125091",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "Triple 48MP Fusion cameras (main, ultra-wide, telephoto 4x / 8x optical-quality); 18MP Center Stage front",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "3 rear cameras: main, ultra-wide and telephoto",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Extended battery life; eSIM variant can have different battery size",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "charging": {
-        "value": "USB-C; MagSafe",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 26",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "dimensions": {
-        "value": "6.9-inch class, aluminum unibody",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "connectivity": {
-        "value": "5G, Wi-Fi 7, Bluetooth 6; IP68",
-        "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "ram": {
-        "value": "12GB",
-        "source": "https://www.gsmarena.com/apple_iphone_17_pro_max-13964.php",
-        "checkedAt": "2026-10-13",
-        "confidence": "medium",
-        "note": "Third-party RAM figure; Apple does not publish RAM size in official tech specs."
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
+        "source": "https://support.apple.com/en-my/125091",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$1,199",
-            "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM; no physical SIM tray",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3257",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3257"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3257"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 39 hours",
+            "source": "https://support.apple.com/en-us/125091",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh, independent web endurance or EU regulatory endurance.",
+            "publicationApproved": true,
+            "scope": "A3257"
+          },
+          "charging": {
+            "value": "Apple claim: 50% in about 20 min using a 40 W or higher adapter",
+            "source": "https://support.apple.com/en-us/125091",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer charge-to-50% claim; adapter rating is not phone power draw or full charge time.",
+            "publicationApproved": true,
+            "scope": "A3257"
+          }
+        },
+        "prices": []
       },
       "UK": {
-        "prices": [
-          {
-            "value": "£1,199",
-            "source": "https://www.apple.com/uk/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max-the-most-powerful-and-advanced-pro-models-ever/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "GBP",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM; dual eSIM capable",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3526",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3526"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3526"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "prices": [
-          {
-            "value": "€1,449",
-            "source": "https://www.apple.com/de/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max-the-most-powerful-and-advanced-pro-models-ever/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "EUR",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM; dual eSIM capable",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2025/09/apple-unveils-iphone-17-pro-and-iphone-17-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3526",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3526"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3526"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone17-air": {
     "common": {
-      "chipset": {
-        "value": "A19 Pro",
-        "source": "https://www.apple.com/iphone-air/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "256 GB, 512 GB, 1 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.5-inch Super Retina XDR OLED with ProMotion",
-        "source": "https://www.apple.com/iphone-air/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.5-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "256GB · 512GB · 1TB",
-        "source": "https://www.apple.com/iphone-air/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A19 Pro",
+        "source": "https://support.apple.com/en-gb/125092",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP Fusion main; 18MP Center Stage front",
-        "source": "https://www.apple.com/iphone-air/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "1 rear camera: 48 MP Fusion main",
+        "source": "https://support.apple.com/en-gb/125092",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "All-day battery; Apple offers optional MagSafe battery accessory",
-        "source": "https://www.apple.com/iphone-air/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
+        "source": "https://support.apple.com/en-gb/125092",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "USB-C; MagSafe and Qi2 wireless charging up to 20W",
-        "source": "https://www.apple.com/iphone-air/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 26",
-        "source": "https://www.apple.com/iphone-air/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 3000 nits outdoor peak",
+        "source": "https://support.apple.com/en-gb/125092",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "156.2 × 74.7 × 5.64 mm; 165 g; titanium frame",
-        "source": "https://www.apple.com/iphone-air/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "5.64 mm; 165 g",
+        "source": "https://support.apple.com/en-gb/125092",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-gb/125092",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G; Apple-designed C1X modem; eSIM-only worldwide; IP68",
-        "source": "https://www.apple.com/iphone-air/specs/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "Wi-Fi 7",
+        "source": "https://support.apple.com/en-gb/125092",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "zoom": {
+        "value": "2x optical-quality sensor crop; no separate telephoto lens",
+        "source": "https://support.apple.com/en-gb/125092",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "charging": {
+        "value": "Apple claims 50% in about 30 minutes with a 20 W or higher wired adapter; MagSafe up to 20 W (with suitable adapter)",
+        "source": "https://support.apple.com/en-gb/125092",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Adapter power is not phone input wattage. Charge-to-50% is not full charge time.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$999",
-            "source": "https://www.apple.com/newsroom/2025/09/introducing-iphone-air-a-powerful-new-iphone-with-a-breakthrough-design/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/iphone-air/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM; no physical SIM tray",
-          "source": "https://www.apple.com/iphone-air/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/iphone-air/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3260",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3260"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3260"
+        },
+        "specifications": {},
+        "prices": []
       },
       "UK": {
-        "prices": [
-          {
-            "value": "£999",
-            "source": "https://www.apple.com/uk/newsroom/2025/09/introducing-iphone-air-a-powerful-new-iphone-with-a-breakthrough-design/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "GBP",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/iphone-air/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM; no physical SIM tray",
-          "source": "https://www.apple.com/iphone-air/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/iphone-air/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3517",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3517"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3517"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 27 hours",
+            "source": "https://support.apple.com/en-gb/125092",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh or measured mixed-use endurance.",
+            "publicationApproved": true,
+            "scope": "A3517"
+          }
+        },
+        "prices": []
       },
       "DE": {
-        "prices": [
-          {
-            "value": "€1,199",
-            "source": "https://www.apple.com/de/newsroom/2025/09/introducing-iphone-air-a-powerful-new-iphone-with-a-breakthrough-design/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "EUR",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2025",
-          "source": "https://www.apple.com/iphone-air/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM; no physical SIM tray",
-          "source": "https://www.apple.com/iphone-air/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/iphone-air/specs/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3517",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3517"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3517"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone17-e": {
     "common": {
-      "chipset": {
-        "value": "A19, 6-core CPU, 4-core GPU",
-        "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "256 GB, 512 GB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.1-inch Super Retina XDR OLED; Ceramic Shield 2",
-        "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.1-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "256GB · 512GB",
-        "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A19",
+        "source": "https://www.apple.com/iphone-17e/specs/",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP Fusion main (2x optical-quality); 12MP front camera",
-        "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "1 rear camera: 48 MP Fusion main",
+        "source": "https://www.apple.com/iphone-17e/specs/",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "All-day battery",
-        "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "800 nits typical; 1200 nits HDR peak",
+        "source": "https://www.apple.com/iphone-17e/specs/",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "USB-C; MagSafe and Qi2 up to 15W",
-        "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 26.3",
-        "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "dimensions": {
-        "value": "6.1-inch class; IP68",
-        "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "connectivity": {
-        "value": "5G; Apple C1X modem; satellite safety features",
-        "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "ram": {
-        "value": "8GB",
-        "source": "https://www.gsmarena.com/apple_iphone_17e-14487.php",
-        "checkedAt": "2026-10-13",
-        "confidence": "medium",
-        "note": "Third-party RAM figure; Apple does not publish RAM size in official tech specs."
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://www.apple.com/iphone-17e/specs/",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$599",
-            "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 11 March 2026",
-          "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM; no physical SIM tray",
-          "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3575",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3575"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3575"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 26 hours",
+            "source": "https://www.apple.com/iphone-17e/specs/",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh, independent web endurance or EU regulatory endurance.",
+            "publicationApproved": true,
+            "scope": "A3575"
+          },
+          "charging": {
+            "value": "Apple claim: 50% in about 30 min using a 20 W or higher adapter",
+            "source": "https://www.apple.com/iphone-17e/specs/",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer charge-to-50% claim; adapter rating is not phone power draw or full charge time.",
+            "publicationApproved": true,
+            "scope": "A3575"
+          }
+        },
+        "prices": []
       },
       "UK": {
-        "prices": [
-          {
-            "value": "£599",
-            "source": "https://www.apple.com/uk/newsroom/2026/03/apple-introduces-iphone-17e/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "GBP",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 11 March 2026",
-          "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM; dual eSIM capable",
-          "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3634",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3634"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3634"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "prices": [
-          {
-            "value": "€699",
-            "source": "https://www.apple.com/de/newsroom/2026/03/apple-introduces-iphone-17e/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "EUR",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 11 March 2026",
-          "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM; dual eSIM capable",
-          "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; cellular bands depend on the country-specific hardware version",
-          "source": "https://www.apple.com/newsroom/2026/03/apple-introduces-iphone-17e/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3634",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3634"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3634"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone16-standard": {
     "common": {
-      "chipset": {
-        "value": "A18",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.1-inch Super Retina XDR OLED",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.1-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "128GB · 256GB · 512GB",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A18",
+        "source": "https://www.apple.com/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP Fusion main (2x optical-quality) + 12MP ultra-wide",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "battery": {
-        "value": "Up to 22 h video playback",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "charging": {
-        "value": "USB-C; MagSafe up to 25W with supported charger",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 18",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "dimensions": {
-        "value": "6.1-inch class; aluminum and glass",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "2 rear cameras: main and ultra-wide",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G, Wi-Fi 7, Bluetooth 5.3, IP68",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "Wi-Fi 7",
+        "source": "https://support.apple.com/en-za/121029",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$799",
-            "source": "https://www.apple.com/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3081",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3081"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3081"
+        },
+        "specifications": {},
+        "prices": []
       },
       "UK": {
-        "prices": [
-          {
-            "value": "£799",
-            "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "GBP",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM (regional variation possible)",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3287",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3287"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3287"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "prices": [
-          {
-            "value": "€949",
-            "source": "https://www.apple.com/de/newsroom/2024/09/apple-introduces-iphone-16-iphone-16-plus/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "EUR",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM (regional variation possible)",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3287",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3287"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3287"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone16-plus": {
     "common": {
-      "chipset": {
-        "value": "A18",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.7-inch Super Retina XDR OLED",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.7-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "128GB · 256GB · 512GB",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A18",
+        "source": "https://support.apple.com/en-us/121030",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP Fusion main (2x optical-quality) + 12MP ultra-wide",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "2 rear cameras: main and ultra-wide",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 27 h video playback",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "charging": {
-        "value": "USB-C; MagSafe up to 25W with supported charger",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 18",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 2000 nits outdoor peak",
+        "source": "https://support.apple.com/en-us/121030",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "6.7-inch class; aluminum and glass",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "7.80 mm; 199 g",
+        "source": "https://support.apple.com/en-us/121030",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-us/121030",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G, Wi-Fi 7, Bluetooth 5.3, IP68",
-        "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "Wi-Fi 7",
+        "source": "https://support.apple.com/en-us/121030",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$899",
-            "source": "https://www.apple.com/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3082",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3082"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3082"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 27 hours",
+            "source": "https://support.apple.com/en-us/121030",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh, independent web endurance or EU regulatory endurance.",
+            "publicationApproved": true,
+            "scope": "A3082"
+          },
+          "charging": {
+            "value": "Apple claim: 50% in about 30 min using a 20 W or higher adapter",
+            "source": "https://support.apple.com/en-us/121030",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer charge-to-50% claim; adapter rating is not phone power draw or full charge time.",
+            "publicationApproved": true,
+            "scope": "A3082"
+          }
+        },
+        "prices": []
       },
       "UK": {
-        "prices": [
-          {
-            "value": "£899",
-            "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "GBP",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM (regional variation possible)",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3290",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3290"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3290"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "prices": [
-          {
-            "value": "€1,099",
-            "source": "https://www.apple.com/de/newsroom/2024/09/apple-introduces-iphone-16-iphone-16-plus/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "EUR",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM (regional variation possible)",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/uk/newsroom/2024/09/apple-introduces-iphone-16-and-iphone-16-plus/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3290",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3290"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3290"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone16-pro": {
     "common": {
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB, 1 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "display": {
+        "value": "6.3-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
       "chipset": {
         "value": "A18 Pro",
         "source": "https://support.apple.com/en-us/121031",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "display": {
-        "value": "6.3-inch Super Retina XDR OLED, ProMotion up to 120Hz",
-        "source": "https://support.apple.com/en-us/121031",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "storage": {
-        "value": "128GB · 256GB · 512GB · 1TB",
-        "source": "https://support.apple.com/en-us/121031",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP Fusion main + 48MP ultra-wide + 12MP 5x telephoto",
-        "source": "https://support.apple.com/en-us/121031",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "3 rear cameras: main, ultra-wide and telephoto",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 27 h video playback",
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
         "source": "https://support.apple.com/en-us/121031",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "USB-C (USB 3); MagSafe up to 25W",
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 2000 nits outdoor peak",
         "source": "https://support.apple.com/en-us/121031",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 18",
-        "source": "https://support.apple.com/en-us/121031",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "149.6 × 71.5 × 8.25 mm; 199 g; titanium",
+        "value": "8.25 mm; 199 g",
         "source": "https://support.apple.com/en-us/121031",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "connectivity": {
-        "value": "5G, Wi-Fi 7, Bluetooth 5.3; IP68",
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
         "source": "https://support.apple.com/en-us/121031",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$999",
-            "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3083",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3083"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3083"
+        },
+        "specifications": {},
+        "prices": []
       },
       "UK": {
-        "prices": [
-          {
-            "value": "£999",
-            "source": "https://www.apple.com/uk/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "GBP",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM (regional variation possible)",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3293",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3293"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3293"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "prices": [
-          {
-            "value": "€1,199",
-            "source": "https://www.apple.com/de/newsroom/2024/09/apple-debuts-iphone-16-pro-iphone-16-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "EUR",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM (regional variation possible)",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3293",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3293"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3293"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone16-promax": {
     "common": {
-      "chipset": {
-        "value": "A18 Pro",
-        "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "256 GB, 512 GB, 1 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.9-inch Super Retina XDR OLED, ProMotion up to 120Hz",
-        "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.9-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "256GB · 512GB · 1TB",
-        "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A18 Pro",
+        "source": "https://support.apple.com/en-us/121032",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP Fusion main + 48MP ultra-wide + 12MP 5x telephoto",
-        "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "3 rear cameras: main, ultra-wide and telephoto",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 33 h video playback",
-        "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
+        "source": "https://support.apple.com/en-us/121032",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "USB-C (USB 3); MagSafe up to 25W",
-        "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 18",
-        "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 2000 nits outdoor peak",
+        "source": "https://support.apple.com/en-us/121032",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "6.9-inch class; titanium",
-        "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "8.25 mm; 227 g",
+        "source": "https://support.apple.com/en-us/121032",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-us/121032",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G, Wi-Fi 7, Bluetooth 5.3; IP68",
-        "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "ram": {
-        "value": "8GB",
-        "source": "https://www.gsmarena.com/apple_iphone_16_pro_max-13123.php",
-        "checkedAt": "2026-10-13",
-        "confidence": "medium",
-        "note": "Third-party RAM figure; Apple does not publish RAM size in official tech specs."
+        "value": "Wi-Fi 7",
+        "source": "https://support.apple.com/en-us/121032",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$1,199",
-            "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3084",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3084"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3084"
+        },
+        "specifications": {},
+        "prices": []
       },
       "UK": {
-        "prices": [
-          {
-            "value": "£1,199",
-            "source": "https://www.apple.com/uk/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "GBP",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM (regional variation possible)",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3296",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3296"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3296"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "prices": [
-          {
-            "value": "€1,449",
-            "source": "https://www.apple.com/de/newsroom/2024/09/apple-debuts-iphone-16-pro-iphone-16-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "EUR",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2024",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM (regional variation possible)",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/newsroom/2024/09/apple-debuts-iphone-16-pro-and-iphone-16-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3296",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3296"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3296"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone16-e": {
     "common": {
-      "chipset": {
-        "value": "A18, Apple C1 modem",
-        "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.1-inch Super Retina XDR OLED",
-        "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.1-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "128GB · 256GB · 512GB",
-        "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A18",
+        "source": "https://support.apple.com/en-us/122208",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP Fusion single rear camera with 2x optical-quality crop",
-        "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "1 rear camera: main",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Apple describes best battery life for a 6.1-inch iPhone at launch",
-        "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "charging": {
-        "value": "USB-C; Qi wireless charging (no MagSafe magnets)",
-        "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 18.3",
-        "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "800 nits typical; 1200 nits HDR peak",
+        "source": "https://support.apple.com/en-us/122208",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "6.1-inch class; aluminum design",
-        "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "7.80 mm; 167 g",
+        "source": "https://support.apple.com/en-us/122208",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "connectivity": {
-        "value": "5G, satellite SOS; IP68",
-        "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-us/122208",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$599",
-            "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 28 February 2025",
-          "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3212",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3212"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3212"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 26 hours",
+            "source": "https://support.apple.com/en-us/122208",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh, independent web endurance or EU regulatory endurance.",
+            "publicationApproved": true,
+            "scope": "A3212"
+          },
+          "charging": {
+            "value": "Apple claim: 50% in about 30 min using a 20 W or higher adapter",
+            "source": "https://support.apple.com/en-us/122208",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer charge-to-50% claim; adapter rating is not phone power draw or full charge time.",
+            "publicationApproved": true,
+            "scope": "A3212"
+          }
+        },
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released 28 February 2025",
-          "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM (regional variation possible)",
-          "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3409",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3409"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3409"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released 28 February 2025",
-          "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM (regional variation possible)",
-          "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; verify country-specific network bands before importing devices",
-          "source": "https://www.apple.com/newsroom/2025/02/apple-debuts-iphone-16e-a-powerful-new-member-of-the-iphone-16-family/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3409",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3409"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3409"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone15-standard": {
     "common": {
-      "chipset": {
-        "value": "A16 Bionic",
-        "source": "https://support.apple.com/en-us/111831",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.1-inch Super Retina XDR OLED, Dynamic Island",
-        "source": "https://support.apple.com/en-us/111831",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.1-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "128GB · 256GB · 512GB",
-        "source": "https://support.apple.com/en-us/111831",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A16 Bionic",
+        "source": "https://support.apple.com/en-my/111831",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP main + 12MP ultra-wide; 2x optical-quality crop",
-        "source": "https://support.apple.com/en-us/111831",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "2 rear cameras: main and ultra-wide",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 20 h video playback",
-        "source": "https://support.apple.com/en-us/111831",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "charging": {
-        "value": "USB-C USB 2; MagSafe 15W",
-        "source": "https://support.apple.com/en-us/111831",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 17",
-        "source": "https://support.apple.com/en-us/111831",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 2000 nits outdoor peak",
+        "source": "https://support.apple.com/en-my/111831",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "147.6 × 71.6 × 7.8 mm; 171 g",
-        "source": "https://support.apple.com/en-us/111831",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "7.80 mm; 171 g",
+        "source": "https://support.apple.com/en-my/111831",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "connectivity": {
-        "value": "5G, Wi-Fi 6, Bluetooth 5.3; IP68",
-        "source": "https://support.apple.com/en-us/111831",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-my/111831",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$799",
-            "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2846",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2846"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2846"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 20 hours",
+            "source": "https://support.apple.com/en-us/111831",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh, independent web endurance or EU regulatory endurance.",
+            "publicationApproved": true,
+            "scope": "A2846"
+          }
+        },
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3090",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3090"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3090"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3090",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3090"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3090"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone15-plus": {
     "common": {
-      "chipset": {
-        "value": "A16 Bionic",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.7-inch Super Retina XDR OLED, Dynamic Island",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.7-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "128GB · 256GB · 512GB",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A16 Bionic",
+        "source": "https://support.apple.com/en-ie/111830",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP main + 12MP ultra-wide; 2x optical-quality crop",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "2 rear cameras: main and ultra-wide",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 26 h video playback",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "charging": {
-        "value": "USB-C USB 2; MagSafe 15W",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 17",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 2000 nits outdoor peak",
+        "source": "https://support.apple.com/en-ie/111830",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "6.7-inch class; aluminum and glass",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "7.80 mm; 201 g",
+        "source": "https://support.apple.com/en-ie/111830",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-ie/111830",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G, Wi-Fi 6, Bluetooth 5.3; IP68",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "Wi-Fi 6",
+        "source": "https://support.apple.com/en-my/111830",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$899",
-            "source": "https://www.apple.com/newsroom/2023/09/apple-debuts-iphone-15-and-iphone-15-plus/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2847",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2847"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2847"
+        },
+        "specifications": {},
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3094",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3094"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3094"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111831",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3094",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3094"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3094"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone15-pro": {
     "common": {
-      "chipset": {
-        "value": "A17 Pro",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB, 1 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.1-inch Super Retina XDR OLED, ProMotion up to 120Hz",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.1-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "128GB · 256GB · 512GB · 1TB",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A17 Pro",
+        "source": "https://support.apple.com/en-us/111829",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP main + 12MP ultra-wide + 12MP 3x telephoto",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "3 rear cameras: main, ultra-wide and telephoto",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 23 h video playback",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
+        "source": "https://support.apple.com/en-us/111829",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "USB-C USB 3 up to 10Gb/s; MagSafe 15W",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 17",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 2000 nits outdoor peak",
+        "source": "https://support.apple.com/en-us/111829",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "6.1-inch class, titanium design",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "8.25 mm; 187 g",
+        "source": "https://support.apple.com/en-us/111829",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-us/111829",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G, Wi-Fi 6E, Bluetooth 5.3; IP68",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "Wi-Fi 6E",
+        "source": "https://support.apple.com/en-us/111829",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$999",
-            "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2848",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2848"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2848"
+        },
+        "specifications": {},
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3102",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3102"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3102"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3102",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3102"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3102"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone15-promax": {
     "common": {
-      "chipset": {
-        "value": "A17 Pro",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "256 GB, 512 GB, 1 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.7-inch Super Retina XDR OLED, ProMotion up to 120Hz",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.7-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "256GB · 512GB · 1TB",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A17 Pro",
+        "source": "https://support.apple.com/en-us/111828",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP main + 12MP ultra-wide + 12MP 5x telephoto",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "3 rear cameras: main, ultra-wide and telephoto",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 29 h video playback",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
+        "source": "https://support.apple.com/en-us/111828",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "USB-C USB 3 up to 10Gb/s; MagSafe 15W",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 17",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 2000 nits outdoor peak",
+        "source": "https://support.apple.com/en-us/111828",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "6.7-inch class, titanium design",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "8.25 mm; 221 g",
+        "source": "https://support.apple.com/en-us/111828",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-us/111828",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G, Wi-Fi 6E, Bluetooth 5.3; IP68",
-        "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "Wi-Fi 6E",
+        "source": "https://support.apple.com/en-us/111828",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$1,199",
-            "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "256GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2849",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2849"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2849"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 29 hours",
+            "source": "https://support.apple.com/en-us/111828",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh, independent web endurance or EU regulatory endurance.",
+            "publicationApproved": true,
+            "scope": "A2849"
+          },
+          "charging": {
+            "value": "Apple claim: 50% in about 30 min using a 20 W or higher adapter",
+            "source": "https://support.apple.com/en-us/111828",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer charge-to-50% claim; adapter rating is not phone power draw or full charge time.",
+            "publicationApproved": true,
+            "scope": "A2849"
+          }
+        },
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3106",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3106"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3106"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released September 2023",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://www.apple.com/newsroom/2023/09/apple-unveils-iphone-15-pro-and-iphone-15-pro-max/",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A3106",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A3106"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A3106"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone14-standard": {
     "common": {
-      "chipset": {
-        "value": "A15 Bionic, 5-core GPU",
-        "source": "https://support.apple.com/en-us/111850",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.1-inch Super Retina XDR OLED",
-        "source": "https://support.apple.com/en-us/111850",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.1-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "128GB · 256GB · 512GB",
-        "source": "https://support.apple.com/en-us/111850",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A15 Bionic",
+        "source": "https://www.apple.com/newsroom/2022/09/apple-introduces-iphone-14-and-iphone-14-plus/",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "12MP main + 12MP ultra-wide",
-        "source": "https://support.apple.com/en-us/111850",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "battery": {
-        "value": "Up to 20 h video playback",
-        "source": "https://support.apple.com/en-us/111850",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "charging": {
-        "value": "Lightning; MagSafe 15W",
-        "source": "https://support.apple.com/en-us/111850",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 16",
-        "source": "https://support.apple.com/en-us/111850",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "dimensions": {
-        "value": "146.7 × 71.5 × 7.80 mm; 172 g",
-        "source": "https://support.apple.com/en-us/111850",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "connectivity": {
-        "value": "5G, Wi-Fi 6, Bluetooth 5.3; IP68",
-        "source": "https://support.apple.com/en-us/111850",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "2 rear cameras: main and ultra-wide",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$799",
-            "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2649",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2649"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2649"
+        },
+        "specifications": {},
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2882",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2882"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2882"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2882",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2882"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2882"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone14-plus": {
     "common": {
-      "chipset": {
-        "value": "A15 Bionic, 5-core GPU",
-        "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.7-inch Super Retina XDR OLED",
-        "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.7-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "128GB · 256GB · 512GB",
-        "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A15 Bionic",
+        "source": "https://support.apple.com/en-us/111854",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "12MP main + 12MP ultra-wide",
-        "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "2 rear cameras: main and ultra-wide",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 26 h video playback",
-        "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "charging": {
-        "value": "Lightning; MagSafe 15W",
-        "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 16",
-        "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "800 nits typical; 1200 nits HDR peak",
+        "source": "https://support.apple.com/en-us/111854",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "6.7-inch class, aluminum and glass",
-        "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "7.80 mm; 203 g",
+        "source": "https://support.apple.com/en-us/111854",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-us/111854",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G, Wi-Fi 6, Bluetooth 5.3; IP68",
-        "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "Wi-Fi 6",
+        "source": "https://support.apple.com/en-us/111854",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$899",
-            "source": "https://www.apple.com/newsroom/2023/03/hello-yellow-apple-introduces-new-iphone-14-and-iphone-14-plus/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2632",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2632"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2632"
+        },
+        "specifications": {
+          "battery": {
+            "value": "Apple video playback estimate: up to 26 hours",
+            "source": "https://support.apple.com/en-us/111854",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer video claim; not mAh, independent web endurance or EU regulatory endurance.",
+            "publicationApproved": true,
+            "scope": "A2632"
+          },
+          "charging": {
+            "value": "Apple claim: 50% in about 30 min using a 20 W or higher adapter",
+            "source": "https://support.apple.com/en-us/111854",
+            "checkedAt": "2026-12-04",
+            "confidence": "high",
+            "note": "Manufacturer charge-to-50% claim; adapter rating is not phone power draw or full charge time.",
+            "publicationApproved": true,
+            "scope": "A2632"
+          }
+        },
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2886",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2886"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2886"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2886",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2886"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2886"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone14-pro": {
     "common": {
-      "chipset": {
-        "value": "A16 Bionic",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB, 1 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.1-inch Super Retina XDR OLED, 120Hz ProMotion, Always-On",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.1-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "128GB · 256GB · 512GB · 1TB",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A16 Bionic",
+        "source": "https://support.apple.com/en-us/111849",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP main + 12MP ultra-wide + 12MP 3x telephoto",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "3 rear cameras: main, ultra-wide and telephoto",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 23 h video playback",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
+        "source": "https://support.apple.com/en-us/111849",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "Lightning; MagSafe 15W",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 16",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 2000 nits outdoor peak",
+        "source": "https://support.apple.com/en-us/111849",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "6.1-inch class; stainless steel",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "7.85 mm; 206 g",
+        "source": "https://support.apple.com/en-us/111849",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-us/111849",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G, Wi-Fi 6, Bluetooth 5.3; IP68",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "Wi-Fi 6",
+        "source": "https://support.apple.com/en-us/111849",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$999",
-            "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2650",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2650"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2650"
+        },
+        "specifications": {},
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2890",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2890"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2890"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2890",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2890"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2890"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   },
   "iphone14-promax": {
     "common": {
-      "chipset": {
-        "value": "A16 Bionic",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "storage": {
+        "value": "128 GB, 256 GB, 512 GB, 1 TB",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "display": {
-        "value": "6.7-inch Super Retina XDR OLED, 120Hz ProMotion, Always-On",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "6.7-inch OLED",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "storage": {
-        "value": "128GB · 256GB · 512GB · 1TB",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "chipset": {
+        "value": "A16 Bionic",
+        "source": "https://support.apple.com/en-us/111846",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "cameras": {
-        "value": "48MP main + 12MP ultra-wide + 12MP 3x telephoto",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "3 rear cameras: main, ultra-wide and telephoto",
+        "source": "https://support.apple.com/en-us/108044",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "battery": {
-        "value": "Up to 29 h video playback",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "refresh": {
+        "value": "Up to 120 Hz adaptive (ProMotion)",
+        "source": "https://support.apple.com/en-us/111846",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
-      "charging": {
-        "value": "Lightning; MagSafe 15W",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
-      },
-      "software": {
-        "value": "Introduced with iOS 16",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+      "brightness": {
+        "value": "1000 nits typical; 1600 nits HDR peak; 2000 nits outdoor peak",
+        "source": "https://support.apple.com/en-us/111846",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Different brightness modes are not interchangeable; manufacturer ratings.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "dimensions": {
-        "value": "6.7-inch class; stainless steel",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "7.85 mm; 240 g",
+        "source": "https://support.apple.com/en-us/111846",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
+      },
+      "ipRating": {
+        "value": "IP68 (manufacturer laboratory rating)",
+        "source": "https://support.apple.com/en-us/111846",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Not a permanent waterproofing claim; wear can reduce resistance.",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       },
       "connectivity": {
-        "value": "5G, Wi-Fi 6, Bluetooth 5.3; IP68",
-        "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-        "checkedAt": "2026-10-13",
-        "confidence": "high"
+        "value": "Wi-Fi 6",
+        "source": "https://support.apple.com/en-us/111846",
+        "checkedAt": "2026-12-04",
+        "confidence": "high",
+        "note": "Source-attributed specification only; not measured performance or scoring approval",
+        "publicationApproved": true,
+        "scope": "Shared manufacturer model description"
       }
     },
     "regions": {
       "US": {
-        "prices": [
-          {
-            "value": "$1,099",
-            "source": "https://www.apple.com/newsroom/2022/09/apple-debuts-iphone-14-pro-and-iphone-14-pro-max/",
-            "checkedAt": "2026-10-13",
-            "confidence": "high",
-            "note": "Historical Apple launch price, NOT a current retail quote. US carrier-activation discounts or regional tax treatment may apply.",
-            "storage": "128GB",
-            "currency": "USD",
-            "channel": "official-msrp"
-          }
-        ],
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Dual eSIM, no physical SIM tray",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2651",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2651"
+        },
+        "sim": {
+          "value": "eSIM-only; no physical SIM tray",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2651"
+        },
+        "specifications": {},
+        "prices": []
       },
       "UK": {
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2894",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2894"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2894"
+        },
+        "specifications": {},
+        "prices": []
       },
       "DE": {
-        "availability": {
-          "value": "Released 2022",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "sim": {
-          "value": "Nano-SIM + eSIM",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
-        "network": {
-          "value": "5G; country-specific bands differ",
-          "source": "https://support.apple.com/en-us/111850",
-          "checkedAt": "2026-10-13",
-          "confidence": "high"
-        },
         "modelNumber": {
           "value": "A2894",
           "source": "https://support.apple.com/en-us/108044",
-          "checkedAt": "2026-10-13",
+          "checkedAt": "2026-12-04",
           "confidence": "high",
-          "note": "Apple identifies this hardware variant for the selected market."
-        }
+          "note": "Official hardware identifier; not retailer-specific SKU or stock.",
+          "publicationApproved": true,
+          "scope": "A2894"
+        },
+        "sim": {
+          "value": "Physical nano-SIM tray present",
+          "source": "https://support.apple.com/en-us/108044",
+          "checkedAt": "2026-12-04",
+          "confidence": "high",
+          "note": "Physical tray presence checked; carrier compatibility and eSIM provisioning must be verified separately.",
+          "publicationApproved": true,
+          "scope": "A2894"
+        },
+        "specifications": {},
+        "prices": []
       }
     }
   }
