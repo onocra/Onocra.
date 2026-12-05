@@ -1,6 +1,5 @@
-export type ApplePhone = {slug:string;name:string;year:number;family:'Standard'|'Plus'|'Pro'|'Pro Max'|'Air'|'e';image:string;status:'released'|'verify';};
-const image=(filename:string)=>`/phones/apple/${filename}`;
-export const applePhones:ApplePhone[] = [
+export type ApplePhone = {slug:string;name:string;year:number;family:'Standard'|'Plus'|'Pro'|'Pro Max'|'Air'|'e';image:string;status:'released'|'verify'};
+export const applePhones: ApplePhone[] = [
   {
     "slug": "iphone18-pro",
     "name": "iPhone 18 Pro",
@@ -161,5 +160,5 @@ export const applePhones:ApplePhone[] = [
     "image": "/phones/apple/iphone14-promax.png",
     "status": "released"
   }
-] as ApplePhone[];
-export const activeApplePhones = applePhones.filter(phone => phone.year >= 2024);
+];
+export const activeApplePhones=applePhones.filter(phone=>phone.year>=2024);
