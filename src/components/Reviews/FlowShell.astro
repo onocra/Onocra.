@@ -24,7 +24,7 @@ const phoneSteps = ["Route", "Profile", "Priorities", "Compare", "Verdict"];
 
 <Layout title={title}>
   <PhonesHeader />
-  <main id={phoneReview ? "main-content" : undefined} class={`flow ${wide ? "flow--wide" : ""} ${phoneReview ? "flow--phone-review" : ""}`}>
+  <main id={phoneReview ? "main-content" : undefined} class={`flow ${wide ? "flow--wide" : ""} ${phoneReview ? "flow--phone-review" : ""}`} data-phone-review-step={phoneReview ? step : undefined} data-phone-review-total={phoneReview ? total : undefined}>
     {phoneReview && (
       <Fragment>
         <nav class="flow-breadcrumb" aria-label="Breadcrumb">
@@ -82,6 +82,167 @@ const phoneSteps = ["Route", "Profile", "Priorities", "Compare", "Verdict"];
 <script>
   // Move focus to the step heading for keyboard and screen-reader users.
   document.getElementById("flow-heading")?.focus({ preventScroll: true });
+</script>
+
+<script>
+  // Step 1 German content uses the existing Header V3 EN/DE preference.
+  // This is presentation-only: never replace radio controls, cards, or route state.
+  const flowLocaleWindow = window as Window & { __onocraPhoneFlowLocaleV2?: boolean };
+  if (!flowLocaleWindow.__onocraPhoneFlowLocaleV2) {
+    flowLocaleWindow.__onocraPhoneFlowLocaleV2 = true;
+    type FlowLang = "en" | "de";
+    const pairs: [string, string][] = [
+      ["What would you like to do?", "Was möchten Sie tun?"],
+      ["Choose the path that suits you.", "Wählen Sie den Weg, der zu Ihnen passt."],
+      ["ONOCRA, your pelican guide", "ONOCRA, Ihr Pelikan-Begleiter"],
+      ["“I'll help you explore the differences or find what fits. Either way, your priorities will help me focus on what matters to you.”", "„Ich helfe Ihnen, die Unterschiede zu entdecken oder das passende Gerät zu finden. Ihre Prioritäten helfen mir dabei, mich auf das zu konzentrieren, was Ihnen wichtig ist.“"],
+      ["Explore & Compare", "Entdecken & Vergleichen"],
+      ["Exploring new technology", "Neue Technologien entdecken"],
+      ["Exploring comparisons among generations", "Unterschiede zwischen Generationen untersuchen"],
+      ["Comparing models within and across brands", "Modelle innerhalb einer Marke und markenübergreifend vergleichen"],
+      ["Help Me Choose", "Helfen Sie mir bei der Auswahl"],
+      ["Find the right phone for your needs and budget.", "Finden Sie das passende Smartphone für Ihre Bedürfnisse und Ihr Budget."],
+      ["What are you planning to do?", "Was haben Sie vor?"],
+      ["Buy a New Phone", "Ein neues Smartphone kaufen"],
+      ["Upgrade — Sell My Current Phone to Buy a New One", "Upgrade — Mein aktuelles Smartphone verkaufen und ein neues kaufen"],
+      ["You can change your choice later.", "Sie können Ihre Auswahl später ändern."],
+      ["Choose one of the three options to continue.", "Wählen Sie eine der drei Optionen, um fortzufahren."],
+      ["Continue →", "Weiter →"],
+      ["Choose one journey", "Einen Weg auswählen"],
+      ["Choose your route", "Wählen Sie Ihren Weg"],
+      ["Explore and compare", "Entdecken und vergleichen"],
+      ["ONOCRA pelican discovering and comparing phones with a magnifying glass", "ONOCRA-Pelikan entdeckt und vergleicht Smartphones mit einer Lupe"],
+      ["ONOCRA pelican helping a family consider different phones", "ONOCRA-Pelikan hilft einer Familie bei der Auswahl verschiedener Smartphones"],
+    ];
+    // Compare complete phrases only. Preserve the original spaces around text
+    // nodes, and tolerate typography/whitespace differences in rendered HTML.
+    const key = (value: string) => value.trim().replace(/\s+/g, " ").replace(/[‘’]/g, "'").replace(/[“”„]/g, '"');
+    const dictionary = new Map<string, [string, string]>();
+    pairs.forEach(pair => {dictionary.set(key(pair[0]), pair);dictionary.set(key(pair[1]), pair);});
+    const localize = (value: string, lang: FlowLang) => {
+      const pair = dictionary.get(key(value));
+      if (!pair) return value;
+      const leading = value.match(/^\s*/)?.[0] ?? "";
+      const trailing = value.match(/\s*$/)?.[0] ?? "";
+      return leading + pair[lang === "de" ? 1 : 0] + trailing;
+    };
+    const langFor = (): FlowLang => {
+      const query = new URLSearchParams(location.search).get("lang");
+      if (query === "en" || query === "de") return query;
+      if (location.pathname.startsWith("/de/")) return "de";
+      try { return sessionStorage.getItem("onocra.phones.review.language") === "de" ? "de" : "en"; }
+      catch { return "en"; }
+    };
+    const currentRoot = () => document.querySelector<HTMLElement>(".flow--phone-review[data-phone-review-step]");
+    const setText = (el: Element | null | undefined, value: string) => {
+      if (el && el.textContent !== value) el.textContent = value;
+    };
+    const setAttr = (el: Element | null | undefined, attr: string, value: string) => {
+      if (el && el.getAttribute(attr) !== value) el.setAttribute(attr, value);
+    };
+    const shellLabels = ["Route", "Profile", "Priorities", "Compare", "Verdict"];
+    const shellDE = ["Weg", "Profil", "Prioritäten", "Vergleichen", "Fazit"];
+    const translateShell = (root: HTMLElement, lang: FlowLang) => {
+      const de = lang === "de", step = root.dataset.phoneReviewStep ?? "1", total = root.dataset.phoneReviewTotal ?? "5";
+      const crumb = root.querySelector<HTMLElement>(".flow-breadcrumb");
+      if (crumb) {
+        crumb.lang = lang;
+        setAttr(crumb, "aria-label", de ? "Navigationspfad" : "Breadcrumb");
+        const links = crumb.querySelectorAll<HTMLAnchorElement>("a");
+        setText(links[0], de ? "Smartphones" : "Phones");
+        setAttr(links[0], "href", de ? "/de/phones/" : "/phones/");
+        setText(links[1], de ? "Tests & Vergleiche" : "Reviews & Comparisons");
+        setAttr(links[1], "href", de ? "/phones/reviews/?lang=de" : "/phones/reviews/?lang=en");
+        setText(crumb.querySelector("strong"), `${de ? "Schritt" : "Step"} ${step}`);
+      }
+      const progress = root.querySelector<HTMLElement>(".flow-crumbs");
+      if (progress) {
+        progress.lang = lang;
+        setAttr(progress, "aria-label", de ? "Fortschritt des Vergleichs" : "Progress through the review journey");
+        progress.querySelectorAll("li").forEach((li, i) => {
+          if (i >= shellLabels.length) return;
+          setText(li.querySelector("span:first-child"), `${String(i + 1).padStart(2, "0")} · ${de ? shellDE[i] : shellLabels[i]}`);
+          setText(li.querySelector(".flow-sr-only"), de ? " abgeschlossen" : " completed");
+        });
+      }
+      const bar = root.querySelector<HTMLElement>(".flow-bar");
+      if (bar) {bar.lang = lang;setAttr(bar, "aria-label", de ? "Vergleichsfortschritt" : "Review progress");}
+      // Kicker strings on Steps 2–5 remain untouched until those pages' full
+      // translation pass. Step 1 has no kicker; translate its complete counter.
+      if (step === "1") setText(root.querySelector(".flow-step"), de ? `Schritt ${step} von ${total}` : `Step ${step} of ${total}`);
+    };
+    const translateStep1 = (root: HTMLElement, lang: FlowLang) => {
+      root.lang = lang;
+      for (const area of root.querySelectorAll<HTMLElement>(".flow-card, .flow-nav")) {
+        // Only replace individual text nodes, not innerHTML/textContent of a
+        // containing card. Existing images, radio states and handlers survive.
+        const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+        let node: Node | null;
+        while ((node = walker.nextNode())) {
+          if (node.parentElement?.closest("script,style,textarea,input,select,code,pre")) continue;
+          const previous = node.nodeValue ?? "";
+          const translated = localize(previous, lang);
+          if (translated !== previous) node.nodeValue = translated;
+        }
+        area.querySelectorAll<HTMLElement>("[aria-label],[alt],[title]").forEach(el => {
+          for (const attr of ["aria-label", "alt", "title"]) {
+            const value = el.getAttribute(attr);
+            if (value !== null) setAttr(el, attr, localize(value, lang));
+          }
+        });
+      }
+      document.title = lang === "de" ? "Entdecken oder auswählen | ONOCRA Tests" : "Explore or Choose | ONOCRA Reviews";
+    };
+    const labelSwitch = (step1: boolean, lang: FlowLang) => {
+      if (!step1) return;
+      const rail = document.querySelector<HTMLElement>("[data-ph-review-switch]");
+      if (!rail) return;
+      setAttr(rail, "aria-label", lang === "de" ? "Sprache auswählen" : "Select language");
+      const en = rail.querySelector('[data-ph-review-language="en"]');
+      const de = rail.querySelector('[data-ph-review-language="de"]');
+      setAttr(en, "title", "English — switch this page to English");
+      setAttr(en, "aria-label", "Switch Step 1 to English");
+      setAttr(de, "title", "Deutsch — diese Seite auf Deutsch anzeigen");
+      setAttr(de, "data-language-name", "Deutsch (German)");
+      setAttr(de, "aria-label", "Schritt 1 auf Deutsch anzeigen");
+      const status = rail.querySelector(".ph-review-language-announcement");
+      if (status?.textContent) setText(status, lang === "de" ? "Schritt 1 wird auf Deutsch angezeigt." : "Step 1 is displayed in English.");
+    };
+    let observedHint: HTMLElement | null = null;
+    let hintObserver: MutationObserver | null = null;
+    const refresh = () => {
+      const root = currentRoot();
+      const step1 = root?.dataset.phoneReviewStep === "1";
+      const hint = step1 ? root?.querySelector<HTMLElement>("#route-hint") ?? null : null;
+      if (hint !== observedHint) {
+        hintObserver?.disconnect();
+        observedHint = hint;
+        if (hint) {
+          hintObserver = new MutationObserver(() => {
+            const current = hint.textContent ?? "", translated = localize(current, langFor());
+            if (translated !== current) hint.textContent = translated;
+          });
+          hintObserver.observe(hint, {childList:true,characterData:true,subtree:true});
+        }
+      }
+      if (!root) return;
+      const lang = langFor();
+      translateShell(root, lang);
+      if (step1) translateStep1(root, lang);
+      labelSwitch(step1, lang);
+    };
+    // Header V3 updates the query via history.replaceState, so it does not emit
+    // a native navigation event. Schedule after the header's delegated handler
+    // (including Astro's ClientRouter) has completed. No duplicate listeners.
+    document.addEventListener("click", event => {
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest("[data-ph-review-switch] [data-ph-review-language]")) window.setTimeout(refresh, 0);
+    }, true);
+    document.addEventListener("astro:page-load", () => window.setTimeout(refresh, 0));
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("popstate", refresh);
+    refresh();
+  }
 </script>
 
 <style is:global>
