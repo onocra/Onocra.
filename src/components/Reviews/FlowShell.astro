@@ -2,6 +2,7 @@
 import Layout from "@/layouts/Layout.astro";
 import PhonesHeader from "@/components/Phones/Header.astro";
 import PhonesFooter from "@/components/Phones/Footer.astro";
+import "@/styles/phonesReviewTheme.css";
 
 interface Props {
   step: number;          // 1..5
@@ -15,23 +16,54 @@ interface Props {
 const { step, total = 5, title, heading, lead, kicker, wide = false } = Astro.props;
 const pct = Math.round((step / total) * 100);
 const steps = ["Route", "Who", "Priorities", "Models", "Verdict"];
+// The Wi-Fi visual benchmark is applied to the Phones review routes only.
+// Preserve the existing shared-shell behavior for computers and other callers.
+const phoneReview = /^\/(?:de\/)?phones\/reviews(?:\/|$)/.test(Astro.url.pathname);
+const phoneSteps = ["Route", "Profile", "Priorities", "Compare", "Verdict"];
 ---
 
 <Layout title={title}>
   <PhonesHeader />
-  <main class={`flow ${wide ? "flow--wide" : ""}`}>
+  <main id={phoneReview ? "main-content" : undefined} class={`flow ${wide ? "flow--wide" : ""} ${phoneReview ? "flow--phone-review" : ""}`}>
+    {phoneReview && (
+      <Fragment>
+        <nav class="flow-breadcrumb" aria-label="Breadcrumb">
+          <a href="/phones/">Phones</a>
+          <span aria-hidden="true">›</span>
+          <a href="/phones/reviews/">Reviews &amp; Comparisons</a>
+          <span aria-hidden="true">›</span>
+          <strong aria-current="page">Step {step}</strong>
+        </nav>
+        <ol class="flow-crumbs" aria-label="Progress through the review journey">
+          {phoneSteps.map((label, i) => (
+            <li aria-current={i + 1 === step ? "step" : undefined} class={i + 1 < step ? "done" : ""}>
+              <span>{String(i + 1).padStart(2, "0")} · {label}</span>
+              {i + 1 < step && <span aria-hidden="true" class="flow-complete">✓</span>}
+              {i + 1 < step && <span class="flow-sr-only"> completed</span>}
+            </li>
+          ))}
+        </ol>
+        <div class="flow-bar" role="progressbar" aria-label="Review progress" aria-valuemin="0" aria-valuemax={total} aria-valuenow={step}>
+          <span style={`width:${pct}%`}></span>
+        </div>
+      </Fragment>
+    )}
     <section class="flow-card" aria-labelledby="flow-heading">
       <p class="flow-step">
         Step {step} of {total}{kicker ? ` · ${kicker}` : ""}
       </p>
-      <div class="flow-bar" role="progressbar" aria-valuemin="1" aria-valuemax={total} aria-valuenow={step}>
-        <span style={`width:${pct}%`}></span>
-      </div>
-      <ol class="flow-crumbs" aria-label="Progress">
-        {steps.map((s, i) => (
-          <li aria-current={i + 1 === step ? "step" : undefined} class={i + 1 < step ? "done" : ""}>{s}</li>
-        ))}
-      </ol>
+      {!phoneReview && (
+        <Fragment>
+          <div class="flow-bar" role="progressbar" aria-valuemin="1" aria-valuemax={total} aria-valuenow={step}>
+            <span style={`width:${pct}%`}></span>
+          </div>
+          <ol class="flow-crumbs" aria-label="Progress">
+            {steps.map((s, i) => (
+              <li aria-current={i + 1 === step ? "step" : undefined} class={i + 1 < step ? "done" : ""}>{s}</li>
+            ))}
+          </ol>
+        </Fragment>
+      )}
       <h1 id="flow-heading" tabindex="-1">{heading}</h1>
       {lead && <p class="flow-lead">{lead}</p>}
 
@@ -159,4 +191,170 @@ const steps = ["Route", "Who", "Priorities", "Models", "Verdict"];
   .grid-2 { display: grid; gap: 12px; }
   @media (min-width: 720px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
   .sec { border-top: 1px solid var(--onocra-line); margin-top: 18px; padding-top: 4px; }
+
+  /* ONOCRA Phones · Wi-Fi visual parity.
+     The global stylesheet import supplies page-specific rules for Steps 1–5.
+     The .flow--phone-review marker restricts these shell changes to Phones. */
+  @media screen {
+    .flow.flow--phone-review {
+      --phone-paper:#fffdf6; --phone-panel:#f9fff6; --phone-card:#fffdf6;
+      --phone-ink:#214236; --phone-heading:#1e4c39; --phone-muted:#536c5b;
+      --phone-border:#b9d9be; --phone-progress:#e4ece2;
+      --phone-progress-done:#d0e4d4; --phone-progress-ink:#265e43;
+      --phone-current:#194d39; --phone-current-ink:#fffdf6;
+      --phone-action:#1b6d4e; --phone-action-ink:#fffdf6;
+      --phone-secondary:#fffdf6; --phone-secondary-ink:#235c40;
+      --phone-secondary-border:#b6d0b8; --phone-focus:#db9b58;
+      --phone-warm:#fff7e9; --phone-warm-ink:#6e6049; --phone-warm-border:#eddbb8;
+
+      /* Preserve compatibility with the existing shell and Step 5 token names. */
+      --onocra-cream:var(--phone-paper);
+      --onocra-mint:#eaf4ed; --onocra-mint-deep:#d8e9db;
+      --onocra-sage:var(--phone-border); --onocra-green:var(--phone-action);
+      --onocra-green-dark:var(--phone-action); --onocra-forest:var(--phone-ink);
+      --onocra-orange:#b77b40; --onocra-line:var(--phone-border);
+      --f-surface:#fffefa; --f-surface-2:#eaf4ed; --f-border:#c5dccc;
+      --f-text:var(--phone-ink); --f-text-2:#385747; --f-muted:var(--phone-muted);
+      --f-brand:#1b6d4e; --f-brand-strong:#194d39; --f-brand-tint:#eaf4ed;
+      --f-on-brand:#fffdf6; --f-accent:#a76530; --f-accent-tint:#fff7e9;
+      --f-ring:var(--phone-focus);
+      --st-improved-bg:#d6f0dc; --st-improved-fg:#215b3a; --st-improved-bd:#7fb38b;
+      --st-regressed-bg:#fde2d6; --st-regressed-fg:#84382d; --st-regressed-bd:#d28f7d;
+      --st-unchanged-bg:#eef0e8; --st-unchanged-fg:#405950; --st-unchanged-bd:#8a9a8c;
+      --st-unverified-bg:#fff3cf; --st-unverified-fg:#795619; --st-unverified-bd:#c5a24b;
+      --font-app:var(--font-manrope,Arial),Arial,sans-serif;
+      width:100%; max-width:1280px; min-width:0; margin:0 auto;
+      box-sizing:border-box; color:var(--phone-ink); background:var(--phone-paper);
+      padding:10px clamp(12px,3.4vw,42px) 24px;
+      font-family:var(--font-manrope,Arial),Arial,sans-serif;
+    }
+    html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .flow.flow--phone-review {
+      --phone-paper:#182c24; --phone-panel:#243b2c; --phone-card:#294231;
+      --phone-ink:#e8f4ea; --phone-heading:#f2f7e9; --phone-muted:#cbdacd;
+      --phone-border:#527957; --phone-progress:#294231;
+      --phone-progress-done:#35513e; --phone-progress-ink:#e8f4ea;
+      --phone-current:#e8ba73; --phone-current-ink:#234330;
+      --phone-action:#e8ba73; --phone-action-ink:#234330;
+      --phone-secondary:#274433; --phone-secondary-ink:#eff6e6;
+      --phone-secondary-border:#70917c; --phone-focus:#e8ba73;
+      --phone-warm:#493f2d; --phone-warm-ink:#ffddb4; --phone-warm-border:#8a7352;
+      --onocra-mint:#294231; --onocra-mint-deep:#31533d; --onocra-sage:#688a71;
+      --onocra-orange:#e8ba73; --onocra-line:#688a71;
+      --f-surface:#294231; --f-surface-2:#35513e; --f-border:#688a71;
+      --f-text:#e8f4ea; --f-text-2:#d4e4d7; --f-muted:#cbdacd;
+      --f-brand:#2b6549; --f-brand-strong:#20523c; --f-brand-tint:#31533d;
+      --f-on-brand:#f1f8ed; --f-accent:#e8ba73; --f-accent-tint:#493f2d;
+      --st-improved-bg:#31533d; --st-improved-fg:#ccf4ce; --st-improved-bd:#73987d;
+      --st-regressed-bg:#462e31; --st-regressed-fg:#ffe1e2; --st-regressed-bd:#986b70;
+      --st-unchanged-bg:#273f45; --st-unchanged-fg:#e3f2f2; --st-unchanged-bd:#63858a;
+      --st-unverified-bg:#493f2d; --st-unverified-fg:#ffddb4; --st-unverified-bd:#8a7352;
+      color-scheme:dark;
+    }
+    .flow.flow--phone-review [hidden] {display:none!important;}
+    .flow--phone-review .flow-breadcrumb {
+      display:flex; align-items:center; flex-wrap:wrap; gap:9px;
+      margin:0 0 9px; font-size:12px; line-height:1.5; font-weight:650;
+      color:var(--phone-muted);
+    }
+    .flow--phone-review .flow-breadcrumb a {
+      color:var(--phone-progress-ink); text-decoration:none;
+    }
+    .flow--phone-review .flow-breadcrumb a:hover,
+    .flow--phone-review .flow-breadcrumb a:focus-visible {text-decoration:underline;}
+    .flow--phone-review .flow-breadcrumb strong {color:var(--phone-muted);}
+    .flow.flow--phone-review .flow-crumbs {
+      display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px;
+      padding:5px; margin:0 0 8px; border-radius:12px;
+      background:var(--phone-progress); list-style:none;
+    }
+    .flow.flow--phone-review .flow-crumbs li {
+      min-width:0; min-height:34px; display:flex; align-items:center; justify-content:center;
+      gap:3px; text-align:center; padding:8px 4px; border-radius:8px;
+      font:750 11px/1.3 var(--font-manrope,Arial),Arial,sans-serif;
+      background:transparent; color:var(--phone-muted); opacity:1; overflow-wrap:anywhere;
+    }
+    .flow.flow--phone-review .flow-crumbs li.done {
+      background:var(--phone-progress-done); color:var(--phone-progress-ink);
+    }
+    .flow.flow--phone-review .flow-crumbs li[aria-current="step"] {
+      background:var(--phone-current); color:var(--phone-current-ink);
+    }
+    .flow--phone-review .flow-complete {font-weight:850;flex-shrink:0;}
+    .flow--phone-review .flow-sr-only {
+      position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+      clip:rect(0,0,0,0);white-space:nowrap;border:0;
+    }
+    .flow.flow--phone-review > .flow-bar {
+      height:4px; margin:0 1px 10px; background:var(--phone-progress);
+      border-radius:99px; overflow:hidden;
+    }
+    .flow.flow--phone-review > .flow-bar span {background:var(--phone-action);}
+    .flow.flow--phone-review .flow-card {
+      width:100%;max-width:none;min-width:0;box-sizing:border-box;
+      background:var(--phone-panel);border:1px solid var(--phone-border);
+      border-radius:19px;
+      padding:clamp(14px,2.1vw,25px);box-shadow:0 5px 19px rgba(12,68,39,.06);
+    }
+    .flow--phone-review .flow-step {
+      margin:0 0 5px;font-size:11px;font-weight:800;letter-spacing:.075em;
+      text-transform:uppercase;opacity:1;color:var(--phone-muted);
+    }
+    .flow.flow--phone-review #flow-heading {
+      margin:6px 0 8px;font:500 clamp(27px,3vw,43px)/1.18 Georgia,serif;
+      color:var(--phone-heading);outline:none;overflow-wrap:break-word;
+    }
+    .flow--phone-review .flow-lead {
+      color:var(--phone-muted);max-width:840px;font-size:14px;line-height:1.65;
+      margin:0 0 14px;
+    }
+    .flow--phone-review .flow-note {
+      color:var(--phone-ink);background:var(--onocra-mint);border-color:var(--phone-border);
+    }
+    .flow--phone-review .flow-note a {color:var(--phone-secondary-ink);}
+    .flow--phone-review .banner {
+      background:var(--phone-warm);border-color:var(--phone-warm-border);color:var(--phone-warm-ink);
+    }
+    .flow--phone-review .field :is(select,input[type="search"],input[type="text"],textarea) {
+      background:var(--phone-card);color:var(--phone-ink);border-color:var(--phone-border);
+    }
+    .flow--phone-review .seg label:has(input:checked) {background:var(--phone-action);color:var(--phone-action-ink);}
+    .flow--phone-review .st-improved {background:var(--st-improved-bg);color:var(--st-improved-fg);border-color:var(--st-improved-bd);}
+    .flow--phone-review .st-regressed {background:var(--st-regressed-bg);color:var(--st-regressed-fg);border-color:var(--st-regressed-bd);}
+    .flow--phone-review .st-unchanged {background:var(--st-unchanged-bg);color:var(--st-unchanged-fg);border-color:var(--st-unchanged-bd);}
+    .flow--phone-review .st-unverified {background:var(--st-unverified-bg);color:var(--st-unverified-fg);border-color:var(--st-unverified-bd);}
+    .flow--phone-review .tbl :is(th,td):first-child {background:var(--phone-panel);}
+    .flow.flow--phone-review .flow-nav {width:100%;margin:12px auto 0;padding:0;min-width:0;}
+    .flow.flow--phone-review .flow-nav > div {width:100%;justify-content:space-between;gap:12px;}
+    .flow.flow--phone-review .flow-nav > div:has(> .btn:only-child) {justify-content:flex-end;}
+    .flow.flow--phone-review .flow-nav .btn {
+      display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+      flex:0 1 auto;min-width:145px;max-width:none;box-sizing:border-box;
+      border-radius:12px;padding:11px 22px;font-size:13px;line-height:1.4;
+      background:var(--phone-action);color:var(--phone-action-ink);
+      border:1px solid var(--phone-action);box-shadow:0 3px 9px #194a3010;
+    }
+    .flow.flow--phone-review .flow-nav .btn.ghost {
+      background:var(--phone-secondary);color:var(--phone-secondary-ink);
+      border-color:var(--phone-secondary-border);
+    }
+    .flow.flow--phone-review .flow-nav .btn[aria-disabled="true"],
+    .flow.flow--phone-review .flow-nav .btn[disabled] {opacity:.5;cursor:not-allowed;pointer-events:none;}
+    .flow.flow--phone-review .flow-nav .btn:not([aria-disabled="true"]):not([disabled]):hover {filter:brightness(.95);}
+    .flow--phone-review :is(button,a,input,select,summary):focus-visible {
+      outline:3px solid var(--phone-focus);outline-offset:3px;
+    }
+    @media(max-width:640px) {
+      .flow.flow--phone-review {padding:8px 9px 16px;}
+      .flow.flow--phone-review .flow-card {padding:12px;border-radius:16px;}
+      .flow.flow--phone-review .flow-crumbs {gap:3px;padding:4px;}
+      .flow.flow--phone-review .flow-crumbs li {padding:7px 2px;font-size:10px;gap:2px;}
+      .flow.flow--phone-review #flow-heading {font-size:clamp(23px,5.5vw,30px);}
+      .flow.flow--phone-review .flow-nav > div {gap:8px;}
+      .flow.flow--phone-review .flow-nav .btn {min-width:0;max-width:100%;padding:10px 14px;flex:1 1 130px;}
+    }
+    @media(max-width:360px) {
+      .flow.flow--phone-review .flow-crumbs li {font-size:9px;}
+    }
+  }
+
 </style>
