@@ -2,10 +2,80 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
-import Footer from "@/components/Footer.astro";
+import Footer from "@/components/philosophy/Footer.astro";
 import config from "@/config";
 
-const locale = Astro.currentLocale ?? config.site.lang;
+const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
+
+const isDe = locale === "de";
+const de: Record<string, string> = {
+  "TECHNONAVIGATION MADE EASY": "TECHNIK EINFACH ERKLÄRT",
+  "Contact ONOCRA": "Kontakt zu ONOCRA",
+  "One caring guide. A conversation starts here.": "Ein fürsorglicher Begleiter. Hier beginnt ein Gespräch.",
+  "Whether you have a question, a suggestion or an idea for collaboration, we want to make it easier to find the right direction.": "Ob Sie eine Frage, einen Vorschlag oder eine Idee für eine Zusammenarbeit haben — wir möchten Ihnen den richtigen Weg erleichtern.",
+  "Choose the enquiry category closest to your needs, explore our guidance, or follow ONOCRA for updates.": "Wählen Sie die passende Anfragekategorie, entdecken Sie unsere Ratgeber oder folgen Sie ONOCRA für Neuigkeiten.",
+  "Care": "Fürsorge",
+  "Authenticity": "Authentizität",
+  "Perseverance": "Beharrlichkeit",
+  "Choose your enquiry": "Anfrage auswählen",
+  "About & Philosophy": "Über ONOCRA & Philosophie",
+  "Clearer guidance. Greater confidence.": "Klarere Orientierung. Mehr Sicherheit.",
+  "FIND THE RIGHT DIRECTION": "DEN RICHTIGEN WEG FINDEN",
+  "How can we help?": "Wie können wir helfen?",
+  "Six ways to connect with our work. Choose an enquiry and contact us by email or WhatsApp. The relevant subject or message will be filled in for you to review before sending.": "Sechs Wege, mit uns in Kontakt zu treten. Wählen Sie eine Anfrage und kontaktieren Sie uns per E-Mail oder WhatsApp. Der passende Betreff oder Nachrichtentext wird zur Prüfung vor dem Senden vorausgefüllt.",
+  "Email": "E-Mail",
+  "WhatsApp": "WhatsApp",
+  "DIRECT CORRESPONDENCE": "DIREKTER KONTAKT",
+  "Get in touch": "Kontakt aufnehmen",
+  "Use our official email address or WhatsApp number for direct enquiries. Include the relevant topic and a short description so we can understand your request.": "Nutzen Sie unsere offizielle E-Mail-Adresse oder WhatsApp-Nummer für direkte Anfragen. Geben Sie das Thema und eine kurze Beschreibung an, damit wir Ihr Anliegen verstehen.",
+  "Email ONOCRA": "ONOCRA per E-Mail kontaktieren",
+  "WhatsApp ONOCRA": "ONOCRA per WhatsApp kontaktieren",
+  "These links open your email application or WhatsApp. You can review and edit your message before sending it. No message is sent automatically by this website.": "Diese Links öffnen Ihr E-Mail-Programm oder WhatsApp. Sie können die Nachricht vor dem Senden prüfen und bearbeiten. Diese Website sendet keine Nachricht automatisch.",
+  "Protect your personal information.": "Schützen Sie Ihre persönlichen Daten.",
+  "Never share passwords, one-time codes, banking details, identity documents or confidential assessment recordings through email, WhatsApp or public comments. This page is not an emergency or account-recovery service.": "Teilen Sie niemals Passwörter, Einmalcodes, Bankdaten, Ausweisdokumente oder vertrauliche Prüfungsaufzeichnungen per E-Mail, WhatsApp oder in öffentlichen Kommentaren. Diese Seite ist kein Notfall- oder Kontowiederherstellungsdienst.",
+  "FOLLOW OUR WORK": "FOLGEN SIE UNSERER ARBEIT",
+  "Connect with ONOCRA": "Mit ONOCRA in Verbindung bleiben",
+  "Discover short technology guides, learning updates and announcements on our official public channels.": "Entdecken Sie kurze Technikratgeber, Lernneuigkeiten und Ankündigungen auf unseren offiziellen öffentlichen Kanälen.",
+  "YouTube": "YouTube",
+  "@OnocraTech": "@OnocraTech",
+  "TikTok": "TikTok",
+  "@onocratech": "@onocratech",
+  "Facebook": "Facebook",
+  "ONOCRA official page": "Offizielle ONOCRA-Seite",
+  "Pinterest": "Pinterest",
+  "Explore ONOCRA": "ONOCRA entdecken",
+  "These are public social channels, not private support or application-submission services.": "Dies sind öffentliche soziale Kanäle, keine privaten Support- oder Bewerbungsdienste.",
+  "CONTINUE WITH ONOCRA": "WEITER MIT ONOCRA",
+  "Technology should serve people.": "Technik sollte den Menschen dienen.",
+  "Start with the guidance you need, at your own pace.": "Beginnen Sie in Ihrem eigenen Tempo mit der Hilfe, die Sie brauchen.",
+  "Explore Diagnostics & Guides": "Diagnose & Ratgeber entdecken",
+  "ONOCRA Home": "ONOCRA-Startseite",
+  "Contact ONOCRA — TechnoNavigation Made Easy": "Kontakt zu ONOCRA — Technik einfach erklärt",
+  "Connect with ONOCRA about technology guidance, Build My Skills, research opportunities, partnerships and feedback.": "Kontaktieren Sie ONOCRA zu Technikberatung, Build My Skills, Forschungsmöglichkeiten, Partnerschaften und Feedback.",
+  "Our values": "Unsere Werte",
+  "ONOCRA pelican guide with a book, tablet and technology symbols": "ONOCRA-Pelikan mit Buch, Tablet und Techniksymbolen",
+  "General enquiries": "Allgemeine Anfragen",
+  "Questions about ONOCRA, our purpose, our technology hubs and how to navigate the platform.": "Fragen zu ONOCRA, unserem Zweck, unseren Technikbereichen und der Navigation auf der Plattform.",
+  "General enquiry": "Allgemeine Anfrage",
+  "Technology guidance": "Technikberatung",
+  "Suggestions for device guides, troubleshooting topics, comparisons and digital safety resources.": "Vorschläge für Geräteratgeber, Fehlerbehebung, Vergleiche und Ressourcen zur digitalen Sicherheit.",
+  "Technology guidance enquiry": "Anfrage zur Technikberatung",
+  "Diagnostics & Guides": "Diagnose & Ratgeber",
+  "Build My Skills": "Build My Skills",
+  "Enquiries about developing learning pathways, practical exercises, assessments and certification where offered.": "Anfragen zu Lernwegen im Aufbau, praktischen Übungen, Prüfungen und Zertifizierung, sofern angeboten.",
+  "Build My Skills enquiry": "Anfrage zu Build My Skills",
+  "Explore learning pathways": "Lernwege entdecken",
+  "Research & opportunities": "Forschung & Möglichkeiten",
+  "Questions about announced research assignments, applicant training and future participation opportunities.": "Fragen zu angekündigten Forschungsaufträgen, Bewerberschulungen und künftigen Teilnahmemöglichkeiten.",
+  "Research and opportunities enquiry": "Anfrage zu Forschung und Möglichkeiten",
+  "Business & partnerships": "Geschäft & Partnerschaften",
+  "Proposals for responsible collaboration, educational initiatives, technology resources and commercial partnerships.": "Vorschläge für verantwortungsvolle Zusammenarbeit, Bildungsinitiativen, Technikressourcen und geschäftliche Partnerschaften.",
+  "Business and partnerships enquiry": "Anfrage zu Geschäft und Partnerschaften",
+  "Feedback & corrections": "Feedback & Korrekturen",
+  "Help us improve. Tell us about inaccurate information, broken links, accessibility barriers or other website issues.": "Helfen Sie uns, besser zu werden. Melden Sie ungenaue Informationen, fehlerhafte Links, Barrieren oder andere Website-Probleme.",
+  "Feedback and corrections": "Feedback und Korrekturen"
+};
+const tr = (value: string): string => isDe ? (de[value] ?? value) : value;
 const homePath = getRelativeLocaleUrl(locale, "");
 const philosophyPath = getRelativeLocaleUrl(locale, "philosophy");
 const guidesPath = getRelativeLocaleUrl(locale, "guides");
@@ -29,13 +99,18 @@ const enquiries: { id: string; number: string; icon: string; title: string; desc
   { id: "business", number: "05", icon: "business", title: "Business & partnerships", description: "Proposals for responsible collaboration, educational initiatives, technology resources and commercial partnerships.", subject: "Business and partnerships enquiry" },
   { id: "feedback", number: "06", icon: "feedback", title: "Feedback & corrections", description: "Help us improve. Tell us about inaccurate information, broken links, accessibility barriers or other website issues.", subject: "Feedback and corrections" },
 ];
-const mailLink = (subject: string) => `mailto:${contactEmail}?subject=${encodeURIComponent(`ONOCRA | ${subject}`)}`;
-const whatsappLink = (subject: string) => `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello ONOCRA, I would like to ask about: ${subject}.\n\nMy enquiry: `)}`;
+const mailLink = (subject: string) => `mailto:${contactEmail}?subject=${encodeURIComponent(`ONOCRA | ${tr(subject)}`)}`;
+const whatsappLink = (subject: string) => `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(isDe ? `Hallo ONOCRA, ich habe eine Frage zu: ${tr(subject)}.\n\nMeine Anfrage: ` : `Hello ONOCRA, I would like to ask about: ${subject}.\n\nMy enquiry: `)}`;
 ---
 
 <!-- ONOCRA Contact V1.4 — high-contrast dark mode and Contact sidebar -->
-<Layout title="Contact ONOCRA — TechnoNavigation Made Easy" description="Connect with ONOCRA about technology guidance, Build My Skills, research opportunities, partnerships and feedback.">
+<Layout title={tr("Contact ONOCRA — TechnoNavigation Made Easy")} description={tr("Connect with ONOCRA about technology guidance, Build My Skills, research opportunities, partnerships and feedback.")}>
   <Header />
+
+  <nav class="onocra-about-lang" aria-label={isDe ? "Seitensprache" : "Page language"}>
+    <a href={getRelativeLocaleUrl("en", "contact")} lang="en" hreflang="en" aria-label="English" aria-current={!isDe ? "page" : undefined} data-astro-reload>EN</a>
+    <a href={getRelativeLocaleUrl("de", "contact")} lang="de" hreflang="de" aria-label="Deutsch" aria-current={isDe ? "page" : undefined} data-astro-reload>DE</a>
+  </nav>
   <main id="main-content" class="oc-contact">
     <svg class="oc-svg-defs" aria-hidden="true" focusable="false">
       <defs>
@@ -86,28 +161,28 @@ const whatsappLink = (subject: string) => `https://wa.me/${whatsappNumber}?text=
     <section class="oc-hero oc-panel" aria-labelledby="oc-title">
       <svg class="oc-botanical" aria-hidden="true" focusable="false"><use href="#oc-sprig" /></svg>
       <div class="oc-hero-copy">
-        <p class="oc-kicker">TECHNONAVIGATION MADE EASY</p>
-        <h1 id="oc-title">Contact ONOCRA</h1>
-        <p class="oc-deck">One caring guide. A conversation starts here.</p>
-        <p>Whether you have a question, a suggestion or an idea for collaboration, we want to make it easier to find the right direction.</p>
-        <p>Choose the enquiry category closest to your needs, explore our guidance, or follow ONOCRA for updates.</p>
-        <div class="oc-tags" aria-label="Our values"><span>Care</span><span>Authenticity</span><span>Perseverance</span></div>
+        <p class="oc-kicker">{tr("TECHNONAVIGATION MADE EASY")}</p>
+        <h1 id="oc-title">{tr("Contact ONOCRA")}</h1>
+        <p class="oc-deck">{tr("One caring guide. A conversation starts here.")}</p>
+        <p>{tr("Whether you have a question, a suggestion or an idea for collaboration, we want to make it easier to find the right direction.")}</p>
+        <p>{tr("Choose the enquiry category closest to your needs, explore our guidance, or follow ONOCRA for updates.")}</p>
+        <div class="oc-tags" aria-label={tr("Our values")}><span>{tr("Care")}</span><span>{tr("Authenticity")}</span><span>{tr("Perseverance")}</span></div>
         <div class="oc-hero-actions">
-          <a class="oc-button" href="#enquiries">Choose your enquiry <span aria-hidden="true">↓</span></a>
-          <a class="oc-text-link" href={philosophyPath}>About &amp; Philosophy <span aria-hidden="true">→</span></a>
+          <a class="oc-button" href="#enquiries">{tr("Choose your enquiry")} <span aria-hidden="true">↓</span></a>
+          <a class="oc-text-link" href={philosophyPath}>{tr("About & Philosophy")} <span aria-hidden="true">→</span></a>
         </div>
       </div>
       <figure class="oc-hero-visual">
-        <img src="/guides/pelican-guide.png" alt="ONOCRA pelican guide with a book, tablet and technology symbols" width="821" height="708" loading="eager" decoding="async" />
-        <figcaption>Clearer guidance. Greater confidence.</figcaption>
+        <img src="/guides/pelican-guide.png" alt={tr("ONOCRA pelican guide with a book, tablet and technology symbols")} width="821" height="708" loading="eager" decoding="async" />
+        <figcaption>{tr("Clearer guidance. Greater confidence.")}</figcaption>
       </figure>
     </section>
 
     <section id="enquiries" class="oc-panel oc-enquiries" aria-labelledby="oc-enquiries-title">
       <header class="oc-section-head">
-        <p class="oc-kicker">FIND THE RIGHT DIRECTION</p>
-        <h2 id="oc-enquiries-title">How can we help?</h2>
-        <p>Six ways to connect with our work. Choose an enquiry and contact us by email or WhatsApp. The relevant subject or message will be filled in for you to review before sending.</p>
+        <p class="oc-kicker">{tr("FIND THE RIGHT DIRECTION")}</p>
+        <h2 id="oc-enquiries-title">{tr("How can we help?")}</h2>
+        <p>{tr("Six ways to connect with our work. Choose an enquiry and contact us by email or WhatsApp. The relevant subject or message will be filled in for you to review before sending.")}</p>
       </header>
       <div class="oc-grid">
         {enquiries.map((item) => (
@@ -125,12 +200,12 @@ const whatsappLink = (subject: string) => `https://wa.me/${whatsappNumber}?text=
               </span>
               <span class="oc-number">{item.number}</span>
             </div>
-            <h3>{item.title}</h3>
-            <p>{item.description}</p>
+            <h3>{tr(item.title)}</h3>
+            <p>{tr(item.description)}</p>
             <div class="oc-card-actions">
-              <a class="oc-text-link" href={mailLink(item.subject)} aria-label={`Email ONOCRA about ${item.title}`}>Email <span aria-hidden="true">→</span></a>
-              <a class="oc-text-link oc-whatsapp-link" href={whatsappLink(item.subject)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ONOCRA about ${item.title}`}>WhatsApp <span aria-hidden="true">↗</span></a>
-              {item.path && <a class="oc-text-link" href={item.path}>{item.link} <span aria-hidden="true">→</span></a>}
+              <a class="oc-text-link" href={mailLink(item.subject)} aria-label={isDe ? `ONOCRA per E-Mail kontaktieren: ${tr(item.title)}` : `Email ONOCRA about ${item.title}`}>{tr("Email")} <span aria-hidden="true">→</span></a>
+              <a class="oc-text-link oc-whatsapp-link" href={whatsappLink(item.subject)} target="_blank" rel="noopener noreferrer" aria-label={isDe ? `ONOCRA per WhatsApp kontaktieren: ${tr(item.title)}` : `WhatsApp ONOCRA about ${item.title}`}>WhatsApp <span aria-hidden="true">↗</span></a>
+              {item.path && <a class="oc-text-link" href={item.path}>{tr(item.link ?? "")} <span aria-hidden="true">→</span></a>}
             </div>
           </article>
         ))}
@@ -139,29 +214,29 @@ const whatsappLink = (subject: string) => `https://wa.me/${whatsappNumber}?text=
 
     <section class="oc-panel oc-connect" aria-labelledby="oc-connect-title">
       <div class="oc-contact-channel">
-        <p class="oc-kicker">DIRECT CORRESPONDENCE</p>
-        <h2 id="oc-connect-title">Get in touch</h2>
-        <p>Use our official email address or WhatsApp number for direct enquiries. Include the relevant topic and a short description so we can understand your request.</p>
+        <p class="oc-kicker">{tr("DIRECT CORRESPONDENCE")}</p>
+        <h2 id="oc-connect-title">{tr("Get in touch")}</h2>
+        <p>{tr("Use our official email address or WhatsApp number for direct enquiries. Include the relevant topic and a short description so we can understand your request.")}</p>
         <div class="oc-direct-links">
           <a class="oc-direct oc-direct--email" href={mailLink("General enquiry")}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-            <span><small>Email ONOCRA</small><strong>{contactEmail}</strong></span><b aria-hidden="true">→</b>
+            <span><small>{tr("Email ONOCRA")}</small><strong>{contactEmail}</strong></span><b aria-hidden="true">→</b>
           </a>
           <a class="oc-direct oc-direct--whatsapp" href={whatsappLink("General enquiry")} target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.8a8.5 8.5 0 0 1-12.6 7.5L3 20.5l1.3-4.7A8.5 8.5 0 1 1 20.5 11.8Z"/><path d="M9 8c-1 0-1.5 1-1 2.5 1 2.5 3 4.5 5.5 5 1.5.3 2.5-.4 2.5-1.5l-2.5-1.3-1 1c-1.3-.5-2.3-1.5-2.8-2.8l1-1L9 8Z"/></svg>
-            <span><small>WhatsApp ONOCRA</small><strong>{whatsappDisplay}</strong></span><b aria-hidden="true">↗</b>
+            <span><small>{tr("WhatsApp ONOCRA")}</small><strong>{whatsappDisplay}</strong></span><b aria-hidden="true">↗</b>
           </a>
         </div>
-        <p class="oc-small">These links open your email application or WhatsApp. You can review and edit your message before sending it. No message is sent automatically by this website.</p>
+        <p class="oc-small">{tr("These links open your email application or WhatsApp. You can review and edit your message before sending it. No message is sent automatically by this website.")}</p>
         <div class="oc-safety-note">
-          <strong>Protect your personal information.</strong>
-          <p>Never share passwords, one-time codes, banking details, identity documents or confidential assessment recordings through email, WhatsApp or public comments. This page is not an emergency or account-recovery service.</p>
+          <strong>{tr("Protect your personal information.")}</strong>
+          <p>{tr("Never share passwords, one-time codes, banking details, identity documents or confidential assessment recordings through email, WhatsApp or public comments. This page is not an emergency or account-recovery service.")}</p>
         </div>
       </div>
       <div class="oc-social-channel">
-        <p class="oc-kicker">FOLLOW OUR WORK</p>
-        <h2>Connect with ONOCRA</h2>
-        <p>Discover short technology guides, learning updates and announcements on our official public channels.</p>
+        <p class="oc-kicker">{tr("FOLLOW OUR WORK")}</p>
+        <h2>{tr("Connect with ONOCRA")}</h2>
+        <p>{tr("Discover short technology guides, learning updates and announcements on our official public channels.")}</p>
         <div class="oc-socials">
           <a class="oc-social oc-social--youtube" href={youtubeUrl} target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9A28 28 0 0 0 2 12a28 28 0 0 0 .4 4.8 2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9A28 28 0 0 0 22 12a28 28 0 0 0-.4-4.8ZM10 15.3V8.7l5.8 3.3L10 15.3Z"/></svg>
@@ -173,7 +248,7 @@ const whatsappLink = (subject: string) => `https://wa.me/${whatsappNumber}?text=
           </a>
           <a class="oc-social oc-social--facebook" href={facebookUrl} target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14 21v-8h2.8l.4-3H14V8.1c0-.9.3-1.6 1.6-1.6h1.7V3.8c-.3 0-1.3-.2-2.5-.2-2.5 0-4.2 1.5-4.2 4.3V10H8v3h2.6v8H14Z"/></svg>
-            <span><strong>Facebook</strong><small>ONOCRA official page</small></span><b aria-hidden="true">↗</b>
+            <span><strong>Facebook</strong><small>{tr("ONOCRA official page")}</small></span><b aria-hidden="true">↗</b>
           </a>
           <a class="oc-social oc-social--x" href={xUrl} target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M18.9 2H22l-6.8 7.8L23.2 22H17l-4.9-7.4L5.7 22H2.5l7.4-8.5L1.5 2h6.4l4.4 6.7L18.9 2ZM17.8 20h1.7L7 4H5.2l12.6 16Z"/></svg>
@@ -181,16 +256,16 @@ const whatsappLink = (subject: string) => `https://wa.me/${whatsappNumber}?text=
           </a>
           <a class="oc-social oc-social--pinterest" href={pinterestUrl} target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-3.6 19.3c-.1-1.6 0-3 .4-4.5l1.3-5.5s-.3-.7-.3-1.7c0-1.6.9-2.8 2-2.8 1 0 1.4.7 1.4 1.6 0 1-.6 2.5-1 3.9-.3 1.2.6 2.1 1.7 2.1 2 0 3.4-2.6 3.4-5.5 0-2.3-1.5-4-4.3-4-3.2 0-5.1 2.4-5.1 5 0 .9.3 1.5.7 2 .2.2.2.3.1.6l-.2.8c-.1.3-.3.4-.6.3-1.5-.6-2.2-2.2-2.2-4 0-3 2.6-6.6 7.7-6.6 4.1 0 6.8 3 6.8 6.2 0 4.2-2.3 7.4-5.7 7.4-1.1 0-2.1-.6-2.5-1.3l-.7 2.7c-.3 1.2-.9 2.4-1.5 3.3A10 10 0 1 0 12 2Z"/></svg>
-            <span><strong>Pinterest</strong><small>Explore ONOCRA</small></span><b aria-hidden="true">↗</b>
+            <span><strong>Pinterest</strong><small>{tr("Explore ONOCRA")}</small></span><b aria-hidden="true">↗</b>
           </a>
         </div>
-        <p class="oc-small">These are public social channels, not private support or application-submission services.</p>
+        <p class="oc-small">{tr("These are public social channels, not private support or application-submission services.")}</p>
       </div>
     </section>
 
     <section class="oc-panel oc-next" aria-labelledby="oc-next-title">
-      <div><p class="oc-kicker">CONTINUE WITH ONOCRA</p><h2 id="oc-next-title">Technology should serve people.</h2><p>Start with the guidance you need, at your own pace.</p></div>
-      <div class="oc-hero-actions"><a class="oc-button" href={guidesPath}>Explore Diagnostics &amp; Guides <span aria-hidden="true">→</span></a><a class="oc-text-link" href={homePath}>ONOCRA Home <span aria-hidden="true">→</span></a></div>
+      <div><p class="oc-kicker">{tr("CONTINUE WITH ONOCRA")}</p><h2 id="oc-next-title">{tr("Technology should serve people.")}</h2><p>{tr("Start with the guidance you need, at your own pace.")}</p></div>
+      <div class="oc-hero-actions"><a class="oc-button" href={guidesPath}>{tr("Explore Diagnostics & Guides")} <span aria-hidden="true">→</span></a><a class="oc-text-link" href={homePath}>{tr("ONOCRA Home")} <span aria-hidden="true">→</span></a></div>
     </section>
   </main>
   <Footer />
@@ -379,5 +454,112 @@ html:is([data-theme="dark"],.dark) .oc-contact a:focus-visible {outline-color:#f
   html:is([data-theme="dark"],.dark):has(main.oc-contact) .hubbar .hb-menu a {color:#ffffff!important;}
   html:is([data-theme="dark"],.dark):has(main.oc-contact) .hubbar .hb-menu a svg {color:#ffda80!important;}
   html:is([data-theme="dark"],.dark):has(main.oc-contact) .hubbar .hb-menu a:is(:hover,:focus-visible) {background:#344334!important;color:#ffe99b!important;}
+}
+</style>
+
+
+<style is:global>
+/* ONOCRA About group — approved hub spacing, typography, image fit and native locale rail.
+   Page-scoped so the approved home, Wi-Fi, Phones, Computers and Safety hubs are untouched. */
+#main-content.oc-contact {
+  --about-paper:#fffdf7; --about-panel:#f8faf4; --about-ink:#17334a;
+  --about-head:#073d32; --about-green:#14624d; --about-line:#c8d2c5;
+  box-sizing:border-box !important; width:100% !important; min-width:0 !important;
+  max-width:none !important; margin:0 !important;
+  padding:8px 34px 8px 8px !important; color:var(--about-ink) !important;
+  overflow-x:clip; background:transparent !important;
+}
+#main-content.oc-contact .oc-panel {
+  box-sizing:border-box !important; min-width:0 !important;
+  width:100% !important; max-width:none !important;
+  margin:0 0 8px !important; padding:clamp(18px,2vw,28px) !important;
+  border:1px solid var(--about-line) !important; border-radius:14px !important;
+  background:var(--about-paper) !important; box-shadow:none !important;
+  gap:clamp(14px,1.6vw,24px) !important;
+}
+#main-content.oc-contact :is(h1,h2,h3,h4) {
+  color:var(--about-head) !important; text-shadow:none !important;
+  line-height:1.17 !important; overflow-wrap:normal !important;
+  word-break:normal !important; hyphens:auto;
+}
+#main-content.oc-contact h1 {font-family:Georgia,Cambria,serif !important;font-size:clamp(2.25rem,4.2vw,3.5rem) !important;}
+#main-content.oc-contact h2 {font-family:Georgia,Cambria,serif !important;font-size:clamp(1.65rem,2.8vw,2.4rem) !important;}
+#main-content.oc-contact h3 {font-size:clamp(1.08rem,1.55vw,1.35rem) !important;}
+#main-content.oc-contact :is(p,li) {
+  color:var(--about-ink); line-height:1.62 !important; overflow-wrap:break-word !important;
+  word-break:normal !important; text-shadow:none !important;
+}
+#main-content.oc-contact :is(p:not([class*="kicker"]):not([class*="small"]):not([class*="status"]),li) {
+  font-size:clamp(.93rem,1.12vw,1.025rem);
+}
+#main-content.oc-contact :is(h1,h2,h3,p) {margin-block-end:.55em;}
+#main-content.oc-contact :is(p,li) a {overflow-wrap:anywhere;}
+#main-content.oc-contact :is(h1,h2,h3,section[id],details[id]) {
+  scroll-margin-top:calc(var(--onocra-header-height,110px) + 14px);
+}
+#main-content.oc-contact [class*="botanical"] {opacity:.14 !important;pointer-events:none !important;}
+#main-content.oc-contact figure {min-width:0 !important;max-width:100% !important;}
+#main-content.oc-contact a:focus-visible {outline:2px solid #cc9b4a !important;outline-offset:3px;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.oc-contact {
+  --about-paper:#203a34; --about-panel:#29433d; --about-ink:#f5f6ef;
+  --about-head:#ffda80; --about-green:#9fd4bf; --about-line:#617d70;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.oc-contact .oc-panel {background:var(--about-paper) !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.oc-contact :is(h1,h2,h3,h4) {color:var(--about-head) !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.oc-contact :is(p:not([class*="kicker"]),li) {color:var(--about-ink) !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.oc-contact :is([class*="kicker"],[class*="subtitle"]) {color:var(--about-head) !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.oc-contact [class*="botanical"] {opacity:.15 !important;}
+
+/* Locale control takes users to an actual localized route rather than translating the DOM. */
+html:has(#main-content.oc-contact) .hubbar .hb-language {display:none !important;}
+html:has(#main-content.oc-contact) .hubbar svg.hb-leaves {opacity:.20 !important;}
+html:has(#main-content.oc-contact) .onocra-about-lang {
+  position:fixed; z-index:160; top:clamp(145px,25vh,225px); right:4px;
+  display:grid; gap:3px; box-sizing:border-box; padding:3px; width:28px;
+  border:1px solid #98ad9e; border-radius:8px; background:#eef3e9;
+  box-shadow:none; font:800 10px/1.1 var(--font-manrope),Arial,sans-serif;
+}
+html:has(#main-content.oc-contact) .onocra-about-lang a {
+  display:grid; min-height:26px; place-items:center; color:#073d32;
+  border-radius:5px; text-decoration:none; text-shadow:none; padding:2px;
+}
+html:has(#main-content.oc-contact) .onocra-about-lang a[aria-current="page"] {background:#14624d;color:#fff;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.oc-contact) .onocra-about-lang {
+  background:#203a34;border-color:#6b8a79;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.oc-contact) .onocra-about-lang a {color:#fff;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.oc-contact) .onocra-about-lang a[aria-current="page"] {background:#287454;}
+html:has(#main-content.oc-contact) .onocra-about-lang a:focus-visible {outline:2px solid #e0ad58;outline-offset:1px;}
+html:has(#main-content.oc-contact):has(.hb-menu-button[aria-expanded="true"]) .onocra-about-lang {display:none;}
+@media(max-width:899px) {
+  #main-content.oc-contact {padding:8px 33px 8px 8px !important;}
+  #main-content.oc-contact .oc-panel {padding:18px !important;gap:16px !important;}
+  #main-content.oc-contact h1 {font-size:clamp(1.85rem,7vw,2.75rem) !important;}
+  #main-content.oc-contact h2 {font-size:clamp(1.45rem,5vw,2.05rem) !important;}
+}
+@media(max-width:480px) {
+  #main-content.oc-contact {padding:7px 32px 7px 6px !important;}
+  #main-content.oc-contact .oc-panel {padding:14px !important;}
+}
+
+#main-content.oc-contact .oc-hero {grid-template-columns:minmax(0,1.22fr) minmax(0,.78fr) !important;min-height:0 !important;align-items:stretch !important;}
+#main-content.oc-contact .oc-hero-visual {display:flex !important;align-items:center;justify-content:center;min-width:0 !important;padding:10px !important;}
+#main-content.oc-contact .oc-hero-visual img {display:block;width:100% !important;max-width:420px !important;height:auto !important;object-fit:contain !important;}
+#main-content.oc-contact .oc-grid {grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:10px !important;align-items:stretch;}
+#main-content.oc-contact .oc-card {min-width:0 !important;height:100%;padding:18px !important;box-shadow:none !important;border-color:var(--about-line);}
+#main-content.oc-contact .oc-card-actions {margin-top:auto !important;flex-wrap:wrap !important;gap:10px !important;}
+#main-content.oc-contact .oc-connect {grid-template-columns:repeat(2,minmax(0,1fr)) !important;align-items:stretch !important;gap:12px !important;}
+#main-content.oc-contact :is(.oc-contact-channel,.oc-social-channel) {min-width:0 !important;height:100%;padding:16px !important;}
+#main-content.oc-contact :is(.oc-direct,.oc-social) {min-width:0 !important;box-shadow:none !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.oc-contact :is(.oc-card,.oc-contact-channel,.oc-social-channel,.oc-direct,.oc-social) {background:var(--about-panel) !important;color:var(--about-ink) !important;border-color:var(--about-line) !important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.oc-contact :is(.oc-text-link,.oc-direct strong,.oc-social strong) {color:#ffda80 !important;}
+@media(max-width:1120px) {
+ #main-content.oc-contact .oc-grid {grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+}
+@media(max-width:750px) {
+ #main-content.oc-contact :is(.oc-connect,.oc-hero) {grid-template-columns:minmax(0,1fr) !important;}
+}
+@media(max-width:560px) {
+ #main-content.oc-contact .oc-grid {grid-template-columns:minmax(0,1fr) !important;}
 }
 </style>
