@@ -16,6 +16,7 @@ const isPhonesHub = hubPathname === "/phones" || hubPathname === "/de/phones";
 const isGermanHub = hubPathname === "/de/phones";
 const isPhonesReview = /^\/(?:de\/)?phones\/reviews(?:\/|$)/.test(hubPathname);
 const isGermanReviewPath = isPhonesReview && hubPathname.startsWith("/de/");
+const isPhonesReviewEntry = hubPathname === "/phones/reviews" || hubPathname === "/de/phones/reviews";
 const usePhonesMaster = isPhonesHub || isPhonesReview;
 const locale = isGermanHub ? "de" : (Astro.currentLocale ?? config.site.lang);
 const t = (text: string) => translatePhonesText(text, isGermanHub ? "de" : "en");
@@ -386,9 +387,9 @@ const sidebarLinks = [
   </nav>
 )}
 {isPhonesReview && (
-  <nav class="phones-sticky-language" data-ph-review-switch aria-label="Review navigation language">
-    <a href={`${Astro.url.pathname}?lang=en`} data-ph-review-language="en" lang="en" title="English" data-language-name="English" aria-label="Switch navigation to English" aria-current={!isGermanReviewPath ? "page" : undefined}>EN</a>
-    <a href={`${Astro.url.pathname}?lang=de`} data-ph-review-language="de" lang="de" title="Deutsch — Navigation; Vergleichsinhalte auf Englisch" data-language-name="Deutsch · Navigation (Vergleichsinhalte auf Englisch)" aria-label="Navigation auf Deutsch; Vergleichsinhalte derzeit auf Englisch" aria-current={isGermanReviewPath ? "page" : undefined}>DE</a>
+  <nav class="phones-sticky-language" data-ph-review-switch hidden={!isPhonesReviewEntry} aria-hidden={!isPhonesReviewEntry ? "true" : undefined} aria-label="Select review language">
+    <a href={`${Astro.url.pathname}?lang=en`} data-ph-review-language="en" lang="en" title="English" data-language-name="English" aria-label="View the comparison in English" aria-current={!isGermanReviewPath ? "page" : undefined}>EN</a>
+    <a href={`${Astro.url.pathname}?lang=de`} data-ph-review-language="de" lang="de" title="Deutsch — Vergleich auf Deutsch anzeigen" data-language-name="Deutsch (German)" aria-label="Vergleich auf Deutsch anzeigen" aria-current={isGermanReviewPath ? "page" : undefined}>DE</a>
     <span class="ph-review-language-announcement" aria-live="polite"></span>
   </nav>
 )}
@@ -2135,15 +2136,19 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .ph-hub-hea
 </style>
 
 <script>
-  // Query-aware review navigation language. No reload when switching; this
+  // V5: language control on Step 1 only; localized header through Step 5. No reload when switching; this
   // preserves unsubmitted selections, current comparison and scroll position.
   // Isolated session preference also survives each static Astro step's URL builder.
-  const reviewLanguageWindow = window as Window & { __phReviewLangV3?: boolean };
-  if (!reviewLanguageWindow.__phReviewLangV3) {
-    reviewLanguageWindow.__phReviewLangV3 = true;
+  const reviewLanguageWindow = window as Window & { __phReviewLangV5?: boolean };
+  if (!reviewLanguageWindow.__phReviewLangV5) {
+    reviewLanguageWindow.__phReviewLangV5 = true;
     type ReviewLang = "en" | "de";
     const preferenceKey = "onocra.phones.review.language";
     const isReviewRoute = () => /^\/(?:de\/)?phones\/reviews(?:\/|$)/.test(location.pathname);
+    const isReviewEntryRoute = () => {
+      const path = location.pathname.replace(/\/+$/, "");
+      return path === "/phones/reviews" || path === "/de/phones/reviews";
+    };
     const validLanguage = (val: string | null): ReviewLang | null => val === "en" || val === "de" ? val : null;
     const currentLanguage = (): ReviewLang => {
       const inURL = validLanguage(new URLSearchParams(location.search).get("lang"));
@@ -2161,6 +2166,9 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .ph-hub-hea
       if (!isReviewRoute()) return;
       const rail = document.querySelector<HTMLElement>("[data-ph-review-switch]");
       if (!rail) return;
+      rail.hidden = !isReviewEntryRoute();
+      if (rail.hidden) rail.setAttribute("aria-hidden", "true");
+      else rail.removeAttribute("aria-hidden");
       remember(lang);
       const scopes = document.querySelectorAll<HTMLElement>('.ph-hub-header[data-phones-review="true"], .ph-sidebar');
       scopes.forEach(scope => {
@@ -2184,7 +2192,7 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .ph-hub-hea
         }
       });
       rail.lang = lang;
-      rail.setAttribute("aria-label", lang === "de" ? "Navigationssprache auswählen" : "Review navigation language");
+      rail.setAttribute("aria-label", lang === "de" ? "Sprache auswählen" : "Select review language");
       rail.querySelectorAll<HTMLAnchorElement>("[data-ph-review-language]").forEach(link => {
         const target = validLanguage(link.dataset.phReviewLanguage ?? null);
         if (!target) return;
@@ -2193,13 +2201,14 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .ph-hub-hea
         else link.removeAttribute("aria-current");
       });
       const status = rail.querySelector<HTMLElement>(".ph-review-language-announcement");
-      if (status && announce) status.textContent = lang === "de" ? "Navigation auf Deutsch. Vergleichsinhalte derzeit auf Englisch." : "Navigation in English.";
+      if (status && announce) status.textContent = lang === "de" ? "Vergleich auf Deutsch. Quellenangaben können im Original bleiben." : "Comparison in English.";
+      document.dispatchEvent(new CustomEvent("onocra:phone-review-language", { detail: { lang } }));
     };
     const init = () => paint(currentLanguage());
     document.addEventListener("click", (event) => {
       if (!(event.target instanceof Element) || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const button = event.target.closest<HTMLAnchorElement>("[data-ph-review-switch] [data-ph-review-language]");
-      if (!button || !isReviewRoute()) return;
+      if (!button || !isReviewEntryRoute()) return;
       const lang = validLanguage(button.dataset.phReviewLanguage ?? null);
       if (!lang) return;
       event.preventDefault();
@@ -2212,3 +2221,14 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .ph-hub-hea
     init();
   }
 </script>
+
+
+<style is:global>
+  /* V5: review-only language rail hidden from steps 2–5;
+     the Phones hub language control and header geometry are unchanged. */
+  .phones-sticky-language[data-ph-review-switch][hidden] {
+    display:none !important;
+    visibility:hidden !important;
+    pointer-events:none !important;
+  }
+</style>
