@@ -143,6 +143,10 @@ const seoCanonicalURL = isGermanFallback
 const showLanguageAlternates = !isExcludedPath && hasVerifiedGerman;
 
 const currentPath = Astro.url.pathname;
+const sectionPath = currentPath.replace(/^\/(?:en|de)(?=\/|$)/, "").replace(/\/+$/, "") || "/";
+const currentDomain = sectionPath.split("/")[1] || "";
+const currentHub = currentDomain === "tablets" ? "phones" :
+  ["phones","internet","computers","safety"].includes(currentDomain) ? currentDomain : undefined;
 const isHome = currentPath === "/" || currentPath === homeURL;
 const isReviews = currentPath.includes("/reviews");
 
@@ -164,6 +168,7 @@ const isActive = (id: string) => {
   lang={locale}
   class="overflow-y-scroll scroll-smooth"
   data-theme="light"
+  data-onocra-current-hub={currentHub}
 >
   <head>
     <meta charset="UTF-8" />
@@ -831,6 +836,150 @@ const isActive = (id: string) => {
     </style>
     <script>
       import "@/scripts/theme";
+    </script>
+
+    <style is:global>
+      /* ONOCRA V3: active hub remains visible even on a deep-linked section or subpage.
+         Server route marker prevents a flash before the shared navigation script runs. */
+      html[data-onocra-current-hub="phones"] .ph-flat-sidebar > a:is([href="/phones/"],[href="/phones"],[href="/de/phones/"],[href="/de/phones"]),
+      html[data-onocra-current-hub="internet"] .ph-flat-sidebar > a:is([href="/internet/"],[href="/internet"],[href="/de/internet/"],[href="/de/internet"]),
+      html[data-onocra-current-hub="computers"] .ph-flat-sidebar > a:is([href="/computers/"],[href="/computers"],[href="/de/computers/"],[href="/de/computers"]),
+      html[data-onocra-current-hub="safety"] .ph-flat-sidebar > a:is([href="#main-content"],[href="/safety/"],[href="/safety"],[href="/de/safety/"],[href="/de/safety"]),
+      html body .onocra-sidebar-nav > a[data-onocra-hub-active] {
+        background:linear-gradient(100deg,#e2f0e7,#f5eddb)!important;
+        color:#174b39!important;
+        box-shadow:inset 4px 0 #3c9068,inset 0 0 0 1px #a9c7b2!important;
+        font-weight:800!important;
+      }
+      html body .onocra-sidebar-nav > a[data-onocra-hub-active] > span,
+      html body .onocra-sidebar-nav > a[data-onocra-hub-active] svg {
+        color:inherit!important;
+      }
+      html body .onocra-sidebar-nav > a[data-onocra-nav-active]:not([data-onocra-hub-active]) {
+        background:#f5e9d3!important;
+        color:#533c23!important;
+        box-shadow:inset 4px 0 #b98235!important;
+        font-weight:800!important;
+      }
+      html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) body .onocra-sidebar-nav > a[data-onocra-hub-active],
+      html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])[data-onocra-current-hub="phones"] .ph-flat-sidebar > a:is([href="/phones/"],[href="/phones"],[href="/de/phones/"],[href="/de/phones"]),
+      html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])[data-onocra-current-hub="internet"] .ph-flat-sidebar > a:is([href="/internet/"],[href="/internet"],[href="/de/internet/"],[href="/de/internet"]),
+      html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])[data-onocra-current-hub="computers"] .ph-flat-sidebar > a:is([href="/computers/"],[href="/computers"],[href="/de/computers/"],[href="/de/computers"]),
+      html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])[data-onocra-current-hub="safety"] .ph-flat-sidebar > a:is([href="#main-content"],[href="/safety/"],[href="/safety"],[href="/de/safety/"],[href="/de/safety"]) {
+        background:#345447!important;
+        color:#eaf8ee!important;
+        box-shadow:inset 4px 0 #8bc6a6,inset 0 0 0 1px #617e69!important;
+      }
+      html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) body .onocra-sidebar-nav > a[data-onocra-nav-active]:not([data-onocra-hub-active]) {
+        background:#50442d!important;
+        color:#ffdf9c!important;
+        box-shadow:inset 4px 0 #e6b75b!important;
+      }
+      html body .onocra-sidebar-nav > a[data-onocra-nav-active]:not([data-onocra-hub-active]) > span,
+      html body .onocra-sidebar-nav > a[data-onocra-nav-active]:not([data-onocra-hub-active]) svg {
+        color:inherit!important;
+      }
+    </style>
+    <script>
+      // Shared and hub-specific sidebar highlighting, robust to hash links, EN/DE
+      // routes, Back/Forward and Astro ClientRouter document swaps.
+      const navWindow = window as Window & { __onocraNavigationV3?: boolean };
+      if (!navWindow.__onocraNavigationV3) {
+        navWindow.__onocraNavigationV3 = true;
+        const cleanPath = (path: string) =>
+          path.replace(/^\/(?:en|de)(?=\/|$)/, "").replace(/\/+$/, "") || "/";
+        const hubFor = (path: string) => {
+          const first = cleanPath(path).split("/")[1] || "";
+          return first === "tablets" ? "phones" :
+            ["phones","internet","computers","safety"].includes(first) ? first : "";
+        };
+        const refreshNav = () => {
+          const current = cleanPath(location.pathname);
+          const hash = location.hash;
+          const hub = hubFor(location.pathname);
+          if (hub) document.documentElement.dataset.onocraCurrentHub = hub;
+          else delete document.documentElement.dataset.onocraCurrentHub;
+
+          for (const nav of document.querySelectorAll<HTMLElement>(".onocra-sidebar-nav")) {
+            const local = nav.classList.contains("ph-flat-sidebar");
+            const matches: Array<{ anchor: HTMLAnchorElement; priority: number; root: boolean; section: boolean }> = [];
+            for (const a of nav.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+              a.removeAttribute("data-onocra-hub-active");
+              a.removeAttribute("data-onocra-nav-active");
+              let target: URL;
+              try { target = new URL(a.getAttribute("href") || "", location.href); }
+              catch { continue; }
+              if (target.origin !== location.origin) continue;
+              const path = cleanPath(target.pathname);
+              // Safety's hub overview uses a relative #main-content anchor.
+              const isHubRoot = !!hub && (
+                (path === "/" + hub && !target.hash) ||
+                (local && hub === "safety" && path === "/safety" && target.hash === "#main-content")
+              );
+              if (isHubRoot) a.setAttribute("data-onocra-hub-active", "");
+              const exactSection = path === current && !!target.hash && target.hash === hash;
+              const exactPage = path === current && !target.hash;
+              const descendant = !target.hash && path !== "/" && current.startsWith(path + "/");
+              const priority = exactSection ? 3000 : exactPage ? 2000 : descendant ? 1000 + path.length : isHubRoot ? 100 : 0;
+              if (priority) matches.push({ anchor:a, priority, root:isHubRoot, section:exactSection });
+            }
+            matches.sort((a,b) => b.priority - a.priority);
+            const winner = matches[0];
+            if (winner) {
+              for (const a of nav.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+                const chosen = a === winner.anchor;
+                a.classList.toggle("active", chosen);
+                if (chosen) {
+                  a.setAttribute("data-onocra-nav-active", "");
+                  a.setAttribute("aria-current", winner.section ? "location" : "page");
+                } else {
+                  a.removeAttribute("aria-current");
+                }
+              }
+            }
+          }
+        };
+        const refreshAfterHandlers = () => queueMicrotask(refreshNav);
+        document.addEventListener("astro:page-load", refreshAfterHandlers);
+        window.addEventListener("hashchange", refreshAfterHandlers);
+        window.addEventListener("popstate", refreshAfterHandlers);
+        window.addEventListener("pageshow", refreshAfterHandlers);
+        refreshAfterHandlers();
+
+        // Warm only the intended page, never all four large hub documents at once.
+        // Native links remain native so existing hub page initialization is preserved.
+        const warmed = new Set<string>();
+        const warmDestination = (event: Event) => {
+          if (cleanPath(location.pathname) !== "/") return;
+          const el = event.target instanceof Element ? event.target : null;
+          const candidate = el?.closest<HTMLElement>("[data-onocra-prefetch], a[href]");
+          if (!candidate) return;
+          const raw = candidate.dataset.onocraPrefetch ||
+            (candidate instanceof HTMLAnchorElement ? candidate.getAttribute("href") : null);
+          if (!raw) return;
+          let target: URL;
+          try { target = new URL(raw, location.href); } catch { return; }
+          if (target.origin !== location.origin) return;
+          const path = cleanPath(target.pathname);
+          const domainRoots = ["/phones","/internet","/computers","/safety","/guides","/philosophy","/contact","/policies"];
+          if (!domainRoots.includes(path)) return;
+          const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+          if (connection?.saveData || /(^|-)2g$|^3g$/.test(connection?.effectiveType || "")) return;
+          target.hash = "";
+          if (target.href === location.href || warmed.has(target.href)) return;
+          warmed.add(target.href);
+          const hint = document.createElement("link");
+          hint.rel = "prefetch";
+          hint.as = "document";
+          hint.href = target.href;
+          hint.setAttribute("fetchpriority","low");
+          hint.addEventListener("error", () => { warmed.delete(target.href); hint.remove(); }, {once:true});
+          document.head.append(hint);
+        };
+        document.addEventListener("pointerover", warmDestination, {passive:true});
+        document.addEventListener("focusin", warmDestination);
+        document.addEventListener("pointerdown", warmDestination, {passive:true});
+      }
     </script>
   </body>
 </html>
