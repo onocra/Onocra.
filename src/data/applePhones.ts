@@ -1,5 +1,12 @@
-export type ApplePhone = {slug:string;name:string;year:number;family:'Standard'|'Plus'|'Pro'|'Pro Max'|'Air'|'e';image:string;status:'released'|'verify'};
+export type ApplePhone = {slug:string;name:string;year:number;family:'Standard'|'Plus'|'Pro'|'Pro Max'|'Air'|'e'|'Duo';image?:string;status:'released'|'verify'};
 export const applePhones: ApplePhone[] = [
+  {
+    slug: "iphone-duo",
+    name: "iPhone Duo",
+    year: 2026,
+    family: "Duo",
+    status: "released"
+  },
   {
     "slug": "iphone18-pro",
     "name": "iPhone 18 Pro",
