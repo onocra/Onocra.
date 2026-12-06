@@ -130,6 +130,14 @@ const phoneSteps = ["Route", "Profile", "Priorities", "Compare", "Verdict"];
 
 <script>
 const localePairs: [string,string][] = [
+ ["Price basis","Preisbasis"],
+ ["New · manufacturer price","Neu · Herstellerpreis"],
+ ["Refurbished · reference","Generalüberholt · Richtpreis"],
+ ["Pricing references are available for Germany only. Other markets retain their specification filters.","Preisrichtwerte gibt es nur für Deutschland. Für andere Märkte bleiben die technischen Filter verfügbar."],
+ ["No currently verified prices for this condition. Price filtering is unavailable.","Für diesen Zustand liegen keine aktuell verifizierten Preise vor. Preisfilter nicht verfügbar."],
+ ["Price filter uses dated references for the selected condition only; prices are not checkout offers.","Der Preisfilter verwendet datierte Richtpreise nur für den gewählten Zustand; keine Kaufangebote."],
+ ["Your budget is preserved, but not applied: current references for this condition are pending.","Ihr Budget bleibt erhalten, wird aber nicht angewendet: aktuelle Richtpreise für diesen Zustand fehlen."],
+ ["Germany pricing uses dated official manufacturer prices or qualifying refurbished references; checkout stock is not verified. Samsung source-market research descriptions are visible but do not yet qualify for verified numeric or 5G filters. Missing evidence is not a negative rating.","Deutschland: datierte Herstellerpreise oder geeignete Richtpreise für generalüberholte Geräte; Lagerbestand nicht verifiziert. Samsung-Quellenbeschreibungen sind sichtbar, erfüllen aber noch nicht die Anforderungen der Zahlen- oder 5G-Filter. Fehlende Belege sind keine negative Bewertung."],
  ["Page refresh help","Hilfe zum Neuladen der Seite"],
  ["If Continue stays inactive after choosing an option, refresh the page.","Falls Weiter trotz Ihrer Auswahl inaktiv bleibt, laden Sie die Seite neu."],
  ["↻ Refresh page","↻ Seite neu laden"],
@@ -3385,6 +3393,7 @@ for (const [en,de] of localePairs) dictionary.set(normal(en),de);
 const translateExact = (s:string) => dictionary.get(normal(s)) ?? s;
 const joinPriorities = (s:string) => s.split(/(\s*[·,]\s*|\s+and\s+)/).map(x=>x.trim()==='and'?' und ':translateExact(x)).join('');
 const rules: [RegExp,(m:RegExpMatchArray)=>string][] = [
+  [/^We do not yet have comparable, checked retail offers for both models in (.+)\. See the separate reference prices; a value verdict is not yet approved\.$/,m=>`Für beide Modelle in ${translateExact(m[1])} fehlen vergleichbare, geprüfte Händlerangebote. Beachten Sie die separaten Richtpreise; ein Preis-Leistungs-Fazit ist noch nicht freigegeben.`],
   [/^(\d+) of 5 selected, ranked by tap order\. Tap again to remove\.$/,m=>`${m[1]} von 5 ausgewählt, nach Auswahlreihenfolge geordnet. Erneut tippen zum Entfernen.`],
   [/^(\d+) of 2 added$/,m=>`${m[1]} von 2 hinzugefügt`],
   [/^Show next (\d+) phones ↓$/,m=>`Nächste ${m[1]} Smartphones anzeigen ↓`],
