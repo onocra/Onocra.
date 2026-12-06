@@ -12,7 +12,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 18 Pro",
     "year": 2026,
     "family": "Pro",
-    "image": "/phones/apple/iphone18-pro.png",
+    "image": "/phones/apple/iphone18-pro.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -20,7 +20,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 18 Pro Max",
     "year": 2026,
     "family": "Pro Max",
-    "image": "/phones/apple/iphone18-promax.png",
+    "image": "/phones/apple/iphone18-promax.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -28,7 +28,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 17",
     "year": 2025,
     "family": "Standard",
-    "image": "/phones/apple/iphone17-standard.png",
+    "image": "/phones/apple/iphone17-standard.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -36,7 +36,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 17 Pro",
     "year": 2025,
     "family": "Pro",
-    "image": "/phones/apple/iphone17-pro.png",
+    "image": "/phones/apple/iphone17-pro.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -44,7 +44,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 17 Pro Max",
     "year": 2025,
     "family": "Pro Max",
-    "image": "/phones/apple/iphone17-promax.png",
+    "image": "/phones/apple/iphone17-promax.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -52,7 +52,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone Air",
     "year": 2025,
     "family": "Air",
-    "image": "/phones/apple/iphone17-air.png",
+    "image": "/phones/apple/iphone17-air.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -60,7 +60,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 17e",
     "year": 2026,
     "family": "e",
-    "image": "/phones/apple/iphone17-e.png",
+    "image": "/phones/apple/iphone17-e.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -76,7 +76,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 16 Plus",
     "year": 2024,
     "family": "Plus",
-    "image": "/phones/apple/iphone16-plus.png",
+    "image": "/phones/apple/iphone16-plus.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -84,7 +84,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 16 Pro",
     "year": 2024,
     "family": "Pro",
-    "image": "/phones/apple/iphone16-pro.png",
+    "image": "/phones/apple/iphone16-pro.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -92,7 +92,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 16 Pro Max",
     "year": 2024,
     "family": "Pro Max",
-    "image": "/phones/apple/iphone16-promax.png",
+    "image": "/phones/apple/iphone16-promax.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -100,7 +100,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 16e",
     "year": 2025,
     "family": "e",
-    "image": "/phones/apple/iphone16-e.png",
+    "image": "/phones/apple/iphone16-e.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -108,7 +108,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 15",
     "year": 2023,
     "family": "Standard",
-    "image": "/phones/apple/iphone15-standard.png",
+    "image": "/phones/apple/iphone15-standard.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -116,7 +116,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 15 Plus",
     "year": 2023,
     "family": "Plus",
-    "image": "/phones/apple/iphone15-plus.png",
+    "image": "/phones/apple/iphone15-plus.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -124,7 +124,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 15 Pro",
     "year": 2023,
     "family": "Pro",
-    "image": "/phones/apple/iphone15-pro.png",
+    "image": "/phones/apple/iphone15-pro.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -132,7 +132,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 15 Pro Max",
     "year": 2023,
     "family": "Pro Max",
-    "image": "/phones/apple/iphone15-promax.png",
+    "image": "/phones/apple/iphone15-promax.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -140,7 +140,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 14",
     "year": 2022,
     "family": "Standard",
-    "image": "/phones/apple/iphone14-standard.png",
+    "image": "/phones/apple/iphone14-standard.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -148,7 +148,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 14 Plus",
     "year": 2022,
     "family": "Plus",
-    "image": "/phones/apple/iphone14-plus.png",
+    "image": "/phones/apple/iphone14-plus.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -156,7 +156,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 14 Pro",
     "year": 2022,
     "family": "Pro",
-    "image": "/phones/apple/iphone14-pro.png",
+    "image": "/phones/apple/iphone14-pro.png.onocra-optimized.webp",
     "status": "released"
   },
   {
@@ -164,7 +164,7 @@ export const applePhones: ApplePhone[] = [
     "name": "iPhone 14 Pro Max",
     "year": 2022,
     "family": "Pro Max",
-    "image": "/phones/apple/iphone14-promax.png",
+    "image": "/phones/apple/iphone14-promax.png.onocra-optimized.webp",
     "status": "released"
   }
 ];
