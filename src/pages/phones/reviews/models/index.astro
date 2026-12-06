@@ -190,6 +190,14 @@ const publicDevices = devices.map((d) => {
     let all:Item[]=[];
     try { all=JSON.parse(dataNode.textContent||"[]") as Item[]; } catch { /* show empty state */ }
     const s=readState(location.search);
+    // ONOCRA_GALLERY_HANDOFF_V2 — scoped to an explicit, existing catalogue identity.
+    const galleryQuery = new URLSearchParams(location.search);
+    const galleryRequested = galleryQuery.get("from") === "gallery"
+      ? resolvePhoneId(galleryQuery.get("model")) : "";
+    const galleryStorage = galleryQuery.get("storageGB") || "";
+    const galleryStorageGB = /^\d{1,5}$/.test(galleryStorage) && Number(galleryStorage) > 0
+      ? galleryStorage : "";
+
     const prior=s as typeof s & {brands?:string[]; compare?:string[]};
     // Phones only, regardless of obsolete category in an earlier URL.
     s.cat="phones";
@@ -228,7 +236,11 @@ const publicDevices = devices.map((d) => {
     }
     function eligible(d:Item){
       if(d.category!=="phones"||!Number.isInteger(d.year)||d.year>new Date().getFullYear())return false;
-      if(d.v19Target)return d.v19Primary===true;
+      if (d.v19Target) {
+        // The normal primary inventory remains unchanged. A deliberate gallery
+        // selection may additionally anchor a historical source-linked model.
+        return d.v19Primary === true || (d.v19Reference === true && d.id === galleryRequested);
+      }
       if(d.year<2023)return false;
       if(d.year>=2024)return true;
       const date=releaseDate(d);return !!date&&date>=MIN_DATE;
@@ -566,6 +578,16 @@ const publicDevices = devices.map((d) => {
       const chosenBudget=num(val("#s4-price"));prior.budget=chosenBudget;
       $<HTMLAnchorElement>("#models-back").href=stepUrl("priorities",prior);
       const next=$<HTMLAnchorElement>("#models-next");next.href=stepUrl("verdict",prior);
+      if (galleryRequested && primary === galleryRequested) {
+        const handoff = new URL(next.href, location.origin);
+        const selected = byId.get(primary);
+        handoff.searchParams.set("from", "gallery");
+        if (selected) handoff.searchParams.set("track",
+          selected.year >= new Date().getFullYear() - 1 ? "new" : "refurbished");
+        if (galleryStorageGB) handoff.searchParams.set("storageGB", galleryStorageGB);
+        next.href = handoff.pathname + handoff.search;
+      }
+
       next.setAttribute("aria-disabled",String(!primary));
     }
     function rerender(){renderPopular();renderMatches();renderBuilder();updateLinks();}
@@ -576,6 +598,18 @@ const publicDevices = devices.map((d) => {
     primary=primaryIds.has(requested)?requested:"";
     additional=primary?[...new Set((prior.compare||[]).map(resolvePhoneId))].filter(id=>id!==primary&&comparisonIds.has(id)).slice(0,2):[];
     const initialPhone=byId.get(primary);
+    if (initialPhone && primary === galleryRequested) {
+      openId = primary;
+      const note = el("p", "s4-evidence-note",
+        "Selected from Phones Gallery: " + displayName(initialPhone)
+        + (galleryStorageGB ? " · " + galleryStorageGB + " GB (selected storage)" : "")
+        + " · " + (initialPhone.year >= new Date().getFullYear() - 1 ? "New" : "Refurbished")
+        + ". Choose compatible alternatives below. Regional configuration and price are checked separately.");
+      const guide = root.querySelector(".s4-guide");
+      if (guide) guide.after(note);
+      else root.prepend(note);
+    }
+
     if(initialPhone&&additional.length){
       const picks=additional.map(id=>byId.get(id)).filter((d):d is Item=>!!d);
       comparisonScope=picks.every(d=>d.brand===initialPhone.brand)?"same":picks.every(d=>d.brand!==initialPhone.brand)?"other":"mixed";
