@@ -2,6 +2,7 @@
 import type { Device } from './devices';
 import { canonicalSamsungId } from '../lib/samsungEvidenceBridge';
 const appleIds:Record<string,string> = {
+  "iphone-duo": "iphone-duo",
   "apple-iphone18pro": "iphone18-pro",
   "iphone18-pro": "iphone18-pro",
   "apple-iphone18promax": "iphone18-promax",
