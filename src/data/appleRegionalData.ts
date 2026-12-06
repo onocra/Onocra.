@@ -8,6 +8,23 @@ export type RegionalRecord = { modelNumber?:Evidence; availability?:Evidence; si
 export type ModelResearch = {common?:RegionalRecord['specifications']; regions?:Partial<Record<Region,RegionalRecord>> };
 export const regions: {code:Region;label:string;currency:string}[] = [{code:'US',label:'United States',currency:'USD'},{code:'UK',label:'United Kingdom',currency:'GBP'},{code:'DE',label:'Germany',currency:'EUR'}];
 export const appleRegionalData: Record<string, ModelResearch> = {
+  // B30: official German product identity and priced storage options only.
+  // Hardware model code, other specs, image and checkout stock remain unverified.
+  "iphone-duo": {
+    regions: {
+      DE: {
+        specifications: {
+          storage: {
+            value: "256 GB, 512 GB, 1 TB, 2 TB",
+            source: "https://www.apple.com/de/shop/buy-iphone/iphone-duo",
+            checkedAt: "2026-12-06", confidence: "high", publicationApproved: true,
+            note: "German manufacturer store configurations; not stock or performance verification.",
+            scope: "Germany manufacturer listing"
+          }
+        }
+      }
+    }
+  },
   "iphone18-pro": {
     "common": {
       "storage": {

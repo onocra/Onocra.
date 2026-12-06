@@ -38,6 +38,7 @@ export interface FlowState {
   mode:ModeId|""; explorer:ExplorerProfileId|""; who:WhoId|""; intent:"researching"|"buying"|"";
   prio:PriorityId[]; cat:string; brand:string; brands:string[];
   region:RegionId; budget:number|null; model:string; compare:string[];
+  priceCondition?:"new"|"refurbished";
 }
 const has = <T extends string>(list:readonly {id:T}[],v:string|null):v is T => !!v && list.some(x=>x.id===v);
 const uniq = (values:string[]) => [...new Set(values)];
@@ -54,7 +55,8 @@ export function readState(search:string):FlowState {
     prio:uniq((p.get("prio")||"").split(",").filter(x=>has(PRIORITIES,x))).slice(0,MAX_PRIORITIES) as PriorityId[],
     cat:(CATEGORIES as readonly string[]).includes(p.get("cat")||"")?p.get("cat")!:"phones",
     brand:brands.length===1?brands[0]:"all",brands,
-    region:has(REGIONS,region)?region:"US",
+    region:has(REGIONS,region)?region:"DE",
+    priceCondition:p.get("priceCondition")==="refurbished"?"refurbished":"new",
     budget:Number.isFinite(budgetRaw)&&budgetRaw>0?budgetRaw:null,
     model:(p.get("model")||"").slice(0,120),
     compare:uniq((p.get("compare")||"").split(",").filter(Boolean)).slice(0,2)
@@ -68,7 +70,8 @@ export function toQuery(s:Partial<FlowState>):string {
   if(s.cat&&s.cat!=="phones")p.set("cat",s.cat);
   if(s.brands?.length)p.set("brands",uniq(s.brands).join(","));
   else if(s.brand&&s.brand!=="all")p.set("brand",s.brand);
-  if(s.region&&s.region!=="US")p.set("region",s.region);
+  if(s.region)p.set("region",s.region);
+  if(s.priceCondition==="refurbished")p.set("priceCondition","refurbished");
   if(s.budget!=null&&s.budget>0)p.set("budget",String(s.budget));
   if(s.model)p.set("model",s.model);
   if(s.compare?.length)p.set("compare",uniq(s.compare.filter(id=>id!==s.model)).slice(0,2).join(","));

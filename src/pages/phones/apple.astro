@@ -29,12 +29,12 @@ const specFields = [
   <section class="tools" aria-label="Gallery controls">
     <label>Region
       <select id="region">
-        {regions.map((r) => <option value={r.code}>{r.label} ({r.currency})</option>)}
+        {regions.map((r) => <option value={r.code} selected={r.code === "DE"}>{r.label} ({r.currency})</option>)}
       </select>
     </label>
     <label>Search models<input id="search" type="search" placeholder="e.g. iPhone 16 Pro" /></label>
     <label>Generation<select id="generation"><option value="all">All generations</option>{[2026,2025,2024,2023,2022].map((y) => <option value={y}>{y}</option>)}</select></label>
-    <label>Family<select id="family"><option value="all">All families</option>{['Standard','Plus','Pro','Pro Max','Air','e'].map((f) => <option value={f}>{f}</option>)}</select></label>
+    <label>Family<select id="family"><option value="all">All families</option>{['Standard','Plus','Pro','Pro Max','Air','e','Duo'].map((f) => <option value={f}>{f}</option>)}</select></label>
     <label class="toggle"><input id="older" type="checkbox" /> Include older reference models</label>
   </section>
   <p id="count" aria-live="polite"></p>
@@ -50,19 +50,19 @@ const specFields = [
   <section class="cards" aria-label="Apple phone gallery">
     {applePhones.map((phone) => (
       <article class="card" data-slug={phone.slug} data-name={phone.name.toLowerCase()} data-year={phone.year} data-family={phone.family} data-active={activeSlugs.has(phone.slug) ? 'true' : 'false'} data-status={phone.status}>
-        <div class="picture"><img src={phone.image} alt={`${phone.name} product views`} loading="lazy" /><span class="missing-note" hidden>Image unavailable — check filename</span></div>
+        <div class="picture">{phone.image ? <><img src={phone.image} alt={`${phone.name} product views`} loading="lazy" /><span class="missing-note" hidden>Image unavailable — check filename</span></> : <span class="missing-note">Photo pending — no verified image yet</span>}</div>
         <div class="card-main">
           <p class="meta">{phone.year} · {phone.family}</p>
           <h2>{phone.name}</h2>
           {phone.status === 'verify' && <p class="warning">Release or specification verification pending</p>}
           <button type="button" class="show-research" data-open={phone.slug}>View specs, variants &amp; prices ↓</button>
-          <div class="actions"><label><input class="compare" type="checkbox" value={phone.slug} disabled={phone.status === 'verify'} /> Compare</label><a href={`/phones/reviews/?mode=brands&region=US&model=${encodeURIComponent(phone.slug)}`} data-explore={phone.slug}>Explore →</a></div>
+          <div class="actions"><label><input class="compare" type="checkbox" value={phone.slug} disabled={phone.status === 'verify'} /> Compare</label><a href={`/phones/reviews/?mode=brands&region=DE&model=${encodeURIComponent(phone.slug)}`} data-explore={phone.slug}>Explore →</a></div>
         </div>
       </article>
     ))}
   </section>
   <p id="empty" hidden>No models match your filters.</p>
-  <p class="footnote">Sources and observation dates appear alongside verified evidence. Blank evidence is never replaced with estimates. Current retail offers, MSRP and resale/buyback valuations are separate categories.</p>
+  <p class="footnote">Sources and dates appear alongside verified evidence. Germany-only manufacturer and qualifying refurbished reference prices are separate; they are not retail checkout offers or resale valuations.</p>
 </main>
 <aside class="compare-bar" id="compareBar" hidden><span id="selection">0 of 3 selected</span><button id="clear" type="button">Clear</button><button id="start" type="button">Start comparison →</button></aside>
 <script define:vars={{ research: appleRegionalData, fields: specFields }}>
@@ -88,7 +88,6 @@ const specFields = [
   const researchContent = document.querySelector('#researchContent');
   let openSlug = null;
   let activeTab = 'specs';
-  const currencyByRegion = {US:'USD',UK:'GBP',DE:'EUR'};
   const tabButtons = Array.from(document.querySelectorAll('.research-tab'));
   const validEvidence = (e) => !!(e?.value && e?.source && e?.checkedAt);
   function evidence(e) {
@@ -115,8 +114,8 @@ const specFields = [
     } else if (activeTab === 'variant') {
       researchContent.innerHTML = table([row('Model number',local.modelNumber),row('Availability',local.availability),row('SIM / eSIM',local.sim),row('Network',local.network)]);
     } else {
-      const items = (local.prices || []).filter(p => validEvidence(p) && p.currency === currencyByRegion[region.value]);
-      researchContent.innerHTML = items.length ? table(items.map(p => row(`${p.storage} · ${p.channel}${p.condition ? ' · '+p.condition : ''}`,p))) : '<p class="unknown research-empty">No source-checked prices for this model and region yet.</p>';
+      researchContent.textContent = 'Loading German reference prices…';
+      document.dispatchEvent(new CustomEvent('onocra:apple-gallery-prices',{detail:{modelId:openSlug,region:region.value}}));
     }
   }
   document.querySelectorAll('.show-research').forEach(button => button.addEventListener('click', () => {
@@ -149,6 +148,27 @@ const specFields = [
   document.querySelectorAll('.picture img').forEach((img) => img.addEventListener('error', () => { img.hidden = true;img.parentElement.querySelector('.missing-note').hidden = false; }));
   update();
 </script>
+<script>
+  import { germanyPriceReference, germanyPriceText } from "../../lib/germanyPhonePricing";
+  document.addEventListener("onocra:apple-gallery-prices", event => {
+    const {modelId,region}=(event as CustomEvent<{modelId:string;region:string}>).detail;
+    const holder=document.getElementById("researchContent");
+    if(!holder)return;
+    const list=document.createElement("ul");list.className="b30-gallery-prices";
+    for(const condition of ["new","refurbished"] as const){
+      const li=document.createElement("li");li.textContent=germanyPriceText(modelId,region,condition);
+      germanyPriceReference(modelId,region,condition)?.sources.forEach((url,i)=>{
+        const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Source "+(i+1);li.append(" · ",a);
+      });
+      list.append(li);
+    }
+    const note=document.createElement("p");note.className="research-help";
+    note.textContent="Germany only · dated references, not purchase or trade-in offers. Missing prices are not estimated.";
+    const policy=document.createElement("a");policy.href="/policies/#phone-pricing-policy";policy.textContent="Read pricing policy and minimum standards →";
+    holder.replaceChildren(list,note,policy);
+  });
+</script>
+
 </body>
 </html>
 <style>
