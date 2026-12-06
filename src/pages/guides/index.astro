@@ -8,6 +8,8 @@ import config from "@/config";
 const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
 const isGerman = locale === "de";
 const dgWords: Record<string, string> = {
+  "YOUR ONOCRA GUIDE": "IHR ONOCRA-RATGEBER",
+  "Start with the option that best matches your purpose. I’ll help you narrow it down, one step at a time. You can change your choice at any time.": "Beginnen Sie mit der Option, die Ihrem Anliegen am besten entspricht. Ich helfe Ihnen, Ihre Auswahl Schritt für Schritt einzugrenzen. Sie können Ihre Auswahl jederzeit ändern.",
   "Interactive Diagnostics & Guidance | ONOCRA": "Interaktive Diagnose & Ratgeber | ONOCRA",
   "Start with what you need today: quick help, reading, video learning, peer guidance, or skills and certification. ONOCRA guides you step by step.": "Beginnen Sie mit Ihrem Anliegen: Soforthilfe, Lesen, Videolernen, Beratung oder Kompetenzaufbau und Zertifizierung. ONOCRA führt Sie Schritt für Schritt.",
   "Interactive D&G Platform": "Interaktive Diagnose & Ratgeber",
@@ -127,9 +129,8 @@ const applicantTrainingUrl: string = "";
             />
           </div>
           <div class="dg-guide-copy">
-            <p>
-              {dgT("I’ll guide you to the right section based on your needs. You can change your choice at any time.")}
-            </p>
+            <strong class="dg-guide-kicker">{dgT("YOUR ONOCRA GUIDE")}</strong>
+            <p>{dgT("Start with the option that best matches your purpose. I’ll help you narrow it down, one step at a time. You can change your choice at any time.")}</p>
           </div>
         </aside>
       </header>
@@ -1762,5 +1763,68 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
 }
 @container (max-width:390px) {
  #main-content.dg-step-page[data-dg-step="1"] #dg-step-one-form .dg-card-grid {grid-template-columns:1fr!important;}
+}
+</style>
+
+<style is:global>
+/* ONOCRA D&G locked guide-panel standard: 40% pelican on the existing left,
+   60% guidance text on the right (the ratio applies to the usable inner width). */
+#main-content.dg-step-page .dg-hero .dg-guide {
+ display:grid!important;
+ grid-template-columns:minmax(0,2fr) minmax(0,3fr)!important;
+ align-items:center!important; align-content:center!important; align-self:stretch!important;
+ width:100%!important; max-width:none!important; min-width:0!important;
+ height:auto!important; min-height:0!important; max-height:none!important;
+ padding:10px!important; gap:10px!important; overflow:visible!important;
+}
+#main-content.dg-step-page .dg-hero .dg-guide > .dg-guide-mark {
+ display:grid!important; place-items:center!important;
+ width:100%!important; height:auto!important; min-width:0!important; max-width:100%!important;
+ flex:none!important; aspect-ratio:auto!important; margin:0!important; overflow:visible!important;
+}
+#main-content.dg-step-page .dg-hero .dg-guide .dg-guide-pelican {
+ display:block!important; width:100%!important; height:auto!important;
+ max-width:100%!important; max-height:none!important; aspect-ratio:auto!important;
+ object-fit:contain!important; object-position:center!important; margin:0!important;
+}
+#main-content.dg-step-page .dg-hero .dg-guide > .dg-guide-copy {
+ display:grid!important; align-self:center!important; align-content:center!important;
+ align-items:start!important; justify-items:start!important;
+ width:100%!important; min-width:0!important; height:auto!important; gap:5px!important; margin:0!important;
+}
+#main-content.dg-step-page .dg-hero .dg-guide .dg-guide-copy .dg-guide-kicker {
+ display:block!important; font-family:inherit!important; font-size:12px!important;
+ line-height:1.4!important; font-weight:800!important; letter-spacing:.065em!important;
+ color:var(--dg-gold)!important; margin:0!important; text-align:left!important;
+}
+#main-content.dg-step-page .dg-hero .dg-guide .dg-guide-copy p {
+ color:var(--dg-ink)!important; font-size:13px!important; line-height:1.45!important;
+ margin:0!important; text-align:left!important; overflow-wrap:anywhere!important;
+}
+/* Scope the dark sidebar fix to the Diagnostics & Guides journey only. */
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar {
+ background:#192f29!important; color:#fffdf5!important; border-right-color:#6c8372!important; opacity:1!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a {
+ color:#fffdf5!important; opacity:1!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a .onocra-sidebar-nav-label {
+ color:#fffdf5!important; -webkit-text-fill-color:currentColor!important; opacity:1!important; text-shadow:none!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a svg {
+ color:#fffdf5!important; stroke:currentColor!important; opacity:1!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a:hover {
+ background:#2c473c!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a:is(.active,[aria-current="page"]) {
+ background:#2c473c!important; color:#ffda80!important; box-shadow:inset 4px 0 0 #ffda80!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a:is(.active,[aria-current="page"]) :is(.onocra-sidebar-nav-label,svg) {
+ color:#ffda80!important; -webkit-text-fill-color:currentColor!important;
+}
+/* A language is chosen in Step 1 only; the locale-specific route carries it. */
+html:has(#main-content.dg-step-page:is([data-dg-step="2"],[data-dg-step="3"],[data-dg-step="4"],[data-dg-step="5"])) :is(.hubbar .hb-language,.hubbar .hb-language-choice,.hubbar .hb-language-divider,.home-sticky-language,.onocra-sticky-language,.onocra-language-rail) {
+ display:none!important;
 }
 </style>
