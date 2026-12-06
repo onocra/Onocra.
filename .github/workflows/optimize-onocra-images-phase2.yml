@@ -1,0 +1,295 @@
+# ONOCRA: manual, review-first asset optimisation (phase 2).
+# Save in .github/workflows/optimize-onocra-images-phase2.yml
+name: ONOCRA - Optimise Images (Phase 2)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  optimize:
+    # Only run against the default branch. Never commit directly to it.
+    if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out current source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image encoder
+        run: python -m pip install "Pillow>=11,<14"
+      - name: Optimise remaining oversized images and update exact paths
+        shell: bash
+        run: |
+          python - <<'PYTHON'
+          from pathlib import Path
+          from io import BytesIO
+          from collections import Counter
+          from urllib.parse import quote
+          import os
+          import re
+          from PIL import Image, ImageOps, features
+
+          PUBLIC = Path("public")
+          SRC = Path("src")
+          MIN_BYTES = 100_000
+          if not PUBLIC.is_dir() or not SRC.is_dir():
+              raise RuntimeError("Run at the Astro repository root.")
+          if not features.check("webp"):
+              raise RuntimeError("Pillow does not support WebP.")
+
+          # Include the verified Phase 1 sizes if those PNGs are still referenced.
+          phase1 = {
+              "phonestablets.png": (1800, 1800, False, 88),
+              "phonestablets-dark.png": (1800, 1800, False, 88),
+              **{f"internet/flag-{c}.png": (192, 192, True, 100)
+                 for c in ("us", "uk", "germany")},
+              **{f"{n}.png": (384, 384, True, 100)
+                 for n in ("apple", "samsung", "google", "motorola", "oneplus", "xiaomi")},
+              "Header/logonamehero.png": (1400, 700, False, 94),
+              "Header/logonamehero-dark.png": (1400, 700, False, 94),
+          }
+          brands = {
+              "apple", "samsung", "google", "motorola", "oneplus", "xiaomi",
+              "acer", "asus", "dell", "hp", "lenovo", "microsoft", "huawei",
+              "tplink", "tp-link", "netgear", "dlink", "linksys", "eero", "nest", "fritz",
+              "norton", "mcafee", "bitdefender", "malwarebytes", "eset", "kaspersky",
+              "safetynorton", "safetymcafee", "safetybitdefender", "safetymalwarebytes",
+              "consumersreport", "pcmag", "which", "notebookcheck",
+          }
+          social = {"facebook", "instagram", "instragram", "pinterest", "tiktok",
+                    "youtube", "x", "twitter", "linkedin"}
+          def profile(relative):
+              if relative in phase1:
+                  return (*phase1[relative], "Phase 1")
+              p = Path(relative)
+              stem = p.stem.lower()
+              if stem.startswith("flag-") or stem.startswith("flag_"):
+                  return (192, 192, True, 100, "Flag")
+              if stem in brands:
+                  return (384, 384, True, 100, "Known brand logo")
+              if stem in social or "socials" in p.parts:
+                  return (256, 256, True, 100, "Social icon")
+              if "logonamehero" in stem:
+                  return (1400, 700, False, 94, "Header logo")
+              # Unknown artwork: high quality and a generous maximum dimension.
+              # No speculative logo resizing, no cropping, no upscaling.
+              return (2048, 2048, False, 88, "Artwork")
+
+          # Exclude generated indexes, favicons/app icons, Open Graph/share images and
+          # already optimised formats. Original files always remain in public/.
+          candidates = {}
+          skipped = Counter()
+          for p in sorted(PUBLIC.rglob("*")):
+              if not p.is_file() or p.is_symlink() or p.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
+                  continue
+              relative = p.relative_to(PUBLIC).as_posix()
+              if any(part.lower() in {"pagefind", ".git", "node_modules", "favicons", "icons"}
+                     for part in p.relative_to(PUBLIC).parts[:-1]):
+                  skipped["Generated index or icon directory"] += 1
+                  continue
+              stem = p.stem.lower()
+              if relative not in phase1 and re.search(r"(?:^|[-_])(?:favicon|apple-touch-icon|og-image|ogimage|social-preview|share-image|maskable|android-chrome)(?:$|[-_\d])", stem):
+                  skipped["Favicon/app/social-preview image"] += 1
+                  continue
+              if p.stat().st_size < MIN_BYTES and relative not in phase1:
+                  skipped["Already under 100 KB"] += 1
+                  continue
+              # Retain the source extension in the new filename to avoid collisions
+              # where e.g. example.png and example.jpg both exist. Preserve Phase 1 names.
+              output = (p.with_name(p.stem + ".onocra-optimized.webp") if relative in phase1
+                        else p.with_name(p.name + ".onocra-optimized.webp"))
+              candidates[relative] = (p, output)
+
+          # Match only known root-relative public URLs, with raw and URL-encoded spellings.
+          # No change to remote URLs, imports, generated assets or dynamic paths.
+          aliases = {}
+          for relative in candidates:
+              for alias in {"/" + relative, "/" + quote(relative, safe="/-._~")}:
+                  aliases[alias] = relative
+          if aliases:
+              paths = "|".join(re.escape(a) for a in sorted(aliases, key=len, reverse=True))
+              regex = re.compile(r"(?<![\w./:%@-])(?:" + paths + r")(?![\w.%-/])")
+          else:
+              regex = re.compile(r"(?!)")
+          suffixes = {".astro", ".css", ".scss", ".sass", ".less", ".ts", ".tsx", ".js",
+                      ".jsx", ".mjs", ".cjs", ".html", ".md", ".mdx", ".vue", ".svelte"}
+          # Leave metadata values and explicit legacy onerror fallback attributes alone.
+          metadata = re.compile(r"""(?im)\b(?:ogImage|socialImage|twitterImage|og:image|twitter:image|defaultOgImagePath)\s*[:=]\s*["'`][^"'`\n]*["'`]|<meta\b[^>]*(?:og:image|twitter:image)[^>]*>|\bonerror\s*=\s*(?:"[^"]*"|'[^']*')""")
+          texts = {}
+          matches = {}
+          ref_counts = Counter()
+          for root in (SRC, PUBLIC):
+              for p in sorted(root.rglob("*")):
+                  if (not p.is_file() or p.is_symlink() or p.suffix.lower() not in suffixes
+                          or any(part.lower() in {"pagefind", "node_modules", ".git"}
+                                 for part in p.relative_to(root).parts[:-1])):
+                      continue
+                  try:
+                      s = p.read_bytes().decode("utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  protected = [(m.start(), m.end()) for m in metadata.finditer(s)]
+                  found = [m for m in regex.finditer(s)
+                           if not any(start <= m.start() < end for start, end in protected)]
+                  if not found:
+                      continue
+                  texts[p] = s
+                  matches[p] = found
+                  for m in found:
+                      ref_counts[aliases[m.group()]] += 1
+
+          mapping = {}
+          rows = []
+          not_referenced = []
+          unchanged = []
+          total_before = total_after = 0
+          # Per-asset validation includes matching dimensions and transparency.
+          for relative, (source, destination) in candidates.items():
+              if not ref_counts[relative]:
+                  skipped["No explicit local reference or metadata-only"] += 1
+                  not_referenced.append((source.stat().st_size, relative))
+                  continue
+              max_width, max_height, lossless, quality, kind = profile(relative)
+              before = source.stat().st_size
+              try:
+                  with Image.open(source) as im:
+                      if getattr(im, "n_frames", 1) != 1:
+                          skipped["Animated image retained"] += 1
+                          continue
+                      img = ImageOps.exif_transpose(im)
+                      icc = img.info.get("icc_profile")
+                      has_alpha = "A" in img.getbands() or "transparency" in img.info
+                      img = img.convert("RGBA" if has_alpha else "RGB")
+                      img.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
+                      options = {"format": "WEBP", "lossless": lossless,
+                                 "quality": quality, "method": 6 if relative in phase1 else 4, "alpha_quality": 100}
+                      if icc:
+                          options["icc_profile"] = icc
+                      buf = BytesIO()
+                      img.save(buf, **options)
+                      data = buf.getvalue()
+                      with Image.open(BytesIO(data)) as check:
+                          check.load()
+                          if check.size != img.size:
+                              raise ValueError("Output dimensions differ")
+                          if has_alpha and img.getchannel("A").getextrema()[0] < 255:
+                              if ("A" not in check.getbands() or
+                                      check.convert("RGBA").getchannel("A").tobytes() != img.getchannel("A").tobytes()):
+                                  raise ValueError("Alpha channel changed")
+                      size = img.size
+              except Exception as exc:
+                  skipped["Could not safely convert"] += 1
+                  unchanged.append((relative, str(exc).replace("\n", " ")[:160]))
+                  continue
+              after = len(data)
+              # Only switch references where the output saves at least 15%.
+              if after >= before * 0.85:
+                  skipped["Less than 15% saving"] += 1
+                  continue
+              if destination.exists():
+                  if destination.read_bytes() != data:
+                      skipped["Existing different WebP retained"] += 1
+                      unchanged.append((relative, "Existing optimised filename differs; no overwrite"))
+                      continue
+              else:
+                  with destination.open("xb") as out:
+                      out.write(data)
+              new_url = "/" + quote(destination.relative_to(PUBLIC).as_posix(), safe="/-._~")
+              mapping[relative] = new_url
+              total_before += before
+              total_after += after
+              rows.append((relative, kind, f"{size[0]}×{size[1]}", before, after, ref_counts[relative]))
+              print(f"{relative}: {before/1000:.1f} KB -> {after/1000:.1f} KB", flush=True)
+
+          changed_files = 0
+          for p, s in texts.items():
+              pieces = []
+              cursor = 0
+              for m in matches[p]:
+                  new = mapping.get(aliases[m.group()])
+                  if not new:
+                      continue
+                  pieces.extend((s[cursor:m.start()], new))
+                  cursor = m.end()
+              if cursor:
+                  pieces.append(s[cursor:])
+                  result = "".join(pieces)
+                  p.write_bytes(result.encode("utf-8"))
+                  changed_files += 1
+          # Check only generated replacement URLs, not pre-existing unrelated links.
+          for relative, url in mapping.items():
+              from urllib.parse import unquote
+              if not (PUBLIC / unquote(url.lstrip("/"))).is_file():
+                  raise RuntimeError(f"Missing replacement: {url}")
+
+          def cell(s):
+              return str(s).replace("|", r"\|").replace("\n", " ")
+          report = [
+              "## ONOCRA image optimisation — Phase 2",
+              "",
+              "Includes Phase 1 assets if still referenced. No original files deleted or overwritten.",
+              "Videos, SVG, animated images, favicons, remote URLs and existing WebP assets are not re-encoded.",
+              "",
+              f"**Images converted:** {len(rows)}",
+              f"**Source files changed:** {changed_files}",
+              f"**Total literal references updated:** {sum(r[-1] for r in rows)}",
+              f"**Converted image sizes:** {total_before/1_000_000:.2f} MB → {total_after/1_000_000:.2f} MB",
+              f"**Bytes saved if all converted assets are requested:** {(total_before-total_after)/1_000_000:.2f} MB",
+              "",
+          ]
+          if total_before:
+              report.append(f"**Reduction:** {(1-total_after/total_before)*100:.1f}%")
+          report.extend(["", "| Asset | Type | WebP dimensions | Before KB | After KB | Saving | References |",
+                         "|---|---|---|---:|---:|---:|---:|"])
+          for relative, kind, dim, before, after, count in sorted(rows, key=lambda r: r[3]-r[4], reverse=True):
+              report.append(f"| {cell(relative)} | {kind} | {dim} | {before/1000:.1f} | {after/1000:.1f} | {(1-after/before)*100:.1f}% | {count} |")
+          report.extend(["", "### Retained or skipped assets"])
+          for reason, count in sorted(skipped.items()):
+              report.append(f"- {cell(reason)}: {count}")
+          if unchanged:
+              report.extend(["", "### Items requiring review"])
+              for relative, reason in unchanged[:30]:
+                  report.append(f"- {cell(relative)}: {cell(reason)}")
+          if not_referenced:
+              report.extend(["", "### Largest unmatched originals (no safe literal reference found)"])
+              for size, relative in sorted(not_referenced, reverse=True)[:20]:
+                  report.append(f"- {cell(relative)}: {size/1000:.1f} KB")
+          report.extend(["", "Asset savings are not a measured single-page load time.",
+                         "Use the preview to check imagery in both languages and both themes before merging."])
+          result = "\n".join(report) + "\n"
+          print(result, flush=True)
+          if os.environ.get("GITHUB_STEP_SUMMARY"):
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+                  out.write(result)
+          PYTHON
+      - name: Save changes to a separate review branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- src public)" ]; then
+            echo "No qualifying changes; no branch was created." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="onocra/image-optimization-phase2-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- src public
+          git diff --cached --check
+          git commit -m "ONOCRA: optimise oversized site images (phase 2)"
+          git push origin "HEAD:refs/heads/$branch"
+          {
+            echo ""
+            echo "### Review before deployment"
+            printf 'Branch: `%s`\n' "$branch"
+            echo ""
+            echo "[Create a pull request](https://github.com/${GITHUB_REPOSITORY}/compare/${GITHUB_REF_NAME}...${branch}?expand=1)"
+            echo ""
+            echo "Main has not been modified. Open a pull request, review the changes and test the preview before merging."
+          } >> "$GITHUB_STEP_SUMMARY"
