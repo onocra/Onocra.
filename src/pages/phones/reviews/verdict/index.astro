@@ -21,7 +21,10 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   } from "../../../../lib/reviewFlow";
   import { buildLeapReport } from "../../../../lib/leapReport";
   import { buildUpgradeMatrix, buildCrossBrandMatrix, crossBody } from "../../../../lib/valueMatrix";
-  import { comparableRetailPrices, pricingCaveat, verifiedRetailPrice } from "../../../../lib/priceComparability";
+  import { comparableRetailPrices, pricingCaveat } from "../../../../lib/priceComparability";
+  import { germanyPriceReference, germanyPriceText, compareGermanyPrices, euro, storageLabel } from "../../../../lib/germanyPhonePricing";
+  import { qualitativePhoneVerdict } from "../../../../lib/qualitativePhoneVerdict";
+  import { buildThirdPartySynopsis } from "../../../../lib/thirdPartySynopsis";
   import { buildAppleGLFromEvidence, appleEvidenceSynopsis } from "../../../../lib/appleVerdictBridge";
   import { samsungPredecessor, samsungRelationship, samsungField, buildSamsungGLFromEvidence } from "../../../../lib/samsungEvidenceBridge";
 
@@ -200,18 +203,37 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     </section>`;
   };
 
+  const b30Text=(en:string,de:string)=>`<span data-b30-lang="en" lang="en">${esc(en)}</span><span data-b30-lang="de" lang="de">${esc(de)}</span>`;
+  const b30PriceLines=(id:string)=>`<div class="s5-recorded b30-price-lines" data-no-translate>${(["new","refurbished"] as const).map(condition=>{
+    const ref=germanyPriceReference(id,state.region,condition);
+    const sources=(ref?.sources??[]).map((url,i)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${b30Text("Source "+(i+1),"Quelle "+(i+1))}</a>`).join(" · ");
+    return `<div class="b30-price-line">${b30Text(germanyPriceText(id,state.region,condition,"en"),germanyPriceText(id,state.region,condition,"de"))}${sources?" · "+sources:""}</div>`;
+  }).join("")}</div>`;
+  function b30ReferenceComparison(primary:any,other:any){
+    if(state.region!=="DE")return "";
+    return `<section class="b30-reference-comparison" data-no-translate>
+      <h4>${b30Text("Germany · price references","Deutschland · Preisrichtwerte")}</h4>
+      <p><strong>${safeText(primary.name,80)} / ${safeText(other.name,80)}</strong></p>
+      ${(["new","refurbished"] as const).map(condition=>{
+        const a=germanyPriceReference(primary.id,state.region,condition),b=germanyPriceReference(other.id,state.region,condition);
+        const pair=compareGermanyPrices(primary.id,other.id,state.region,condition);
+        const prefix=condition==="new"?["New manufacturer prices","Neue Herstellerpreise"]:["Qualifying refurbished prices","Geeignete generalüberholte Preise"];
+        const reason=a&&b&&a.storageGB!==b.storageGB?["Different storage configurations; no price difference calculated.","Unterschiedliche Speichergrößen; keine Preisdifferenz berechnet."]:["Both verified prices are required; difference not available.","Beide Preise müssen verifiziert sein; keine Preisdifferenz verfügbar."];
+        const signed=(n:number,l:"en"|"de")=>(n>0?"+":n<0?"−":"")+euro(Math.abs(n),l);
+        const message=pair?[prefix[0]+": "+signed(pair.diff,"en")+" · "+storageLabel(pair.a.storageGB)+" · primary minus alternative",prefix[1]+": "+signed(pair.diff,"de")+" · "+storageLabel(pair.a.storageGB)+" · Hauptgerät minus Alternative"]:[prefix[0]+": "+reason[0],prefix[1]+": "+reason[1]];
+        return `<p>${b30Text(message[0],message[1])}</p>`;
+      }).join("")}
+      <small>${b30Text("Dated research references, not checkout or trade-in offers. These differences do not establish a value score, resale value or net upgrade cost.","Datierte Richtpreise, keine Kauf- oder Eintauschangebote. Daraus werden weder eine Preis-Leistungs-Wertung noch ein Wiederverkaufswert oder Netto-Aufpreis abgeleitet.")}</small>
+    </section>`;
+  }
   const modelCard = (d:any, i:number) => {
     const photo = safePhoto(d);
-    const recorded = verifiedRetailPrice(d,state.region);
-    const price = typeof recorded?.amount === "number" && Number.isFinite(recorded.amount)
-      ? money(state.region, recorded.amount) : null;
-    const date = recorded?.asOf ? ` · ${safeText(recorded.asOf,22)}` : "";
     return `<article class="s5-phone s5-phone-${i}">
       <div class="s5-phone-label">${i===0?"PRIMARY PHONE":`COMPARISON ${i}`}</div>
       <div class="s5-phone-body">
         <div class="s5-phone-image">${photo?`<img src="${esc(photo)}" alt="${safeText(d.name,65)}" loading="lazy"/>`:'<span>Photo pending</span>'}</div>
         <div><strong>${safeText(d.name,90)}</strong><small>${safeText(d.brand,32)}${d.releaseDate?` · ${safeText(String(d.releaseDate).slice(0,4),4)}`:''}</small>
-          <p class="s5-recorded">${price ? `${esc(price)} <span>recorded${date}</span>` : "Price not checked yet"}</p>
+          ${b30PriceLines(d.id)}
         </div>
       </div>
     </article>`;
@@ -221,7 +243,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   const guide = () => `<section class="s5-guide s5-v16-guide" aria-label="Pelican guide to ONOCRA's comparison">
     <div class="s5-guide-top s5-v16-guide-top">
       <span class="s5-guide-number" aria-label="Section 1">1</span>
-      <img class="s5-pelican s5-v16-pelican" src="/phones/reviews/categories/pelican-step5.png.onocra-optimized.webp" alt="ONOCRA pelican guide" loading="lazy" />
+      <img class="s5-pelican s5-v16-pelican" src="/phones/reviews/categories/pelican-step5.png" alt="ONOCRA pelican guide" loading="lazy" />
       <div class="s5-v16-guide-copy">
         <h2>Pelican Guide · How ONOCRA weighs your comparison</h2>
         <p class="s5-v16-guide-intro">We look at <strong>what has improved</strong>, <strong>whether it is worth the money</strong>, and <strong>what matters most to you</strong> — plus how well each phone will serve you over time.</p>
@@ -248,13 +270,13 @@ import { appleRegionalData } from "@/data/appleRegionalData";
         <div class="s5-legend">${LEGEND.map(o=>`<div><i style="background:${o.color}"></i><span>${esc(o.label)}</span></div>`).join("")}</div>
       </div>
       <p class="s5-guide-note"><strong>What does this mean for you?</strong> ${buying
-        ? 'We look first at your ranked needs, especially your three leading priorities, and check whether the practical benefits are worth the price. We also consider long-term use. No buying recommendation is issued without reliable evidence.'
+        ? 'We look first at your ranked needs, especially your three leading priorities, and check whether the practical benefits are worth the price. We also consider long-term use. A conditional recommendation can use checked facts; an unconditional or numerical recommendation needs fully validated evidence.'
         : 'We examine the measurable technical differences in more detail, then consider the price, the priorities you selected, and long-term usefulness. You can open the detailed GL and VM reports below.'}
         <a href="/phones/reviews/methodology/">Our evaluation approach →</a></p>
     </div>
   </section>`;
 
-  const icon = `<img class="s5-seal" src="/phones/reviews/categories/faviconsignature.png.onocra-optimized.webp" alt="ONOCRA O-dot editorial seal"/>`;
+  const icon = `<img class="s5-seal" src="/phones/reviews/categories/faviconsignature.png" alt="ONOCRA O-dot editorial seal"/>`;
 
   function leapDetail(set: any): string {
     const t = tally(Array.isArray(set.rows)?set.rows:[]);
@@ -302,7 +324,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
         : `We can compare the published details of these two models, but a checked year-to-year improvement review for this exact pairing is not yet available.`;
     const value = comparable
       ? `The recorded like-for-like new-phone price difference is ${comparable.diff>=0?'+':'−'}${money(state.region,Math.abs(comparable.diff))}. If you already own ${safeText(other.name,55)}, its resale value also matters.`
-      : `We do not yet have comparable, checked prices for both models in ${safeText(region.label,65)}. So we cannot responsibly say which is better value.`;
+      : `We do not yet have comparable, checked retail offers for both models in ${safeText(region.label,65)}. See the separate reference prices; a value verdict is not yet approved.`;
     const sentence = first==='price'
       ? `For ${safeText(primary.name,65)} against ${safeText(other.name,65)}, compare the features you care about and the price of each phone before deciding. ${comparable?'We have comparable price evidence, but the benefits still need weighing.':'Checked comparable prices are still missing.'}`
       : `For ${safeText(primary.name,65)} against ${safeText(other.name,65)}, the main question is whether the differences would matter in day-to-day use. ${match?'A documented GL assessment is available below.':'We cannot yet confirm how much of a real-world improvement this pairing offers.'}`;
@@ -338,15 +360,29 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       const validatedValue=vmVerifiedVerdict(primary,other,price,vmTotal(primary,other),glIndexScore(primary,other));
       const ready=scores.total!==null && !!validatedValue;
       const circle=ready?Math.max(0,Math.min(100,scores.total as number)):0;
-      const buyerResult=buying && ready ? safeText(validatedValue.verdict,190)
-        : !buying && ready ? 'Reviewed comparison ready for your technical assessment'
-        : 'A fair recommendation is still being checked';
+      const editorial=qualitativePhoneVerdict({primary,alternative:other,region:state.region,
+        condition:state.priceCondition??'new',priorities:vmPriorityOrder,buying,budget:state.budget,field:glField});
+      const buyerResult=ready
+        ? buying ? safeText(validatedValue.verdict,190) : 'Reviewed comparison ready for your technical assessment'
+        : b30Text(editorial.headline.en,editorial.headline.de);
       const buyerMeaning=ready
         ? buying ? safeText(validatedValue.takeaway,560)
           : `The reviewed evidence provides a technical and value comparison for ${safeText(primary.name,55)} and ${safeText(other.name,55)}. The detailed GL and VM reports explain the differences and price context.`
-        : buying
-          ? `We will weigh the combined gains across your ${vmLeadPriorities.length||'selected'} leading ${vmLeadPriorities.length===1?'priority':'priorities'} against what you would pay. We will not recommend an upgrade from specifications alone.`
-          : `We can show their recorded differences now, but the complete technical, price and personal-fit scoring for this exact comparison has not been validated.`;
+        : b30Text(editorial.advice.en,editorial.advice.de);
+      const evidenceSummary=`<div class="b32-verdict-evidence" data-no-translate>
+        <p class="b32-verdict-scope">${b30Text(editorial.scope.en,editorial.scope.de)}</p>
+        <section><h4>${b30Text('GL · documented differences','GL · dokumentierte Unterschiede')}</h4>
+          ${editorial.facts.length?editorial.facts.map(f=>`<div class="b32-gl-fact"><strong>${b30Text(f.label.en,f.label.de)}</strong>
+            <span>${safeText(primary.name,75)}: ${esc(f.a.value)}</span><span>${safeText(other.name,75)}: ${esc(f.b.value)}</span>
+            <small>${f.referenceOnly?b30Text('Manufacturer source-market reference; local SKU not confirmed.','Herstellerangabe zum Quellmarkt; lokale Variante nicht bestätigt.'):b30Text('Published specification; real-world advantage not inferred.','Veröffentlichte Spezifikation; kein abgeleiteter Praxisvorteil.')}</small>
+            <a href="${esc(f.a.source)}" target="_blank" rel="noopener noreferrer">${b30Text('Primary source','Quelle Hauptmodell')} ↗</a> · <a href="${esc(f.b.source)}" target="_blank" rel="noopener noreferrer">${b30Text('Alternative source','Quelle Alternative')} ↗</a></div>`).join(''):`<p>${b30Text('No distinct like-for-like specification is established in the available fields.','Keine eindeutigen Unterschiede in den verfügbaren vergleichbaren Angaben belegt.')}</p>`}
+        </section>
+        <section><h4>${b30Text('VM · price and value','VM · Preis und Nutzen')}</h4><p>${b30Text(editorial.priceText.en,editorial.priceText.de)}</p></section>
+        <section><h4>${b30Text('Independent reviews · '+editorial.coverage+'/2 models','Unabhängige Tests · '+editorial.coverage+'/2 Modelle')}</h4>
+          ${editorial.sources.map(r=>`<p><strong>${safeText(r.model.name,75)}:</strong> ${r.review&&r.finding?`${b30Text(r.finding.finding,r.finding.findingDe??r.finding.finding)} ${r.caveat?b30Text('Caution: '+r.caveat.finding,'Zu beachten: '+(r.caveat.findingDe??r.caveat.finding)):''} <a href="${esc(r.review.articleUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.review.publisher==='notebookcheck'?'Notebookcheck':r.review.publisher==='which'?'Which?':r.review.publisher==='pcmag'?'PCMag':'Consumer Reports')} ↗</a>` : b30Text('No checked review in this source panel.','Kein geprüfter Test in dieser Quellengruppe.')}</p>`).join('')}
+          <small>${b30Text('Separate review findings are not a head-to-head benchmark. Full source details in Independent reviews below.','Einzeltests sind kein direkter Vergleichstest. Vollständige Quellenangaben unten bei Unabhängige Tests.')}</small>
+        </section>
+      </div>`;
       const leading=vmLeadPriorities.length?vmPriorityStrip(true):`<a href="${esc(stepUrl('priorities',state))}">Choose your priorities →</a>`;
       return `<article class="s5-v16-board" aria-label="ONOCRA Verdict comparison with ${safeText(other.name,60)}">
         <div class="s5-v16-board-head"><span class="s5-v16-board-tag">${automatic?"AUTOMATIC PREVIOUS-GENERATION REFERENCE":`SELECTED ALTERNATIVE ${index+1}`}</span></div>
@@ -357,7 +393,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
           </section>
           <section class="s5-v16-summary" aria-label="Overall comparison score and weighted breakdown">
             <div class="s5-v16-summary-top"><div class="s5-v16-orbit ${!ready?'is-unscored':''}" style="--s5-v16-angle:${circle*3.6}deg" role="img" aria-label="${ready?`${circle} out of 100`:'Comparison score not yet validated'}"><div><strong>${ready?circle:'—'}</strong><small>/100</small></div></div>
-              <div><span>ONOCRA comparison score</span><b>${ready?'Validated result':'Awaiting validated evidence'}</b><small>${buying?'For your needs and budget':'For technical exploration'}</small></div></div>
+              <div><span>ONOCRA comparison score</span><b ${ready?'':'data-no-translate'}>${ready?'Validated result':b30Text('Qualitative verdict · numerical score pending','Qualitatives Urteil · Zahlenwertung offen')}</b><small>${buying?'For your needs and budget':'For technical exploration'}</small></div></div>
             <div class="s5-v16-factor-list">${partDefs.map(part=>{
               const earned=ready?scores.earned[part.key]:null,weight=mix[part.key];
               return `<div class="s5-v16-factor"><div><span>${part.label}</span><b>${earned===null?'—':earned}<small>/${weight}</small></b></div><div class="s5-v16-track" role="img" aria-label="${earned===null?'Awaiting validated points':`${earned} of ${weight} points`}">${earned!==null?`<i style="width:${weight?Math.min(100,earned/weight*100):0}%;background:${part.color}"></i>`:''}</div></div>`;
@@ -368,11 +404,12 @@ import { appleRegionalData } from "@/data/appleRegionalData";
           <span class="s5-v16-recommendation-symbol" aria-hidden="true">⚖</span>
           <div class="s5-v16-recommendation-text">
             <span class="s5-v16-overline">ONOCRA'S RECOMMENDATION FOR YOU</span>
-            <h3>${buyerResult}</h3>
-            <p>${buyerMeaning}</p>
+            <h3 ${ready?'':'data-no-translate'}>${buyerResult}</h3>
+            <p ${ready?'':'data-no-translate'}>${buyerMeaning}</p>
           </div>
           <aside class="s5-v16-priority-aside"><strong>${vmLeadPriorities.length?`Your top ${vmLeadPriorities.length} ${vmLeadPriorities.length===1?'priority':'priorities'}`:'Your priorities'}</strong>
             ${leading}<p>${buying?'These preferences guide what counts as a worthwhile improvement. We consider them together, not just your first choice.':'Your preferences still matter, even when your journey focuses on technical differences.'}</p></aside>
+          ${evidenceSummary}
           <details class="s5-v16-why"><summary>Why we say this <span aria-hidden="true">⌄</span></summary>
             <div class="s5-v16-why-body">
               <section><h4>What has changed · Generational Leap</h4><p>${reason.tech}</p></section>
@@ -1067,7 +1104,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     const reports=vmLeadPriorities.map(id=>vmPriorityEvidence(primary,other,id));
     const validCount=reports.filter(Boolean).length;
     return validCount===vmLeadPriorities.length
-      ? `All ${vmLeadPriorities.length} leading priorities have reviewed evidence. The cash premium and the four value areas must also be validated before a purchase recommendation is issued.`
+      ? `All ${vmLeadPriorities.length} leading priorities have reviewed evidence. The cash premium and the four value areas must also be validated before a validated numerical purchase recommendation is issued.`
       : `Your leading priorities are ${vmPriorityNames(vmLeadPriorities)}. We will judge their combined gains against the extra cost — not choose a winner based on just your first preference. ${vmLeadPriorities.length-validCount} leading ${vmLeadPriorities.length-validCount===1?'priority still needs':'priorities still need'} verified improvement evidence.`;
   };
   const vmCard=(primary:any,other:any,i:number,isReference:boolean):string=>{
@@ -1101,7 +1138,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
         <div class="vm17-verdict-mark" aria-hidden="true">⚖️</div>
         <div class="vm17-verdict-main"><div class="vm17-overline">ONOCRA VALUE MATRIX VERDICT</div><h4>${outcome}</h4><p>${takeaway}</p></div>
         <div class="vm17-verdict-context"><strong>${vmLeadPriorities.length?`Your top ${vmLeadPriorities.length} buying ${vmLeadPriorities.length===1?'priority':'priorities'}`:'Your buying priorities'}</strong>
-          ${vmPriorityStrip(true)}<p>${onePairPrice} ${verdict?'The judgement also accounts for the reviewed technical benefits and your ranked needs.':'No positive or negative buying recommendation is made without validated prices and technical benefits.'}</p></div>
+          ${vmPriorityStrip(true)}<p>${onePairPrice} ${verdict?'The judgement also accounts for the reviewed technical benefits and your ranked needs.':'A numerical buying verdict needs validated prices and technical benefits; see the conditional ONOCRA guidance above.'}</p></div>
       </section>
       <div class="vm16-areas-head"><h4>FOUR VALUE MATRIX ASSESSMENT AREAS</h4><small>Same approved module weights · your priorities guide the interpretation</small></div>
       <div class="vm16-area-grid vm17-area-grid">${VM4.map((area,j)=>{
@@ -1122,7 +1159,9 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     const matches=alternatives.length?alternatives:(predecessor?[predecessor]:[]);
     return `<details class="s5-panel vm16-main" id="s5-vm">
       <summary class="s5-report-title vm16-main-summary"><span class="s5-num">5</span><h2>Value Matrix (VM)</h2><span class="s5-chip">Is the extra cost justified?</span><span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span></summary>
-      <div class="vm16-main-body"><p class="vm16-intro">Buyer-focused value: four fixed assessment areas and your ranked priorities, balanced against the verified extra cost. A verdict appears only when the evidence supports it.</p>
+      <div class="vm16-main-body"><p class="vm16-intro">Buyer-focused value: four fixed assessment areas and your ranked priorities, balanced against the verified extra cost. The numeric Value Matrix remains separate from the conditional ONOCRA guidance above.</p>
+        ${matches.map((other:any)=>b30ReferenceComparison(primary,other)).join("")}
+        ${state.region==="DE"?`<p class="flow-note" data-no-translate>${b30Text("The reference calculations above and the stricter checkout-based Value Matrix below are separate. The latter remains pending until matching retail and technical evidence is approved.","Die Richtpreisberechnungen oben und die strengere, kaufpreisbasierte Value Matrix unten sind getrennt. Letztere bleibt offen, bis passende Händler- und Technikbelege freigegeben sind.")}</p>`:""}
         ${matches.map((other:any,i:number)=>primary.brand!==other.brand && [primary.brand,other.brand].some(b=>b==='Apple'||b==='Samsung') ? `<article class="vm16-card"><h3>Different-brand Value Matrix · ${safeText(primary.name,70)} vs ${safeText(other.name,70)}</h3>${crossBody({model:primary,other,region:state.region})}</article>` : vmCard(primary,other,i+1,alternatives.length===0)).join('')}
         ${matches.length?'':'<p class="s5-quiet">Please select an alternative model in Step 4 before asking for a value comparison.</p>'}
       </div>
@@ -1172,7 +1211,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       : `We do not have matching, checked prices for both phones in ${region.label}, so we cannot yet say whether paying more would be worthwhile.`;
     root.innerHTML = `${guide()}
       <section class="s5-panel s5-selected"><header class="s5-section-title"><span class="s5-num">2</span><h2>Your selected phones</h2><small>Primary model and up to two alternatives</small></header><div class="s5-phone-grid">${selected.map(modelCard).join("")}</div></section>
-      <details class="s5-panel s5-verdict-panel gl14-verdict-fold" id="s5-verdict">
+      <details class="s5-panel s5-verdict-panel gl14-verdict-fold" id="s5-verdict" open>
         <summary class="s5-report-title s5-verdict-heading">
           <span class="s5-num">3</span>${icon}<h2 class="s5-v17-wordmark"><span>NOCRA</span> Verdict</h2>
           <span class="s5-chip">${buying?'Based on your priorities and value':'Focused on meaningful changes and value'}</span>
@@ -1182,9 +1221,13 @@ import { appleRegionalData } from "@/data/appleRegionalData";
           ${pairDashboard(model,selected.length>1?selected.slice(1):prev?[prev]:[],selected.length===1&&!!prev)}
         </div>
       </details>
-      ${selected.some(d=>d.brand==="Samsung")?`<p class="flow-note">Samsung V19: source-market manufacturer research references. Local availability, variant, independent tests and numerical judgements remain unverified.</p>`:""}
+      ${selected.some(d=>d.brand==="Samsung")?`<p class="flow-note">Samsung V19: source-market manufacturer research references. Local availability and exact variant remain to be verified. Independent review evidence is shown separately where available; numerical judgements remain unapproved.</p>`:""}
       ${gl7Report(model,selected.slice(1),prev)}
       ${vmReport(model,selected.slice(1),prev)}
+      <details class="s5-panel b32-independent" id="s5-independent">
+        <summary class="s5-report-title"><span class="s5-num">6</span><h2 data-no-translate>${b30Text('Independent reviews','Unabhängige Tests')}</h2><span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span></summary>
+        ${buildThirdPartySynopsis({modelIds:selected.length>1?selected.map(d=>d.id):prev?[model.id,prev.id]:[model.id],devices:devs,region:state.region,route:buying?'choose':'explore'})}
+      </details>
       ${footer()}`;
   }
 
@@ -2938,4 +2981,28 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     #verdict .s5-verdict-heading .s5-chip{display:none}
     #verdict .s5-v17-evidence-pointer{font-size:12px}
   }
+</style>
+
+<style is:global>
+  #verdict .b32-verdict-evidence { grid-column:1/-1; display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px; }
+  #verdict .b32-verdict-evidence>section { min-width:0;border:1px solid #a3bbae75;border-radius:9px;padding:10px;background:#ffffff85;color:#244b49;overflow-wrap:anywhere; }
+  #verdict .b32-verdict-evidence h4 { font:700 13px/1.3 system-ui,sans-serif;margin:0 0 7px;color:inherit; }
+  #verdict .b32-verdict-evidence p { font-size:12px;line-height:1.45;margin:0 0 8px;color:inherit; }
+  #verdict .b32-verdict-evidence small { display:block; font-size:11px; opacity:.85;line-height:1.4; }
+  #verdict .b32-verdict-evidence a,#verdict .tp-article a { color:inherit;text-decoration:underline;text-underline-offset:2px; }
+  #verdict .b32-gl-fact { font-size:11.8px;line-height:1.4;border-top:1px solid #9bb0a64d;padding:7px 0; }
+  #verdict .b32-gl-fact>strong,#verdict .b32-gl-fact>span { display:block; }
+  #verdict .b32-verdict-scope { grid-column:1/-1;font-weight:600; }
+  #verdict .b32-independent { padding:12px 15px; }
+  #verdict .b32-independent summary { cursor:pointer; }
+  #verdict .tp-synopsis { font-size:12.5px;line-height:1.55; padding:.8rem .35rem; }
+  #verdict .tp-summary { font-weight:700;margin:.2rem 0 .55rem; }
+  #verdict .tp-caution,#verdict .tp-meta { opacity:.82;font-size:11.5px; }
+  #verdict .tp-model { border-top:1px solid #9bb0a66e;padding:.8rem 0; }
+  #verdict .tp-model>h3 { font:700 1rem Georgia,serif;margin:0 0 .5rem; }
+  #verdict .tp-article { border:1px solid #9bb0a66e;border-radius:9px;padding:.75rem;margin:.4rem 0; }
+  #verdict .tp-article h4 { font-size:13px;margin:0; }
+  #verdict .tp-article ul { list-style:disc;margin:.4rem 0;padding-left:1.25rem; }
+  html[data-theme="dark"] #verdict .b32-verdict-evidence>section,html.dark #verdict .b32-verdict-evidence>section,html[data-onocra-appearance="darker"] #verdict .b32-verdict-evidence>section { background:#253d36;color:#f0f4e9; }
+  @media(max-width:920px){#verdict .b32-verdict-evidence{grid-template-columns:1fr}}
 </style>
