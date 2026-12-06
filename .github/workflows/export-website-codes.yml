@@ -1,0 +1,85 @@
+
+name: Export Website Codes Only
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-codes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Collect website source files
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          import shutil
+          from pathlib import Path
+
+          destination = Path("code-export")
+
+          extensions = {
+              ".astro", ".ts", ".tsx",
+              ".js", ".jsx", ".mjs", ".cjs",
+              ".css", ".scss", ".html",
+              ".json", ".jason", ".jsonc",
+              ".yaml", ".yml", ".toml",
+              ".md", ".mdx", ".txt",
+              ".xml", ".csv", ".svg",
+              ".vue", ".svelte", ".lock"
+          }
+
+          files = subprocess.check_output(
+              ["git", "ls-files", "-z"]
+          ).decode().split("\0")
+
+          count = 0
+
+          for filename in files:
+              if not filename:
+                  continue
+
+              source = Path(filename)
+
+              if not source.is_file() or source.is_symlink():
+                  continue
+
+              if source.name.startswith(".env"):
+                  continue
+
+              if any(part.startswith(".") for part in source.parts):
+                  continue
+
+              if source.suffix.lower() not in extensions:
+                  continue
+
+              if source.suffix.lower() == ".svg":
+                  if source.stat().st_size > 262144:
+                      continue
+
+              target = destination / source
+              target.parent.mkdir(
+                  parents=True, exist_ok=True
+              )
+              shutil.copy2(source, target)
+              count += 1
+
+          print(f"Exported {count} source files.")
+          PY
+
+      - name: Upload code-only archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONOCRA-Website-Codes
+          path: code-export/
+          compression-level: 9
+          retention-days: 7
+          if-no-files-found: error
