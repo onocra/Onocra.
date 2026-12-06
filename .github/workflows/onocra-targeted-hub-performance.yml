@@ -1,0 +1,368 @@
+# Install on main at .github/workflows/onocra-targeted-hub-performance.yml
+# No full Phase 2 merge. Only verified asset copies and exact local path swaps.
+name: ONOCRA - Complete targeted hub optimization
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: "Exact Phase 2 branch name (same one used for Phones recovery)"
+        required: true
+        type: string
+      audit_only:
+        description: "Report proposed changes without committing anything"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: onocra-targeted-hub-optimization
+  cancel-in-progress: false
+
+jobs:
+  optimize:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out latest main
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+
+      - name: Set up asset validator
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install image validation dependency
+        run: python -m pip install "Pillow>=11,<14"
+
+      - name: Audit and selectively integrate Phase 2 assets
+        shell: bash
+        env:
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          AUDIT_ONLY: ${{ inputs.audit_only }}
+        run: |
+          set -euo pipefail
+          case "$SOURCE_BRANCH" in
+            onocra/image-optimization-phase2-*) ;;
+            *) echo "Enter the exact Phase 2 branch name."; exit 1 ;;
+          esac
+          git check-ref-format "refs/heads/$SOURCE_BRANCH"
+          git fetch --no-tags --depth=1 origin "refs/heads/$SOURCE_BRANCH"
+          export DONOR_COMMIT="$(git rev-parse FETCH_HEAD)"
+          export OPT_MANIFEST="$RUNNER_TEMP/onocra-targeted-optimization.json"
+          python - <<'PYTHON'
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          from io import BytesIO
+          from pathlib import Path, PurePosixPath
+          from urllib.parse import quote, unquote
+          from PIL import Image
+
+          root = Path.cwd()
+          public = root / "public"
+          donor = os.environ["DONOR_COMMIT"]
+          audit = os.environ["AUDIT_ONLY"].lower() == "true"
+          suffix = ".onocra-optimized.webp"
+          if not public.is_dir():
+              raise RuntimeError("Expected the Astro public directory.")
+
+          # Exact scope: the affected hubs, homepage and their shared chrome.
+          # The already repaired Phones hub code is not rewritten.
+          pages = [
+              "src/pages/index.astro",
+              "src/pages/computers/index.astro",
+              "src/pages/safety/index.astro",
+          ]
+          for p in pages:
+              if not (root / p).is_file():
+                  raise RuntimeError(f"Expected page missing: {p}")
+          optional = [
+              "src/pages/de/index.astro",
+              "src/pages/de/computers/index.astro",
+              "src/pages/de/safety/index.astro",
+              "src/components/HomeHeader.astro",
+              "src/components/Footer.astro",
+              "src/layouts/Layout.astro",
+          ]
+          sources = {root / p for p in pages + optional if (root / p).is_file()}
+          for folder in ("src/components/Computers", "src/components/Safety"):
+              d = root / folder
+              if d.is_dir():
+                  sources.update(p for p in d.rglob("*") if p.is_file()
+                                 and p.suffix.lower() in {".astro", ".css", ".ts", ".js", ".tsx", ".jsx"})
+
+          # Query the Phase 2 commit without checking out or merging its code.
+          raw = subprocess.check_output(
+              ["git", "ls-tree", "-r", "--name-only", "-z", donor, "--", "public"]
+          )
+          donor_paths = {p[7:] for p in raw.decode("utf-8").split("\0") if p.startswith("public/")}
+          optimized = sorted(p for p in donor_paths if p.endswith(suffix))
+          if not optimized:
+              raise RuntimeError("No optimized assets found on the selected branch.")
+
+          def safe_relative(value):
+              p = PurePosixPath(value)
+              if not p.parts or p.is_absolute() or ".." in p.parts or "\\" in value or "\x00" in value:
+                  raise RuntimeError(f"Unsafe path: {value}")
+              dest = public / p.as_posix()
+              if not dest.resolve().is_relative_to(public.resolve()):
+                  raise RuntimeError(f"Path escapes public: {value}")
+              return p.as_posix()
+
+          def get_donor(relative):
+              return subprocess.check_output(["git", "show", f"{donor}:public/{relative}"])
+
+          def verify_webp(data, name):
+              with Image.open(BytesIO(data)) as image:
+                  if image.format != "WEBP":
+                      raise RuntimeError(f"Invalid format: {name}")
+                  image.load()
+                  if min(image.size) <= 0:
+                      raise RuntimeError(f"Invalid dimensions: {name}")
+
+          # Reconstruct exact Phase 2 naming, including Phase 1 compatibility.
+          originals = {}
+          reverse = {}
+          for output in optimized:
+              output = safe_relative(output)
+              stem = output.removesuffix(suffix)
+              if Path(stem).suffix.lower() in {".png", ".jpg", ".jpeg"}:
+                  candidates = [stem] if stem in donor_paths else []
+              else:
+                  candidates = [stem + ext for ext in (".png", ".jpg", ".jpeg")
+                                if stem + ext in donor_paths]
+              if len(candidates) != 1:
+                  continue
+              original = safe_relative(candidates[0])
+              originals.setdefault(original, []).append(output)
+              reverse[output] = original
+
+          # Ambiguous mappings are deliberately excluded.
+          mapping = {p: v[0] for p, v in originals.items() if len(v) == 1}
+          aliases = {}
+          for original in mapping:
+              for alias in {"/" + original, "/" + quote(original, safe="/-._~")}:
+                  aliases[alias] = original
+          if not aliases:
+              raise RuntimeError("No safe original-to-optimized mappings found.")
+          alternatives = "|".join(re.escape(a) for a in sorted(aliases, key=len, reverse=True))
+          pattern = re.compile(
+              r"(?<![\w./:%@-])(?:" + alternatives + r")(?![\w.%-/])"
+          )
+          webp_pattern = re.compile(
+              r"(?<![\w./:%@-])(/(?!/)[A-Za-z0-9_./%~+\-]+?"
+              r"\.onocra-optimized\.webp)(?![\w.%-/])"
+          )
+          # Preserve Open Graph metadata and explicit PNG fallback handlers.
+          protected = re.compile(
+              r"""(?im)\b(?:ogImage|socialImage|twitterImage|og:image|twitter:image|defaultOgImagePath)\s*[:=]\s*["'`][^"'`\n]*["'`]|<meta\b[^>]*(?:og:image|twitter:image)[^>]*>|\bonerror\s*=\s*(?:"[^"]*"|'[^']*')"""
+          )
+          pending_assets = {}
+          changes = {}
+          skipped = {}
+          assessed = {}
+          required_errors = set()
+          total_refs = 0
+          required_existing = 0
+          used = set()
+
+          def approved(original, output):
+              key = (original, output)
+              if key in assessed:
+                  return assessed[key]
+              src = public / original
+              dest = public / output
+              reason = None
+              data = None
+              if not src.is_file() or src.is_symlink():
+                  reason = "Original not found on current main"
+              elif src.read_bytes() != get_donor(original):
+                  reason = "Original artwork changed since Phase 2"
+              else:
+                  data = get_donor(output)
+                  verify_webp(data, output)
+                  if len(data) >= src.stat().st_size:
+                      reason = "No size benefit"
+                  elif dest.exists() and (
+                      not dest.is_file() or dest.is_symlink()
+                      or dest.read_bytes() != data
+                  ):
+                      reason = "Existing optimized asset differs; not overwritten"
+              if reason:
+                  skipped[original] = reason
+                  assessed[key] = False
+              else:
+                  if not dest.exists():
+                      pending_assets[output] = data
+                  assessed[key] = True
+              return assessed[key]
+
+          for source in sorted(sources):
+              if source.is_symlink():
+                  raise RuntimeError(f"Unexpected source symlink: {source}")
+              old = source.read_bytes()
+              text = old.decode("utf-8")
+              protected_spans = [(m.start(), m.end()) for m in protected.finditer(text)]
+
+              # Repair any optimized references which already exist in main code.
+              for m in webp_pattern.finditer(text):
+                  output = safe_relative(unquote(m.group(1)[1:]))
+                  dest = public / output
+                  if dest.is_file():
+                      verify_webp(dest.read_bytes(), output)
+                      required_existing += 1
+                      continue
+                  original = reverse.get(output)
+                  if original and approved(original, output):
+                      used.add(output)
+                  else:
+                      required_errors.add(f"{source.relative_to(root)}: /{output}")
+
+              def replace(match):
+                  global total_refs
+                  if any(a <= match.start() < b for a, b in protected_spans):
+                      return match.group()
+                  original = aliases[match.group()]
+                  output = mapping[original]
+                  if not approved(original, output):
+                      return match.group()
+                  used.add(output)
+                  total_refs += 1
+                  return "/" + quote(output, safe="/-._~")
+
+              newer = pattern.sub(replace, text).encode("utf-8")
+              if newer != old:
+                  changes[source.relative_to(root).as_posix()] = newer
+
+          if required_errors:
+              raise RuntimeError(
+                  "Missing already-referenced optimized files cannot be repaired safely:\n"
+                  + "\n".join(sorted(required_errors))
+              )
+
+          pending_assets = {p: data for p, data in pending_assets.items() if p in used}
+          total_before = sum((public / reverse[p]).stat().st_size for p in used)
+          total_after = sum(
+              len(pending_assets[p]) if p in pending_assets else (public / p).stat().st_size
+              for p in used
+          )
+          report = [
+              "## ONOCRA targeted optimization",
+              f"- Donor commit: `{donor}`",
+              f"- Mode: {'Audit only' if audit else 'Apply after build validation'}",
+              f"- Scoped source files checked: {len(sources)}",
+              f"- Exact image references updated: {total_refs}",
+              f"- Source files with only path substitutions: {len(changes)}",
+              f"- Missing WebP assets to copy: {len(pending_assets)}",
+              f"- Already available optimized references: {required_existing}",
+              f"- Unique selected asset sizes: {total_before / 1_000_000:.2f} MB → {total_after / 1_000_000:.2f} MB",
+              "- This is potential asset-byte saving, not measured page-load time.",
+              "",
+              "### Files with path-only changes",
+          ]
+          report += [f"- `{p}`" for p in sorted(changes)]
+          report += ["", "### Assets to copy"]
+          report += [f"- `public/{p}`" for p in sorted(pending_assets)]
+          report += ["", "### Safely retained originals / exceptions"]
+          report += [f"- `{p}`: {reason}" for p, reason in sorted(skipped.items())]
+          report += ["", "No page markup, text, translations, navigation, layout, or video settings are replaced."]
+          print("\n".join(report))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(report) + "\n")
+
+          manifest = {}
+          if not audit:
+              # Copy exact donor binaries, preserving every original and existing asset.
+              for relative, data in sorted(pending_assets.items()):
+                  dest = public / relative
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  with dest.open("xb") as f:
+                      f.write(data)
+                  manifest[f"public/{relative}"] = {
+                      "kind": "A", "sha256": hashlib.sha256(data).hexdigest()
+                  }
+              for relative, data in sorted(changes.items()):
+                  (root / relative).write_bytes(data)
+                  manifest[relative] = {
+                      "kind": "M", "sha256": hashlib.sha256(data).hexdigest()
+                  }
+          Path(os.environ["OPT_MANIFEST"]).write_text(json.dumps(manifest), encoding="utf-8")
+          PYTHON
+
+      - name: Set up Node for build verification
+        if: inputs.audit_only == false
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install the repository's locked dependencies
+        if: inputs.audit_only == false
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@10.11.1 --activate
+          pnpm install --frozen-lockfile
+
+      - name: Build the updated website
+        if: inputs.audit_only == false
+        run: pnpm run build
+
+      - name: Commit only approved asset copies and exact path changes
+        if: inputs.audit_only == false
+        shell: bash
+        run: |
+          set -euo pipefail
+          export OPT_MANIFEST="$RUNNER_TEMP/onocra-targeted-optimization.json"
+          python - <<'PYTHON'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          manifest = json.loads(Path(os.environ["OPT_MANIFEST"]).read_text())
+          if not manifest:
+              print("No changes needed.")
+              raise SystemExit(0)
+          raw = subprocess.check_output(["git", "diff", "--name-only", "-z"])
+          tracked = {p.decode() for p in raw.split(b"\0") if p}
+          expected_modified = {p for p, v in manifest.items() if v["kind"] == "M"}
+          if tracked != expected_modified:
+              raise RuntimeError("Unexpected tracked files changed during the build.")
+          for p, expected in manifest.items():
+              if expected["kind"] == "A" and not (
+                  p.startswith("public/") and p.endswith(".onocra-optimized.webp")
+              ):
+                  raise RuntimeError(f"Unexpected new file: {p}")
+              if expected["kind"] == "M" and not p.startswith("src/"):
+                  raise RuntimeError(f"Unexpected source change: {p}")
+              if hashlib.sha256(Path(p).read_bytes()).hexdigest() != expected["sha256"]:
+                  raise RuntimeError(f"File changed after validation: {p}")
+          subprocess.run(["git", "add", "--", *manifest], check=True)
+          raw = subprocess.check_output(["git", "diff", "--cached", "--name-status", "-z"])
+          entries = raw.decode().strip("\0").split("\0")
+          if len(entries) != 2 * len(manifest):
+              raise RuntimeError("Unexpected staged content.")
+          staged = {name: status for status, name in zip(entries[::2], entries[1::2])}
+          if staged != {p: v["kind"] for p, v in manifest.items()}:
+              raise RuntimeError("Staged file list differs from approved manifest.")
+          print("Verified: only exact path changes and new WebP assets are staged.")
+          PYTHON
+          if git diff --cached --quiet; then
+            echo "No changes needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --stat
+          git commit -m "ONOCRA: integrate verified optimized assets for Home, Computers and Safety"
+          git push origin HEAD:refs/heads/main
