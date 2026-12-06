@@ -1,0 +1,248 @@
+# Save on main as .github/workflows/restore-onocra-phone-assets.yml
+# Run manually from main and enter the exact Phase 2 branch name.
+name: ONOCRA - Restore Phones Hub assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: "Exact Phase 2 branch name (copy from the branch selector)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: onocra-phones-asset-recovery
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+
+      - name: Set up image validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install WebP validator
+        run: python -m pip install "Pillow>=11,<14"
+
+      - name: Restore missing optimized files only
+        shell: bash
+        env:
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+        run: |
+          set -euo pipefail
+          case "$SOURCE_BRANCH" in
+            onocra/image-optimization-phase2-*) ;;
+            *) echo "Enter the exact Phase 2 branch name."; exit 1 ;;
+          esac
+          git check-ref-format "refs/heads/$SOURCE_BRANCH"
+          git fetch --no-tags --depth=1 origin "refs/heads/$SOURCE_BRANCH"
+          export DONOR_COMMIT="$(git rev-parse FETCH_HEAD)"
+          export ASSET_MANIFEST="$RUNNER_TEMP/onocra-phones-assets.json"
+          python - <<'PYTHON'
+          from io import BytesIO
+          from pathlib import Path, PurePosixPath
+          from urllib.parse import unquote
+          import json
+          import os
+          import re
+          import subprocess
+          from PIL import Image
+
+          root = Path.cwd()
+          public = root / "public"
+          page = root / "src/pages/phones/index.astro"
+          if not public.is_dir() or not page.is_file():
+              raise RuntimeError("Expected an Astro project with the Phones hub.")
+
+          # Read only the current Phones hub and its relevant shared components.
+          # The Phase 2 source code is NEVER checked out, merged or copied.
+          scopes = [
+              page,
+              root / "src/pages/de/phones/index.astro",
+              root / "src/components/Footer.astro",
+              root / "src/layouts/Layout.astro",
+          ]
+          components = root / "src/components/Phones"
+          if components.is_dir():
+              scopes += sorted(
+                  p for p in components.rglob("*")
+                  if p.is_file() and p.suffix.lower() in {
+                      ".astro", ".css", ".ts", ".js", ".tsx", ".jsx"
+                  }
+              )
+
+          pattern = re.compile(
+              r"(?<![\w./:%@-])(/(?!/)[A-Za-z0-9_./%~+\-]+?"
+              r"\.onocra-optimized\.webp)(?![\w.%-/])"
+          )
+          refs = {}
+          for source in scopes:
+              if not source.is_file():
+                  continue
+              for match in pattern.finditer(source.read_text(encoding="utf-8")):
+                  url = match.group(1)
+                  rel = unquote(url[1:])
+                  pp = PurePosixPath(rel)
+                  if (
+                      pp.is_absolute() or ".." in pp.parts or not pp.parts
+                      or "\\" in rel or "\x00" in rel
+                      or not rel.endswith(".onocra-optimized.webp")
+                  ):
+                      raise RuntimeError(f"Unsafe asset reference: {url}")
+                  refs.setdefault(pp.as_posix(), set()).add(
+                      str(source.relative_to(root))
+                  )
+
+          if not refs:
+              raise RuntimeError(
+                  "No optimized image references found in the current Phones hub scope. "
+                  "Check which version of the page is deployed."
+              )
+
+          donor = os.environ["DONOR_COMMIT"]
+          def donor_bytes(relative_path):
+              result = subprocess.run(
+                  ["git", "show", f"{donor}:public/{relative_path}"],
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.DEVNULL,
+                  check=False,
+              )
+              return result.stdout if result.returncode == 0 else None
+
+          def verify_webp(data, name):
+              with Image.open(BytesIO(data)) as image:
+                  if image.format != "WEBP":
+                      raise RuntimeError(f"Not a valid WebP file: {name}")
+                  image.load()
+                  if min(image.size) <= 0:
+                      raise RuntimeError(f"Invalid dimensions: {name}")
+
+          def original_candidates(relative):
+              stem = relative.removesuffix(".onocra-optimized.webp")
+              if Path(stem).suffix.lower() in {".png", ".jpg", ".jpeg"}:
+                  return [stem]
+              return [stem + ext for ext in (".png", ".jpg", ".jpeg")]
+
+          planned = {}
+          already_present = []
+          problems = []
+          for relative in sorted(refs):
+              target = public / relative
+              if target.resolve().is_relative_to(public.resolve()) is False:
+                  raise RuntimeError(f"Asset escapes public directory: {relative}")
+              if target.exists():
+                  if not target.is_file() or target.is_symlink():
+                      raise RuntimeError(f"Unsafe existing target: {relative}")
+                  verify_webp(target.read_bytes(), relative)
+                  already_present.append(relative)
+                  continue
+
+              data = donor_bytes(relative)
+              if data is None:
+                  problems.append(f"Not found on Phase 2 branch: public/{relative}")
+                  continue
+              verify_webp(data, relative)
+
+              # Do not import an older derivative if its original has changed.
+              original_changed = False
+              for candidate in original_candidates(relative):
+                  original = public / candidate
+                  old_original = donor_bytes(candidate)
+                  if original.is_file() and old_original is not None:
+                      if original.read_bytes() != old_original:
+                          problems.append(
+                              f"Original differs between branches: public/{candidate}"
+                          )
+                          original_changed = True
+                      break
+              if not original_changed:
+                  planned[relative] = data
+
+          if problems:
+              print("\n".join(problems))
+              raise RuntimeError(
+                  "Recovery stopped before writing any files. Review the listed exceptions."
+              )
+
+          # All required files were found and validated before writing any.
+          for relative, data in planned.items():
+              target = public / relative
+              target.parent.mkdir(parents=True, exist_ok=True)
+              with target.open("xb") as out:
+                  out.write(data)
+              verify_webp(target.read_bytes(), relative)
+              print(f"Restored public/{relative}")
+
+          manifest = [f"public/{relative}" for relative in sorted(planned)]
+          Path(os.environ["ASSET_MANIFEST"]).write_text(
+              json.dumps(manifest), encoding="utf-8"
+          )
+          summary = [
+              "## Phones Hub asset recovery",
+              f"- Exact Phase 2 commit: `{donor}`",
+              f"- Unique optimized paths checked: {len(refs)}",
+              f"- Existing valid assets preserved: {len(already_present)}",
+              f"- Missing assets restored: {len(manifest)}",
+              "- No source code, CSS, translations or original PNGs changed.",
+              "",
+          ]
+          summary += [f"- `{p}`" for p in manifest]
+          print("\n".join(summary))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write("\n".join(summary) + "\n")
+          PYTHON
+
+      - name: Commit only the verified missing WebP assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ASSET_MANIFEST="$RUNNER_TEMP/onocra-phones-assets.json"
+          python - <<'PYTHON'
+          from pathlib import Path
+          import json
+          import os
+          import subprocess
+
+          files = json.loads(Path(os.environ["ASSET_MANIFEST"]).read_text())
+          if not files:
+              print("Every referenced optimized asset already exists.")
+              raise SystemExit(0)
+          if any(not p.startswith("public/") or not p.endswith(".onocra-optimized.webp") for p in files):
+              raise RuntimeError("Unexpected file in manifest.")
+          subprocess.run(["git", "diff", "--quiet"], check=True)
+          subprocess.run(["git", "add", "--", *files], check=True)
+          raw = subprocess.check_output(["git", "diff", "--cached", "--name-status", "-z"])
+          entries = raw.decode("utf-8").strip("\0").split("\0")
+          if len(entries) != 2 * len(files):
+              raise RuntimeError("Unexpected staged changes.")
+          added = set()
+          for status, name in zip(entries[::2], entries[1::2]):
+              if status != "A":
+                  raise RuntimeError(f"Unexpected non-addition: {status} {name}")
+              added.add(name)
+          if added != set(files):
+              raise RuntimeError("Staged assets differ from the validated manifest.")
+          print("Verified: only new optimized assets are staged.")
+          PYTHON
+          if git diff --cached --quiet; then
+            echo "No assets needed restoration."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --stat
+          git commit -m "ONOCRA: restore missing optimized Phones Hub assets"
+          # No force push. If main advances, this safely fails.
+          git push origin HEAD:refs/heads/main
