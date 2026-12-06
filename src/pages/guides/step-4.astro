@@ -5,14 +5,42 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import config from "@/config";
 
-const locale = Astro.currentLocale ?? config.site.lang;
+const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
+const isGerman = locale === "de";
 const step3Path = getRelativeLocaleUrl(locale, "guides/step-3");
 const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
+const dgWords: Record<string,string> = {
+  "1 · Main purpose": "1 · Hauptanliegen",
+  "2 · Technology area": "2 · Technologiebereich",
+  "3 · Category": "3 · Kategorie",
+  "Back to Step 3": "Zurück zu Schritt 3",
+  "Choose an issue": "Problem wählen",
+  "Choose the issue": "Problem wählen",
+  "Choose the issue or learning topic that best matches your selected category.": "Wählen Sie das Problem oder Lernthema, das am besten zu Ihrer Kategorie passt.",
+  "Choose the issue that most closely matches what is happening. Step 5 will show the relevant Quick Help Matrix.": "Wählen Sie das Problem, das Ihrer Situation am nächsten kommt. Schritt 5 zeigt die passende Soforthilfe-Matrix.",
+  "Choose the issue that most closely matches your problem.": "Wählen Sie das Problem, das Ihrem Anliegen am nächsten kommt.",
+  "Continue to Step 5": "Weiter zu Schritt 5",
+  "Diagnostics & Guides — Step 4 | ONOCRA": "Diagnose & Ratgeber – Schritt 4 | ONOCRA",
+  "Diagnostics and Guidance progress": "Fortschritt bei Diagnose und Beratung",
+  "Exact problem": "Konkretes Problem",
+  "Fix a Problem": "Problem beheben",
+  "Interactive D&G Platform · Quick Help": "Interaktive Diagnose & Ratgeber · Soforthilfe",
+  "ONOCRA guide note": "Hinweis von ONOCRA",
+  "Quick Help Matrix": "Soforthilfe-Matrix",
+  "Relevant help only": "Passende Hilfe",
+  "Select the closest match to continue. You can go back and change your category at any time.": "Wählen Sie die passende Option, um fortzufahren. Sie können jederzeit zurückgehen und Ihre Kategorie ändern.",
+  "Selected area": "Gewählter Bereich",
+  "Selected category": "Gewählte Kategorie",
+  "Which issue do you need help with?": "Bei welchem Problem benötigen Sie Hilfe?",
+  "YOUR ONOCRA GUIDE": "IHR ONOCRA-RATGEBER"
+};
+const dgT = (text:string) => isGerman ? (dgWords[text] ?? text) : text;
+
 ---
 
 <Layout
-  title="Diagnostics & Guides — Step 4 | ONOCRA"
-  description="Choose the issue or learning topic that best matches your selected category."
+  title={dgT("Diagnostics & Guides — Step 4 | ONOCRA")}
+  description={dgT("Choose the issue or learning topic that best matches your selected category.")}
 >
   <Header />
 
@@ -20,80 +48,83 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     id="main-content"
     class="dg-step-page"
     data-dg-step="4"
+    lang={locale}
     data-step3-path={step3Path}
     data-step5-path={step5Path}
   >
     <section class="dg-shell" aria-labelledby="dg-step4-title">
       <header class="dg-hero">
         <div>
-          <p class="dg-eyebrow" id="dg-route-label">Interactive D&amp;G Platform · Quick Help</p>
-          <h1 id="dg-step4-title"><span class="dg-title-number">4.</span> <span id="dg-step4-heading">Choose the issue</span></h1>
+          <p class="dg-eyebrow" id="dg-route-label">{dgT("Interactive D&G Platform · Quick Help")}</p>
+          <h1 id="dg-step4-title"><span class="dg-title-number">4.</span> <span id="dg-step4-heading">{dgT("Choose the issue")}</span></h1>
         </div>
 
-        <aside class="dg-guide" aria-label="ONOCRA guide note">
+        <aside class="dg-guide" aria-label={dgT("ONOCRA guide note")}>
           <div class="dg-guide-mark" aria-hidden="true">
             <img
               class="dg-guide-pelican"
               src="/guides/pelican-guide.png"
               alt=""
-              width="120"
-              height="120"
+              width="821"
+              height="708"
               loading="eager"
               decoding="async"
             />
           </div>
           <div class="dg-guide-copy">
-            <p id="dg-guide-copy">Choose the issue that most closely matches what is happening. Step 5 will show the relevant Quick Help Matrix.</p>
+            <strong class="dg-guide-kicker">{dgT("YOUR ONOCRA GUIDE")}</strong>
+            <p id="dg-guide-copy">{dgT("Choose the issue that most closely matches what is happening. Step 5 will show the relevant Quick Help Matrix.")}</p>
+            <p>{dgT("Select the closest match to continue. You can go back and change your category at any time.")}</p>
           </div>
         </aside>
       </header>
 
-      <nav class="dg-progress" aria-label="Diagnostics and Guidance progress">
+      <nav class="dg-progress" aria-label={dgT("Diagnostics and Guidance progress")}>
         <div class="dg-step is-complete">
           <span class="dg-step-number">✓</span>
-          <span><strong>1 · Main purpose</strong><small id="dg-purpose-label">Fix a Problem</small></span>
+          <span><strong>{dgT("1 · Main purpose")}</strong><small id="dg-purpose-label">{dgT("Fix a Problem")}</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
 
         <div class="dg-step is-complete">
           <span class="dg-step-number">✓</span>
-          <span><strong>2 · Technology area</strong><small id="dg-area-label">Selected area</small></span>
+          <span><strong>{dgT("2 · Technology area")}</strong><small id="dg-area-label">{dgT("Selected area")}</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
 
         <div class="dg-step is-complete">
           <span class="dg-step-number">✓</span>
-          <span><strong>3 · Category</strong><small id="dg-category-label">Selected category</small></span>
+          <span><strong>{dgT("3 · Category")}</strong><small id="dg-category-label">{dgT("Selected category")}</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
 
         <div class="dg-step is-active" aria-current="step">
           <span class="dg-step-number">4</span>
-          <span><strong id="dg-progress4-title">Choose the issue</strong><small id="dg-progress4-note">Exact problem</small></span>
+          <span><strong id="dg-progress4-title">{dgT("Choose the issue")}</strong><small id="dg-progress4-note">{dgT("Exact problem")}</small></span>
         </div>
         <span class="dg-connector" aria-hidden="true"></span>
 
         <div class="dg-step">
           <span class="dg-step-number">5</span>
-          <span><strong id="dg-progress5-title">Quick Help Matrix</strong><small id="dg-progress5-note">Relevant help only</small></span>
+          <span><strong id="dg-progress5-title">{dgT("Quick Help Matrix")}</strong><small id="dg-progress5-note">{dgT("Relevant help only")}</small></span>
         </div>
       </nav>
 
       <form class="dg-form" id="dg-step-one-form">
         <section class="dg-question-box" aria-labelledby="dg-issue-heading">
-          <h2 id="dg-issue-heading">Which issue do you need help with?</h2>
-          <p id="dg-issue-intro">Choose the issue that most closely matches your problem.</p>
+          <h2 id="dg-issue-heading">{dgT("Which issue do you need help with?")}</h2>
+          <p id="dg-issue-intro">{dgT("Choose the issue that most closely matches your problem.")}</p>
         </section>
 
         <fieldset>
-          <legend class="sr-only" id="dg-issue-legend">Choose an issue</legend>
+          <legend class="sr-only" id="dg-issue-legend">{dgT("Choose an issue")}</legend>
           <div class="dg-area-grid" id="dg-issue-grid"></div>
         </fieldset>
 
         <div class="dg-footer-row dg-step2-footer">
           <a class="dg-back" id="dg-back-link" data-astro-reload href={step3Path}>
             <span aria-hidden="true">←</span>
-            Back to Step 3
+            {dgT("Back to Step 3")}
           </a>
 
           <a
@@ -102,7 +133,7 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
             href={step5Path}
             aria-disabled="true"
           >
-            Continue to Step 5
+            {dgT("Continue to Step 5")}
             <span aria-hidden="true">→</span>
           </a>
         </div>
@@ -842,6 +873,331 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     const page = document.querySelector<HTMLElement>('.dg-step-page[data-dg-step="4"]');
     if (!page || page.dataset.dgStep4Ready === "true") return;
     page.dataset.dgStep4Ready = "true";
+    const german = page.lang === "de" || /^\/de(?:\/|$)/.test(window.location.pathname);
+    const dgWords: Record<string,string> = {
+  "Fix a Problem": "Problem beheben",
+  "Read and Learn": "Lesen und lernen",
+  "Watch and Learn": "Ansehen und lernen",
+  "Peer Guidance": "Beratung & Austausch",
+  "Build My Skills": "Kompetenzen aufbauen",
+  "Phones": "Smartphones",
+  "Tablets": "Tablets",
+  "Home Internet": "Internet zu Hause",
+  "Home Wi‑Fi": "WLAN zu Hause",
+  "Computers": "Computer",
+  "Laptops": "Laptops",
+  "Digital Security": "Digitale Sicherheit",
+  "Digital Parenting": "Digitale Erziehung",
+  "Digital Skills & AI": "Digitale Kompetenzen & KI",
+  "IT Support & Troubleshooting": "IT-Support & Fehlersuche",
+  "Networking & Wi‑Fi": "Netzwerke & WLAN",
+  "Digital Safety & Cybersecurity": "Digitale Sicherheit & Cybersicherheit",
+  "Career & Certification Guidance": "Berufs- & Zertifizierungsberatung",
+  "Phones & Tablets": "Smartphones & Tablets",
+  "Internet & Wi‑Fi": "Internet & WLAN",
+  "Computers & Laptops": "Computer & Laptops",
+  "General Technology": "Allgemeine Technologie",
+  "iOS": "iOS",
+  "Android": "Android",
+  "iPad": "iPad",
+  "Samsung Galaxy Tab": "Samsung Galaxy Tab",
+  "Other Android Tablets": "Andere Android-Tablets",
+  "Windows Tablets & 2-in-1s": "Windows-Tablets & 2-in-1-Geräte",
+  "Software & Apps": "Software & Apps",
+  "Fibre / Full Fibre": "Glasfaser / Vollglasfaser",
+  "Cable Internet": "Kabelinternet",
+  "DSL / Copper Broadband": "DSL / Kupfer-Breitband",
+  "4G / 5G Home Internet": "4G / 5G Internet zu Hause",
+  "ISP / Modem Issues": "Anbieter- & Modemprobleme",
+  "Wi‑Fi Router": "WLAN-Router",
+  "Mesh Wi‑Fi": "Mesh-WLAN",
+  "Wi‑Fi Extender": "WLAN-Repeater",
+  "Access Point": "Access Point",
+  "Connected Devices": "Verbundene Geräte",
+  "Windows PCs": "Windows-PCs",
+  "Mac Computers": "Mac-Computer",
+  "All‑in‑One PCs": "All-in-One-PCs",
+  "Mini PCs & Small Form": "Mini-PCs & kompakte PCs",
+  "Gaming PCs": "Gaming-PCs",
+  "Software & Applications": "Software & Anwendungen",
+  "Windows Laptops": "Windows-Laptops",
+  "MacBooks": "MacBooks",
+  "Chromebooks": "Chromebooks",
+  "Gaming Laptops": "Gaming-Laptops",
+  "2‑in‑1 & Convertible Laptops": "2-in-1- & Convertible-Laptops",
+  "Scams & Phishing": "Betrug & Phishing",
+  "Passwords & Accounts": "Passwörter & Konten",
+  "Malware & Antivirus": "Schadsoftware & Virenschutz",
+  "Privacy & Permissions": "Datenschutz & Berechtigungen",
+  "Safe Browsing & Online Accounts": "Sicheres Surfen & Online-Konten",
+  "Family & Parental Safety": "Familien- & Kindersicherheit",
+  "Child Device Setup": "Kindergeräte einrichten",
+  "Screen Time & Schedules": "Bildschirmzeit & Zeitpläne",
+  "Content & App Controls": "Inhalts- & App-Kontrollen",
+  "Family Accounts & Access": "Familienkonten & Zugriff",
+  "Privacy & Location": "Datenschutz & Standort",
+  "Safer Online Habits": "Sicheres Online-Verhalten",
+  "Digital Foundations": "Digitale Grundlagen",
+  "AI Foundations": "KI-Grundlagen",
+  "AI Tools & Prompting": "KI-Werkzeuge & Prompting",
+  "Digital Productivity": "Digitale Produktivität",
+  "Phones & Tablets Support": "Smartphone- & Tablet-Support",
+  "Computer & Laptop Support": "Computer- & Laptop-Support",
+  "Software & Applications Support": "Software- & Anwendungssupport",
+  "Diagnostics & Customer Support": "Diagnose & Kundensupport",
+  "Networking & Wi-Fi": "Netzwerke & WLAN",
+  "Networking Foundations": "Netzwerkgrundlagen",
+  "Wi-Fi Setup & Configuration": "WLAN-Einrichtung & Konfiguration",
+  "Network Troubleshooting": "Netzwerk-Fehlersuche",
+  "Network Security": "Netzwerksicherheit",
+  "Cybersecurity Foundations": "Grundlagen der Cybersicherheit",
+  "Account & Password Security": "Konto- & Passwortsicherheit",
+  "Scam & Phishing Awareness": "Betrug & Phishing erkennen",
+  "Privacy & Device Safety": "Datenschutz & Gerätesicherheit",
+  "Certification & Learning Path": "Zertifizierungs- & Lernweg",
+  "Technology Basics": "Technologiegrundlagen",
+  "Device Setup & Everyday Use": "Geräteeinrichtung & Alltagsnutzung",
+  "Apps & Software": "Apps & Software",
+  "Security & Privacy": "Sicherheit & Datenschutz",
+  "Buying & Choosing Technology": "Technologie kaufen & auswählen",
+  "Setup & Transfer": "Einrichtung & Datenübertragung",
+  "Battery & Charging": "Akku & Laden",
+  "Slow Performance": "Langsame Leistung",
+  "Calls, Messages & Connectivity": "Anrufe, Nachrichten & Verbindung",
+  "Apps & Updates": "Apps & Updates",
+  "Camera, Photos & Media": "Kamera, Fotos & Medien",
+  "Screen, Touch & Audio": "Bildschirm, Touch & Audio",
+  "Accounts & Backup": "Konten & Datensicherung",
+  "No Internet Connection": "Keine Internetverbindung",
+  "Slow Speed": "Langsame Geschwindigkeit",
+  "Connection Keeps Dropping": "Verbindungsabbrüche",
+  "Modem / ONT Lights & Status": "Modem- / ONT-Leuchten & Status",
+  "Setup & Activation": "Einrichtung & Aktivierung",
+  "Latency, Gaming & Video Calls": "Latenz, Gaming & Videoanrufe",
+  "Ethernet & Wired Connection": "Ethernet & Kabelverbindung",
+  "Provider, Account & Service": "Anbieter, Konto & Dienst",
+  "Setup & Installation": "Einrichtung & Installation",
+  "Weak Signal & Coverage": "Schwaches Signal & Abdeckung",
+  "Slow Wi‑Fi": "Langsames WLAN",
+  "Wi‑Fi Keeps Dropping": "WLAN-Verbindungsabbrüche",
+  "Device Will Not Connect": "Gerät verbindet sich nicht",
+  "Password & Security": "Passwort & Sicherheit",
+  "Guest & Parental Controls": "Gastzugang & Kindersicherung",
+  "Settings & Firmware": "Einstellungen & Firmware",
+  "Errors & Crashes": "Fehler & Abstürze",
+  "Internet & Network": "Internet & Netzwerk",
+  "Printers & Peripherals": "Drucker & Peripheriegeräte",
+  "Security & Malware": "Sicherheit & Schadsoftware",
+  "Storage & Files": "Speicher & Dateien",
+  "Hardware Issues": "Hardwareprobleme",
+  "Wi‑Fi & Bluetooth": "WLAN & Bluetooth",
+  "Display, Keyboard & Touchpad": "Display, Tastatur & Touchpad",
+  "Software & Updates": "Software & Updates",
+  "Hardware, Heat & Noise": "Hardware, Hitze & Geräusche",
+  "Performance & FPS": "Leistung & FPS",
+  "Crashes & Freezes": "Abstürze & Einfrieren",
+  "Graphics & Drivers": "Grafik & Treiber",
+  "Launchers & Updates": "Launcher & Updates",
+  "Network & Latency": "Netzwerk & Latenz",
+  "Controllers & Peripherals": "Controller & Peripheriegeräte",
+  "Heat & Noise": "Hitze & Geräusche",
+  "Storage & Games": "Speicher & Spiele",
+  "Install & Update": "Installation & Updates",
+  "App Will Not Open": "App lässt sich nicht öffnen",
+  "Slow, Frozen or Unresponsive": "Langsam, eingefroren oder ohne Reaktion",
+  "Sign‑in & Licensing": "Anmeldung & Lizenzierung",
+  "Files, Cloud & Sync": "Dateien, Cloud & Synchronisierung",
+  "Browser & Email": "Browser & E-Mail",
+  "Compatibility & Drivers": "Kompatibilität & Treiber",
+  "Security & Suspicious Software": "Sicherheit & verdächtige Software",
+  "AI & Digital Basics": "KI & digitale Grundlagen",
+  "Productivity Tools": "Produktivitätswerkzeuge",
+  "Files, Cloud & Collaboration": "Dateien, Cloud & Zusammenarbeit",
+  "Safe & Responsible AI Use": "Sichere & verantwortungsvolle KI-Nutzung",
+  "Build a Learning Path": "Einen Lernweg entwickeln",
+  "Practice & Skill Building": "Üben & Kompetenzen aufbauen",
+  "Troubleshooting Basics": "Grundlagen der Fehlersuche",
+  "Windows & macOS Support": "Windows- & macOS-Support",
+  "Hardware & Peripherals": "Hardware & Peripheriegeräte",
+  "Software Installation & Support": "Softwareinstallation & Support",
+  "IT Support Workflow": "IT-Support-Ablauf",
+  "IT Support Certification Path": "IT-Support-Zertifizierungsweg",
+  "Networking Basics": "Netzwerkgrundlagen",
+  "Wi‑Fi & Router Basics": "WLAN- & Routergrundlagen",
+  "Home Networking": "Heimnetzwerke",
+  "IP, DNS & Internet Basics": "IP-, DNS- & Internetgrundlagen",
+  "Networking Certification Path": "Netzwerk-Zertifizierungsweg",
+  "Cybersecurity Basics": "Grundlagen der Cybersicherheit",
+  "Scams & Phishing Awareness": "Betrug & Phishing erkennen",
+  "Passwords & Account Security": "Passwörter & Kontosicherheit",
+  "Safe Browsing & Online Safety": "Sicheres Surfen & Online-Sicherheit",
+  "Cybersecurity Certification Path": "Zertifizierungsweg Cybersicherheit",
+  "Choose a Certification": "Zertifizierung wählen",
+  "Beginner Learning Path": "Lernweg für Einsteiger",
+  "Build a Study Plan": "Lernplan erstellen",
+  "Practice & Labs": "Praxis & Übungen",
+  "Exam Readiness": "Prüfungsvorbereitung",
+  "Skills & Career Direction": "Kompetenzen & Berufsorientierung",
+  "Understanding Devices": "Geräte verstehen",
+  "Operating Systems": "Betriebssysteme",
+  "Internet Basics": "Internetgrundlagen",
+  "Digital Skills Practice": "Digitale Fähigkeiten üben",
+  "AI Capabilities & Limitations": "Möglichkeiten & Grenzen der KI",
+  "Checking AI Answers": "KI-Antworten überprüfen",
+  "Writing Effective Prompts": "Wirksame Prompts schreiben",
+  "Refining Prompts & Results": "Prompts & Ergebnisse verbessern",
+  "Practical AI Workflows": "Praktische KI-Arbeitsabläufe",
+  "Digital Organisation": "Digitale Organisation",
+  "Productivity Skills Practice": "Produktivitätsfähigkeiten üben",
+  "Device Setup & Transfer": "Geräteeinrichtung & Datenübertragung",
+  "Mobile Diagnostics": "Mobilgerätediagnose",
+  "Storage & Backup": "Speicher & Datensicherung",
+  "Application Diagnostics": "Anwendungsdiagnose",
+  "Sign-in & Licensing": "Anmeldung & Lizenzierung",
+  "Customer Communication": "Kundenkommunikation",
+  "Documentation & Escalation": "Dokumentation & Eskalation",
+  "Networking Practice": "Netzwerkpraxis",
+  "Wi-Fi & Router Basics": "WLAN- & Routergrundlagen",
+  "Router Configuration": "Routerkonfiguration",
+  "Coverage & Placement": "Abdeckung & Platzierung",
+  "Connection Diagnostics": "Verbindungsdiagnose",
+  "Speed & Latency Diagnostics": "Geschwindigkeits- & Latenzdiagnose",
+  "Wi-Fi Coverage & Dropouts": "WLAN-Abdeckung & Verbindungsabbrüche",
+  "Router Security Settings": "Router-Sicherheitseinstellungen",
+  "Guest Network Setup": "Gastnetzwerk einrichten",
+  "Public Wi-Fi Safety": "Sicherheit in öffentlichen WLANs",
+  "Two-Factor Authentication": "Zwei-Faktor-Authentifizierung",
+  "Passkeys & Passwordless Login": "Passkeys & passwortlose Anmeldung",
+  "Account Recovery": "Kontowiederherstellung",
+  "Recognising Fake Websites": "Gefälschte Websites erkennen",
+  "Recognising Impersonation": "Identitätsvortäuschung erkennen",
+  "Responding to Suspected Scams": "Auf vermuteten Betrug reagieren",
+  "Device Security": "Gerätesicherheit",
+  "Data Sharing & Accounts": "Datenaustausch & Konten",
+  "Apps & Software Basics": "App- & Softwaregrundlagen",
+  "Files, Storage & Cloud": "Dateien, Speicher & Cloud",
+  "Everyday Digital Safety": "Digitale Sicherheit im Alltag",
+  "Privacy Settings": "Datenschutzeinstellungen",
+  "Scams & Suspicious Messages": "Betrug & verdächtige Nachrichten",
+  "Safe Browsing": "Sicheres Surfen",
+  "App Permissions": "App-Berechtigungen",
+  "What Type of Device Do I Need?": "Welche Geräteart benötige ich?",
+  "Compare Specifications": "Technische Daten vergleichen",
+  "Compatibility & Ecosystem": "Kompatibilität & Ökosystem",
+  "Budget & Value": "Budget & Preis-Leistung",
+  "Support & Longevity": "Support & Langlebigkeit",
+  "Accessories & Extras": "Zubehör & Extras",
+  "Suspicious Email or Message": "Verdächtige E-Mail oder Nachricht",
+  "Suspicious Call or Impersonation": "Verdächtiger Anruf oder Identitätsvortäuschung",
+  "Fake Website or Login Page": "Gefälschte Website oder Anmeldeseite",
+  "I Clicked a Suspicious Link": "Ich habe auf einen verdächtigen Link geklickt",
+  "I Shared Personal Information": "Ich habe persönliche Daten weitergegeben",
+  "Payment or Shopping Scam": "Zahlungs- oder Einkaufsbetrug",
+  "Forgotten Password": "Passwort vergessen",
+  "Account Locked": "Konto gesperrt",
+  "Account May Be Hacked": "Konto möglicherweise gehackt",
+  "Two‑Factor Authentication": "Zwei-Faktor-Authentifizierung",
+  "Virus or Malware Warning": "Virus- oder Schadsoftwarewarnung",
+  "Pop‑ups & Browser Hijacking": "Pop-ups & Browser-Manipulation",
+  "Suspicious App or Program": "Verdächtige App oder verdächtiges Programm",
+  "Antivirus Setup & Scan": "Virenschutz einrichten & scannen",
+  "Ransomware or Locked Files": "Ransomware oder gesperrte Dateien",
+  "Device Suddenly Slow": "Gerät plötzlich langsam",
+  "Location Access": "Standortzugriff",
+  "Camera & Microphone Access": "Kamera- & Mikrofonzugriff",
+  "Tracking & Advertising Privacy": "Tracking & Werbedatenschutz",
+  "Privacy Settings Review": "Datenschutzeinstellungen prüfen",
+  "Is This Website Safe?": "Ist diese Website sicher?",
+  "Safe Search & Content Filtering": "Sichere Suche & Inhaltsfilter",
+  "Browser Security Settings": "Browser-Sicherheitseinstellungen",
+  "Safer Account Login": "Sicherere Kontoanmeldung",
+  "Public Wi‑Fi Safety": "Sicherheit in öffentlichen WLANs",
+  "Downloads & File Safety": "Downloads & Dateisicherheit",
+  "Child Account Security": "Kinderkontosicherheit",
+  "Parental Controls": "Kindersicherung",
+  "Shared Device Safety": "Sicherheit gemeinsam genutzter Geräte",
+  "Family Passwords & Accounts": "Familienpasswörter & Konten",
+  "Location Sharing": "Standortfreigabe",
+  "Unknown Contacts & Online Safety": "Unbekannte Kontakte & Online-Sicherheit",
+  "Set Up a Child’s First Phone": "Erstes Smartphone eines Kindes einrichten",
+  "Set Up a Child’s Tablet": "Tablet eines Kindes einrichten",
+  "Create a Child Account": "Kinderkonto erstellen",
+  "Screen Lock & Security": "Displaysperre & Sicherheit",
+  "Contacts & Calling Controls": "Kontakt- & Anrufkontrollen",
+  "Hand Down an Older Device": "Älteres Gerät weitergeben",
+  "Daily Screen‑Time Limits": "Tägliche Bildschirmzeitlimits",
+  "Bedtime Schedule": "Schlafenszeitplan",
+  "School & Focus Time": "Schul- & Konzentrationszeit",
+  "App‑Specific Limits": "App-spezifische Limits",
+  "Pause Device Access": "Gerätenutzung pausieren",
+  "Review Usage Together": "Nutzung gemeinsam überprüfen",
+  "App Downloads": "App-Downloads",
+  "Purchases & Approvals": "Käufe & Genehmigungen",
+  "Age & Content Ratings": "Alters- & Inhaltsfreigaben",
+  "Web & Search Filtering": "Web- & Suchfilter",
+  "Video & YouTube Controls": "Video- & YouTube-Kontrollen",
+  "Games & In‑App Spending": "Spiele & In-App-Ausgaben",
+  "Create a Family Group": "Familiengruppe erstellen",
+  "Shared Purchases": "Gemeinsame Käufe",
+  "Who Can Access the Device?": "Wer darf auf das Gerät zugreifen?",
+  "Shared Storage & Cloud": "Gemeinsamer Speicher & Cloud",
+  "Change or Remove Family Access": "Familienzugriff ändern oder entfernen",
+  "Camera & Microphone": "Kamera & Mikrofon",
+  "Photos & Contacts Access": "Zugriff auf Fotos & Kontakte",
+  "Tracking & Advertising": "Tracking & Werbung",
+  "Find‑My‑Device Features": "Funktionen zur Gerätesuche",
+  "Unknown Contacts & Messages": "Unbekannte Kontakte & Nachrichten",
+  "Scams & Fake Offers": "Betrug & gefälschte Angebote",
+  "Social Media Privacy": "Datenschutz in sozialen Medien",
+  "Gaming & Chat Safety": "Gaming- & Chat-Sicherheit",
+  "Report & Block": "Melden & blockieren",
+  "Family Safety Conversation": "Gespräch über Familiensicherheit",
+  "Choose the topic": "Thema wählen",
+  "Specific interest": "Konkretes Interesse",
+  "Relevant guidance": "Passende Beratung",
+  "Next steps": "Nächste Schritte",
+  "Choose a topic": "Thema wählen",
+  "Choose the issue that most closely matches your problem.": "Wählen Sie das Problem, das Ihrem Anliegen am nächsten kommt.",
+  "Choose the topic that most closely matches your goal.": "Wählen Sie das Thema, das Ihrem Ziel am nächsten kommt.",
+  "Choose the topic closest to your goal. Step 5 will show the next stage of guidance, where available.": "Wählen Sie das Thema, das Ihrem Ziel am nächsten kommt. Schritt 5 zeigt, soweit verfügbar, die nächste passende Beratung.",
+  "Diagnostics & Guides": "Diagnose & Ratgeber",
+  "Internet & Wi-Fi": "Internet & WLAN",
+  "This selection does not match your chosen route or area.": "Diese Auswahl passt nicht zu Ihrem gewählten Weg oder Bereich.",
+  "We need your Step 3 selection first.": "Wir benötigen zunächst Ihre Auswahl aus Schritt 3.",
+  "Topics for this category are not available yet.": "Themen für diese Kategorie sind noch nicht verfügbar.",
+  "What problem do you need help with on your Windows PC?": "Bei welchem Problem mit Ihrem Windows-PC benötigen Sie Hilfe?",
+  "Which phone category do you need help with?": "Bei welcher Smartphone-Kategorie benötigen Sie Hilfe?",
+  "Which tablet category do you need help with?": "Bei welcher Tablet-Kategorie benötigen Sie Hilfe?",
+  "Choose the tablet family or software area that best matches your issue.": "Wählen Sie die Tablet-Familie oder den Softwarebereich, der am besten zu Ihrem Problem passt.",
+  "Which home internet category do you need help with?": "Bei welcher Heimnetz-Internetkategorie benötigen Sie Hilfe?",
+  "Choose the type of home internet or provider-side issue that best matches your problem.": "Wählen Sie die Internetanschlussart oder das Anbieterproblem, das am besten zu Ihrem Anliegen passt.",
+  "Which Wi‑Fi category do you need help with?": "Bei welcher WLAN-Kategorie benötigen Sie Hilfe?",
+  "Choose the Wi‑Fi equipment or coverage area that best matches your issue.": "Wählen Sie die WLAN-Ausrüstung oder den Abdeckungsbereich, der am besten zu Ihrem Problem passt.",
+  "Which computer category do you need help with?": "Bei welcher Computerkategorie benötigen Sie Hilfe?",
+  "Computers here means desktop computers. Laptops have their own separate Quick Help path.": "Hier sind Desktop-Computer gemeint. Für Laptops gibt es einen eigenen Soforthilfe-Weg.",
+  "Which laptop category do you need help with?": "Bei welcher Laptop-Kategorie benötigen Sie Hilfe?",
+  "Choose the laptop family or software area that best matches your issue.": "Wählen Sie die Laptop-Familie oder den Softwarebereich, der am besten zu Ihrem Problem passt.",
+  "Which digital security category do you need help with?": "Bei welcher Kategorie der digitalen Sicherheit benötigen Sie Hilfe?",
+  "Choose the security area that best matches the concern you are dealing with.": "Wählen Sie den Sicherheitsbereich, der am besten zu Ihrem Anliegen passt.",
+  "Which digital parenting category do you need help with?": "Bei welcher Kategorie der digitalen Erziehung benötigen Sie Hilfe?",
+  "Which digital or AI skill would you like to develop?": "Welche digitalen oder KI-Kompetenzen möchten Sie entwickeln?",
+  "Choose the learning topic closest to your goal.": "Wählen Sie das Lernziel, das Ihrem Anliegen am nächsten kommt.",
+  "Which technical support skill would you like to develop?": "Welche Fähigkeiten im technischen Support möchten Sie entwickeln?",
+  "Choose the device or support skill you want to learn.": "Wählen Sie das Gerät oder die Support-Kompetenz, die Sie erlernen möchten.",
+  "Which networking skill would you like to develop?": "Welche Netzwerkkompetenzen möchten Sie entwickeln?",
+  "Choose a networking learning topic.": "Wählen Sie ein Netzwerkthema zum Lernen.",
+  "Which digital safety skill would you like to develop?": "Welche Fähigkeiten im Bereich der digitalen Sicherheit möchten Sie entwickeln?",
+  "Choose the cybersecurity learning topic closest to your goal.": "Wählen Sie das Cybersicherheitsthema, das Ihrem Ziel am nächsten kommt.",
+  "Which career or certification pathway interests you?": "Welcher Berufs- oder Zertifizierungsweg interessiert Sie?",
+  "Choose the professional learning or certification pathway you want to compare.": "Wählen Sie den beruflichen Lern- oder Zertifizierungsweg, den Sie vergleichen möchten.",
+  "Which general technology area would you like guidance about?": "Zu welchem allgemeinen Technologiebereich wünschen Sie Beratung?",
+  "Choose the topic closest to what you want to understand or discuss.": "Wählen Sie das Thema, das Sie verstehen oder besprechen möchten.",
+  "Issue selected. Continue to Step 5.": "Problem ausgewählt. Weiter zu Schritt 5.",
+  "Topic selected. Continue to Step 5.": "Thema ausgewählt. Weiter zu Schritt 5.",
+  "Interactive D&G Platform": "Interaktive Diagnose & Ratgeber",
+  "Go back to Step 3 to review your selection.": "Gehen Sie zurück zu Schritt 3, um Ihre Auswahl zu überprüfen."
+};
+    const dgT = (text:string): string => german ? (dgWords[text] ?? text) : text;
     const form = page.querySelector<HTMLFormElement>("#dg-step-one-form")!;
     const grid = page.querySelector<HTMLElement>("#dg-issue-grid")!;
     const step5Link = page.querySelector<HTMLAnchorElement>("#dg-step5-link")!;
@@ -873,9 +1229,9 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     const routeLabel = validZone ? ROUTE_LABELS[zone] : "Diagnostics & Guides";
     const setText = (selector: string, value: string): void => {
       const el = page.querySelector<HTMLElement>(selector);
-      if (el) el.textContent = value;
+      if (el) el.textContent = dgT(value);
     };
-    setText("#dg-route-label", "Interactive D&G Platform · " + routeLabel);
+    setText("#dg-route-label", dgT("Interactive D&G Platform") + " · " + dgT(routeLabel));
     setText("#dg-purpose-label", routeLabel);
     if (!isQuickHelp) {
       setText("#dg-step4-heading", "Choose the topic");
@@ -921,15 +1277,17 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
       const message = !validZone || (area && !validArea) || (category && !validCategory)
         ? "This selection does not match your chosen route or area."
         : !area || !category ? "We need your Step 3 selection first." : "Topics for this category are not available yet.";
-      grid.innerHTML = `<div class="dg-area-empty"><strong>${message}</strong><span>Go back to Step 3 to review your selection.</span></div>`;
+      grid.innerHTML = `<div class="dg-area-empty"><strong>${dgT(message)}</strong><span>${dgT("Go back to Step 3 to review your selection.")}</span></div>`;
       updateStep5Link("");
     };
     if (data) {
       const peerLabels: Record<string, string> = { phones: "Phones & Tablets", "home-internet": "Internet & Wi-Fi", computers: "Computers & Laptops" };
-      areaLabel.textContent = zone === "peer-guidance" ? (peerLabels[area] || AREA_LABELS[area]) : area === "phones" ? "Phones" : AREA_LABELS[area];
-      categoryLabel.textContent = data.label;
-      heading.textContent = isQuickHelp ? data.heading : `Which topic would you like to ${zone === "peer-guidance" ? "get guidance about" : "learn about"} for ${data.label}?`;
-      intro.textContent = isQuickHelp ? "Choose the issue that most closely matches your problem." : "Choose the topic that most closely matches your goal.";
+      areaLabel.textContent = dgT(zone === "peer-guidance" ? (peerLabels[area] || AREA_LABELS[area]) : area === "phones" ? "Phones" : AREA_LABELS[area]);
+      categoryLabel.textContent = dgT(data.label);
+      heading.textContent = isQuickHelp
+        ? (german ? (category === "windows-pc" ? dgT("What problem do you need help with on your Windows PC?") : `Bei welchem Problem im Bereich ${dgT(data.label)} benötigen Sie Hilfe?`) : data.heading)
+        : (german ? `Zu welchem Thema im Bereich ${dgT(data.label)} möchten Sie ${zone === "peer-guidance" ? "Beratung erhalten" : "mehr erfahren"}?` : `Which topic would you like to ${zone === "peer-guidance" ? "get guidance about" : "learn about"} for ${data.label}?`);
+      intro.textContent = dgT(isQuickHelp ? "Choose the issue that most closely matches your problem." : "Choose the topic that most closely matches your goal.");
       grid.innerHTML = data.cards.map((card: IssueCard, index: number) => `
         <article class="dg-area-card dg-card--${CARD_TONES[index % CARD_TONES.length]} dg-area-card--${card.id}" data-area-card>
           <div class="dg-area-image" aria-hidden="true">
@@ -939,7 +1297,7 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
           <label class="dg-area-title" for="issue-${card.id}">
             <input id="issue-${card.id}" type="radio" name="dg-issue" value="${card.id}" />
             <span class="dg-card-radio" aria-hidden="true"></span>
-            <span class="dg-area-title-text">${card.title}</span>
+            <span class="dg-area-title-text">${dgT(card.title)}</span>
           </label>
         </article>
       `).join("");
@@ -948,7 +1306,7 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
         grid.querySelectorAll<HTMLElement>("[data-area-card]").forEach((card) => card.classList.remove("is-selected"));
         radio.closest<HTMLElement>("[data-area-card]")?.classList.add("is-selected");
         if (updateStep5Link(radio.value)) {
-          status.textContent = (isQuickHelp ? "Issue" : "Topic") + " selected. Continue to Step 5.";
+          status.textContent = dgT(isQuickHelp ? "Issue selected. Continue to Step 5." : "Topic selected. Continue to Step 5.");
           persistIssue(radio.value);
         }
       };
@@ -3306,4 +3664,276 @@ const step5Path = getRelativeLocaleUrl(locale, "guides/step-5");
     outline: 2px solid #0d584b !important;
     outline-offset: 3px !important;
   }
+</style>
+
+<style is:global>
+/* ONOCRA D&G V1 — Wi-Fi / Homepage benchmark, scoped to D&G only.
+   Preserve all original controls, identifiers, link targets and scripts. */
+#main-content.dg-step-page {
+  --dg-canvas:#fffdf7; --dg-panel:#fffdf7; --dg-surface:#f8faf4; --dg-raised:#cee9de;
+  --dg-heading:#414443; --dg-ink:#263b35; --dg-muted:#4b6059; --dg-line:#c7d0cc;
+  --dg-gold:#825819; --dg-action:#0d584b; --dg-action-ink:#fffdf7;
+  --dg-shadow:rgba(32,57,48,.15); --dg-glint:rgba(255,255,255,.8);
+  --dg-gap:8px; --dg-pad:clamp(12px,1.45vw,21px); --dg-radius:16px;
+  box-sizing:border-box!important; width:100%!important; max-width:1540px!important; min-width:0!important;
+  margin:0 auto!important; padding:8px 10px 12px!important;
+  color:var(--dg-ink)!important; background:transparent!important;
+  font-size:14px!important; line-height:1.55!important;
+  container-type:inline-size;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page {
+  --dg-canvas:#192f29; --dg-panel:#192f29; --dg-surface:#243b33; --dg-raised:#2c473c;
+  --dg-heading:#ffda80; --dg-ink:#fffdf5; --dg-muted:#e5ede8; --dg-line:#6c8372;
+  --dg-gold:#ffda80; --dg-action:#ffda80; --dg-action-ink:#192f29;
+  --dg-shadow:rgba(3,15,12,.48); --dg-glint:rgba(255,255,255,.14);
+  color-scheme:dark;
+}
+#main-content.dg-step-page *,#main-content.dg-step-page *::before,#main-content.dg-step-page *::after {box-sizing:border-box;}
+#main-content.dg-step-page [hidden] {display:none!important;}
+#main-content.dg-step-page .dg-shell {
+  width:100%!important; max-width:none!important; min-width:0!important;
+  margin:0!important; display:grid!important; gap:var(--dg-gap)!important;
+}
+#main-content.dg-step-page .dg-hero {
+  min-width:0!important; display:grid!important; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important;
+  gap:var(--dg-gap)!important; align-items:stretch!important; margin:0!important; padding:var(--dg-pad)!important;
+  background:var(--dg-panel)!important; border:1px solid var(--dg-line)!important; border-radius:var(--dg-radius)!important;
+}
+#main-content.dg-step-page .dg-hero > div {min-width:0!important; align-self:center;}
+#main-content.dg-step-page .dg-eyebrow {
+  margin:0 0 6px!important; color:var(--dg-gold)!important; font-size:12px!important; font-weight:800!important;
+  letter-spacing:.09em!important; line-height:1.4!important;
+}
+#main-content.dg-step-page .dg-hero h1 {
+  margin:0!important; color:var(--dg-heading)!important;
+  font-family:Georgia,"Times New Roman",serif!important; font-size:clamp(29px,3.1vw,47px)!important;
+  line-height:1.12!important; letter-spacing:-.025em!important; overflow-wrap:anywhere!important;
+}
+#main-content.dg-step-page .dg-title-number {color:var(--dg-gold)!important;}
+#main-content.dg-step-page .dg-subtitle {font-size:14px!important; line-height:1.55!important; color:var(--dg-ink)!important; margin:8px 0 0!important;}
+#main-content.dg-step-page .dg-values {gap:6px 9px!important; padding:6px 10px!important; margin:10px 0 0!important; color:var(--dg-ink)!important; background:var(--dg-surface)!important; border:1px solid var(--dg-line)!important; border-radius:10px!important; font-size:12px!important;}
+#main-content.dg-step-page .dg-guide {
+  display:flex!important; align-items:center!important; align-self:stretch!important; width:100%!important; max-width:none!important;
+  height:auto!important; min-height:100px!important; max-height:none!important; margin:0!important; padding:10px!important; gap:10px!important;
+  border:1px solid var(--dg-line)!important; border-radius:12px!important; background:var(--dg-surface)!important;
+  box-shadow:none!important; overflow:visible!important; color:var(--dg-ink)!important;
+}
+#main-content.dg-step-page .dg-guide-mark {display:grid!important; place-items:center!important; flex:0 0 94px!important; width:94px!important; height:84px!important; overflow:visible!important;}
+#main-content.dg-step-page .dg-guide-pelican {display:block!important; width:100%!important; height:100%!important; max-width:100%!important; object-fit:contain!important; object-position:center!important; filter:none!important;}
+#main-content.dg-step-page .dg-guide-copy {min-width:0!important;}
+#main-content.dg-step-page .dg-guide p {color:var(--dg-ink)!important; font-size:13px!important; line-height:1.45!important; margin:0!important; overflow-wrap:anywhere!important;}
+#main-content.dg-step-page .dg-progress {
+  display:grid!important; grid-template-columns:repeat(5,minmax(0,1fr))!important; gap:var(--dg-gap)!important;
+  align-items:stretch!important; margin:0!important; padding:0!important; min-width:0!important; overflow:visible!important;
+}
+#main-content.dg-step-page .dg-connector {display:none!important;}
+#main-content.dg-step-page .dg-step {
+  display:flex!important; min-width:0!important; min-height:74px!important; height:auto!important; align-items:center!important;
+  gap:8px!important; padding:10px 9px!important; border:1px solid var(--dg-line)!important; border-radius:10px!important;
+  background:var(--dg-surface)!important; color:var(--dg-ink)!important; box-shadow:none!important;
+}
+#main-content.dg-step-page .dg-step > span:last-child {min-width:0!important; flex:1!important;}
+#main-content.dg-step-page .dg-step strong {display:block!important; color:var(--dg-heading)!important; font-family:Georgia,"Times New Roman",serif!important; font-size:13px!important; line-height:1.25!important; overflow-wrap:anywhere!important;}
+#main-content.dg-step-page .dg-step small {display:block!important; color:var(--dg-muted)!important; font-size:11px!important; line-height:1.35!important; margin:3px 0 0!important; overflow-wrap:anywhere!important;}
+#main-content.dg-step-page .dg-step-number {display:grid!important; place-items:center!important; flex:0 0 30px!important; width:30px!important; height:30px!important; border-radius:50%!important; font:700 15px Georgia,serif!important; background:var(--dg-raised)!important; color:var(--dg-ink)!important;}
+#main-content.dg-step-page .dg-step.is-active {border-color:var(--dg-action)!important; background:var(--dg-raised)!important; box-shadow:inset 0 -3px 0 var(--dg-action)!important;}
+#main-content.dg-step-page .dg-step.is-active .dg-step-number,#main-content.dg-step-page .dg-step.is-complete .dg-step-number {background:var(--dg-action)!important; color:var(--dg-action-ink)!important;}
+#main-content.dg-step-page .dg-step.is-complete {border-color:var(--dg-line)!important;}
+#main-content.dg-step-page .dg-form,#main-content.dg-step-page .qh-platform {
+  box-sizing:border-box!important; min-width:0!important; margin:0!important; padding:var(--dg-pad)!important; background:var(--dg-panel)!important;
+  color:var(--dg-ink)!important; border:1px solid var(--dg-line)!important; border-radius:var(--dg-radius)!important; box-shadow:none!important;
+}
+#main-content.dg-step-page .dg-form fieldset {border:0!important; padding:0!important; margin:0!important; min-width:0!important;}
+#main-content.dg-step-page :is(.dg-question-box,.dg-section-heading) {margin:0 0 14px!important; padding:0!important; text-align:left!important; background:none!important; border:0!important;}
+#main-content.dg-step-page :is(.dg-question-box,.dg-section-heading) h2 {font:700 clamp(22px,2.3vw,30px)/1.16 Georgia,serif!important; color:var(--dg-heading)!important; margin:0 0 5px!important; text-align:left!important;}
+#main-content.dg-step-page :is(.dg-question-box,.dg-section-heading) p {font-size:14px!important; color:var(--dg-ink)!important; line-height:1.5!important; text-align:left!important; margin:0!important;}
+#main-content.dg-step-page .dg-footer-row,#main-content.dg-step-page .qh-footer {display:flex!important; flex-wrap:wrap!important; justify-content:space-between!important; align-items:center!important; gap:10px!important; margin:14px 0 0!important; padding:0!important;}
+#main-content.dg-step-page :is(.dg-back,.dg-continue,.qh-back,.qh-restart) {
+  display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:10px!important;
+  min-width:0!important; min-height:46px!important; height:auto!important; width:auto!important; max-width:100%!important;
+  border:1px solid var(--dg-line)!important; border-bottom-width:3px!important; border-radius:10px!important; padding:10px 16px!important;
+  font-size:14px!important; font-weight:750!important; font-family:inherit!important;
+  background:var(--dg-surface)!important; color:var(--dg-ink)!important; text-decoration:none!important; box-shadow:0 3px 6px var(--dg-shadow)!important;
+}
+#main-content.dg-step-page :is(.dg-continue,.qh-restart) {background:var(--dg-action)!important;color:var(--dg-action-ink)!important; border-color:var(--dg-action)!important; margin-left:auto!important;}
+#main-content.dg-step-page :is(.dg-continue:disabled,.dg-continue[aria-disabled="true"],.dg-continue.is-disabled) {background:var(--dg-surface)!important; color:var(--dg-muted)!important; opacity:.8!important; box-shadow:none!important; cursor:not-allowed!important; border-color:var(--dg-line)!important;}
+#main-content.dg-step-page :is(.dg-selection-status,.dg-status) {font-size:13px!important; color:var(--dg-ink)!important; line-height:1.45!important; margin:8px 0 0!important;}
+#main-content.dg-step-page :is(.dg-unsure,.dg-area-empty) {background:var(--dg-surface)!important; color:var(--dg-ink)!important; border:1px solid var(--dg-line)!important; border-radius:10px!important; padding:10px!important; min-width:0!important;}
+#main-content.dg-step-page .dg-unsure {flex:1 1 340px!important;}
+#main-content.dg-step-page :is(.dg-unsure p,.dg-unsure strong,.dg-area-empty strong,.dg-area-empty span) {font-size:13px!important; color:var(--dg-ink)!important; line-height:1.45!important;}
+#main-content.dg-step-page :is(.dg-back,.dg-continue,.qh-back,.qh-restart):focus-visible {outline:2px solid var(--dg-action)!important; outline-offset:3px!important;}
+html:has(#main-content.dg-step-page) .onocra-sidebar-inner {padding:8px!important;}
+html:has(#main-content.dg-step-page) .onocra-sidebar-nav {gap:3px!important;}
+html:has(#main-content.dg-step-page) .onocra-sidebar-nav a {font-size:12px!important; line-height:1.25!important;}
+@container (max-width:860px) {
+ #main-content.dg-step-page .dg-hero {grid-template-columns:1fr!important;}
+ #main-content.dg-step-page .dg-progress {grid-template-columns:repeat(5,minmax(145px,1fr))!important; overflow-x:auto!important; padding-bottom:4px!important;}
+}
+@media (max-width:620px) {
+ #main-content.dg-step-page {padding:8px!important;}
+ #main-content.dg-step-page .dg-guide-mark {flex-basis:76px!important; width:76px!important; height:68px!important;}
+ #main-content.dg-step-page .dg-footer-row > :is(.dg-back,.dg-continue) {flex:1 1 100%!important;}
+}
+/* Same raised material and semantic colours on all selection cards. */
+#main-content.dg-step-page :is(.dg-card,.dg-area-card) {
+ --dg-card-top:#f2f8fd; --dg-card-bottom:#e3edf5; --dg-card-edge:#91adbf; --dg-card-accent:#215777;
+ --dg-card-ink:#263b35; --dg-card-text:#384e47;
+ min-width:0!important; border:1px solid var(--dg-card-edge)!important; border-bottom-width:3px!important;
+ border-radius:12px!important; color:var(--dg-card-ink)!important;
+ background:linear-gradient(160deg,var(--dg-card-top),var(--dg-card-bottom))!important;
+ box-shadow:0 4px 7px -2px var(--dg-shadow),inset 0 1px 0 var(--dg-glint)!important;
+ cursor:pointer; transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+#main-content.dg-step-page .dg-card--green {--dg-card-top:#f4faf3;--dg-card-bottom:#dcebdd;--dg-card-edge:#98b49a;--dg-card-accent:#286544;}
+#main-content.dg-step-page .dg-card--red {--dg-card-top:#fff5f1;--dg-card-bottom:#f2e1dc;--dg-card-edge:#c5a39a;--dg-card-accent:#933f37;}
+#main-content.dg-step-page .dg-card--purple {--dg-card-top:#faf6ff;--dg-card-bottom:#e7dff2;--dg-card-edge:#a99abe;--dg-card-accent:#634784;}
+#main-content.dg-step-page .dg-card--gold {--dg-card-top:#fffaf0;--dg-card-bottom:#f0e3c5;--dg-card-edge:#c5aa73;--dg-card-accent:#78501d;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page :is(.dg-card,.dg-area-card) {
+ --dg-card-top:#31505d;--dg-card-bottom:#203640;--dg-card-edge:#7796a6;--dg-card-accent:#bde6ff;
+ --dg-card-ink:#fffdf5;--dg-card-text:#f2f5f0;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page .dg-card--green {--dg-card-top:#3b554b;--dg-card-bottom:#253c33;--dg-card-edge:#789182;--dg-card-accent:#c2f0bf;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page .dg-card--red {--dg-card-top:#59403e;--dg-card-bottom:#372d30;--dg-card-edge:#ac837c;--dg-card-accent:#ffcec4;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page .dg-card--purple {--dg-card-top:#4a405b;--dg-card-bottom:#332d40;--dg-card-edge:#9e91b4;--dg-card-accent:#e4ccff;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.dg-step-page .dg-card--gold {--dg-card-top:#534a36;--dg-card-bottom:#36382c;--dg-card-edge:#b59e65;--dg-card-accent:#ffe1a0;}
+#main-content.dg-step-page :is(.dg-card,.dg-area-card).is-selected {
+ border-color:var(--dg-action)!important; box-shadow:0 0 0 2px var(--dg-action),0 5px 10px var(--dg-shadow)!important;
+}
+#main-content.dg-step-page :is(.dg-card,.dg-area-card):focus-within {outline:2px solid var(--dg-action)!important;outline-offset:3px!important;}
+@media (hover:hover) and (pointer:fine) {
+ #main-content.dg-step-page :is(.dg-card,.dg-area-card):hover {transform:translateY(-2px)!important;box-shadow:0 8px 12px -3px var(--dg-shadow)!important;}
+}
+#main-content.dg-step-page :is(.dg-card,.dg-area-card):active {transform:translateY(1px)!important;}
+#main-content.dg-step-page .dg-card-radio {width:25px!important; height:25px!important; border:2px solid #839e97!important; background:#fff!important; border-radius:50%!important; box-shadow:none!important;}
+#main-content.dg-step-page input[type="radio"]:checked + .dg-card-radio {display:grid!important;place-items:center!important;background:#0d584b!important;border-color:#0d584b!important;box-shadow:none!important;}
+#main-content.dg-step-page input[type="radio"]:checked + .dg-card-radio::after {content:"✓"!important;color:#fff!important;font-size:15px!important;font-weight:900!important;line-height:1!important;}
+#main-content.dg-step-page input[type="radio"]:focus-visible + .dg-card-radio {outline:2px solid var(--dg-action)!important;outline-offset:3px!important;}
+@media (prefers-reduced-motion:reduce) {
+ #main-content.dg-step-page :is(.dg-card,.dg-area-card,.dg-continue) {transition:none!important;transform:none!important;}
+}
+
+/* ONOCRA D&G locked guide-panel standard: 40% pelican on the existing left,
+   60% guidance text on the right (the ratio applies to the usable inner width). */
+#main-content.dg-step-page .dg-hero .dg-guide {
+ display:grid!important;
+ grid-template-columns:minmax(0,2fr) minmax(0,3fr)!important;
+ align-items:center!important; align-content:center!important; align-self:stretch!important;
+ width:100%!important; max-width:none!important; min-width:0!important;
+ height:auto!important; min-height:0!important; max-height:none!important;
+ padding:10px!important; gap:10px!important; overflow:visible!important;
+}
+#main-content.dg-step-page .dg-hero .dg-guide > .dg-guide-mark {
+ display:grid!important; place-items:center!important;
+ width:100%!important; height:auto!important; min-width:0!important; max-width:100%!important;
+ flex:none!important; aspect-ratio:auto!important; margin:0!important; overflow:visible!important;
+}
+#main-content.dg-step-page .dg-hero .dg-guide .dg-guide-pelican {
+ display:block!important; width:100%!important; height:auto!important;
+ max-width:100%!important; max-height:none!important; aspect-ratio:auto!important;
+ object-fit:contain!important; object-position:center!important; margin:0!important;
+}
+#main-content.dg-step-page .dg-hero .dg-guide > .dg-guide-copy {
+ display:grid!important; align-self:center!important; align-content:center!important;
+ align-items:start!important; justify-items:start!important;
+ width:100%!important; min-width:0!important; height:auto!important; gap:5px!important; margin:0!important;
+}
+#main-content.dg-step-page .dg-hero .dg-guide .dg-guide-copy .dg-guide-kicker {
+ display:block!important; font-family:inherit!important; font-size:12px!important;
+ line-height:1.4!important; font-weight:800!important; letter-spacing:.065em!important;
+ color:var(--dg-gold)!important; margin:0!important; text-align:left!important;
+}
+#main-content.dg-step-page .dg-hero .dg-guide .dg-guide-copy p {
+ color:var(--dg-ink)!important; font-size:13px!important; line-height:1.45!important;
+ margin:0!important; text-align:left!important; overflow-wrap:anywhere!important;
+}
+/* Scope the dark sidebar fix to the Diagnostics & Guides journey only. */
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar {
+ background:#192f29!important; color:#fffdf5!important; border-right-color:#6c8372!important; opacity:1!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a {
+ color:#fffdf5!important; opacity:1!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a .onocra-sidebar-nav-label {
+ color:#fffdf5!important; -webkit-text-fill-color:currentColor!important; opacity:1!important; text-shadow:none!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a svg {
+ color:#fffdf5!important; stroke:currentColor!important; opacity:1!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a:hover {
+ background:#2c473c!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a:is(.active,[aria-current="page"]) {
+ background:#2c473c!important; color:#ffda80!important; box-shadow:inset 4px 0 0 #ffda80!important;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.dg-step-page) .onocra-sidebar .onocra-sidebar-nav a:is(.active,[aria-current="page"]) :is(.onocra-sidebar-nav-label,svg) {
+ color:#ffda80!important; -webkit-text-fill-color:currentColor!important;
+}
+/* A language is chosen in Step 1 only; the locale-specific route carries it. */
+html:has(#main-content.dg-step-page:is([data-dg-step="2"],[data-dg-step="3"],[data-dg-step="4"],[data-dg-step="5"])) :is(.hubbar .hb-language,.hubbar .hb-language-choice,.hubbar .hb-language-divider,.home-sticky-language,.onocra-sticky-language,.onocra-language-rail) {
+ display:none!important;
+}
+
+/* Step 4: preserve same typography, 156px visual and accessible selection marker as Steps 1–2. */
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid {
+ display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:10px!important; align-items:stretch!important;
+}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid .dg-area-card {
+ position:relative!important; display:grid!important; grid-template-rows:156px minmax(76px,auto)!important;
+ min-width:0!important; min-height:0!important; height:auto!important; overflow:hidden!important;
+ border:1px solid var(--dg-card-edge)!important; border-bottom-width:3px!important;
+ border-radius:12px!important; background:linear-gradient(160deg,var(--dg-card-top),var(--dg-card-bottom))!important;
+ box-shadow:0 4px 7px -2px var(--dg-shadow),inset 0 1px 0 var(--dg-glint)!important;
+}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid .dg-area-card.is-selected {
+ border-color:var(--dg-action)!important; box-shadow:0 0 0 2px var(--dg-action),0 5px 10px var(--dg-shadow)!important;
+}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid .dg-area-image {
+ position:relative!important; display:grid!important; place-items:center!important;
+ width:100%!important; height:156px!important; min-height:156px!important; max-height:none!important;
+ background:radial-gradient(circle at 68% 25%,rgba(255,255,255,.85),transparent 64%),linear-gradient(140deg,var(--card-tint),#fdfefb)!important;
+ border-bottom:1px solid var(--dg-card-edge)!important; overflow:hidden!important;
+}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid .dg-area-large-symbol {
+ position:relative!important; inset:auto!important; transform:none!important; width:100px!important; height:100px!important;
+ max-width:100%!important; border-radius:26px!important; display:grid!important; place-items:center!important;
+}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid .dg-area-large-symbol svg {
+ width:60px!important; height:60px!important; max-width:100%!important; max-height:100%!important;
+}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid .dg-area-title {
+ position:static!important; display:flex!important; align-items:center!important; justify-content:center!important;
+ min-width:0!important; width:100%!important; min-height:76px!important; height:auto!important;
+ padding:12px 10px!important; background:transparent!important; border:0!important;
+}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid .dg-area-title-text {
+ color:var(--dg-card-ink)!important; -webkit-text-fill-color:currentColor!important;
+ font:700 19px/1.16 Georgia,"Times New Roman",serif!important;
+ overflow-wrap:break-word!important; word-break:normal!important; text-align:center!important;
+ width:100%!important; margin:0!important;
+}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid .dg-card-radio {
+ position:absolute!important; inset:7px 7px auto auto!important; transform:none!important;
+ width:25px!important; height:25px!important; z-index:6!important;
+ box-shadow:none!important;
+}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid input[type="radio"]:checked + .dg-card-radio {
+ display:grid!important;place-items:center!important;background:#0d584b!important;border-color:#0d584b!important;box-shadow:none!important;
+}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid input[type="radio"]:checked + .dg-card-radio::after {
+ content:"✓"!important;color:#fff!important;font-size:15px!important;font-weight:900!important;line-height:1!important;
+}
+@container (max-width:780px) {
+ #main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+}
+@container (max-width:350px) {
+ #main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid {grid-template-columns:1fr!important;}
+}
+
+/* Fit short selections without leaving a blank third column. */
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid:has(> .dg-area-card:nth-child(2):last-child) {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+#main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid:has(> .dg-area-card:only-child), #main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid:has(> .dg-area-empty:only-child) {grid-template-columns:minmax(0,1fr)!important;}
+@container (max-width:350px) {
+ #main-content.dg-step-page[data-dg-step="4"] #dg-issue-grid:has(> .dg-area-card:nth-child(2):last-child) {grid-template-columns:1fr!important;}
+}
 </style>
