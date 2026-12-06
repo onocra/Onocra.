@@ -1,13 +1,16 @@
 ---
-// ONOCRA — Step 4 V19: shared Apple/Samsung catalogue, active discovery and historical comparisons.
+// ONOCRA — Step 4 V20: independent discovery routes, B44 market filters, selected-model specifications.
 // Replace: src/pages/phones/reviews/models/index.astro
 // No invented model data, popularity counts, prices or scoring.
 import FlowShell from "@/components/Reviews/FlowShell.astro";
 import { devices } from "@/data/devices";
 import { primaryGallery, comparisonGallery } from "@/data/phoneSelectionV19";
-import { samsungField, samsungMarkets, samsungPredecessor } from "@/lib/samsungEvidenceBridge";
+import { samsungField, samsungPredecessor } from "@/lib/samsungEvidenceBridge";
 import { appleRegionalData } from "@/data/appleRegionalData";
-import { BRANDS, REGIONS, readState, stepUrl } from "@/lib/reviewFlow";
+import { BRANDS, readState, stepUrl } from "@/lib/reviewFlow";
+import { B44_MARKETS, b44Today, getB44PriceRows, getB44StorageOptions } from "@/lib/b44Pricing";
+
+const buildDay = b44Today();
 
 const initial = readState(Astro.url.search);
 // Use the same catalogue identities as Step 5. Active candidates are not a
@@ -41,16 +44,31 @@ const publicDevices = devices.map((d) => {
       regionalSpecs[region] = {...regionalSpecs[region], ...(chipset ? {chipset} : {}), ...(network ? {network} : {})};
     }
   } else if (d.brand === "Samsung") {
-    for (const market of samsungMarkets) {
+    for (const market of B44_MARKETS.map(m => m.id)) {
       const fields: Record<string, any> = {...regionalSpecs[market]};
-      for (const key of ["chipset","network"]) {
-        const e = samsungField(d.id,key,market);
+      // Same source-market manufacturer descriptions as the Gallery. They
+      // support discovery only; this does not approve a GL/VM or local-SKU score.
+      for (const key of ["display","chipset","ram","storage","cameras","battery","charging","refresh","network"]) {
+        const e = samsungField(d.id,key,market) ?? samsungField(d.id,key);
         if (e) fields[key] = {value:e.value,source:e.source,kind:"manufacturer",publicationApproved:false,researchOnly:true,sourceScope:e.scope,sourceNote:e.note};
       }
       regionalSpecs[market] = fields;
     }
   }
+  // Project only the fields needed in Step 4. B44 remains the source of
+  // eligibility; never expose an expired amount, or use converted quotes as local offers.
+  const b44 = Object.fromEntries(B44_MARKETS.map(m => {
+    const selection = {modelId:d.id,brand:d.brand,releaseYear:d.year,market:m.id};
+    return [m.id, {
+      storage: getB44StorageOptions(selection,buildDay),
+      rows: getB44PriceRows(selection,buildDay).map(r => ({
+        amount:r.amount,currency:r.currency,storageGB:r.storageGB,track:r.track,
+        kind:r.kind,observedOn:r.observedOn,checkedOn:r.checkedOn,validThrough:r.validThrough,
+      })),
+    }];
+  }));
   return {
+    b44,
     id: d.id, brand: d.brand, name: d.name, family: raw.family ?? "",
     category: d.category, year: d.year, summary: d.summary,
     image: raw.image, images: raw.images, status: d.status,
@@ -105,10 +123,10 @@ const publicDevices = devices.map((d) => {
             <input id="s4-search" type="search" placeholder="e.g. Galaxy S25 or iPhone 16" autocomplete="off" />
           </label>
           <label class="s4-field">Brand<select id="s4-brand"><option value="">All brands</option>{BRANDS.map(b => <option value={b}>{b}</option>)}</select></label>
-          <label class="s4-field">Region<select id="s4-region">{REGIONS.map(r => <option value={r.id}>{r.label}</option>)}</select></label>
-          <label class="s4-field">Price basis<select id="s4-price-condition"><option value="new">New · manufacturer price</option><option value="refurbished">Refurbished · reference</option></select></label>
-          <label class="s4-field">Price range <span id="s4-currency">(EUR)</span><select id="s4-price" aria-describedby="s4-price-status"><option value="">Any verified price</option></select></label>
-          <label class="s4-field">Release year <details class="s4-inline-help"><summary title="ONOCRA comparison eligibility policy" aria-label="Read ONOCRA model eligibility policy">ⓘ</summary><div><strong>ONOCRA eligibility policy</strong><p>The Apple and Samsung primary lists show active research candidates; older and specialty references are available under Build Your Comparison. No future models are included. For other brands, the existing 1 October 2023 release cutoff remains. An active catalogue entry is not confirmation of local stock.</p></div></details>
+          <label class="s4-field">Region<select id="s4-region">{B44_MARKETS.map(r => <option value={r.id}>{r.label}</option>)}</select></label>
+          <label class="s4-field">Price basis<select id="s4-track"><option value="">New + refurbished</option><option value="new">New · manufacturer price</option><option value="refurbished">Refurbished · reference</option></select></label>
+          <label class="s4-field">Price range <span id="s4-currency">(USD)</span><select id="s4-price"><option value="">Any price / awaiting refresh</option><option value="verified">Current B44 references only</option></select></label>
+          <label class="s4-field">Release year <details class="s4-inline-help"><summary title="ONOCRA comparison eligibility policy" aria-label="Read ONOCRA model eligibility policy">ⓘ</summary><div><strong>ONOCRA eligibility policy</strong><p>Route 1 lists active research candidates. Route 2 includes the eligible Apple and Samsung Gallery catalogue, including older refurbished models. New means current and previous calendar year; refurbished means earlier years. Other brands retain the existing release cutoff. No future models or unverified stock claims are included.</p></div></details>
             <select id="s4-year"><option value="">All eligible years</option></select>
           </label>
           <label class="s4-field">RAM (minimum)<select id="s4-ram"><option value="">Any verified RAM</option></select></label>
@@ -116,11 +134,10 @@ const publicDevices = devices.map((d) => {
           <label class="s4-field">5G support<select id="s4-5g"><option value="">Any / not specified</option><option value="yes">5G supported (documented)</option><option value="no">No 5G (documented)</option><option value="unknown">5G status not recorded</option></select></label>
           <label class="s4-field">Battery (minimum)<select id="s4-battery"><option value="">Any verified battery</option></select></label>
           <label class="s4-field">Screen (minimum)<select id="s4-screen"><option value="">Any verified size</option></select></label>
-          <label class="s4-field">Camera (minimum MP)<select id="s4-camera"><option value="">Any verified camera</option></select></label>
+          <label class="s4-field">Main rear camera (minimum MP)<select id="s4-camera"><option value="">Any verified camera</option></select></label>
           <button class="s4-action s4-search-button" type="button" id="s4-run-filter">⌕ Show matching phones</button>
         </div>
-        <p class="s4-evidence-note" id="s4-price-status" role="status"></p>
-        <p class="s4-evidence-note">Germany pricing uses dated official manufacturer prices or qualifying refurbished references; checkout stock is not verified. Samsung source-market research descriptions are visible but do not yet qualify for verified numeric or 5G filters. Missing evidence is not a negative rating.</p>
+        <p class="s4-evidence-note">Filter choices cover the eligible catalogue, not just the latest models. Once phones are selected, “selected” marks their documented values in the dropdowns; all other thresholds remain available. Numeric filters use documented manufacturer specifications, including source-market descriptions where local configurations are pending. Options may vary by configuration; missing specifications do not match a numeric minimum. A price limit uses current, conditional B44 references in the chosen currency; overseas equivalents and local single-seller references are indicative, not local purchase offers.</p>
         <div id="s4-filtered" hidden><div class="s4-filtered-label"><strong id="s4-filtered-title">Matching phones</strong><button type="button" id="s4-more-filtered" class="s4-text-button" hidden>Show more ↓</button></div><div id="s4-filtered-list"></div></div>
       </section>
     </div>
@@ -156,15 +173,18 @@ const publicDevices = devices.map((d) => {
 </FlowShell>
 
 <script>
-  import {readState,stepUrl,regionInfo, type RegionId, type PriorityId} from "@/lib/reviewFlow";
+  import {readState,stepUrl,regionInfo, type PriorityId} from "@/lib/reviewFlow";
   import {resolvePhoneId} from "@/data/phoneSelectionV19";
-  import {germanyPriceAmount, germanyPriceReference, germanyPriceText, compareGermanyPrices, type PhonePriceCondition} from "@/lib/germanyPhonePricing";
   type Spec = {value:string; source?:string; kind?:string; numeric?:number; publicationApproved?:boolean; researchOnly?:boolean; sourceScope?:string; sourceNote?:string};
+  type Market = "US"|"UK"|"DE";
+  type Track = "new"|"refurbished";
+  type PriceRow = {amount:number;currency:string;storageGB:number;track:Track;kind:"manufacturer-new"|"local-single-source"|"overseas-converted";observedOn:string;checkedOn:string;validThrough:string};
   type Offer = {value:string;storage:string;channel:string;checkedAt?:string};
   type Item = {
     id:string;brand:string;name:string;family?:string;category:string;year:number;summary?:string;
     image?:string;images?:string[];status?:string;releaseDate?:string|null;
     v19Target?:boolean;v19Primary?:boolean;v19Reference?:boolean;catalogueRole?:string;identitySource?:string;predecessorId?:string|null;
+    b44?:Partial<Record<Market,{storage:number[];rows:PriceRow[]}>>;
     prices?:Record<string,{amount:number;config:string;seller:string;asOf:string}|undefined>;
     specs?:Record<string,Spec>;regionalSpecs?:Record<string,Record<string,Spec>>;
     regionalOffers?:Record<string,Offer[]>;
@@ -190,22 +210,26 @@ const publicDevices = devices.map((d) => {
     let all:Item[]=[];
     try { all=JSON.parse(dataNode.textContent||"[]") as Item[]; } catch { /* show empty state */ }
     const s=readState(location.search);
-    // ONOCRA_GALLERY_HANDOFF_V2 — scoped to an explicit, existing catalogue identity.
+    // ONOCRA_GALLERY_HANDOFF_V2 — preserve explicit gallery identity and storage.
     const galleryQuery = new URLSearchParams(location.search);
-    const galleryRequested = galleryQuery.get("from") === "gallery"
-      ? resolvePhoneId(galleryQuery.get("model")) : "";
+    const galleryRequested = galleryQuery.get("from")==="gallery" ? resolvePhoneId(galleryQuery.get("model")) : "";
     const galleryStorage = galleryQuery.get("storageGB") || "";
-    const galleryStorageGB = /^\d{1,5}$/.test(galleryStorage) && Number(galleryStorage) > 0
-      ? galleryStorage : "";
-
+    const galleryStorageGB = /^\d{1,5}$/.test(galleryStorage) && Number(galleryStorage)>0 ? galleryStorage : "";
+    const markets:Market[]=["US","UK","DE"];
+    const day=new Date().toISOString().slice(0,10);
+    const thisYear=Number(day.slice(0,4));
+    const trackFor=(d:Item):Track=>d.year>=thisYear-1?"new":"refurbished";
     const prior=s as typeof s & {brands?:string[]; compare?:string[]};
     // Phones only, regardless of obsolete category in an earlier URL.
     s.cat="phones";
-    let region=s.region;
-    let priceCondition:PhonePriceCondition=s.priceCondition??"new";
+    const requestedRegion=galleryQuery.get("region") || s.region;
+    let region:Market=markets.includes(requestedRegion as Market)?requestedRegion as Market:"US";
     let primary="";
     let additional:string[]=[];
-    let openId="";
+    type DiscoveryRoute="popular"|"filters";
+    const expanded:Record<DiscoveryRoute,string>={popular:"",filters:""};
+    const openComparison=new Set<string>();
+    let primaryStorageGB=galleryStorageGB;
     const POPULAR_BATCH = 10; // Start with ten, reveal ten more on each click.
     let latestLimit=POPULAR_BATCH;
     let filteredLimit=8;
@@ -220,7 +244,14 @@ const publicDevices = devices.map((d) => {
 
     function rawSpec(d:Item,keys:string[]):Spec|undefined{
       const combined={...(d.specs||{}),...(d.regionalSpecs?.[region]||{})};
-      for(const key of keys){const match=Object.entries(combined).find(([k])=>k.toLowerCase().replace(/[^a-z0-9]/g,"")===key.toLowerCase().replace(/[^a-z0-9]/g,""));if(match?.[1]?.value)return match[1];}
+      const norm=(k:string)=>k.toLowerCase().replace(/[^a-z0-9]/g,"");
+      for(const key of keys){
+        const match=Object.entries(combined).find(([k])=>norm(k)===norm(key));
+        if(match?.[1]?.value && !/^(not verified|unknown|n\/a)$/i.test(match[1].value.trim()))return match[1];
+        const fallback=Object.entries(d.specs||{}).find(([k])=>norm(k)===norm(key));
+        // Local unknown does not erase a documented common model description.
+        if(fallback?.[1]?.value && !/^(not verified|unknown|n\/a)$/i.test(fallback[1].value.trim()))return fallback[1];
+      }
       return undefined;
     }
     const spec=(d:Item,keys:string[])=>rawSpec(d,keys)?.value||"";
@@ -235,78 +266,102 @@ const publicDevices = devices.map((d) => {
       return null;
     }
     function eligible(d:Item){
-      if(d.category!=="phones"||!Number.isInteger(d.year)||d.year>new Date().getFullYear())return false;
-      if (d.v19Target) {
-        // The normal primary inventory remains unchanged. A deliberate gallery
-        // selection may additionally anchor a historical source-linked model.
-        return d.v19Primary === true || (d.v19Reference === true && d.id === galleryRequested);
-      }
+      if(d.category!=="phones"||!Number.isInteger(d.year)||d.year>thisYear||/forecast|rumou?r|unreleased/i.test(d.catalogueRole||""))return false;
+      if(d.v19Target)return d.v19Reference===true||d.v19Primary===true;
       if(d.year<2023)return false;
       if(d.year>=2024)return true;
       const date=releaseDate(d);return !!date&&date>=MIN_DATE;
     }
     const inventory=all.filter(eligible);
+    const popularInventory=inventory.filter(d=>!d.v19Target||d.v19Primary===true);
     const primaryIds=new Set(inventory.map(d=>d.id));
-    const comparisonInventory=all.filter(d=>primaryIds.has(d.id)||(d.category==="phones"&&d.v19Reference===true&&d.year<=new Date().getFullYear()));
+    const comparisonInventory=inventory;
     const comparisonIds=new Set(comparisonInventory.map(d=>d.id));
-    const price=(d:Item)=>germanyPriceAmount(d.id,region,priceCondition);
-    const activeBudget=()=> $<HTMLSelectElement>("#s4-price").disabled ? null : num(val("#s4-price"));
-    const money=(n:number)=>`${regionInfo(region).symbol}${n.toLocaleString("en-US",{maximumFractionDigits:0})}`;
-    function priceLines(d:Item,withSources=false){
-      const box=el("div",withSources?"s4-price-note b30-price-lines":"s4-card-price b30-price-lines");
-      box.setAttribute("data-no-translate","");
-      for(const condition of ["new","refurbished"] as const){
-        const line=el("div","b30-price-line");
-        for(const lang of ["en","de"] as const){
-          const span=el("span","",germanyPriceText(d.id,region,condition,lang));span.lang=lang;span.dataset.b30Lang=lang;line.append(span);
-        }
-        if(withSources){
-          const ref=germanyPriceReference(d.id,region,condition);
-          ref?.sources.forEach((url,i)=>{
-            const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";
-            for(const lang of ["en","de"] as const){const t=el("span","",lang==="de"?`Quelle ${i+1}`:`Source ${i+1}`);t.lang=lang;t.dataset.b30Lang=lang;link.append(t);}
-            line.append(" · ",link);
-          });
-        }
-        box.append(line);
-      }
-      return box;
-    }
+    const references=(d:Item)=> (d.b44?.[region]?.rows||[]).filter(r=>
+      r.track===trackFor(d)&&r.currency===regionInfo(region).currency&&r.observedOn<=r.checkedOn&&r.checkedOn<=day&&day<=r.validThrough);
+    const matchingPrices=(d:Item,storageMin:number|null=null,exactStorage:number|null=null)=>
+      references(d).filter(r=>(storageMin===null||r.storageGB>=storageMin)&&(exactStorage===null||r.storageGB===exactStorage)).sort((a,b)=>a.amount-b.amount||a.storageGB-b.storageGB);
+    const price=(d:Item)=>matchingPrices(d,null,d.id===primary?num(primaryStorageGB):null)[0]?.amount;
+    const activeBudget=()=>num(val("#s4-price"));
+    const money=(n:number)=>new Intl.NumberFormat("en",{style:"currency",currency:regionInfo(region).currency,maximumFractionDigits:2}).format(n);
+    const storageLabel=(n:number)=>n>=1024&&n%1024===0?`${n/1024} TB (${n.toLocaleString("en-US")} GB)`:`${n} GB`;
+    const priceKind=(r:PriceRow)=>r.kind==="manufacturer-new"?"Manufacturer reference":r.kind==="local-single-source"?"Single-seller indicative reference":"Estimated overseas equivalent · comparison only";
+    const verify=(d:Item,storageMin:number|null=null)=>{
+      const exact=d.id===primary?num(primaryStorageGB):null;
+      const p=matchingPrices(d,storageMin,exact)[0];
+      if(p)return `${exact!==null?"":"From "}${money(p.amount)} · ${storageLabel(p.storageGB)} · ${priceKind(p)} · checked ${p.checkedOn}`;
+      const expired=(d.b44?.[region]?.rows||[]).some(r=>r.track===trackFor(d)&&r.validThrough<day&&(exact===null||r.storageGB===exact)&&(storageMin===null||r.storageGB>=storageMin));
+      return expired?"Price awaiting refresh":`Current ${regionInfo(region).currency} reference not verified`;
+    };
     const photo=(d:Item)=>[...(Array.isArray(d.images)?d.images:[]),...(d.image?[d.image]:[])].find(url=>typeof url==="string"&&isSafeUrl(url));
     function picture(d:Item,cls="s4-photo"){
       const wrap=el("div",cls);const url=photo(d);if(!url){wrap.append(el("span","s4-no-photo","Photo pending"));return wrap;}
       const img=document.createElement("img");img.src=url;img.alt=`${displayName(d)} product photograph`;img.loading="lazy";img.addEventListener("error",()=>{wrap.replaceChildren(el("span","s4-no-photo","Photo unavailable"));});wrap.append(img);return wrap;
     }
-    function approvedSpec(d:Item,f:Spec|undefined):f is Spec{
+    function approvedSpec(d:Item,f:Spec|undefined):boolean{
       return !!f?.value && /^https:\/\//i.test(f.source||"") &&
         (f.kind==="manufacturer"||f.kind==="independent") && !f.researchOnly &&
         (d.v19Target?f.publicationApproved===true:f.publicationApproved!==false);
     }
+    const specKeys:Record<FilterKey,string[]>={
+      ram:["ram","memory","memory ram"],storage:["storage","rom","internal storage","memory storage"],
+      battery:["battery","batteryCapacity","battery capacity"],screen:["display","screen","screen size","display size"],
+      camera:["cameras","camera","rear camera","main camera"]
+    };
+    function discoverySpec(d:Item,f:Spec|undefined):f is Spec{
+      if(f&&approvedSpec(d,f))return true;
+      // Samsung reference text is already shown in the Gallery. It may be used
+      // for model discovery, never as verified regional SKU or scoring evidence.
+      if(d.brand!=="Samsung"||!f?.value||f.kind!=="manufacturer"||!f.researchOnly)return false;
+      try {const u=new URL(f.source||"");return u.protocol==="https:"&&(u.hostname==="samsung.com"||u.hostname.endsWith(".samsung.com"));}catch{return false;}
+    }
+    const uniqueNumbers=(values:number[])=>[...new Set(values.filter(n=>Number.isFinite(n)&&n>0))].sort((a,b)=>a-b);
+    function capacityValues(text:string,ram=false):number[]{
+      // "128 / 256 / 512 GB" has a shared unit. Exclude microSD expansion and
+      // parenthetical storage in RAM fields, e.g. 8 GB (128 GB); 12 GB (...).
+      const clean=(ram?text.replace(/\([^)]*\)/g,""):text.split(/(?:micro\s*sd|expandable|external storage)/i)[0]).replace(/\b([12]),(0\d{2})\s*(?=GB\b)/gi,"$1$2 ");
+      const values:number[]=[];
+      for(const m of clean.matchAll(/((?:\d+(?:\.\d+)?\s*[/,]\s*)*\d+(?:\.\d+)?)\s*(GB|TB)\b/gi)){
+        const unit=m[2].toUpperCase()==="TB"?1024:1;
+        for(const n of m[1].split(/[/,]/))values.push(Number(n.trim())*unit);
+      }
+      return uniqueNumbers(values.filter(n=>!ram||n<=128));
+    }
+    function valuesFromSpec(field:Spec,key:FilterKey):number[]{
+      const value=field.value;
+      if(key==="ram"||key==="storage")return capacityValues(value,key==="ram");
+      if(key==="battery"){
+        // Prefer the documented typical capacity, not the separately rated value.
+        const match=value.match(/(\d[\d,]*)\s*mAh\b/i);return match?[Number(match[1].replace(/,/g,""))]:[];
+      }
+      if(key==="screen"){
+        const main=value.split(/;|\bcover\b|\bouter\b/i)[0];
+        const m=main.match(/(\d+(?:\.\d+)?)\s*[-‑–—]?\s*(?:inches|inch|in\b|[″”"])/i);return m?[Number(m[1])]:[];
+      }
+      // Main rear camera only, not a front camera or a telephoto/ultrawide
+      // value. MP is resolution, not a measure of photo quality.
+      const explicit=value.match(/(\d+(?:\.\d+)?)\s*MP\s*(?:main|wide\b|fusion\b|rear\b)/i);
+      if(explicit)return [Number(explicit[1])];
+      const rear=value.split(/;|\bfront\b|\bselfie\b/i)[0];
+      const first=rear.match(/(\d+(?:\.\d+)?)\s*MP\b/i);
+      return first&&!/ultra\s*-?wide|telephoto|front|selfie/i.test(rear.slice(0,(first.index||0)+first[0].length))?[Number(first[1])]:[];
+    }
+    function dataValues(d:Item,key:FilterKey):number[]{
+      const field=rawSpec(d,specKeys[key]);
+      const observed=discoverySpec(d,field)?valuesFromSpec(field,key):[];
+      // Manufacturer-published B44 internal storage, not removable storage.
+      return uniqueNumbers(key==="storage"?[...observed,...(d.b44?.[region]?.storage||[])]:observed);
+    }
     function dataNumber(d:Item,key:FilterKey):number|null{
-      const keys:Record<FilterKey,string[]>={
-        ram:["ram","memory","memory ram"],storage:["storage","rom","internal storage","memory storage"],
-        battery:["battery","batteryCapacity","battery capacity"],screen:["display","screen","screen size","display size"],
-        camera:["cameras","camera","rear camera","main camera"]
-      };
-      const field=rawSpec(d,keys[key]);if(!approvedSpec(d,field))return null;
-      const val=field.value;
-      let values:number[]=[];
-      if(key==="storage"){
-        for(const m of val.matchAll(/(\d+(?:\.\d+)?)\s*(TB|GB)\b/gi))values.push(Number(m[1])*(m[2].toUpperCase()==="TB"?1024:1));
-      } else if(key==="camera") values=[...val.matchAll(/(\d+(?:\.\d+)?)\s*MP\b/gi)].map(m=>Number(m[1]));
-      else if(key==="battery")values=[...val.matchAll(/(\d[\d,]*)\s*mAh\b/gi)].map(m=>Number(m[1].replace(/,/g,"")));
-      else if(key==="screen")values=[...val.matchAll(/(\d+(?:\.\d+)?)\s*-?\s*(?:inches|inch|in\b|[″”"])/gi)].map(m=>Number(m[1]));
-      else values=[...val.matchAll(/(\d+(?:\.\d+)?)\s*GB\b/gi)].map(m=>Number(m[1]));
-      // A model can offer a qualifying configuration; this is not evidence of local stock.
-      return values.length?Math.max(...values):null;
+      const values=dataValues(d,key);return values.length?Math.max(...values):null;
     }
     // Only explicitly recorded model/network evidence is sufficient for 5G filtering.
-    // A missing 5G entry must NOT be treated as "No".
+    // Source-market descriptions do not confirm a local SKU. Missing 5G is not "No".
     function supports5g(d:Item):"yes"|"no"|"unknown"{
-      // Target brands require approved source-linked regional network evidence.
+      // Target brands require documented source-linked network evidence.
       if(d.v19Target){
         const field=rawSpec(d,["5g","network","connectivity","cellular"]);
-        if(!approvedSpec(d,field))return "unknown";
+        if(!discoverySpec(d,field))return "unknown";
         if(/\b(?:no[ -]?5g|non[ -]?5g|4g\s+only|lte\s+only)\b/i.test(field.value))return "no";
         return /\b5g\b/i.test(field.value)?"yes":"unknown";
       }
@@ -339,31 +394,38 @@ const publicDevices = devices.map((d) => {
         ["Display",["display","screen"]],["Chipset",["chipset","processor","chip","soc"]],
         ["RAM",["ram","memory"]],["Storage",["storage","rom","internal storage"]],
         ["Camera",["cameras","camera","rear camera","main camera"]],
-        ["Battery",["battery","battery capacity"]],["5G",["5g","network","connectivity"]],
+        ["Battery",["battery","battery capacity"]],["Charging",["charging"]],["Refresh rate",["refresh","refresh rate"]],["5G / network",["5g","network","connectivity"]],
       ];
       const table=el("dl","s4-spec-grid");
-      for(const [name,keys] of aliases){const field=rawSpec(d,keys);if(!field?.value)continue;
-        const status=field.kind==="unverified"?" · unverified":field.researchOnly?` · research reference (${field.sourceScope||"source market"}); local SKU pending`:"";
-        const dt=el("dt","",name),dd=el("dd","",field.value+status);
-        if(/^https:\/\//i.test(field.source||"")){const link=el("a","s4-spec-source","Source") as HTMLAnchorElement;link.href=field.source!;link.target="_blank";link.rel="noopener noreferrer";dd.append(" · ",link);}
+      for(const [name,keys] of aliases){
+        const field=rawSpec(d,keys);
+        const documented=discoverySpec(d,field);
+        const storage=name==="Storage"?d.b44?.[region]?.storage||[]:[];
+        const status=documented&&field.researchOnly?` · research reference (${field.sourceScope||"source market"}); local SKU pending`:"";
+        const dt=el("dt","",name),dd=el("dd","",documented?field.value+status:storage.length?storage.map(storageLabel).join(" / ")+" · B44 manufacturer-listed options; local stock not confirmed":"Not verified");
+        if(documented&&/^https:\/\//i.test(field.source||"")){const link=el("a","s4-spec-source","Source") as HTMLAnchorElement;link.href=field.source!;link.target="_blank";link.rel="noopener noreferrer";dd.append(" · ",link);}
         table.append(dt,dd);
       }
-      if(!table.childElementCount)table.append(el("p","s4-empty","Specifications are still being verified."));
+      const regionalStorage=d.b44?.[region]?.storage||[];
+      if(regionalStorage.length){
+        table.append(el("dt","","B44 storage options"),el("dd","",regionalStorage.map(storageLabel).join(" / ")+" · published options; local availability not confirmed"));
+      }
       return table;
     }
-    function openDetails(d:Item){
+    function openDetails(d:Item,route:DiscoveryRoute){
       const panel=el("div","s4-expanded");const body=el("div","s4-expanded-body");body.append(picture(d));
       const info=el("div","s4-model-data");info.append(el("h3","",displayName(d)),miniSpecRows(d));
-      info.append(priceLines(d,true));
-      if(d.v19Target)info.append(el("p","s4-evidence-note",d.brand==="Samsung"?"Source-market reference; local configuration, stock and scores pending.":"Manufacturer specifications; local stock and independent comparisons pending."));
+      info.append(el("p","s4-price-note",verify(d,route==="filters"?num(val("#s4-storage")):null)));
+      if(d.v19Target)info.append(el("p","s4-evidence-note",d.brand==="Samsung"?"Manufacturer source-market reference; local configuration, stock and scores pending.":"Manufacturer specifications; local stock and independent comparisons pending."));
       const button=el("button","s4-action s4-primary-action",primary===d.id?"✓ Selected as primary":"+ Set as primary phone") as HTMLButtonElement;
-      button.type="button";button.dataset.primary=d.id;info.append(button);body.append(info);panel.append(body);return panel;
+      button.type="button";button.dataset.primary=d.id;button.dataset.route=route;info.append(button);body.append(info);panel.append(body);return panel;
     }
-    function row(d:Item,position:number){
+    function row(d:Item,position:number,route:DiscoveryRoute){
+      const openId=expanded[route];
       const wrap=el("div","s4-model-row");
-      const btn=el("button","s4-model-toggle") as HTMLButtonElement;btn.type="button";btn.dataset.expand=d.id;btn.setAttribute("aria-expanded",String(openId===d.id));
+      const btn=el("button","s4-model-toggle") as HTMLButtonElement;btn.type="button";btn.dataset.expand=d.id;btn.dataset.route=route;btn.setAttribute("aria-expanded",String(openId===d.id));
       btn.append(el("span","s4-rank",String(position)),el("span","s4-row-name",displayName(d)),el("span","s4-row-year",String(d.year)),el("span","s4-row-views",verifiedViews(d)?(d.popularity7d||0).toLocaleString("en-US"):"—"),el("span","s4-arrow",openId===d.id?"⌃":"⌄"));
-      wrap.append(btn);if(openId===d.id)wrap.append(openDetails(d));return wrap;
+      wrap.append(btn);if(openId===d.id)wrap.append(openDetails(d,route));return wrap;
     }
     // When verified ONOCRA analytics is connected, measured 7d popularity can
     // be sorted first; otherwise we rank visibly by recency, not fake hits.
@@ -375,66 +437,97 @@ const publicDevices = devices.map((d) => {
         return b.year-a.year || displayName(a).localeCompare(displayName(b));
       });
     }
-    function renderPopular(){const rootList=$<HTMLElement>("#s4-popular-list");rootList.replaceChildren();const ranked=sortLatest(inventory);
+    function renderPopular(){const rootList=$<HTMLElement>("#s4-popular-list");rootList.replaceChildren();const ranked=sortLatest(popularInventory);
       const shown=ranked.slice(0,latestLimit);if(!shown.length)rootList.append(el("p","s4-empty","No release-eligible phone records found."));
-      shown.forEach((d,i)=>rootList.append(row(d,i+1)));
+      shown.forEach((d,i)=>rootList.append(row(d,i+1,"popular")));
       const remaining=Math.max(0,ranked.length-shown.length);
       const more=$<HTMLButtonElement>("#s4-more-popular");
       more.hidden=remaining===0;
       more.textContent=`Show next ${Math.min(POPULAR_BATCH,remaining)} phones ↓`;
       $<HTMLButtonElement>("#s4-less-popular").hidden=shown.length<=POPULAR_BATCH;
     }
-    function optionList(id:string,values:number[],suffix:string){const ctrl=$<HTMLSelectElement>(id);ctrl.replaceChildren(new Option("Any",""),...values.map(n=>new Option(`${n.toLocaleString("en-US")}${suffix}`,String(n))));}
+    function setOptions(id:string,options:HTMLOptionElement[],preserve=true){
+      const ctrl=$<HTMLSelectElement>(id);
+      const old=ctrl.value;
+      ctrl.replaceChildren(...options);
+      ctrl.disabled=false;
+      if(preserve&&options.some(o=>o.value===old))ctrl.value=old;
+    }
+    function optionList(id:string,values:number[],suffix:string){
+      setOptions(id,[new Option("Any",""),...values.map(n=>new Option(id==="#s4-storage"?storageLabel(n):`${n.toLocaleString("en-US")}${suffix}`,String(n)))]);
+    }
     function fillFilterChoices(){
+      // Stable thresholds come from the complete eligible catalogue, not the
+      // result set, the first model, the chosen brand or an applied price cap.
       const years=[...new Set(inventory.map(d=>d.year))].sort((a,b)=>b-a);
-      const year=$<HTMLSelectElement>("#s4-year");year.replaceChildren(new Option("All eligible years",""),...years.map(y=>new Option(y===2023?"2023 (Oct–Dec only)":String(y),String(y))));
+      setOptions("#s4-year",[new Option("All eligible years",""),...years.map(y=>new Option(String(y),String(y)))]);
       const choices:{id:string;key:FilterKey;unit:string}[]=[
         {id:"#s4-ram",key:"ram",unit:" GB"},{id:"#s4-storage",key:"storage",unit:" GB"},
         {id:"#s4-battery",key:"battery",unit:" mAh"},{id:"#s4-screen",key:"screen",unit:'"'},
         {id:"#s4-camera",key:"camera",unit:" MP"},
       ];
-      for(const c of choices){const values=[...new Set(inventory.map(d=>dataNumber(d,c.key)).filter((n):n is number=>n!==null))].sort((a,b)=>a-b);optionList(c.id,values,c.unit);$<HTMLSelectElement>(c.id).disabled=!values.length;}
-      // Keep the dropdown operable. It will show zero confirmed matches when
-      // no model has network evidence, rather than silently disabling the control.
+      for(const c of choices){
+        // All recorded capacities/thresholds from the supported regional
+        // catalogue, plus the requested 2 GB RAM minimum; missing values are not invented.
+        const options=inventory.flatMap(d=>dataValues(d,c.key));
+        const fullRange=uniqueNumbers(c.key==="ram"?[2,...options]:options);
+        optionList(c.id,fullRange,c.unit);
+      }
       $<HTMLSelectElement>("#s4-5g").disabled=false;
-      fillPrice();
     }
-    function fillPrice(){
-      const e=$<HTMLSelectElement>("#s4-price");
-      const available=inventory.some(d=>price(d)!=null);
-      e.disabled=!available;
-      e.replaceChildren(new Option("Any verified price",""),...[300,600,1000,1500,2000,2500,3000,4000].map(n=>new Option(`Up to ${money(n)}`,String(n))));
+    function markSelectedSpecOptions(){
+      const selected=[primary,...additional].map(id=>byId.get(id)).filter((d):d is Item=>!!d);
+      const controls:[string,FilterKey,string][]=[
+        ["#s4-ram","ram"," GB"],["#s4-storage","storage"," GB"],
+        ["#s4-battery","battery"," mAh"],["#s4-screen","screen",'"'],["#s4-camera","camera"," MP"]
+      ];
+      for(const [id,key,suffix] of controls){
+        const ctrl=$<HTMLSelectElement>(id);
+        const known=new Set(selected.flatMap(d=>dataValues(d,key)));
+        for(const option of Array.from(ctrl.options)){
+          const n=num(option.value);
+          if(n===null)continue;
+          const label=key==="storage"?storageLabel(n):n.toLocaleString("en-US")+suffix;
+          option.textContent=label+(known.has(n)?" · selected":"");
+        }
+      }
+    }
+    function fillPrice(preserve=true){
+      const max=inventory.flatMap(d=>references(d)).reduce((m,r)=>Math.max(m,r.amount),0);
+      const caps=uniqueNumbers([300,600,1000,1500,2000,2500,3000,4000,...(max>4000?[Math.ceil(max/500)*500]:[])]);
+      setOptions("#s4-price",[new Option("Any price / awaiting refresh",""),new Option("Current B44 references only","verified"),...caps.map(n=>new Option(`Up to ${money(n)}`,String(n)))],preserve);
       $<HTMLElement>("#s4-currency").textContent=`(${regionInfo(region).currency})`;
-      $<HTMLElement>("#s4-price-status").textContent=region!=="DE"?"Pricing references are available for Germany only. Other markets retain their specification filters.":!available?"No currently verified prices for this condition. Price filtering is unavailable.":"Price filter uses dated references for the selected condition only; prices are not checkout offers.";
     }
     function filterMatches():Item[]{
       const q=$<HTMLInputElement>("#s4-search").value.trim().toLowerCase();const brand=val("#s4-brand"),yr=val("#s4-year"),pMax=activeBudget();
-      const fiveG=val("#s4-5g");const thresholds:{key:FilterKey;control:string}[]=[
+      const fiveG=val("#s4-5g"),track=val("#s4-track"),priceMode=val("#s4-price"),storageMin=num(val("#s4-storage"));const thresholds:{key:FilterKey;control:string}[]=[
         {key:"ram",control:"#s4-ram"},{key:"storage",control:"#s4-storage"},{key:"battery",control:"#s4-battery"},
         {key:"screen",control:"#s4-screen"},{key:"camera",control:"#s4-camera"}];
       return sortLatest(inventory.filter(d=>{
         if(q&&!displayName(d).toLowerCase().includes(q))return false;
         if(brand&&d.brand!==brand)return false;
         if(yr&&d.year!==Number(yr))return false;
-        if(pMax!==null){
-          const ref=germanyPriceReference(d.id,region,priceCondition);
-          const minimumStorage=$<HTMLSelectElement>("#s4-storage").disabled?null:num(val("#s4-storage"));
-          if(!ref||ref.amount>pMax||(minimumStorage!==null&&ref.storageGB<minimumStorage))return false;
+        if(track&&trackFor(d)!==track)return false;
+        if(pMax!==null||priceMode==="verified"){
+          const matching=matchingPrices(d,storageMin);
+          if(!matching.length||(pMax!==null&&matching[0].amount>pMax))return false;
         }
         if(fiveG&&supports5g(d)!==fiveG)return false;
-        return thresholds.every(({key,control})=>{const min=$<HTMLSelectElement>(control).disabled?null:num(val(control));if(min===null)return true;const actual=dataNumber(d,key);return actual!==null&&actual>=min;});
+        return thresholds.every(({key,control})=>{const min=num(val(control));if(min===null)return true;const actual=dataNumber(d,key);return actual!==null&&actual>=min;});
       }));
     }
     function renderMatches(){const outer=$<HTMLElement>("#s4-filtered");const list=$<HTMLElement>("#s4-filtered-list");list.replaceChildren();if(lastMatches===null){outer.hidden=true;return;}
       outer.hidden=false;
       $<HTMLElement>("#s4-filtered-title").textContent=`Matching phones (${lastMatches.length})`;
-      lastMatches.slice(0,filteredLimit).forEach((d,i)=>list.append(row(d,i+1)));
+      lastMatches.slice(0,filteredLimit).forEach((d,i)=>list.append(row(d,i+1,"filters")));
       if(!lastMatches.length){
         const fiveG=val("#s4-5g");
         const known=inventory.some(d=>supports5g(d)!=="unknown");
         const message=(fiveG==="yes"||fiveG==="no")&&!known
-          ? "No verified 5G classifications are currently recorded for this region. Add sourced network/5G fields to devices.ts; ONOCRA will not guess."
-          : "No phone with documented specifications matches every selected filter. Try broadening the criteria.";
+          ? "No documented 5G classifications are currently recorded for these models. Try Any / not specified."
+          : val("#s4-price")!==""&&!inventory.some(d=>references(d).length)
+            ? "No current B44 price references are available in this region. Choose Any price to include models awaiting refresh."
+            : "No phone with documented specifications and price evidence matches every selected filter. Try broadening the criteria.";
         list.append(el("p","s4-empty",message));
       }
       $<HTMLButtonElement>("#s4-more-filtered").hidden=filteredLimit>=lastMatches.length;
@@ -459,9 +552,9 @@ const publicDevices = devices.map((d) => {
       const current=price(selected);
       const budget=activeBudget();
       recommendationNote="";
-      let pool=comparisonInventory.filter(d=>allowedComparator(d,selected)&&(primaryIds.has(d.id)||d.id===selected.predecessorId));
+      let pool=comparisonInventory.filter(d=>allowedComparator(d,selected)&&(!d.v19Target||d.v19Primary===true||d.id===selected.predecessorId||trackFor(d)===trackFor(selected)));
       // The price filter narrows automatic suggestions; a missing price is not invented.
-      if(budget!==null)pool=pool.filter(d=>{const p=price(d);return p!=null&&p<=budget;});
+      if(budget!==null||val("#s4-price")==="verified")pool=pool.filter(d=>{const p=price(d);return p!=null&&(budget===null||p<=budget);});
       const baseTier=comparableTier(selected.name);
       const rank=(d:Item)=>{
         let score=0;
@@ -485,8 +578,9 @@ const publicDevices = devices.map((d) => {
           else if(Math.abs(d.year-selected.year)===1)score+=7;
           if(s.mode==="brands")score+=2;
         }
-        const pair=compareGermanyPrices(d.id,selected.id,region,priceCondition);
-        if(pair){const gap=Math.abs(pair.pct)/100;score+=gap<=.15?5:gap<=.3?3:gap<=.5?1:0;}
+        const p=price(d);
+        if(current!=null&&p!=null&&current>0){const gap=Math.abs(p-current)/current;score+=gap<=.15?5:gap<=.3?3:gap<=.5?1:0;}
+        if(p!=null)score+=1;
         return score;
       };
       const ranked=(items:Item[])=>items.sort((a,b)=>rank(b)-rank(a)||b.year-a.year||displayName(a).localeCompare(displayName(b)));
@@ -501,7 +595,7 @@ const publicDevices = devices.map((d) => {
       }else suggestions=ranked(pool);
       // Hold the order steady when visitors tap a card. Previously, selecting a
       // suggestion moved it to the top of the list, making the click feel unreliable.
-      const key=[selected.id,region,priceCondition,comparisonScope,budget??"any"].join("|");
+      const key=[selected.id,region,comparisonScope,val("#s4-price")].join("|");
       if(shortlistCache?.key!==key){
         const matches=suggestions.slice(0,5);
         // Preserve URL-loaded comparisons even when they fall outside today's top five.
@@ -518,15 +612,16 @@ const publicDevices = devices.map((d) => {
         shortlistCache={key,ids:matches.map(d=>d.id)};
       }
       const matches=shortlistCache.ids.map(id=>byId.get(id)).filter((d):d is Item=>!!d&&allowedComparator(d,selected));
-      if($<HTMLSelectElement>("#s4-price").disabled && num(val("#s4-price"))!==null)recommendationNote="Your budget is preserved, but not applied: current references for this condition are pending.";
-      else if(!matches.length)recommendationNote="No eligible alternatives match this brand choice and price filter. Try another comparison type or remove the price limit.";
+      if(!matches.length)recommendationNote="No eligible alternatives match this brand choice and price filter. Try another comparison type or remove the price limit.";
       else if(!prio.length&&current==null)recommendationNote="Suggested phones are based on the available models and release information. Missing price or performance research does not mean a phone is worse.";
       return matches;
     }
     function summaryCard(d:Item,kind:"primary"|"alternative",selected=false){
       const locked=kind==="alternative"&&!selected&&additional.length>=2;
       const css=`s4-compare-card ${kind==="primary"?"s4-is-primary":"s4-choice-card"} ${selected?"s4-is-selected":""}`;
+      const wrapper=el("article","s4-comparison-item");
       const c=kind==="primary"?el("div",css):el("button",css) as HTMLElement;
+      wrapper.append(c);
       if(kind==="primary")c.append(el("span","s4-primary-tag","✓ Primary phone"));
       else{
         const button=c as HTMLButtonElement;
@@ -538,19 +633,31 @@ const publicDevices = devices.map((d) => {
         const status=el("span","s4-choice-status",selected?"✓ Added — tap to remove":locked?"2 selected — remove one":"＋ Add to compare");
         c.append(status);
       }
-      c.append(picture(d,"s4-card-photo"),el("strong","s4-card-title",displayName(d)),priceLines(d));
+      c.append(picture(d,"s4-card-photo"),el("strong","s4-card-title",displayName(d)),el("small","s4-card-price",verify(d)));
       if(d.v19Target&&!d.v19Primary)c.append(el("small","s4-card-price","Historical / specialty research reference"));
       if(kind==="primary"){
         const change=el("button","s4-text-button","Change primary") as HTMLButtonElement;
         change.type="button";change.dataset.clearPrimary="true";c.append(change);
       }
-      return c;
+      if(kind==="primary"||selected){
+        const details=document.createElement("details");
+        details.className="s4-comparison-specs";
+        details.open=openComparison.has(d.id);
+        const summary=el("summary","",`Specifications · ${displayName(d)}`);
+        details.append(summary,miniSpecRows(d));
+        details.addEventListener("toggle",()=>{
+          if(!details.isConnected)return;
+          if(details.open)openComparison.add(d.id);else openComparison.delete(d.id);
+        });
+        wrapper.append(details);
+      }
+      return wrapper;
     }
     function renderManual(chosen:Item){
       const select=$<HTMLSelectElement>("#s4-manual-model"),button=$<HTMLButtonElement>("#s4-manual-add");
       const old=select.value;
       const options=sortLatest(comparisonInventory.filter(d=>allowedComparator(d,chosen)&&!additional.includes(d.id)));
-      select.replaceChildren(new Option("Choose a phone",""),...options.map(d=>new Option(`${displayName(d)} · ${d.year}${!primaryIds.has(d.id)?" · reference":""}`,d.id)));
+      select.replaceChildren(new Option("Choose a phone",""),...options.map(d=>new Option(`${displayName(d)} · ${d.year}${d.v19Target&&!d.v19Primary?" · reference":""}`,d.id)));
       if(options.some(d=>d.id===old))select.value=old;
       select.disabled=additional.length>=2||!options.length;
       button.disabled=select.disabled||!select.value;
@@ -572,44 +679,47 @@ const publicDevices = devices.map((d) => {
     }
     function updateLinks(){
       // Current ONOCRA reviewFlow.ts supports s.brands and s.compare (from supplied Step 4).
-      prior.cat="phones";prior.region=region;prior.priceCondition=priceCondition;prior.model=primary;prior.compare=[...additional];
+      prior.cat="phones";prior.region=region;prior.model=primary;prior.compare=[...additional];
       // Step 4 search filters must not overwrite Step 1 journey preferences.
       // Only explicitly selected models, region, and budget are carried forward.
       const chosenBudget=num(val("#s4-price"));prior.budget=chosenBudget;
       $<HTMLAnchorElement>("#models-back").href=stepUrl("priorities",prior);
       const next=$<HTMLAnchorElement>("#models-next");next.href=stepUrl("verdict",prior);
-      if (galleryRequested && primary === galleryRequested) {
-        const handoff = new URL(next.href, location.origin);
-        const selected = byId.get(primary);
-        handoff.searchParams.set("from", "gallery");
-        if (selected) handoff.searchParams.set("track",
-          selected.year >= new Date().getFullYear() - 1 ? "new" : "refurbished");
-        if (galleryStorageGB) handoff.searchParams.set("storageGB", galleryStorageGB);
-        next.href = handoff.pathname + handoff.search;
+      if(primary){
+        const selected=byId.get(primary);
+        const handoff=new URL(next.href,location.origin);
+        if(selected)handoff.searchParams.set("track",trackFor(selected));
+        if(galleryRequested&&primary===galleryRequested)handoff.searchParams.set("from","gallery");
+        if(primaryStorageGB)handoff.searchParams.set("storageGB",primaryStorageGB);
+        next.href=handoff.pathname+handoff.search;
       }
-
       next.setAttribute("aria-disabled",String(!primary));
     }
-    function rerender(){renderPopular();renderMatches();renderBuilder();updateLinks();}
-    function setPrimary(id:string){id=resolvePhoneId(id);if(!primaryIds.has(id))return;primary=id;additional=[];shortlistCache=null;$<HTMLElement>("#s4-scope-message").hidden=true;openId=id;rerender();$<HTMLElement>("#s4-comparison").scrollIntoView({behavior:"smooth",block:"start"});}
+    function rerender(){renderPopular();renderMatches();renderBuilder();markSelectedSpecOptions();updateLinks();}
+    function setPrimary(id:string,route:DiscoveryRoute){
+      id=resolvePhoneId(id);if(!primaryIds.has(id))return;
+      if(primary!==id){
+        primary=id;primaryStorageGB=id===galleryRequested?galleryStorageGB:"";
+        additional=[];openComparison.clear();shortlistCache=null;
+      }
+      expanded[route]=id;expanded[route==="filters"?"popular":"filters"]="";
+      $<HTMLElement>("#s4-scope-message").hidden=true;
+      rerender();$<HTMLElement>("#s4-comparison").scrollIntoView({behavior:"smooth",block:"start"});
+    }
 
     // Seed only eligible primary/comparison phones from the current URL.
-    const requested=resolvePhoneId(s.model);
+    const requested=galleryRequested||resolvePhoneId(s.model);
     primary=primaryIds.has(requested)?requested:"";
     additional=primary?[...new Set((prior.compare||[]).map(resolvePhoneId))].filter(id=>id!==primary&&comparisonIds.has(id)).slice(0,2):[];
     const initialPhone=byId.get(primary);
-    if (initialPhone && primary === galleryRequested) {
-      openId = primary;
-      const note = el("p", "s4-evidence-note",
-        "Selected from Phones Gallery: " + displayName(initialPhone)
-        + (galleryStorageGB ? " · " + galleryStorageGB + " GB (selected storage)" : "")
-        + " · " + (initialPhone.year >= new Date().getFullYear() - 1 ? "New" : "Refurbished")
-        + ". Choose compatible alternatives below. Regional configuration and price are checked separately.");
-      const guide = root.querySelector(".s4-guide");
-      if (guide) guide.after(note);
-      else root.prepend(note);
+    if(primary!==galleryRequested)primaryStorageGB="";
+    if(initialPhone && primary===galleryRequested){
+      const note=el("p","s4-evidence-note","Selected from Phones Gallery: "+displayName(initialPhone)+(primaryStorageGB?" · "+storageLabel(Number(primaryStorageGB))+" (selected storage)":"")+" · "+trackFor(initialPhone)+". Choose alternatives below. Local stock and configuration remain subject to confirmation.");
+      root.querySelector(".s4-guide")?.after(note);
+      $<HTMLSelectElement>("#s4-track").value=trackFor(initialPhone);
+      // Gallery selection opens in the builder, never in either discovery list.
     }
-
+    additional.forEach(id=>openComparison.add(id));
     if(initialPhone&&additional.length){
       const picks=additional.map(id=>byId.get(id)).filter((d):d is Item=>!!d);
       comparisonScope=picks.every(d=>d.brand===initialPhone.brand)?"same":picks.every(d=>d.brand!==initialPhone.brand)?"other":"mixed";
@@ -620,9 +730,9 @@ const publicDevices = devices.map((d) => {
     if(prior.brands?.length===1&&[...s4Brand.options].some(o=>o.value===prior.brands![0]))s4Brand.value=prior.brands[0];
     else if(s.brand&&[...s4Brand.options].some(o=>o.value===s.brand))s4Brand.value=s.brand;
     $<HTMLSelectElement>("#s4-region").value=region;
-    $<HTMLSelectElement>("#s4-price-condition").value=priceCondition;
     fillFilterChoices();
-    if(s.budget!=null){const select=$<HTMLSelectElement>("#s4-price");
+    fillPrice();
+    if(typeof s.budget==="number"&&Number.isFinite(s.budget)&&s.budget>0&&markets.includes(requestedRegion as Market)){const select=$<HTMLSelectElement>("#s4-price");
       if(![...select.options].some(o=>o.value===String(s.budget)))select.add(new Option(`Up to ${money(s.budget)}`,String(s.budget)));
       select.value=String(s.budget);
     }
@@ -630,27 +740,48 @@ const publicDevices = devices.map((d) => {
     root.addEventListener("click",e=>{
       const target=e.target as Element;
       const expand=target.closest<HTMLButtonElement>("[data-expand]");
-      if(expand){openId=openId===expand.dataset.expand?"":expand.dataset.expand||"";renderPopular();renderMatches();return;}
+      if(expand){
+        const route=expand.dataset.route as DiscoveryRoute;
+        if(route!=="popular"&&route!=="filters")return;
+        expanded[route]=expanded[route]===expand.dataset.expand?"":expand.dataset.expand||"";
+        if(route==="popular")renderPopular();else renderMatches();
+        return;
+      }
       const makePrimary=target.closest<HTMLButtonElement>("[data-primary]");
-      if(makePrimary){setPrimary(makePrimary.dataset.primary||"");return;}
+      if(makePrimary){
+        const route=makePrimary.dataset.route as DiscoveryRoute;
+        if(route==="popular"||route==="filters")setPrimary(makePrimary.dataset.primary||"",route);
+        return;
+      }
       const compare=target.closest<HTMLButtonElement>("button[data-compare]");
       if(compare){
         const id=compare.dataset.compare||"";
         const chosen=byId.get(primary),alternative=byId.get(id);
         if(!chosen||!alternative||!allowedComparator(alternative,chosen))return;
-        if(additional.includes(id))additional=additional.filter(x=>x!==id);
-        else if(additional.length<2)additional=[...additional,id];
+        if(additional.includes(id)){additional=additional.filter(x=>x!==id);openComparison.delete(id);}
+        else if(additional.length<2){additional=[...additional,id];openComparison.add(id);}
         rerender();return;
       }
-      if(target.closest("[data-clear-primary]")){primary="";additional=[];rerender();$<HTMLElement>("#discovery").scrollIntoView({behavior:"smooth",block:"start"});}
+      if(target.closest("[data-clear-primary]")){primary="";primaryStorageGB="";additional=[];openComparison.clear();shortlistCache=null;expanded.popular="";expanded.filters="";rerender();$<HTMLElement>("#discovery").scrollIntoView({behavior:"smooth",block:"start"});}
     });
     root.addEventListener("change",e=>{
       const t=e.target as HTMLInputElement;
-      if(t.matches("#s4-region")){region=t.value as RegionId;s.budget=null;fillFilterChoices();lastMatches=null;shortlistCache=null;rerender();return;}
+      if(t.matches("#s4-region")){
+        if(!markets.includes(t.value as Market))return;
+        region=t.value as Market;s.budget=null;
+        // Numeric price limits are in the selected currency, not converted.
+        fillFilterChoices();fillPrice(false);shortlistCache=null;
+        if(lastMatches!==null)lastMatches=filterMatches();
+        rerender();return;
+      }
       if(t.matches("#s4-manual-model")){$<HTMLButtonElement>("#s4-manual-add").disabled=additional.length>=2||!t.value;return;}
-      if(t.matches("#s4-price-condition")){priceCondition=t.value==="refurbished"?"refurbished":"new";s.budget=null;fillPrice();lastMatches=null;shortlistCache=null;rerender();return;}
-      if(t.matches("#s4-price")){lastMatches=filterMatches();filteredLimit=8;shortlistCache=null;rerender();return;}
-      if(t.matches("#s4-5g")){lastMatches=filterMatches();filteredLimit=8;renderMatches();return;}
+      if(t.matches("#s4-price,#s4-track,#s4-brand,#s4-year,#s4-ram,#s4-storage,#s4-battery,#s4-screen,#s4-camera,#s4-5g")){
+        // Keep native selects mounted; never disable/rebuild them on selection.
+        // Refresh an existing search, or wait for the Show matching phones button.
+        if(lastMatches!==null){lastMatches=filterMatches();filteredLimit=8;renderMatches();}
+        if(t.matches("#s4-price")){shortlistCache=null;renderBuilder();updateLinks();}
+        return;
+      }
       if(t.matches('input[name="s4-scope"]')){
         const next=t.value as ComparisonScope;
         if(next!=="same"&&next!=="other"&&next!=="mixed")return;
@@ -660,6 +791,7 @@ const publicDevices = devices.map((d) => {
         const before=additional.length;
         if(chosen)additional=additional.filter(id=>{const d=byId.get(id);return !!d&&allowedComparator(d,chosen);});
         const message=$<HTMLElement>("#s4-scope-message");
+        for(const id of [...openComparison])if(id!==primary&&!additional.includes(id))openComparison.delete(id);
         const removed=before-additional.length;
         message.hidden=removed===0;
         message.textContent=removed?`${removed} previously selected phone${removed===1?" was":"s were"} removed because it doesn't match your new brand choice.`:"";
@@ -669,16 +801,16 @@ const publicDevices = devices.map((d) => {
     $<HTMLButtonElement>("#s4-manual-add").addEventListener("click",()=>{
       const chosen=byId.get(primary),candidate=byId.get(val("#s4-manual-model"));
       if(!chosen||!candidate||additional.length>=2||additional.includes(candidate.id)||!allowedComparator(candidate,chosen))return;
-      additional=[...additional,candidate.id];shortlistCache=null;rerender();
+      additional=[...additional,candidate.id];openComparison.add(candidate.id);shortlistCache=null;rerender();
     });
     $<HTMLButtonElement>("#s4-run-filter").addEventListener("click",()=>{lastMatches=filterMatches();filteredLimit=8;renderMatches();$<HTMLElement>("#s4-filtered").scrollIntoView({behavior:"smooth",block:"nearest"});});
     $<HTMLButtonElement>("#s4-more-popular").addEventListener("click",()=>{
-      latestLimit=Math.min(inventory.length,latestLimit+POPULAR_BATCH);
+      latestLimit=Math.min(popularInventory.length,latestLimit+POPULAR_BATCH);
       renderPopular();
     });
     $<HTMLButtonElement>("#s4-less-popular").addEventListener("click",()=>{
       latestLimit=POPULAR_BATCH;
-      openId="";
+      expanded.popular="";
       renderPopular();
       $<HTMLElement>("#s4-popular-title").scrollIntoView({behavior:"smooth",block:"start"});
     });
@@ -742,6 +874,12 @@ const publicDevices = devices.map((d) => {
   #onocra-step4 .s4-count{white-space:nowrap;color:#17683f;font-size:11px;font-weight:700}
   #onocra-step4 .s4-comparison-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
   #onocra-step4 .s4-compare-card{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;border:1px solid #d5dfd7;min-width:0;background:#fff}
+  #onocra-step4 .s4-comparison-item{min-width:0;display:flex;flex-direction:column;gap:6px;align-self:start}
+  #onocra-step4 .s4-comparison-specs{border:1px solid #cbded0;border-radius:8px;background:var(--s4-white);padding:7px;min-width:0}
+  #onocra-step4 .s4-comparison-specs>summary{cursor:pointer;font-weight:700;font-size:12px;line-height:1.4;color:#17683f;overflow-wrap:anywhere}
+  #onocra-step4 .s4-comparison-specs[open]>summary{margin-bottom:9px}
+  #onocra-step4 .s4-comparison-specs .s4-spec-grid{grid-template-columns:minmax(48px,30%) minmax(0,1fr);font-size:12px}
+  #onocra-step4 .s4-filters select{max-width:100%;min-width:0;cursor:pointer;touch-action:manipulation;}
   /* Entire suggestion is the click target; clearly show added and full states. */
   #onocra-step4 .s4-choice-card{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:175px;transition:border-color .15s,background-color .15s,box-shadow .15s}
   #onocra-step4 .s4-choice-card:hover:not(:disabled){border-color:#3b9270;box-shadow:0 0 0 1px #3b927041}
