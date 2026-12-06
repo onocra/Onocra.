@@ -1,0 +1,353 @@
+---
+// NEW: src/components/Phones/PhonesGalleryV2.astro
+// V2.2 — common B44 pricing gate. Independent of Tablets Gallery and Steps 1–5.
+import Layout from "@/layouts/Layout.astro";
+import PhonesHeader from "@/components/Phones/Header.astro";
+import PhonesFooter from "@/components/Phones/Footer.astro";
+import { devices, type Device } from "@/data/devices";
+import { resolvePhoneId } from "@/data/phoneSelectionV19";
+import { samsungReference, samsungField } from "@/lib/samsungEvidenceBridge";
+import { applePhones } from "@/data/applePhones";
+import {
+  B44_MARKETS as markets, B44_RELEASE, B44_LAST_CHECKED,
+  b44Today, b44TrackFor, getB44PriceRows, getB44StorageOptions, isB44PriceFresh,
+  type B44Market as Market, type B44Track as Track, type B44PriceRow as Row,
+} from "@/lib/b44Pricing";
+import { existsSync } from "node:fs";
+import { resolve, sep } from "node:path";
+
+const brands = ["Apple", "Samsung"] as const;
+const today = b44Today();
+const year = Number(today.slice(0, 4));
+const trackFor = (d: Device): Track => b44TrackFor(d.year, today);
+const seen = new Set<string>();
+const catalogue = devices.filter(d => {
+  if (d.category !== "phones" || !brands.some(b => b === d.brand) || !d.id || !d.name ||
+      !Number.isInteger(d.year) || d.year < 2000 || d.year > year ||
+      /forecast|rumou?r|unreleased/i.test(d.catalogueRole ?? "") || seen.has(d.id)) return false;
+  seen.add(d.id); return true;
+}).sort((a,b) => b.year - a.year || a.name.localeCompare(b.name, "en", {numeric:true}));
+
+const safeURL = (s: unknown) => {
+  if (typeof s !== "string") return undefined;
+  try { const u = new URL(s); return u.protocol === "https:" && !u.username && !u.password ? u.href : undefined; }
+  catch { return undefined; }
+};
+function manufacturerURL(s: unknown, brand: string) {
+  const url = safeURL(s); if (!url) return undefined;
+  const host = new URL(url).hostname;
+  const domain = brand === "Apple" ? "apple.com" : brand === "Samsung" ? "samsung.com" : "";
+  return domain && (host === domain || host.endsWith("." + domain)) ? url : undefined;
+}
+const priceSelection = (d: Device, market: Market) => ({
+  modelId: d.id, brand: d.brand, releaseYear: d.year, market,
+});
+const pricesFor = (d: Device, market: Market) => getB44PriceRows(priceSelection(d, market), today);
+const optionsFor = (d: Device, market: Market) => getB44StorageOptions(priceSelection(d, market), today);
+const fresh = (r: Row) => isB44PriceFresh(r, today);
+const money = (value: number, currency: string) => new Intl.NumberFormat("en", {style:"currency",currency}).format(value);
+const storage = (gb: number) => gb >= 1024 && gb % 1024 === 0 ? gb/1024 + " TB" : gb + " GB";
+const kindLabel = (r: Row) => r.kind === "manufacturer-new" ? "Manufacturer · dated reference" : r.kind === "local-single-source" ? "Single seller · indicative" : "Estimated overseas equivalent · conditional";
+const country = (id: Market) => markets.find(m => m.id === id)?.label ?? id;
+function purchaseLinks(r: Row) {
+  if (r.kind === "overseas-converted" || !r.purchaseUrl) return [];
+  return [{sourceUrl:r.purchaseUrl,storageGB:r.storageGB,checkedOn:r.checkedOn,
+    validThrough:r.validThrough}];
+}
+const comparisonLink = "/phones/reviews/models/";
+
+const root = resolve(process.cwd(),"public");
+const isImage = (s: unknown): s is string => typeof s === "string" && /^\/phones\/(?:apple|samsung)\/[A-Za-z0-9_.%-]+\.(?:png|jpe?g|webp|avif)$/i.test(s);
+function exists(s: string) {
+  try { const p=resolve(root,"."+decodeURIComponent(s)); return p.startsWith(root+sep) && existsSync(p); } catch { return false; }
+}
+function imagePaths(d: Device) {
+  // Explicit model slug from the source catalogue, not guessed from the name or variant.
+  const a = d.brand === "Apple" ? applePhones.find(p => p.slug === resolvePhoneId(d.id)) : undefined;
+  const s = d.brand === "Samsung" ? samsungReference(d.id) : undefined;
+  const explicit = [d.image, a?.image, s?.slug ? "/phones/samsung/" + s.slug + ".png" : undefined,
+    a?.slug ? "/phones/apple/" + a.slug + ".png" : undefined].filter(isImage);
+  const candidates: string[] = [];
+  for (const path of explicit) {
+    const originalPath = path.replace(/\.onocra-optimized\.webp$/i, "");
+    const base = originalPath.replace(/\.(png|jpe?g|webp|avif)$/i,"");
+    for (const p of [originalPath + ".onocra-optimized.webp", base+".onocra-optimized.webp",path,
+      originalPath, base+".png",base+".webp",base+".jpg",base+".jpeg"])
+      if (isImage(p) && !candidates.includes(p)) candidates.push(p);
+  }
+  const found = candidates.filter(exists);
+  // If a runtime cannot inspect public/, still try the exact catalogue PNG URL.
+  // Never substitute a different model photograph.
+  return found.length ? found : [...new Set([...explicit,...candidates])];
+}
+const specFields: {key: keyof Device["specs"]; label: string}[] = [
+  {key:"display",label:"Display"},{key:"refresh",label:"Refresh rate"},
+  {key:"ram",label:"RAM"},{key:"storage",label:"Storage (ROM)"},
+  {key:"cameras",label:"Cameras"},{key:"battery",label:"Battery"},{key:"charging",label:"Charging"},
+];
+function spec(d: Device, market: Market, key: keyof Device["specs"]) {
+  if (d.brand === "Samsung") {
+    const r = samsungField(d.id,key,market) ?? samsungField(d.id,key);
+    const source = manufacturerURL(r?.source,d.brand);
+    // Descriptions only; this does not unlock the research-only numeric scoring gate.
+    if (r?.value && source && !/^(not verified|unknown|n\/a)$/i.test(r.value.trim()))
+      return {value:r.value,source,scope:r.scope || "Manufacturer source-market description"};
+    return undefined;
+  }
+  for (const r of [d.regionalSpecs?.[market]?.[key],d.specs?.[key]]) {
+    const source = manufacturerURL(r?.source,d.brand);
+    if (r?.value && r.publicationApproved === true && r.kind === "manufacturer" && !r.researchOnly && source &&
+        !/^(not verified|unknown|n\/a)$/i.test(r.value.trim()))
+      return {value:r.value,source,scope:r.sourceScope || "Manufacturer-listed specification; check local configuration"};
+  }
+}
+const official: Record<string, Record<Market,string>> = {
+  Apple: {US:"https://www.apple.com/iphone/",UK:"https://www.apple.com/uk/iphone/",DE:"https://www.apple.com/de/iphone/"},
+  Samsung: {US:"https://www.samsung.com/us/smartphones/",UK:"https://www.samsung.com/uk/smartphones/",DE:"https://www.samsung.com/de/smartphones/"},
+};
+const shelves = brands.map(brand => ({brand, tracks: [
+  {id:"new" as const,label:"New Mobiles",caption:"Current and previous calendar-year models · local manufacturer prices only"},
+  {id:"refurbished" as const,label:"Refurbished",caption:"Older models · professionally refurbished reference pricing"},
+].map(t => ({...t,items:catalogue.filter(d => d.brand === brand && trackFor(d) === t.id)}))}));
+---
+<Layout title="Phones Gallery | ONOCRA">
+  <PhonesHeader />
+  <main id="main-content" class="pg" data-phone-gallery>
+    <nav class="pg-crumb" aria-label="Breadcrumb"><a href="/" data-astro-reload>Home</a><span>›</span><a href="/phones/" data-astro-reload>Phones &amp; Tablets</a><span>›</span><a href="/phones/#choose" data-astro-reload>Choose</a><span>›</span><strong>Phones Gallery</strong></nav>
+    <header class="pg-hero">
+      <div><p class="pg-kicker">ONOCRA · CHOOSE WITH CONFIDENCE</p><h1>Phones Gallery</h1><p>Explore your brand. Select models to compare, or choose where to buy.</p></div>
+      <div class="pg-nav"><a href="/phones/#choose" data-astro-reload>← Back to Choose</a><a href="/tablets/gallery/" data-astro-reload>Tablets Gallery →</a></div>
+    </header>
+    <div class="pg-toolbar">
+      <label>Market<select data-region>{markets.map(m => <option value={m.id}>{m.label} ({m.currency})</option>)}</select></label>
+      <label>Brand<select data-brand-filter><option value="">All brands</option>{brands.map(b => <option value={b}>{b}</option>)}</select></label>
+      <label>Condition<select data-track-filter><option value="">New + refurbished</option><option value="new">New Mobiles</option><option value="refurbished">Refurbished</option></select></label>
+      <label>Find a model<input data-search type="search" placeholder="Model name" /></label>
+    </div>
+    <p class="pg-policy">New models use the manufacturer’s local cash-price reference. Refurbished references use qualifying local offers; single-source and converted overseas figures are explicitly labelled. Confirm regional model availability, final costs and configurations with the manufacturer or seller. <span>Price data: {B44_RELEASE} · checked {B44_LAST_CHECKED || "not verified"} · time-limited observations, not live inventory.</span></p>
+
+
+    {shelves.map(({brand,tracks}) => (
+      <section class="pg-brand" data-brand-section={brand} aria-label={brand + " gallery"}>
+        <header class="pg-brand-head"><h2>{brand}</h2><span>{tracks.reduce((n,t)=>n+t.items.length,0)} models</span></header>
+        {tracks.map(shelf => (
+          <section class="pg-shelf" data-shelf data-track={shelf.id} aria-label={brand+" "+shelf.label}>
+            <header class="pg-shelf-head"><div><h3>{shelf.label}</h3><p>{shelf.caption}</p></div><span data-shelf-count>{shelf.items.length} models</span></header>
+            <div class="pg-grid">
+              {shelf.items.map((d,i) => {
+                const candidates = imagePaths(d);
+                return <article class="pg-card" data-card data-model={d.id} data-name={d.name} data-brand={d.brand} data-track={shelf.id} data-match={(d.name+" "+d.brand+" "+d.year).toLowerCase()} hidden={i>=4}>
+                  <div class="pg-photo">
+                    {candidates.length > 0 && <img data-gallery-photo data-candidates={JSON.stringify(candidates)} data-src={candidates[0]} alt={d.name} width="400" height="440" decoding="async" loading="lazy" />}
+                    <div class="pg-placeholder" data-placeholder>
+                      <svg viewBox="0 0 80 120" width="50" height="76" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="10" y="4" width="60" height="112" rx="10"/><path d="M30 12h20M30 107h20"/></svg>
+                      <span>{candidates.length ? "Loading model image" : "Model photograph pending"}</span>
+                    </div>
+                  </div>
+                  <div class="pg-card-body">
+                    <div class="pg-name"><span>{d.brand}</span><span>{d.year}</span></div><h4>{d.name}</h4>
+                    <details class="pg-fold"><summary>Specifications <span>＋</span></summary>
+                      {markets.map(m => <div data-market={m.id} hidden={m.id!=="US"}>
+                        <dl class="pg-specs">{specFields.map(({key,label}) => {
+                          const field=spec(d,m.id,key);
+                          return <div><dt>{label}</dt><dd>{field ? <>{field.value} <a href={field.source} target="_blank" rel="noopener noreferrer" title={field.scope}>Source ↗</a></> : "Not verified"}</dd></div>;
+                        })}</dl>
+                        <p class="pg-micro">Manufacturer descriptions only. Check regional configurations. No rating or performance judgement.</p>
+                      </div>)}
+                    </details>
+                    {markets.map(m => {
+                      const refs=pricesFor(d,m.id),options=optionsFor(d,m.id),first=refs.find(fresh);
+                      const initial=first?.storageGB ?? options[0];
+                      const awaitingRefresh = !first && refs.some(r => r.storageGB === initial && r.validThrough < today);
+                      return <div class="pg-market-price" data-market={m.id} hidden={m.id!=="US"}>
+                        <label class="pg-storage">Storage
+                          <select data-storage data-storage-market={m.id} aria-label={d.name+" storage"}>
+                            {options.length===0 && <option value="">Not verified</option>}
+                            {options.map(gb=><option value={String(gb)} selected={gb===initial}>{storage(gb)}</option>)}
+                          </select>
+                        </label>
+                        <details class="pg-fold pg-price-fold" data-price-box>
+                          <summary><div><span class="pg-micro">{shelf.id==="new" ? "New · manufacturer" : "Refurbished · reference"}</span>
+                          <strong data-price-summary>{first ? storage(first.storageGB)+" · "+money(first.amount,first.currency) : awaitingRefresh ? "Awaiting refresh" : "Price not verified"}</strong><small data-price-kind>{first ? kindLabel(first) : m.currency+" · check source"}</small></div><span>＋</span></summary>
+                          {refs.map(r => <div class="pg-price-row" data-price-row data-storage-gb={String(r.storageGB)} data-observed={r.checkedOn} data-expires={r.validThrough} data-summary={storage(r.storageGB)+" · "+money(r.amount,r.currency)} data-kind={kindLabel(r)} hidden={!fresh(r)}>
+                            <strong>{storage(r.storageGB)} · {money(r.amount,r.currency)}</strong><small>{kindLabel(r)} · {r.seller}</small>
+                            <small>{r.observedOn} (observed) · checked {r.checkedOn} · expires {r.validThrough}</small>
+                            {r.grade && <small>{r.grade} · {r.battery} · {r.warranty} warranty · {r.modelCode}</small>}
+                            {r.kind==="overseas-converted" && <small>Original: {money(r.originalAmount!,r.originalCurrency!)} in {country(r.sourceMarket)}. ECB rate {r.fxDate}. Not a local price; taxes/import costs excluded. <a href={r.fxSource} target="_blank" rel="noopener noreferrer">FX source ↗</a></small>}
+                            <small>{r.taxBasis}</small><small>{r.note}</small>{r.policyUrl && <a href={r.policyUrl} target="_blank" rel="noopener noreferrer">Seller policy ↗</a>}
+                            <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer">{r.kind==="overseas-converted"?"Overseas evidence":"Price source"} ↗</a>
+                          </div>)}
+                          <p class="pg-micro" data-price-empty hidden={!!first}>{awaitingRefresh ? "The dated reference has expired. Awaiting refresh." : "No current qualifying reference for this storage and market."}</p>
+                        </details>
+                      </div>;
+                    })}
+                    <div class="pg-decision">
+                      <strong>Still unsure?</strong><p>Compare compatible models. Our verdict draws on Generational Leap (GL), Value Matrix (VM) and independent third-party reviews, giving you confidence for a better decision today and a balanced tomorrow.</p>
+                      <a class="pg-action pg-comparison" data-compare href={comparisonLink+"?"+new URLSearchParams({from:"gallery",mode:"brands",journey:"explore",intent:"researching",cat:"phones",region:"US",brand:d.brand,model:d.id,track:shelf.id}).toString()} data-astro-reload>Select for comparison →</a>
+                    </div>
+                    <div class="pg-decision">
+                      <strong>Ready to buy?</strong><p>Explore the seller’s offer — price, availability, condition, warranty, delivery and return terms.</p>
+                      <p><b>Our disclosure:</b> ONOCRA does not sell devices or receive commissions from these links. Our guidance is independent and unbiased. Offers and final purchase terms must be confirmed directly with the seller.</p>
+                      {markets.map(m=>{
+                        const refs=pricesFor(d,m.id).flatMap(purchaseLinks);
+                        return <div class="pg-buy-panel" data-market={m.id} hidden={m.id!=="US"}>
+                          {refs.map(r=><a class="pg-action pg-buy-action" href={r.sourceUrl} data-buy-row data-storage-gb={String(r.storageGB)} data-observed={r.checkedOn} data-expires={r.validThrough} target="_blank" rel="noopener noreferrer" hidden>Choose to buy ↗</a>)}
+                          <div data-buy-empty><button class="pg-action pg-buy-action" type="button" disabled>Choose to buy</button><p class="pg-micro">No current qualifying local purchase link for this storage and market. Overseas figures are comparison only.</p>
+                            {shelf.id==="new" && <a class="pg-micro" href={official[d.brand]?.[m.id]} target="_blank" rel="noopener noreferrer">Browse regional manufacturer catalogue ↗</a>}
+                          </div>
+                        </div>;
+                      })}
+                    </div>
+                  </div>
+                </article>;
+              })}
+            </div>
+            <p class="pg-empty" data-shelf-empty hidden>No matching models in this shelf.</p>
+            <div class="pg-more"><button type="button" data-more hidden={shelf.items.length<=4}>Show more {shelf.label.toLowerCase()} ↓</button></div>
+          </section>
+        ))}
+      </section>
+    ))}
+    <p class="pg-footer-note">ONOCRA · Compare independently. Choose with confidence. <a href="/phones/#choose-stores" data-astro-reload>Stores &amp; buying platforms →</a></p>
+  </main>
+  <PhonesFooter />
+</Layout>
+<style>
+  .pg{--ink:#153c34;--muted:#526b61;--surface:#fffdf8;--panel:#f1f6ee;--edge:#cddbd0;--teal:#0d5c63;--gold:#916b23;--button:#fff;--buy:#f3ead5;--buyink:#4d3810;color:var(--ink);width:min(calc(100% - 1.5rem),1400px);margin:1rem auto 3rem;font-family:var(--font-manrope,system-ui,sans-serif)}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg{--ink:#f1f5e9;--muted:#bad0c4;--surface:#1d302b;--panel:#263d35;--edge:#48675c;--teal:#86d8d0;--gold:#f1cf82;--button:#102d27;--buy:#493a20;--buyink:#ffe9b3}
+  .pg *{box-sizing:border-box}.pg [hidden]{display:none!important}.pg a{color:var(--teal)}.pg a:focus-visible,.pg button:focus-visible,.pg summary:focus-visible,.pg select:focus-visible,.pg input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .pg-crumb{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;margin-bottom:8px;color:var(--muted)}.pg-crumb a{text-decoration:none}
+  .pg-hero{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .pg-kicker{font-size:10px;letter-spacing:.13em;font-weight:800;color:var(--gold);margin:0 0 3px}
+  .pg h1{font:700 clamp(25px,3vw,37px)/1.15 Georgia,serif;margin:0}.pg-hero p:not(.pg-kicker){font-size:12px;margin:4px 0 0;color:var(--muted)}
+  .pg-nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pg-nav>a,.pg-clear{border:1px solid var(--edge);border-radius:999px;padding:6px 11px;font-size:11px;font-weight:700;text-decoration:none;background:var(--surface);cursor:pointer;color:var(--ink)}
+  .pg-toolbar{margin-top:9px;padding:9px;display:flex;flex-wrap:wrap;gap:8px;border:1px solid var(--edge);background:var(--surface);border-radius:10px}
+  .pg-toolbar label{flex:1 1 155px;min-width:0;font-size:10px;font-weight:750;display:grid;gap:3px}.pg-toolbar select,.pg-toolbar input{width:100%;min-width:0;border:1px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:7px;padding:6px;font:inherit;font-size:12px;min-height:34px}
+  .pg-policy,.pg-footer-note{font-size:11px;color:var(--muted);line-height:1.55;margin:8px 2px 12px}.pg-policy span{display:block;font-weight:650}
+  .pg-selection{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:9px 12px;margin:0 0 10px;font-size:12px}.pg-selection p{margin:3px 0}.pg-selection small{color:var(--muted);font-size:10px}
+  .pg-brand{margin:18px 0 22px}.pg-brand-head{display:flex;align-items:center;justify-content:space-between;border-radius:10px 10px 0 0;background:var(--teal);color:var(--button);padding:8px 13px}.pg-brand-head h2{font:700 20px/1.15 Georgia,serif;margin:0;color:inherit}.pg-brand-head span{font-size:11px}
+  .pg-shelf{border:1px solid var(--edge);background:var(--panel);border-radius:0 0 11px 11px;padding:9px;margin-bottom:7px}.pg-brand-head+.pg-shelf{border-top:0}
+  .pg-shelf-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:8px}.pg-shelf-head h3{font:700 17px/1.15 Georgia,serif;margin:0;color:var(--ink)}.pg-shelf-head p{font-size:10px;color:var(--muted);margin:3px 0 0}.pg-shelf-head>span{font-size:10px;white-space:nowrap;color:var(--muted)}
+  .pg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;align-items:start}.pg-card{background:var(--surface);border:1px solid var(--edge);border-radius:10px;min-width:0;overflow:hidden;box-shadow:0 2px 6px #133a3410}
+  .pg-photo{height:clamp(235px,28vw,350px);padding:6px;display:grid;place-items:center;background:#f8f8f4;overflow:hidden;border-bottom:1px solid var(--edge);position:relative}
+  .pg-photo img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;padding:5px;opacity:0}.pg-photo img[data-loaded="yes"]{opacity:1}
+  .pg-placeholder{display:grid;place-items:center;gap:4px;text-align:center;color:#668076;font-size:10px}
+  .pg-card-body{display:grid;gap:5px;padding:8px}.pg-name{display:flex;justify-content:space-between;gap:3px;align-items:center;font-size:10px;font-weight:750;color:var(--gold);text-transform:uppercase;letter-spacing:.04em}
+  .pg-card h4{font-size:14px;color:var(--ink);margin:0;line-height:1.2;overflow-wrap:anywhere}
+  .pg-fold{border:1px solid var(--edge);border-radius:6px;background:var(--panel);font-size:11px}.pg-fold summary{padding:6px 7px;font-size:11px;font-weight:750;cursor:pointer;color:var(--teal);display:flex;justify-content:space-between;gap:4px;align-items:center;list-style:none}.pg-fold summary::-webkit-details-marker,.pg-buy summary::-webkit-details-marker{display:none}.pg-fold[open]>summary{border-bottom:1px solid var(--edge)}
+  .pg-fold[open]>summary>span:last-child{transform:rotate(45deg)}.pg-specs{margin:0;padding:3px 7px;line-height:1.4}.pg-specs>div{display:grid;grid-template-columns:minmax(55px,.7fr) minmax(0,1.3fr);gap:4px;padding:4px 0;border-bottom:1px solid var(--edge)}.pg-specs>div:last-child{border:0}.pg-specs dt{font-weight:700}.pg-specs dd{margin:0;overflow-wrap:anywhere}.pg-specs a{display:inline-block;font-size:9px}
+  .pg-micro{font-size:10px;color:var(--muted);line-height:1.4;margin:0;overflow-wrap:anywhere}.pg-fold .pg-micro:not(summary *){padding:5px 7px}
+  .pg-price-fold summary>div{display:grid;gap:2px;min-width:0}.pg-price-fold summary strong{font-size:13px;color:var(--ink)}.pg-price-fold summary small{font-size:9px;color:var(--muted);font-weight:600}
+  .pg-price-row{display:grid;gap:3px;padding:6px 7px;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}.pg-price-row small{color:var(--muted);font-size:10px;line-height:1.4}.pg-price-row a{font-size:10px}
+  .pg-action{display:flex;width:100%;align-items:center;justify-content:center;gap:5px;min-height:31px;border-radius:7px;font:750 11px/1.25 var(--font-manrope,system-ui,sans-serif);text-decoration:none;cursor:pointer;padding:6px 5px;border:1px solid transparent;text-align:center}
+  .pg .pg-comparison{background:var(--teal);color:var(--button)}.pg-comparison[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:1px}.pg-buy{min-width:0}.pg-buy-action{background:var(--buy);color:var(--buyink);border:1px solid var(--gold);list-style:none}.pg-buy-panel{display:grid;gap:5px;padding:6px;background:var(--panel);border:1px solid var(--edge);border-radius:6px;margin-top:3px}.pg-buy-panel>div{display:grid;gap:2px;font-size:10px;overflow-wrap:anywhere}.pg-buy-panel small{color:var(--muted);font-size:10px}
+  .pg-storage{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;padding:0 0 5px}.pg-storage select{flex:1;min-width:0;font:inherit;padding:4px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:5px;min-height:27px}
+  .pg-decision{display:grid;gap:3px;padding-top:4px;border-top:1px solid var(--edge)}.pg-decision>strong{font-size:11px;color:var(--ink)}.pg-decision>p{font-size:10px;line-height:1.35;color:var(--muted);margin:0}.pg-buy-panel{padding:0;border:0;background:transparent;border-radius:0;margin:0}.pg-buy-panel .pg-buy-action{color:var(--buyink);text-decoration:none}.pg-buy-panel button:disabled{opacity:.6;cursor:not-allowed}.pg-buy-panel [data-buy-empty]{display:grid;gap:3px}
+  .pg-selection .pg-comparison{width:auto;padding:6px 12px;font-size:11px}.pg-historical{font-size:9px}.pg-more{text-align:center;margin-top:8px}.pg-more button{border:1px solid var(--edge);border-radius:999px;background:var(--surface);color:var(--teal);font-size:11px;font-weight:750;padding:6px 12px;cursor:pointer}.pg-empty{color:var(--muted);font-size:12px;padding:10px}
+  @media(max-width:1050px){.pg-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pg-photo{height:clamp(210px,29vw,310px)}}
+  @media(max-width:720px){.pg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pg-photo{height:clamp(190px,40vw,280px)}.pg-card-body{padding:7px}.pg-shelf{padding:6px}.pg-shelf-head{align-items:flex-start}.pg-shelf-head>span{white-space:normal}}
+  @media(max-width:370px){.pg-grid{grid-template-columns:1fr}.pg-photo{height:290px}}
+</style>
+<script is:inline data-astro-rerun>
+(() => {
+  const root=document.querySelector("[data-phone-gallery]");
+  if(!root || root.dataset.ready==="yes") return;
+  root.dataset.ready="yes";
+  const $=s=>root.querySelector(s), all=(s,r=root)=>Array.from(r.querySelectorAll(s));
+  const region=$("[data-region]"), brand=$("[data-brand-filter]"), track=$("[data-track-filter]"), search=$("[data-search]");
+  const shelves=all("[data-shelf]"), cards=all("[data-card]");
+  const markets=["US","UK","DE"], page=4, limits=new Map(shelves.map(s=>[s,page]));
+  const url=new URL(location.href);
+  if(markets.includes(url.searchParams.get("region"))) region.value=url.searchParams.get("region");
+  if(["Apple","Samsung"].includes(url.searchParams.get("brand"))) brand.value=url.searchParams.get("brand");
+  if(["new","refurbished"].includes(url.searchParams.get("condition"))) track.value=url.searchParams.get("condition");
+  if(url.searchParams.has("q")) search.value=url.searchParams.get("q").slice(0,120);
+  const safeDay=()=>new Date().toISOString().slice(0,10);
+  const fresh=(el)=>el.dataset.observed<=safeDay() && safeDay()<=el.dataset.expires;
+  function loadPhoto(card){
+    const img=card.querySelector("[data-gallery-photo]");
+    if(!img || img.dataset.started==="yes")return;
+    img.dataset.started="yes";
+    let paths=[];try{paths=JSON.parse(img.dataset.candidates||"[]")}catch{}
+    let i=0;const placeholder=card.querySelector("[data-placeholder]");
+    const next=()=>{
+      if(i<paths.length){img.src=paths[i++];return;}
+      img.hidden=true;if(placeholder){placeholder.hidden=false;const text=placeholder.querySelector("span");if(text)text.textContent="Model photograph pending";}
+    };
+    img.addEventListener("load",()=>{img.dataset.loaded="yes";if(placeholder)placeholder.hidden=true;});
+    img.addEventListener("error",next);next();
+  }
+  function prices(){
+    all("[data-market]").forEach(panel=>panel.hidden=panel.dataset.market!==region.value);
+    cards.forEach(card=>{
+      const market=region.value;
+      const storage=card.querySelector('[data-storage-market="'+market+'"]')?.value || "";
+      const compare=card.querySelector("[data-compare]");
+      const p=new URLSearchParams({from:"gallery",mode:"brands",journey:"explore",intent:"researching",cat:"phones",region:market,brand:card.dataset.brand,model:card.dataset.model,track:card.dataset.track});
+      if(storage)p.set("storageGB",storage);
+      compare.href="/phones/reviews/models/?"+p.toString();
+      const box=card.querySelector('.pg-market-price[data-market="'+market+'"] [data-price-box]');
+      if(box){
+        const rows=all("[data-price-row]",box);
+        // Only show the selected storage's current reference; never substitute a different capacity.
+        rows.forEach(row=>row.hidden=!fresh(row)||row.dataset.storageGb!==storage);
+        const current=rows.find(row=>!row.hidden);
+        const expired=rows.some(row=>row.dataset.storageGb===storage&&row.dataset.expires<safeDay());
+        box.querySelector("[data-price-summary]").textContent=current?current.dataset.summary:expired?"Awaiting refresh":"Price not verified";
+        box.querySelector("[data-price-kind]").textContent=current?current.dataset.kind:"Check source";
+        const empty=box.querySelector("[data-price-empty]");
+        empty.hidden=!!current;
+        empty.textContent=expired?"The dated reference has expired. Awaiting refresh.":"No current qualifying reference for this storage and market.";
+      }
+      const panel=card.querySelector('.pg-buy-panel[data-market="'+market+'"]');
+      if(panel){
+        const rows=all("[data-buy-row]",panel);
+        let shown=false;
+        rows.forEach(row=>{row.hidden=!fresh(row)||row.dataset.storageGb!==storage;if(!row.hidden)shown=true;});
+        panel.querySelector("[data-buy-empty]").hidden=shown;
+      }
+    });
+  }
+  function render(){
+    const words=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    all("[data-brand-section]").forEach(section=>section.hidden=!!brand.value&&section.dataset.brandSection!==brand.value);
+    shelves.forEach(shelf=>{
+      const parentHidden=!!brand.value && shelf.closest("[data-brand-section]").dataset.brandSection!==brand.value;
+      shelf.hidden=!!track.value&&track.value!==shelf.dataset.track;
+      let matches=0,shown=0;
+      all("[data-card]",shelf).forEach(card=>{
+        const ok=words.every(word=>card.dataset.match.includes(word));
+        if(ok)matches++;
+        const visible=ok&&matches<=limits.get(shelf);
+        card.hidden=!visible;
+        if(visible&&!shelf.hidden&&!parentHidden){shown++;loadPhoto(card);}
+      });
+      shelf.querySelector("[data-shelf-count]").textContent="Showing "+(shelf.hidden||parentHidden?0:shown)+" of "+matches;
+      shelf.querySelector("[data-more]").hidden=matches<=limits.get(shelf);
+      shelf.querySelector("[data-shelf-empty]").hidden=matches!==0;
+    });
+    prices();
+    try{
+      const u=new URL(location.href);
+      [["region",region.value==="US"?"":region.value],["brand",brand.value],["condition",track.value],["q",search.value.trim()]].forEach(([k,v])=>v?u.searchParams.set(k,v):u.searchParams.delete(k));
+      if(u.href!==location.href)history.replaceState(history.state,"",u.href);
+    }catch{}
+  }
+  const reset=()=>{shelves.forEach(s=>limits.set(s,page));render();};
+  region.addEventListener("change",render);brand.addEventListener("change",reset);track.addEventListener("change",reset);search.addEventListener("input",reset);
+  shelves.forEach(s=>s.querySelector("[data-more]").addEventListener("click",()=>{limits.set(s,limits.get(s)+page);render();}));
+  all("[data-storage]").forEach(select=>select.addEventListener("change",prices));
+  window.addEventListener("pageshow",prices);
+  root.addEventListener("click",e=>{
+    const buy=e.target.closest?.("[data-buy-row]");
+    if(buy&&!fresh(buy)){e.preventDefault();prices();}
+  });
+  let lastDay=safeDay();
+  const expiryTimer=setInterval(()=>{
+    if(!root.isConnected){clearInterval(expiryTimer);return;}
+    if(safeDay()!==lastDay){lastDay=safeDay();prices();}
+  },60000);
+  root.addEventListener("toggle",e=>{if(e.target.tagName==="DETAILS"&&e.target.open)prices();},true);
+  render();
+})();
+</script>
