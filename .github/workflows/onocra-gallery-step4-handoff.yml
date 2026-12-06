@@ -1,0 +1,120 @@
+name: ONOCRA - Connect Gallery to Step 4
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: onocra-gallery-step4
+  cancel-in-progress: false
+
+jobs:
+  connect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply guarded Step 4 handoff
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import re,sys
+          p=Path(sys.argv[1]) if len(sys.argv)>1 else Path("src/pages/phones/reviews/models/index.astro")
+          s=p.read_text(encoding="utf-8")
+          marker="ONOCRA_GALLERY_HANDOFF_V2"
+          if marker in s:
+              print("Gallery handoff already present; no change")
+              raise SystemExit(0)
+          def insert_after(pattern, addition):
+              global s
+              matches=list(re.finditer(pattern,s,re.M))
+              if len(matches)!=1:
+                  raise SystemExit(f"Expected one Step 4 anchor; found {len(matches)}: {pattern}. No file changed.")
+              m=matches[0];s=s[:m.end()]+addition+s[m.end():]
+          def replace(pattern,replacement):
+              global s
+              s,n=re.subn(pattern,lambda m:replacement,s,flags=re.M)
+              if n!=1:
+                  raise SystemExit(f"Expected one Step 4 anchor; found {n}: {pattern}. No file changed.")
+
+          # Accept explicit gallery links without altering the normal Step 4 discovery rules.
+          insert_after(r"const\s+s\s*=\s*readState\(location\.search\)\s*;", """
+              // ONOCRA_GALLERY_HANDOFF_V2 — scoped to an explicit, existing catalogue identity.
+              const galleryQuery = new URLSearchParams(location.search);
+              const galleryRequested = galleryQuery.get("from") === "gallery"
+                ? resolvePhoneId(galleryQuery.get("model")) : "";
+              const galleryStorage = galleryQuery.get("storageGB") || "";
+              const galleryStorageGB = /^\\d{1,5}$/.test(galleryStorage) && Number(galleryStorage) > 0
+                ? galleryStorage : "";
+          """)
+          replace(r"if\s*\(\s*d\.v19Target\s*\)\s*(?:\{\s*)?return\s+d\.v19Primary\s*===\s*true\s*;(?:\s*\})?(?=\s*if\s*\(d\.year|\s*if\s*\(\s*d\.year)",
+          """if (d.v19Target) {
+                  // The normal primary inventory remains unchanged. A deliberate gallery
+                  // selection may additionally anchor a historical source-linked model.
+                  return d.v19Primary === true || (d.v19Reference === true && d.id === galleryRequested);
+                }""")
+          # Preserve the original Step 5 link and add the scoped gallery state.
+          insert_after(r"next\.href\s*=\s*stepUrl\(\s*[\"']verdict[\"']\s*,\s*prior\s*\)\s*;", """
+                if (galleryRequested && primary === galleryRequested) {
+                  const handoff = new URL(next.href, location.origin);
+                  const selected = byId.get(primary);
+                  handoff.searchParams.set("from", "gallery");
+                  if (selected) handoff.searchParams.set("track",
+                    selected.year >= new Date().getFullYear() - 1 ? "new" : "refurbished");
+                  if (galleryStorageGB) handoff.searchParams.set("storageGB", galleryStorageGB);
+                  next.href = handoff.pathname + handoff.search;
+                }
+          """)
+          insert_after(r"const\s+initialPhone\s*=\s*byId\.get\(primary\)\s*;", """
+              if (initialPhone && primary === galleryRequested) {
+                openId = primary;
+                const note = el("p", "s4-evidence-note",
+                  "Selected from Phones Gallery: " + displayName(initialPhone)
+                  + (galleryStorageGB ? " · " + galleryStorageGB + " GB (selected storage)" : "")
+                  + " · " + (initialPhone.year >= new Date().getFullYear() - 1 ? "New" : "Refurbished")
+                  + ". Choose compatible alternatives below. Regional configuration and price are checked separately.");
+                const guide = root.querySelector(".s4-guide");
+                if (guide) guide.after(note);
+                else root.prepend(note);
+              }
+          """)
+          # Ensure the entry starts in Compare, with the original discovery state left intact.
+          # No changes to any rating, price, verdict or recommendation calculation.
+          p.write_text(s,encoding="utf-8")
+          print("Patched Step 4 gallery handoff only:",p)
+          PYTHON
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.1
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build existing site
+        run: pnpm run build
+      - name: Commit only the validated Step 4 patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          path=src/pages/phones/reviews/models/index.astro
+          if git diff --quiet -- "$path"; then
+            echo "Handoff already installed; no commit needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$path"
+          test "$(git diff --cached --name-only)" = "$path"
+          git commit -m "ONOCRA: connect Gallery selections to Step 4"
+          git push origin HEAD:main
