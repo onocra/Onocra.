@@ -1,0 +1,296 @@
+# One-time repair. Create this file on the existing Phase 2 branch only:
+# .github/workflows/onocra-phase2-format-repair.yml
+name: ONOCRA - Phase 2 final code repair
+
+on:
+  push:
+    branches:
+      - onocra/image-optimization-phase2-47622170310-1
+    paths:
+      - .github/workflows/onocra-phase2-format-repair.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: onocra-phase2-format-repair
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    if: github.ref == 'refs/heads/onocra/image-optimization-phase2-47622170310-1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out the exact Phase 2 commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@10.11.1 --activate
+          pnpm --version
+          pnpm install --frozen-lockfile
+
+      - name: Repair the four known syntax errors
+        shell: bash
+        run: |
+          python - <<'PYTHON'
+          from pathlib import Path
+          import re
+
+          def read(path):
+              raw = path.read_bytes()
+              newline = "\r\n" if b"\r\n" in raw else "\n"
+              return raw.decode("utf-8").replace("\r\n", "\n"), newline
+
+          def save(path, original, revised, newline):
+              if revised != original:
+                  path.write_bytes(revised.replace("\n", newline).encode("utf-8"))
+                  print(f"Repaired: {path}")
+              else:
+                  print(f"Already repaired: {path}")
+
+          # 1. Phones Hub: repair only the single V9 CSS block that
+          # contains literal backslash-n separators. Never alter JS strings.
+          p = Path("src/pages/phones/index.astro")
+          old, nl = read(p)
+          lines = old.splitlines(keepends=True)
+          matches = [
+              i for i, line in enumerate(lines)
+              if line.startswith(r"\n<style>\n/*")
+              and "V9" in line
+              and "robust media correction" in line
+              and r"\n</style>\n" in line
+          ]
+          if len(matches) == 1:
+              i = matches[0]
+              lines[i] = lines[i].replace(r"\n", "\n")
+              revised = "".join(lines)
+          elif not matches and "V9" in old and "robust media correction" in old:
+              if any("robust media correction" in line and r"\n" in line
+                     for line in old.splitlines()):
+                  raise RuntimeError("Unexpected Phones Hub CSS shape; review manually.")
+              revised = old
+          else:
+              raise RuntimeError("Could not safely identify the approved Phones Hub CSS.")
+          save(p, old, revised, nl)
+
+          # 2. FlowShell: Astro already restricts the refresh button to Step 1.
+          # Move its script outside the markup expression, and restrict the
+          # DOM query to that exact page. Preserve the existing click handler.
+          p = Path("src/components/Reviews/FlowShell.astro")
+          old, nl = read(p)
+          wrapper = re.compile(
+              r"(?ms)^  \{phoneReview && step === 1 && \(\n"
+              r"(    <script is:inline data-astro-rerun>\n.*?^    </script>)\n  \)\}"
+          )
+          matches = list(wrapper.finditer(old))
+          selector = 'document.querySelector("[data-phone-review-refresh]")'
+          guarded = (
+              "document.querySelector("
+              "'main.flow--phone-review[data-review-shell-step=\"1\"] "
+              "[data-phone-review-refresh]')"
+          )
+          if len(matches) == 1:
+              block = matches[0].group(1)
+              if block.count(selector) != 1 or "button.dataset.refreshBound" not in block:
+                  raise RuntimeError("Unexpected FlowShell refresh script; review manually.")
+              block = block.replace(selector, guarded, 1)
+              block = "\n".join(
+                  line[2:] if line.startswith("  ") else line
+                  for line in block.split("\n")
+              )
+              revised = old[:matches[0].start()] + block + old[matches[0].end():]
+          elif not matches and (
+              'data-review-shell-step="1"] [data-phone-review-refresh]' in old
+              or ('<script is:inline data-astro-rerun>' in old and
+                  'button.dataset.refreshBound' in old and selector in old)
+          ):
+              revised = old
+          else:
+              raise RuntimeError("Could not safely identify the FlowShell refresh script.")
+          save(p, old, revised, nl)
+
+          # 3 and 4. These are documentation examples, not executable files.
+          # Label the actual diff as diff and the incomplete sample as text.
+          # Keep every character inside the code examples intact.
+          def relabel_fence(path, predicate, language):
+              old, nl = read(path)
+              lines = old.splitlines(keepends=True)
+              found = []
+              i = 0
+              while i < len(lines):
+                  match = re.match(r"^([ \t]*)(`{3,}|~{3,})([^\n]*)\n?$", lines[i])
+                  if not match:
+                      i += 1
+                      continue
+                  indent, fence, info = match.groups()
+                  close = re.compile(
+                      r"^[ \t]*" + re.escape(fence[0]) +
+                      r"{" + str(len(fence)) + r",}[ \t]*\n?$"
+                  )
+                  j = i + 1
+                  while j < len(lines) and not close.match(lines[j]):
+                      j += 1
+                  if j == len(lines):
+                      raise RuntimeError(f"Unclosed Markdown fence: {path}, line {i + 1}")
+                  if predicate("".join(lines[i+1:j])):
+                      found.append((i, indent, fence, info))
+                  i = j + 1
+              if len(found) != 1:
+                  raise RuntimeError(f"Expected one matching code example in {path}; found {len(found)}")
+              i, indent, fence, info = found[0]
+              info = info.strip()
+              parts = info.split(None, 1)
+              extra = (" " + parts[1]) if len(parts) > 1 else ""
+              if not parts or parts[0] != language:
+                  ending = "\n" if lines[i].endswith("\n") else ""
+                  lines[i] = indent + fence + language + extra + ending
+              save(path, old, "".join(lines), nl)
+
+          relabel_fence(
+              Path("src/content/posts/_releases/astro-paper-2.md"),
+              lambda block: "postImportResult = import.meta.glob" in block
+                  and bool(re.search(r"(?m)^\s*-\s*const postImportResult", block)),
+              "diff",
+          )
+          relabel_fence(
+              Path("src/content/posts/how-to-integrate-giscus-comments.md"),
+              lambda block: "GiscusProps" in block
+                  and bool(re.search(r"(?m)^\s*\.\.\.\s*$", block)),
+              "text",
+          )
+          PYTHON
+
+      - name: Format with the repository's own Prettier
+        run: pnpm exec prettier --write .
+
+      - name: Verify lint
+        run: pnpm run lint
+
+      - name: Verify code format
+        run: pnpm run format:check
+
+      - name: Capture reviewed source changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$(git diff --name-only --diff-filter=D)" ]; then
+            echo "Unexpected tracked file deletion. Stopping."
+            exit 1
+          fi
+          # Do not stage image assets, generated or newly downloaded files.
+          python - <<'PYTHON'
+          import subprocess
+          from pathlib import Path
+          raw = subprocess.check_output(["git", "diff", "--name-only", "-z"])
+          paths = [p.decode() for p in raw.split(b"\0") if p]
+          forbidden = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico",
+                       ".mp4", ".webm", ".woff", ".woff2", ".ttf", ".zip"}
+          for p in paths:
+              if Path(p).suffix.lower() in forbidden:
+                  raise RuntimeError(f"Unexpected asset change: {p}")
+              Path(p).read_text(encoding="utf-8")
+          print(f"Tracked text files updated: {len(paths)}")
+          PYTHON
+          git add -u
+          git diff --cached --stat
+
+      - name: Build the project
+        run: pnpm run build
+
+      - name: Prepare small recovery artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep build-generated output out of the repair commit.
+          git diff --quiet || {
+            echo "Build changed a tracked file after staging. Stopping."
+            exit 1
+          }
+          backup="$RUNNER_TEMP/onocra-phase2-repair"
+          mkdir -p "$backup/workflows"
+          git diff --cached --binary > "$backup/phase2-format-repair.patch"
+          while IFS= read -r -d '' path; do
+            cp -- "$path" "$backup/workflows/$(basename "$path")"
+          done < <(git diff --cached --name-only -z -- .github/workflows)
+          git diff --cached --stat > "$backup/changes.txt"
+
+      - name: Save verified code-only recovery files
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-verified-format-repair
+          path: ${{ runner.temp }}/onocra-phase2-repair/
+          retention-days: 7
+
+      - name: Commit and push only to Phase 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="onocra/image-optimization-phase2-47622170310-1"
+          target="refs/heads/$branch"
+          if [ "$GITHUB_REF" != "$target" ]; then
+            echo "Wrong branch. No changes pushed."
+            exit 1
+          fi
+          if git diff --cached --quiet; then
+            echo "No source corrections needed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Abort if someone changed this branch while the repair was running.
+          remote_before="$(git ls-remote origin "$target" | cut -f1)"
+          if [ "$remote_before" != "$GITHUB_SHA" ]; then
+            echo "Branch advanced; do not overwrite a newer commit."
+            exit 1
+          fi
+          git commit -m "ONOCRA: repair syntax and format Phase 2 after merge"
+          # No force push. GitHub sometimes restricts bot edits to workflows.
+          # If that is the exact rejection, save the checked source changes
+          # without the workflow edits; those small files are in the artifact.
+          push_log="$RUNNER_TEMP/onocra-push.log"
+          if git push origin "HEAD:$target" > "$push_log" 2>&1; then
+            cat "$push_log"
+            {
+              echo "## Phase 2 repair complete"
+              echo "Lint, format check and full build passed before the push."
+              echo "All changes were pushed only to the Phase 2 branch."
+              echo "Check Pull Request #2. Approve the CI workflow run if GitHub requests approval."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            cat "$push_log"
+            remote_now="$(git ls-remote origin "$target" | cut -f1)"
+            if [ "$remote_now" != "$GITHUB_SHA" ]; then
+              echo "Remote changed; stopping safely."
+              exit 1
+            fi
+            if ! grep -Eiq 'refus.*workflow|workflow.*permission|workflow.*scope' "$push_log"; then
+              echo "Push failed; use the recovery artifact for review."
+              exit 1
+            fi
+            git reset --soft "$GITHUB_SHA"
+            git restore --staged -- .github/workflows
+            if ! git diff --cached --quiet; then
+              git commit -m "ONOCRA: repair Phase 2 source and documentation formatting"
+              git push origin "HEAD:$target"
+            fi
+            {
+              echo "## Source repair complete; workflow files need manual formatting"
+              echo "All checks passed with the complete formatted tree."
+              echo "GitHub rejected automated workflow-file changes."
+              echo "Download the phase2-verified-format-repair artifact."
+              echo "Replace ONLY the files in its workflows folder under .github/workflows on Phase 2."
+              echo "Do not merge the PR until the ordinary CI and Cloudflare checks pass."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
