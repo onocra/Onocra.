@@ -23,7 +23,7 @@ const localeKey = locale;
 const t = createTranslator(locale, commonTranslations);
 const url = (path: string) => getLanguageURL(locale, path);
 // Resolve the localized route first, then append its exact section ID.
-const phoneMenuURL = (path: string) => {
+const hubMenuURL = (path: string) => {
   const [route, fragment] = path.split("#", 2);
   return url(route) + (fragment ? `#${fragment}` : "");
 };
@@ -182,6 +182,11 @@ const HUBS: Hub[] = [
       compare: "internet/#reviews",
       choose: "internet/#choose",
     },
+    extras: [
+      { label: "Diagnostics & Guides", path: "guides/" },
+      { label: "Digital Parenting", path: "internet/#parenting-heading" },
+      { label: "Reviews & Comparisons", path: "internet/#reviews" },
+    ],
   },
   {
     id: "computers",
@@ -192,10 +197,15 @@ const HUBS: Hub[] = [
     icon: '<rect x="4" y="5" width="16" height="11" rx="1.6"></rect><path d="M2 19.5h20"></path>',
     to: {
       fix: "computers/#fix",
-      decode: "computers/#decode",
-      compare: "computers/#compare",
+      decode: "computers/#device-heading",
+      compare: "computers/#reviews",
       choose: "computers/#choose",
     },
+    extras: [
+      { label: "Diagnostics & Guides", path: "guides/" },
+      { label: "Digital Parenting", path: "computers/#family-heading" },
+      { label: "Reviews & Comparisons", path: "computers/#reviews" },
+    ],
   },
   {
     id: "safety",
@@ -211,6 +221,7 @@ const HUBS: Hub[] = [
       choose: "safety/#choose",
     },
     extras: [
+      { label: "Diagnostics & Guides", path: "guides/" },
       { label: "Digital Parenting", path: "safety/#parenting-heading" },
       { label: "Reviews & Comparisons", path: "safety/#reviews" },
     ],
@@ -228,7 +239,10 @@ const hubs = HUBS.map((h) => {
     title: displayTitle,
     short: displayShort,
     href,
-    active: !!h.home && currentPath.startsWith(url(h.home).replace(/\/$/, "")),
+    active: !!h.home && (
+      currentPath.replace(/\/+$/, "") === url(h.home).replace(/\/+$/, "") ||
+      currentPath.startsWith(url(h.home).replace(/\/+$/, "") + "/")
+    ),
     actions: ACTIONS.map((a) => {
       const label = t(a.label);
       const hint = t(a.hint);
@@ -237,16 +251,14 @@ const hubs = HUBS.map((h) => {
         label,
         hint,
         href: h.to?.[a.id]
-          ? (h.id === "phones" ? phoneMenuURL(h.to[a.id]!) : url(h.to[a.id]!))
+          ? hubMenuURL(h.to[a.id]!)
           : searchFor(`${displayShort} ${label.toLowerCase()}`),
       };
     }),
     extras: (h.extras ?? []).map((e) => ({
       ...e,
       label: localeKey === "de" && e.label === "Diagnostics & Guides" ? "Diagnose & Ratgeber" : t(e.label),
-      href: h.id === "phones"
-        ? phoneMenuURL(e.path)
-        : e.path.startsWith("#") ? `${homeURL}${e.path}` : url(e.path),
+      href: e.path.startsWith("#") ? `${homeURL}${e.path}` : hubMenuURL(e.path),
     })),
   };
 });
@@ -460,6 +472,7 @@ const hubs = HUBS.map((h) => {
               type="button"
               class:list={["hb-pill", { "is-active": h.active }]}
               data-hb-toggle
+              data-onocra-prefetch={h.href}
               aria-expanded="false"
               aria-haspopup="true"
               aria-controls={`onocra-home-hb-${h.id}`}
@@ -477,7 +490,7 @@ const hubs = HUBS.map((h) => {
               <ul class="hb-actions">
                 {h.actions.map((a) => (
                   <li>
-                    <a href={a.href} class={`hb-act hb-act-${a.id}`} data-astro-reload={h.id === "phones" ? "" : undefined}>
+                    <a href={a.href} class={`hb-act hb-act-${a.id}`} data-astro-reload data-astro-prefetch="false">
                       <span class="hb-act-ico">
                         <svg viewBox="0 0 24 24" aria-hidden="true" set:html={a.icon} />
                       </span>
@@ -494,11 +507,12 @@ const hubs = HUBS.map((h) => {
                 <div class="hb-extras">
                   <span>{locale === "de" ? `Auch in ${h.short}` : `Also in ${h.short}`}</span>
                   {h.extras.map((e) => (
-                    <a href={e.href} data-astro-reload={h.id === "phones" ? "" : undefined}>{e.label}</a>
+                    <a href={e.href} data-astro-reload data-astro-prefetch="false">{e.label}</a>
                   ))}
                 </div>
               )}
-              <a class="hb-all" href={h.href} aria-label={locale === "de" ? `${h.short} öffnen` : `Open ${h.short}`} title={locale === "de" ? `${h.short} öffnen` : `Open ${h.short}`}>
+              <a class="hb-all" href={h.href} data-astro-reload data-astro-prefetch="false" aria-label={locale === "de" ? `${h.short} öffnen` : `Open ${h.short}`} title={locale === "de" ? `${h.short} öffnen` : `Open ${h.short}`}>
+                <span class="hb-entry-signature" aria-hidden="true">TechnoNavigation Made Easy</span>
                 <svg class="hb-entry-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
               </a>
             </div>
@@ -2738,9 +2752,9 @@ header.onocra-home-header .hb-all:focus-visible {
 
 
 <style is:global>
-/* Phones dropdown only: match the approved light-ivory panel tone,
+/* All four dropdowns: match the approved Phones light-ivory panel tone,
    with dark, readable type even when the header is in dark appearance. */
-.hubbar #onocra-home-hb-phones .hb-extras a {
+header.onocra-home-header .hb-drop[id^="onocra-home-hb-"] .hb-extras a {
   box-sizing:border-box!important;
   background:#fffcf4!important;
   color:#294439!important;
@@ -2750,14 +2764,43 @@ header.onocra-home-header .hb-all:focus-visible {
   font-weight:700!important;
   opacity:1!important;
 }
-.hubbar #onocra-home-hb-phones .hb-extras a:hover,
-.hubbar #onocra-home-hb-phones .hb-extras a:focus-visible {
+header.onocra-home-header .hb-drop[id^="onocra-home-hb-"] .hb-extras a:hover,
+header.onocra-home-header .hb-drop[id^="onocra-home-hb-"] .hb-extras a:focus-visible {
   background:#f4e9d0!important;
   color:#173d32!important;
   border-color:#9b814e!important;
 }
-.hubbar #onocra-home-hb-phones .hb-extras a:focus-visible {
+header.onocra-home-header .hb-drop[id^="onocra-home-hb-"] .hb-extras a:focus-visible {
   outline:2px solid #9b814e!important;
   outline-offset:2px;
+}
+</style>
+
+
+<style is:global>
+/* V8: understated ONOCRA signature on the existing open-domain link.
+   The arrow stays at the right and the whole row remains clickable. */
+header.onocra-home-header .hb-drop .hb-all {
+  justify-content:space-between!important;
+  gap:8px!important;
+  min-width:0!important;
+}
+header.onocra-home-header .hb-drop .hb-entry-signature {
+  flex:1 1 auto;
+  min-width:0;
+  font-family:"Segoe Script","Segoe Print","Brush Script MT",Georgia,serif!important;
+  font-size:11px!important;
+  font-style:italic!important;
+  font-weight:600!important;
+  letter-spacing:.005em;
+  line-height:1.35;
+  color:#806340!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.8);
+  text-decoration:none!important;
+  overflow-wrap:normal;
+}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) header.onocra-home-header .hb-drop .hb-entry-signature {
+  color:#dbc69a!important;
+  text-shadow:0 1px 0 rgba(0,0,0,.3);
 }
 </style>
