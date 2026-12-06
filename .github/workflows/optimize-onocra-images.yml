@@ -1,0 +1,184 @@
+# ONOCRA: manual, review-first asset optimisation (phase 1).
+# Save in .github/workflows/optimize-onocra-images.yml
+name: ONOCRA - Optimise Images (Phase 1)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  optimize:
+    # Only run against the default branch. Never commit directly to it.
+    if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out current source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image encoder
+        run: python -m pip install "Pillow>=11,<14"
+      - name: Convert audited images and update exact paths
+        shell: bash
+        run: |
+          python - <<'PYTHON'
+          from pathlib import Path
+          from io import BytesIO
+          import os
+          import re
+          from PIL import Image, ImageOps, features
+          
+          # Phase 1: audited filenames only. No originals are removed or overwritten.
+          # Each tuple: relative public path, max width, max height, lossless, quality.
+          targets = [
+              ("phonestablets.png", 1800, 1800, False, 88),
+              ("phonestablets-dark.png", 1800, 1800, False, 88),
+              ("internet/flag-us.png", 192, 192, True, 100),
+              ("internet/flag-uk.png", 192, 192, True, 100),
+              ("internet/flag-germany.png", 192, 192, True, 100),
+              *[(name + ".png", 384, 384, True, 100)
+                for name in ("apple", "samsung", "google", "motorola", "oneplus", "xiaomi")],
+              ("Header/logonamehero.png", 1400, 700, False, 94),
+              ("Header/logonamehero-dark.png", 1400, 700, False, 94),
+          ]
+          assert len(targets) == 13
+          if not features.check("webp"):
+              raise RuntimeError("Pillow was built without WebP support.")
+          if not Path("src").is_dir() or not Path("public").is_dir():
+              raise RuntimeError("Run from the Astro repository root.")
+          
+          # Only local, explicit public URLs in supported source files are replaced.
+          # Dynamic URL assembly, remote URLs and the original PNG files remain intact.
+          suffixes = {".astro", ".css", ".scss", ".sass", ".less", ".ts", ".tsx",
+                      ".js", ".jsx", ".mjs", ".cjs", ".json", ".html", ".md", ".mdx",
+                      ".vue", ".svelte"}
+          files = {}
+          for root in (Path("src"), Path("public")):
+              for p in root.rglob("*"):
+                  if not p.is_file() or p.is_symlink() or p.suffix.lower() not in suffixes:
+                      continue
+                  try:
+                      files[p] = p.read_bytes().decode("utf-8")
+                  except UnicodeDecodeError:
+                      continue
+          
+          originals = dict(files)
+          rows = []
+          total_before = total_after = 0
+          for relative, max_width, max_height, lossless, quality in targets:
+              source = Path("public") / relative
+              destination = source.with_name(source.stem + ".onocra-optimized.webp")
+              old_url = "/" + relative
+              new_url = "/" + destination.relative_to("public").as_posix()
+              # Avoid substituting inside /other/path, full external URLs or filenames.
+              pattern = re.compile(r"(?<![\w./:%-])" + re.escape(old_url) +
+                                   r"(?![\w.%-])")
+              referenced = [p for p, content in files.items() if pattern.search(content)]
+              if not source.is_file():
+                  rows.append((relative, "-", "-", "-", "Original not found; unchanged"))
+                  continue
+              if not referenced:
+                  rows.append((relative, "-", "-", "-", "No explicit local reference; unchanged"))
+                  continue
+              if destination.exists():
+                  rows.append((relative, "-", "-", "-", "Optimised filename already exists; unchanged"))
+                  continue
+              with Image.open(source) as im:
+                  if getattr(im, "n_frames", 1) != 1:
+                      rows.append((relative, "-", "-", "-", "Animated asset; unchanged"))
+                      continue
+                  image = ImageOps.exif_transpose(im)
+                  icc_profile = image.info.get("icc_profile")
+                  has_alpha = "A" in image.getbands() or "transparency" in image.info
+                  image = image.convert("RGBA" if has_alpha else "RGB")
+                  image.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
+                  options = {"format": "WEBP", "lossless": lossless, "quality": quality,
+                             "method": 6, "alpha_quality": 100}
+                  if icc_profile:
+                      options["icc_profile"] = icc_profile
+                  buf = BytesIO()
+                  image.save(buf, **options)
+                  data = buf.getvalue()
+                  with Image.open(BytesIO(data)) as check:
+                      check.load()
+                      if check.size != image.size:
+                          raise RuntimeError(f"Incorrect output dimensions: {relative}")
+                      if has_alpha and image.getchannel("A").getextrema()[0] < 255:
+                          if "A" not in check.getbands():
+                              raise RuntimeError(f"Transparency lost: {relative}")
+                          if check.convert("RGBA").getchannel("A").tobytes() != image.getchannel("A").tobytes():
+                              raise RuntimeError(f"Alpha channel changed: {relative}")
+              before = source.stat().st_size
+              after = len(data)
+              if after >= before:
+                  rows.append((relative, f"{before/1000:.1f}", f"{after/1000:.1f}", "-", "Not smaller; unchanged"))
+                  continue
+          
+              # New path is unique, existing PNG remains as a fallback and in version history.
+              with destination.open("xb") as out:
+                  out.write(data)
+              count = 0
+              for p in referenced:
+                  files[p], n = pattern.subn(new_url, files[p])
+                  count += n
+              total_before += before
+              total_after += after
+              reduction = (1 - after / before) * 100
+              rows.append((relative, f"{before/1000:.1f}", f"{after/1000:.1f}", f"{reduction:.1f}%", f"{count} references updated"))
+          
+          for p, content in files.items():
+              if content != originals[p]:
+                  p.write_bytes(content.encode("utf-8"))
+          
+          summary = [
+              "## ONOCRA image optimisation — phase 1",
+              "",
+              "Original PNGs are preserved; only explicit local references to smaller WebP copies have changed.",
+              "",
+              "| Original asset | Before (KB) | After (KB) | Reduction | Result |",
+              "|---|---:|---:|---:|---|",
+              *["| " + " | ".join(row) + " |" for row in rows],
+              "",
+              f"**Converted assets only:** {total_before/1_000_000:.2f} MB → {total_after/1_000_000:.2f} MB.",
+              f"**Source files changed:** {sum(content != originals[p] for p, content in files.items())}.",
+              "",
+              "This is asset-size reduction, not a measured website loading time. Preview the branch in both themes before merging.",
+          ]
+          if total_before:
+              summary.append(f"**Asset-size reduction:** {(1-total_after/total_before)*100:.1f}%.")
+          report = "\n".join(summary) + "\n"
+          print(report)
+          if os.environ.get("GITHUB_STEP_SUMMARY"):
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+                  out.write(report)
+          PYTHON
+      - name: Save changes to a separate review branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- src public)" ]; then
+            echo "No qualifying changes; no branch was created." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="onocra/image-optimization-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- src public
+          git diff --cached --check
+          git commit -m "ONOCRA: optimize audited PNG assets as WebP"
+          git push origin "HEAD:refs/heads/$branch"
+          {
+            echo ""
+            echo "### Review before deployment"
+            printf 'Branch: `%s`\n' "$branch"
+            echo ""
+            echo "[Create a pull request](https://github.com/${GITHUB_REPOSITORY}/compare/${GITHUB_REF_NAME}...${branch}?expand=1)"
+            echo ""
+            echo "Main has not been modified. Open a pull request, review the changes and test the preview before merging."
+          } >> "$GITHUB_STEP_SUMMARY"
