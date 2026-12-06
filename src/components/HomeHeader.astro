@@ -22,6 +22,11 @@ const locale = getSiteLanguage(Astro.url.pathname, Astro.currentLocale);
 const localeKey = locale;
 const t = createTranslator(locale, commonTranslations);
 const url = (path: string) => getLanguageURL(locale, path);
+// Resolve the localized route first, then append its exact section ID.
+const phoneMenuURL = (path: string) => {
+  const [route, fragment] = path.split("#", 2);
+  return url(route) + (fragment ? `#${fragment}` : "");
+};
 const homeURL = url("");
 const searchURL = url("search");
 
@@ -152,11 +157,16 @@ const HUBS: Hub[] = [
     home: "phones/",
     color: "#d9540f",
     icon: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect><path d="M11 18.5h2"></path>',
-    to: { fix: "phones/", compare: "phones/reviews/", choose: "phones/reviews/" },
+    to: {
+      fix: "phones/#quick-help",
+      decode: "phones/#device-heading",
+      compare: "phones/#reviews",
+      choose: "phones/#choose",
+    },
     extras: [
       { label: "Diagnostics & Guides", path: "guides/" },
-      { label: "Digital Parenting", path: "#digital-parenting" },
-      { label: "Reviews & Comparisons", path: "phones/reviews/" },
+      { label: "Digital Parenting", path: "phones/#parenting-heading" },
+      { label: "Reviews & Comparisons", path: "phones/#reviews" },
     ],
   },
   {
@@ -227,14 +237,16 @@ const hubs = HUBS.map((h) => {
         label,
         hint,
         href: h.to?.[a.id]
-          ? url(h.to[a.id]!)
+          ? (h.id === "phones" ? phoneMenuURL(h.to[a.id]!) : url(h.to[a.id]!))
           : searchFor(`${displayShort} ${label.toLowerCase()}`),
       };
     }),
     extras: (h.extras ?? []).map((e) => ({
       ...e,
       label: localeKey === "de" && e.label === "Diagnostics & Guides" ? "Diagnose & Ratgeber" : t(e.label),
-      href: e.path.startsWith("#") ? `${homeURL}${e.path}` : url(e.path),
+      href: h.id === "phones"
+        ? phoneMenuURL(e.path)
+        : e.path.startsWith("#") ? `${homeURL}${e.path}` : url(e.path),
     })),
   };
 });
@@ -465,7 +477,7 @@ const hubs = HUBS.map((h) => {
               <ul class="hb-actions">
                 {h.actions.map((a) => (
                   <li>
-                    <a href={a.href} class={`hb-act hb-act-${a.id}`}>
+                    <a href={a.href} class={`hb-act hb-act-${a.id}`} data-astro-reload={h.id === "phones" ? "" : undefined}>
                       <span class="hb-act-ico">
                         <svg viewBox="0 0 24 24" aria-hidden="true" set:html={a.icon} />
                       </span>
@@ -482,7 +494,7 @@ const hubs = HUBS.map((h) => {
                 <div class="hb-extras">
                   <span>{locale === "de" ? `Auch in ${h.short}` : `Also in ${h.short}`}</span>
                   {h.extras.map((e) => (
-                    <a href={e.href}>{e.label}</a>
+                    <a href={e.href} data-astro-reload={h.id === "phones" ? "" : undefined}>{e.label}</a>
                   ))}
                 </div>
               )}
@@ -2721,5 +2733,31 @@ header.onocra-home-header .hb-all:focus-visible {
     transition: none !important;
     transform: none !important;
   }
+}
+</style>
+
+
+<style is:global>
+/* Phones dropdown only: match the approved light-ivory panel tone,
+   with dark, readable type even when the header is in dark appearance. */
+.hubbar #onocra-home-hb-phones .hb-extras a {
+  box-sizing:border-box!important;
+  background:#fffcf4!important;
+  color:#294439!important;
+  border:1px solid #cbbd9d!important;
+  text-decoration:none!important;
+  box-shadow:none!important;
+  font-weight:700!important;
+  opacity:1!important;
+}
+.hubbar #onocra-home-hb-phones .hb-extras a:hover,
+.hubbar #onocra-home-hb-phones .hb-extras a:focus-visible {
+  background:#f4e9d0!important;
+  color:#173d32!important;
+  border-color:#9b814e!important;
+}
+.hubbar #onocra-home-hb-phones .hb-extras a:focus-visible {
+  outline:2px solid #9b814e!important;
+  outline-offset:2px;
 }
 </style>
