@@ -63,6 +63,8 @@ const directNavPaths: Record<string, string> = {
   contacts: "contact/",
   contact: "contact/",
   policy: "policies/",
+  reviews: "phones/reviews/",
+  "flagship-reviews": "phones/flagship-reviews/",
 };
 const siteNavHref = (item: (typeof SITE_NAV)[number]) => {
   const directPath = directNavPaths[item.id];
@@ -76,6 +78,9 @@ const siteNavLabel = (item: (typeof SITE_NAV)[number]) => {
   }
   if (item.id === "policy") {
     return locale === "de" ? "Richtlinien & Website-Infos" : "Policies & Site Information";
+  }
+  if (item.id === "reviews") {
+    return locale === "de" ? "Vergleiche" : "Comparisons";
   }
   return locale === "de" ? item.labelDe : item.label;
 };
@@ -103,7 +108,26 @@ const editorialNav = (id: "philosophy" | "policy", icon?: string) => ({
 });
 const navigationItems: Array<{id:string;href:string;label:string;icon:string}> = [];
 const editorialSeen = new Set<"philosophy" | "policy">();
+const flagshipReviewNav = {
+  id: "flagship-reviews",
+  href: getRelativeLocaleUrl(locale, "phones/flagship-reviews/"),
+  label: locale === "de" ? "Smartphone-Tests" : "Flagship Reviews",
+  icon: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h4"/><path d="m14 17 1.5 1.5 3-3"/>',
+};
+let flagshipReviewSeen = false;
 for (const item of SITE_NAV) {
+  const id = String(item.id);
+  // Insert the dedicated editorial destination beside the existing comparisons
+  // entry. Do not replace the comparison route or duplicate a future nav entry.
+  if (id === "flagship-reviews") {
+    if (!flagshipReviewSeen) navigationItems.push(flagshipReviewNav);
+    flagshipReviewSeen = true;
+    continue;
+  }
+  if (id === "reviews" && !flagshipReviewSeen) {
+    navigationItems.push(flagshipReviewNav);
+    flagshipReviewSeen = true;
+  }
   const canonical = editorialId(item);
   if (canonical) {
     if (!editorialSeen.has(canonical)) {
@@ -114,6 +138,7 @@ for (const item of SITE_NAV) {
     navigationItems.push({id:item.id,href:siteNavHref(item),label:siteNavLabel(item),icon:item.icon});
   }
 }
+if (!flagshipReviewSeen) navigationItems.push(flagshipReviewNav);
 for (const id of ["philosophy","policy"] as const) {
   if (!editorialSeen.has(id)) navigationItems.push(editorialNav(id));
 }
@@ -126,6 +151,8 @@ const noindexPaths = [
   "/tags/",
   "/posts/",
   "/internet/article-preview/",
+  // The editorial landing page is an accessible development preview, not yet indexed.
+  "/phones/flagship-reviews/",
 ];
 const seoPath =
   Astro.url.pathname.replace(/^\/de(?=\/|$)/, "").replace(/\/+$/, "") + "/";
@@ -134,7 +161,7 @@ const isExcludedPath = noindexPaths.some(
 );
 
 // ONOCRA multilingual SEO — only verified translations are indexable.
-const hasVerifiedGerman = hasGermanTranslation(seoPath) || ["/phones/", "/philosophy/", "/contact/", "/policies/"].includes(seoPath);
+const hasVerifiedGerman = hasGermanTranslation(seoPath) || ["/phones/", "/philosophy/", "/contact/", "/policies/", "/phones/flagship-reviews/"].includes(seoPath);
 const isGermanFallback = locale === "de" && !hasVerifiedGerman;
 const shouldNoindex = isExcludedPath || isGermanFallback;
 const seoCanonicalURL = isGermanFallback
@@ -148,7 +175,7 @@ const currentDomain = sectionPath.split("/")[1] || "";
 const currentHub = currentDomain === "tablets" ? "phones" :
   ["phones","internet","computers","safety"].includes(currentDomain) ? currentDomain : undefined;
 const isHome = currentPath === "/" || currentPath === homeURL;
-const isReviews = currentPath.includes("/reviews");
+const isReviews = sectionPath === "/phones/reviews" || sectionPath.startsWith("/phones/reviews/");
 
 const isActive = (id: string) => {
   if (id === "home") return isHome;
@@ -367,6 +394,50 @@ const isActive = (id: string) => {
       .onocra-sidebar {
         display: none;
       }
+      /* Compact mobile entry beneath the fixed shared HubBar. Desktop uses the sidebar. */
+      .onocra-mobile-review-entry {
+        display: none;
+      }
+      @media (max-width: 899px) {
+        .onocra-site-content:has(> .hubbar) > .onocra-mobile-review-entry {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: center;
+          gap: 7px 14px;
+          padding: 7px 12px;
+          background: #fff9ef;
+          border-bottom: 1px solid #e4ded2;
+          font: 700 12px/1.35 var(--font-manrope), Arial, sans-serif;
+        }
+        .onocra-mobile-review-entry a {
+          color: #245943;
+          text-decoration: none;
+          padding: 4px 6px;
+          border-radius: 5px;
+        }
+        .onocra-mobile-review-entry a:hover,
+        .onocra-mobile-review-entry a[aria-current="page"] {
+          background: #e1ebdf;
+          text-decoration: underline;
+          text-underline-offset: 2px;
+        }
+        .onocra-mobile-review-entry a:focus-visible {
+          outline: 2px solid currentColor;
+          outline-offset: 2px;
+        }
+        html[data-theme="dark"] .onocra-mobile-review-entry,
+        html.dark .onocra-mobile-review-entry {
+          background: #172823;
+          border-color: #3d5548;
+        }
+        html[data-theme="dark"] .onocra-mobile-review-entry a,
+        html.dark .onocra-mobile-review-entry a { color: #d5eadb; }
+        html[data-theme="dark"] .onocra-mobile-review-entry a[aria-current="page"],
+        html[data-theme="dark"] .onocra-mobile-review-entry a:hover,
+        html.dark .onocra-mobile-review-entry a[aria-current="page"],
+        html.dark .onocra-mobile-review-entry a:hover { background: #304a3e; }
+      }
       /* Old headers used by locked review screens keep their own scroll offset. */
       html { scroll-padding-top: 84px; }
       /* Reserve space only when this page actually includes the shared Header. */
@@ -574,6 +645,7 @@ const isActive = (id: string) => {
               navigationItems.map((item) => (
                 <a
                   href={item.href}
+                  data-astro-reload={item.id === "reviews" || item.id === "flagship-reviews" ? true : undefined}
                   class:list={{ active: isActive(item.id) }}
                   aria-current={isActive(item.id) ? "page" : undefined}
                 >
@@ -593,6 +665,10 @@ const isActive = (id: string) => {
 
       <!-- PAGE CONTENT -->
       <div class="onocra-site-content" lang={isGermanFallback ? "en" : locale}>
+        <nav class="onocra-mobile-review-entry" lang={locale} aria-label={locale === "de" ? "Smartphone-Tests und Vergleiche" : "Phone reviews and comparisons"}>
+          <a href={flagshipReviewNav.href} data-astro-reload aria-current={isActive("flagship-reviews") ? "page" : undefined}>{flagshipReviewNav.label}</a>
+          <a href={getRelativeLocaleUrl(locale, "phones/reviews/")} data-astro-reload aria-current={isActive("reviews") ? "page" : undefined}>{locale === "de" ? "Vergleiche" : "Comparisons"}</a>
+        </nav>
         <slot />
       </div>
     </div>
