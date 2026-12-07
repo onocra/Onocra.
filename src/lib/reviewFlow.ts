@@ -33,7 +33,8 @@ export const REGIONS = [
   {id:"ES",label:"Spain",currency:"EUR",symbol:"€"}
 ] as const;
 export const CATEGORIES = ["phones","tablets","wearables"] as const;
-export const BRANDS = ["Apple","Samsung","Google","Xiaomi","OnePlus","Motorola"] as const;
+// ONOCRA_PHONE_B48_ACTIVE
+export const BRANDS = ["Apple", "Samsung", "Google", "Xiaomi", "Motorola", "Nothing"] as const;
 export interface FlowState {
   mode:ModeId|""; explorer:ExplorerProfileId|""; who:WhoId|""; intent:"researching"|"buying"|"";
   prio:PriorityId[]; cat:string; brand:string; brands:string[];

@@ -16,7 +16,8 @@ const buildDay = b44Today();
 const initial = readState(Astro.url.search);
 // Use the same catalogue identities as Step 5. Active candidates are not a
 // guarantee of local stock; archived and specialty models are references only.
-const targetBrands = ["Apple", "Samsung"];
+// ONOCRA_PHONE_B48_ACTIVE
+const targetBrands: string[] = [...BRANDS];
 const activeIds = new Set(targetBrands.flatMap(brand => primaryGallery(brand, devices).map(d => d.id)));
 const referenceIds = new Set(targetBrands.flatMap(brand => comparisonGallery(brand, devices).map(d => d.id)));
 const checkedAppleSpec = (e: any) => {
@@ -63,7 +64,7 @@ const publicDevices = devices.map((d) => {
     return [m.id, {
       storage: getB44StorageOptions(selection,buildDay),
       rows: getB44PriceRows(selection,buildDay).map(r => ({
-        amount:r.amount,currency:r.currency,storageGB:r.storageGB,track:r.track,
+        amount:r.amount,currency:r.currency,storageGB:r.storageGB,ramGB:r.ramGB,track:r.track,
         kind:r.kind,observedOn:r.observedOn,checkedOn:r.checkedOn,validThrough:r.validThrough,
       })),
     }];
@@ -128,8 +129,8 @@ const publicDevices = devices.map((d) => {
           <label class="s4-field">Brand<select id="s4-brand"><option value="">All brands</option>{BRANDS.map(b => <option value={b}>{b}</option>)}</select></label>
           <label class="s4-field">Region<select id="s4-region">{B44_MARKETS.map(r => <option value={r.id}>{r.label}</option>)}</select></label>
           <label class="s4-field">Price basis<select id="s4-track"><option value="">New + refurbished</option><option value="new">New · manufacturer price</option><option value="refurbished">Refurbished · reference</option></select></label>
-          <label class="s4-field">Price range <span id="s4-currency">(USD)</span><select id="s4-price"><option value="">Any price / awaiting refresh</option><option value="verified">Current B44 references only</option></select></label>
-          <label class="s4-field">Release year <details class="s4-inline-help"><summary title="ONOCRA comparison eligibility policy" aria-label="Read ONOCRA model eligibility policy">ⓘ</summary><div><strong>ONOCRA eligibility policy</strong><p>Route 1 lists active research candidates. Route 2 includes the eligible Apple and Samsung Gallery catalogue, including older refurbished models. New means current and previous calendar year; refurbished means earlier years. Other brands retain the existing release cutoff. No future models or unverified stock claims are included.</p></div></details>
+          <label class="s4-field">Price range <span id="s4-currency">(USD)</span><select id="s4-price"><option value="">Any price / awaiting refresh</option><option value="verified">Current B48 references only</option></select></label>
+          <label class="s4-field">Release year <details class="s4-inline-help"><summary title="ONOCRA comparison eligibility policy" aria-label="Read ONOCRA model eligibility policy">ⓘ</summary><div><strong>ONOCRA eligibility policy</strong><p>Route 1 lists active research candidates. Route 2 includes the eligible six-brand Gallery catalogue, including older refurbished models. New means current and previous calendar year; refurbished means earlier years. Other brands retain the existing release cutoff. No future models or unverified stock claims are included.</p></div></details>
             <select id="s4-year"><option value="">All eligible years</option></select>
           </label>
           <label class="s4-field">RAM (minimum)<select id="s4-ram"><option value="">Any verified RAM</option></select></label>
@@ -140,7 +141,7 @@ const publicDevices = devices.map((d) => {
           <label class="s4-field">Main rear camera (minimum MP)<select id="s4-camera"><option value="">Any verified camera</option></select></label>
           <button class="s4-action s4-search-button" type="button" id="s4-run-filter">⌕ Show matching phones</button>
         </div>
-        <p class="s4-evidence-note">Filter choices cover the eligible catalogue, not just the latest models. Once phones are selected, “selected” marks their documented values in the dropdowns; all other thresholds remain available. Numeric filters use documented manufacturer specifications, including source-market descriptions where local configurations are pending. Options may vary by configuration; missing specifications do not match a numeric minimum. A price limit uses current, conditional B44 references in the chosen currency; overseas equivalents and local single-seller references are indicative, not local purchase offers.</p>
+        <p class="s4-evidence-note">Filter choices cover the eligible catalogue, not just the latest models. Once phones are selected, “selected” marks their documented values in the dropdowns; all other thresholds remain available. Numeric filters use documented manufacturer specifications, including source-market descriptions where local configurations are pending. Options may vary by configuration; missing specifications do not match a numeric minimum. A price limit uses current, conditional B48 references in the chosen currency; overseas equivalents and local single-seller references are indicative, not local purchase offers.</p>
         <div id="s4-filtered" hidden><div class="s4-filtered-label"><strong id="s4-filtered-title">Matching phones</strong><button type="button" id="s4-more-filtered" class="s4-text-button" hidden>Show more ↓</button></div><div id="s4-filtered-list"></div></div>
       </section>
     </div>
@@ -181,7 +182,7 @@ const publicDevices = devices.map((d) => {
   type Spec = {value:string; source?:string; kind?:string; numeric?:number; publicationApproved?:boolean; researchOnly?:boolean; sourceScope?:string; sourceNote?:string};
   type Market = "US"|"UK"|"DE";
   type Track = "new"|"refurbished";
-  type PriceRow = {amount:number;currency:string;storageGB:number;track:Track;kind:"manufacturer-new"|"local-single-source"|"overseas-converted";observedOn:string;checkedOn:string;validThrough:string};
+  type PriceRow = {amount:number;currency:string;storageGB:number;ramGB?:number;track:Track;kind:"manufacturer-new"|"local-single-source"|"overseas-converted";observedOn:string;checkedOn:string;validThrough:string};
   type Offer = {value:string;storage:string;channel:string;checkedAt?:string};
   type Item = {
     id:string;brand:string;name:string;family?:string;category:string;year:number;summary?:string;
@@ -292,7 +293,7 @@ const publicDevices = devices.map((d) => {
     const verify=(d:Item,storageMin:number|null=null)=>{
       const exact=d.id===primary?num(primaryStorageGB):null;
       const p=matchingPrices(d,storageMin,exact)[0];
-      if(p)return `${exact!==null?"":"From "}${money(p.amount)} · ${storageLabel(p.storageGB)} · ${priceKind(p)} · checked ${p.checkedOn}`;
+      if(p)return `${exact!==null?"":"From "}${money(p.amount)} · ${storageLabel(p.storageGB)}${p.ramGB?" / "+p.ramGB+" GB RAM":""} · ${priceKind(p)} · checked ${p.checkedOn}`;
       const expired=(d.b44?.[region]?.rows||[]).some(r=>r.track===trackFor(d)&&r.validThrough<day&&(exact===null||r.storageGB===exact)&&(storageMin===null||r.storageGB>=storageMin));
       return expired?"Price awaiting refresh":`Current ${regionInfo(region).currency} reference not verified`;
     };
@@ -405,13 +406,13 @@ const publicDevices = devices.map((d) => {
         const documented=discoverySpec(d,field);
         const storage=name==="Storage"?d.b44?.[region]?.storage||[]:[];
         const status=documented&&field.researchOnly?` · research reference (${field.sourceScope||"source market"}); local SKU pending`:"";
-        const dt=el("dt","",name),dd=el("dd","",documented?field.value+status:storage.length?storage.map(storageLabel).join(" / ")+" · B44 manufacturer-listed options; local stock not confirmed":"Not verified");
+        const dt=el("dt","",name),dd=el("dd","",documented?field.value+status:storage.length?storage.map(storageLabel).join(" / ")+" · B48 manufacturer-listed options; local stock not confirmed":"Not verified");
         if(documented&&/^https:\/\//i.test(field.source||"")){const link=el("a","s4-spec-source","Source") as HTMLAnchorElement;link.href=field.source!;link.target="_blank";link.rel="noopener noreferrer";dd.append(" · ",link);}
         table.append(dt,dd);
       }
       const regionalStorage=d.b44?.[region]?.storage||[];
       if(regionalStorage.length){
-        table.append(el("dt","","B44 storage options"),el("dd","",regionalStorage.map(storageLabel).join(" / ")+" · published options; local availability not confirmed"));
+        table.append(el("dt","","B48 storage options"),el("dd","",regionalStorage.map(storageLabel).join(" / ")+" · published options; local availability not confirmed"));
       }
       return table;
     }
@@ -498,7 +499,7 @@ const publicDevices = devices.map((d) => {
     function fillPrice(preserve=true){
       const max=inventory.flatMap(d=>references(d)).reduce((m,r)=>Math.max(m,r.amount),0);
       const caps=uniqueNumbers([300,600,1000,1500,2000,2500,3000,4000,...(max>4000?[Math.ceil(max/500)*500]:[])]);
-      setOptions("#s4-price",[new Option("Any price / awaiting refresh",""),new Option("Current B44 references only","verified"),...caps.map(n=>new Option(`Up to ${money(n)}`,String(n)))],preserve);
+      setOptions("#s4-price",[new Option("Any price / awaiting refresh",""),new Option("Current B48 references only","verified"),...caps.map(n=>new Option(`Up to ${money(n)}`,String(n)))],preserve);
       $<HTMLElement>("#s4-currency").textContent=`(${regionInfo(region).currency})`;
     }
     function filterMatches():Item[]{
@@ -529,7 +530,7 @@ const publicDevices = devices.map((d) => {
         const message=(fiveG==="yes"||fiveG==="no")&&!known
           ? "No documented 5G classifications are currently recorded for these models. Try Any / not specified."
           : val("#s4-price")!==""&&!inventory.some(d=>references(d).length)
-            ? "No current B44 price references are available in this region. Choose Any price to include models awaiting refresh."
+            ? "No current B48 price references are available in this region. Choose Any price to include models awaiting refresh."
             : "No phone with documented specifications and price evidence matches every selected filter. Try broadening the criteria.";
         list.append(el("p","s4-empty",message));
       }

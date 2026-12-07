@@ -21,6 +21,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   } from "../../../../lib/reviewFlow";
   import { buildLeapReport } from "../../../../lib/leapReport";
   import { buildUpgradeMatrix, buildCrossBrandMatrix, crossBody } from "../../../../lib/valueMatrix";
+  // ONOCRA_PHONE_B48_ACTIVE
   // ONOCRA_B44_STEP5_V1 — dated references use the same gate as the Gallery.
   import { b44Today, b44TrackFor } from "../../../../lib/b44Pricing";
   import { b44VerdictAssessment, b44VerdictStorage, b44VerdictPair,
@@ -232,7 +233,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       const de=assessment.status==="expired"?"Aktualisierung ausstehend":"Preis nicht verifiziert";
       return `<div class="b30-price-line">${b30Text(enTrack+storage+" · "+en,deTrack+storage+" · "+de)}</div>`;
     }
-    const display=(lang:"en"|"de")=>`${lang==="en"?enTrack:deTrack}${storage} · ${b44VerdictMoney(r.amount,state.region,lang)} · ${b44KindText(r,lang)}`;
+    const display=(lang:"en"|"de")=>`${lang==="en"?enTrack:deTrack}${storage}${r.ramGB?" / "+r.ramGB+" GB RAM":""} · ${b44VerdictMoney(r.amount,state.region,lang)} · ${b44KindText(r,lang)}`;
     const evidence=r.kind==="overseas-converted"
       ? b30Text("Overseas evidence (not local purchase offer)","Auslandsquelle (kein lokales Kaufangebot)")
       : b30Text("Price source","Preisquelle");
@@ -257,7 +258,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
           ? b30Text("Different refurbished grades; no like-for-like price difference.","Unterschiedliche Zustandsklassen; keine vergleichbare Preisdifferenz.")
           : b30Text("Two current qualifying same-storage references are required for a price difference.","Zwei aktuelle geeignete Richtpreise mit gleicher Speichergröße sind erforderlich.");
     return `<section class="b30-reference-comparison" data-no-translate>
-      <h4>${b30Text("B44 · Dated price references","B44 · Datierte Richtpreise")} · ${safeText(region.label,65)}</h4>
+      <h4>${b30Text("B48 · Dated price references","B48 · Datierte Richtpreise")} · ${safeText(region.label,65)}</h4>
       <p>${b30Text(b44FromGallery?"Gallery storage selection":"Common published storage for comparison",b44FromGallery?"Speicherauswahl aus Galerie":"Gemeinsam veröffentlichte Speichergröße")}: ${b44StorageGB===null?"—":esc(b44StorageLabel(b44StorageGB))}</p>
       <p><strong>${safeText(primary.name,80)}</strong></p>${b44PriceLine(primary)}
       <p><strong>${safeText(other.name,80)}</strong></p>${b44PriceLine(other)}
@@ -363,7 +364,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
         : `We can compare the published details of these two models, but a checked year-to-year improvement review for this exact pairing is not yet available.`;
     const value = comparable
       ? `The conditional same-storage reference-price difference is ${comparable.diff>=0?'+':'−'}${money(state.region,Math.abs(comparable.diff))}. If you already own ${safeText(other.name,55)}, its resale value also matters.`
-      : `We do not yet have comparable current B44 references for both models in ${safeText(region.label,65)}. See the separate reference prices; a value verdict is not yet approved.`;
+      : `We do not yet have comparable current B48 references for both models in ${safeText(region.label,65)}. See the separate reference prices; a value verdict is not yet approved.`;
     const sentence = first==='price'
       ? `For ${safeText(primary.name,65)} against ${safeText(other.name,65)}, compare the features you care about and the price of each phone before deciding. ${comparable?'We have conditional reference prices, not confirmed checkout offers; benefits still need weighing.':'Comparable dated price references are still missing.'}`
       : `For ${safeText(primary.name,65)} against ${safeText(other.name,65)}, the main question is whether the differences would matter in day-to-day use. ${match?'A documented GL assessment is available below.':'We cannot yet confirm how much of a real-world improvement this pairing offers.'}`;
@@ -989,7 +990,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       p=price.main!==null?(money(state.region,price.main) ?? '—'):price.found?'Offer matched; amount not exposed':'—';
       a=price.alt!==null?(money(state.region,price.alt) ?? '—'):price.found?'Offer matched; amount not exposed':'—';
       change=price.found?'Comparable dated reference pair':'Prices not comparable';
-      impact=price.found?'Conditional B44 reference comparison; not checkout':'Use matching condition, grade, country and storage';
+      impact=price.found?'Conditional B48 reference comparison; not checkout':'Use matching condition, grade, country and storage';
       tone=price.found?'neutral':'unknown';symbol=price.found?'↔':'?';
     } else if(t.kind==='premium'){
       if(price.found){p=vmSigned(price.diff,true);a='Baseline: alternative';
@@ -1125,7 +1126,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     const outcome=verdict?safeText(verdict.verdict,160):'Fair-value decision pending';
     const onePairPrice=price.found ?
       `The primary model is ${price.diff>0?'more expensive':price.diff<0?'less expensive':'the same price'} by ${premium}${price.percent===null?'':` (${signedPercent})`} on the conditional, same-storage B44 reference basis (not confirmed local checkout).`:
-      `We need current, matching B44 price references for ${safeText(region.label,55)}, including matching storage, before stating a premium.`;
+      `We need current, matching B48 price references for ${safeText(region.label,55)}, including matching storage, before stating a premium.`;
     return `<article class="vm16-pair vm17-pair" aria-label="Value comparison ${i}">
       <div class="vm16-pair-head"><span>${isReference?'AUTOMATIC PREVIOUS-GENERATION REFERENCE':`SELECTED ALTERNATIVE ${i}`}</span><small>${safeText(region.label,50)} · ${safeText(({US:'USD',UK:'GBP',DE:'EUR',FR:'EUR',IT:'EUR',ES:'EUR'} as Record<string,string>)[state.region]||state.region,15)} · B44 conditional references</small></div>
       <section class="vm17-priority-zone" aria-label="Your ranked buying priorities">
@@ -1167,7 +1168,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       <summary class="s5-report-title vm16-main-summary"><span class="s5-num">5</span><h2>Value Matrix (VM)</h2><span class="s5-chip">Is the extra cost justified?</span><span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span></summary>
       <div class="vm16-main-body"><p class="vm16-intro">Buyer-focused value: four fixed assessment areas and your ranked priorities, balanced against the conditional dated reference cost. The numeric Value Matrix remains separate from the conditional ONOCRA guidance above.</p>
         ${matches.map((other:any)=>b30ReferenceComparison(primary,other)).join("")}
-        ${`<p class="flow-note" data-no-translate>${b30Text("B44 references above are conditional. The numerical price score and full buying verdict remain pending until matching checkout and technical scoring evidence is approved.","B44-Richtpreise sind bedingt. Die numerische Preiswertung und vollständige Kaufempfehlung bleiben bis zur Freigabe vergleichbarer Kaufpreis- und Technikbelege offen.")}</p>`}
+        ${`<p class="flow-note" data-no-translate>${b30Text("B48 references above are conditional. The numerical price score and full buying verdict remain pending until matching checkout and technical scoring evidence is approved.","B48-Richtpreise sind bedingt. Die numerische Preiswertung und vollständige Kaufempfehlung bleiben bis zur Freigabe vergleichbarer Kaufpreis- und Technikbelege offen.")}</p>`}
         ${matches.map((other:any,i:number)=>primary.brand!==other.brand && [primary.brand,other.brand].some(b=>b==='Apple'||b==='Samsung') ? `<article class="vm16-card"><h3>Different-brand Value Matrix · ${safeText(primary.name,70)} vs ${safeText(other.name,70)}</h3>${crossBody({model:{...primary,prices:{}},other:{...other,prices:{}},region:state.region})}</article>` : vmCard(primary,other,i+1,alternatives.length===0)).join('')}
         ${matches.length?'':'<p class="s5-quiet">Please select an alternative model in Step 4 before asking for a value comparison.</p>'}
       </div>

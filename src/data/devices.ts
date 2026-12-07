@@ -1,3 +1,4 @@
+import { activatePhoneCatalogueB48 } from "../lib/phoneCatalogueB48";
 // ONOCRA model catalogue (BP-03 data + BP-04 specimen).
 // Every factual field carries a source and a verification status.
 // Unknown stays unknown: no prices are invented, and priority ratings that
@@ -175,3 +176,6 @@ const legacyDevices:Device[]=Array.isArray(legacyRows) ? legacyRows
   }).filter((r:Device)=>r.id) : [];
 // Keep non-target brands from the original optional JSON. Never re-add legacy Samsung forecasts or duplicate Samsung IDs.
 export const devices:Device[]=[...appleDevices,...samsungDevices,...legacyDevices];
+
+// ONOCRA_PHONE_B48_ACTIVE
+{ const active = activatePhoneCatalogueB48(devices); devices.splice(0, devices.length, ...active); }
