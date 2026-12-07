@@ -1,6 +1,6 @@
 ---
 // NEW: src/components/Phones/PhonesGalleryV2.astro
-// V4.4 — Scope first, balanced seller tiles and readable expandable text.
+// V4.5 — Homepage shell parity, 70:30 opening feature, search and refined seller presentation.
 // Retains the single gallery-specific header, sidebar and vertical EN/DE rail.
 // Retains V3 catalogue, verified specification and B44 price gates.
 import Layout from "@/layouts/Layout.astro";
@@ -395,18 +395,54 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   <main id="main-content" class="pg" data-phone-gallery>
     <!-- One gallery-specific header: the shared Phones Hub header is not rendered here. -->
     <header class="pg-hero" data-pg-header>
+      <svg class="pg-botanical-ribbon" viewBox="0 0 760 116" aria-hidden="true" focusable="false" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="pg45-leaf" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#236f4d"/><stop offset=".55" stop-color="#72b77b"/><stop offset="1" stop-color="#b7d99b"/></linearGradient>
+          <radialGradient id="pg45-flower"><stop stop-color="#fffef5"/><stop offset=".78" stop-color="#f7efd2"/><stop offset="1" stop-color="#d7dfc5"/></radialGradient>
+          <filter id="pg45-shadow" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#214d3c" flood-opacity=".18"/></filter>
+        </defs>
+        <g class="pg45-stems" fill="none" stroke="#6a9f75" stroke-width="2.2" stroke-linecap="round">
+          <path d="M5 92C105 18 180 108 278 52S455 15 548 59 675 94 760 35"/>
+          <path d="M148 67C204 19 252 16 315 39"/>
+          <path d="M474 44C515 13 571 10 626 31"/>
+        </g>
+        <g class="pg45-leaves" fill="url(#pg45-leaf)" stroke="#3e7d59" stroke-width=".6" filter="url(#pg45-shadow)">
+          <path d="M78 61q-28-25-43-2 14 24 43 2Z"/><path d="M121 49q10-35 36-25 2 27-36 25Z"/>
+          <path d="M201 66q-31 2-29 28 27 5 29-28Z"/><path d="M250 48q7-34 33-27 5 26-33 27Z"/>
+          <path d="M340 38q-24-27-42-7 10 26 42 7Z"/><path d="M410 39q8-34 34-24 2 28-34 24Z"/>
+          <path d="M504 52q-31-5-35 21 25 12 35-21Z"/><path d="M568 43q11-33 36-21 0 27-36 21Z"/>
+          <path d="M645 67q-30-9-37 16 23 15 37-16Z"/><path d="M704 52q7-32 32-25 5 25-32 25Z"/>
+        </g>
+        <g class="pg45-flowers" fill="url(#pg45-flower)" stroke="#d2c79c" stroke-width=".7" filter="url(#pg45-shadow)">
+          <g transform="translate(174 49) scale(.8)"><ellipse cy="-9" rx="6" ry="11"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(72)"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(144)"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(216)"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(288)"/><circle r="4.5" fill="#dfad46" stroke="none"/></g>
+          <g transform="translate(458 37) scale(.68)"><ellipse cy="-9" rx="6" ry="11"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(72)"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(144)"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(216)"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(288)"/><circle r="4.5" fill="#dfad46" stroke="none"/></g>
+          <g transform="translate(667 63) scale(.6)"><ellipse cy="-9" rx="6" ry="11"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(72)"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(144)"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(216)"/><ellipse cy="-9" rx="6" ry="11" transform="rotate(288)"/><circle r="4.5" fill="#dfad46" stroke="none"/></g>
+        </g>
+        <g class="pg45-nodes" fill="#d8ad59" opacity=".72"><circle cx="307" cy="43" r="2.7"/><circle cx="317" cy="38" r="1.9"/><circle cx="617" cy="31" r="2.5"/><circle cx="628" cy="35" r="1.8"/></g>
+      </svg>
       <a class="pg-header-logo" href="/" data-pg-href-en="/" data-pg-href-de="/de/" data-astro-reload aria-label="ONOCRA Home — TechnoNavigation Made Easy">
-        <img class="pg-logo-light" src="/Header/logonamehero.png" alt="ONOCRA — TechnoNavigation Made Easy" width="2048" height="682" loading="eager" decoding="async"/>
-        <img class="pg-logo-dark" src="/Header/logonamehero-dark.png" alt="ONOCRA — TechnoNavigation Made Easy" width="2172" height="724" loading="eager" decoding="async"/>
+        <img class="pg-logo-light" src="/Header/logonamehero.onocra-optimized.webp" alt="ONOCRA — TechnoNavigation Made Easy" width="2048" height="682" loading="eager" decoding="async"/>
+        <img class="pg-logo-dark" src="/Header/logonamehero-dark.onocra-optimized.webp" alt="ONOCRA — TechnoNavigation Made Easy" width="2172" height="724" loading="eager" decoding="async"/>
       </a>
       <nav class="pg-theme-nav" aria-label="Gallery thematic navigation">
         {pgHeaderItems.map(item=><a class:list={[{"pg-theme-compare":item.compare,"pg-theme-choose":item.icon==="choose"}]} href={item.href} data-onocra-comparison-entry={item.compare?"":undefined} data-astro-reload={item.compare?true:undefined}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons[item.icon]}></svg><span>{item.label}</span></a>)}
       </nav>
       <div class="pg-header-tools">
-        <a class="pg-header-tool" href="/search/" data-pg-href-en="/search/" data-pg-href-de="/de/search/" data-astro-reload aria-label="Search ONOCRA" title="Search ONOCRA"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons.search}></svg></a>
+        <details class="pg-site-search" data-pg-site-search>
+          <summary class="pg-header-tool" aria-label="Search ONOCRA" title="Search ONOCRA"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons.search}></svg></summary>
+          <form class="pg-site-search-form" action="/search/" method="get" role="search" data-pg-search-form data-astro-reload>
+            <label for="pg-site-query">Search ONOCRA</label>
+            <div class="pg-site-search-field"><input id="pg-site-query" name="q" type="search" placeholder="Search…" autocomplete="off" required/><button type="submit">Search</button></div>
+          </form>
+        </details>
         <button type="button" id="theme-btn" class="pg-header-tool" aria-label="Switch between light and dark theme" title="Change appearance"><svg class="pg-theme-sun" viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons.theme}></svg><svg class="pg-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>
       </div>
     </header>
+    <!-- Only translation control: exact homepage-sized right-edge language rail. -->
+    <nav class="pg-language pg-home-language" aria-label="Select language">
+      <button type="button" data-gallery-lang="en" lang="en" aria-pressed="true" aria-label="Switch to English">EN</button>
+      <button type="button" data-gallery-lang="de" lang="de" aria-pressed="false" aria-label="Zu Deutsch wechseln">DE</button>
+    </nav>
     <div class="pg-layout">
       <aside class="pg-side" aria-label="Gallery navigation">
         <nav class="pg-side-inner" aria-label="Gallery sections">
@@ -415,35 +451,33 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
             <button type="button" data-jump-brand={item.brand} data-jump-track={item.track}>{item.brand?<img class="pg-side-brand-logo" src={brandLogo(item.brand)} alt="" width="48" height="26" loading="lazy" decoding="async"/>:<svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons[item.icon]}></svg>}<span class="pg-side-label">{item.label}</span><i aria-hidden="true">›</i></button>
           )}
         </nav>
-        <!-- Keep the remaining side area vacant for advertisements. One language rail. -->
-        <div class="pg-utility" data-gallery-utility aria-label="Gallery controls">
-          <nav class="pg-language" aria-label="Select language">
-            <button type="button" data-gallery-lang="en" lang="en" aria-pressed="true" aria-label="Switch to English">EN</button>
-            <button type="button" data-gallery-lang="de" lang="de" aria-pressed="false" aria-label="Zu Deutsch wechseln">DE</button>
-          </nav>
-          <button type="button" class="pg-back-top" data-gallery-top aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6"/></svg><span>Back to top</span></button>
-        </div>
         <div class="pg-side-extras"><button type="button" data-onocra-method>How comparison works</button><a href="/tablets/gallery/" data-astro-reload>Tablets Gallery</a></div>
+        <div class="pg-sidebar-ad" aria-label="Advertising space">
+          <span aria-hidden="true">⚑</span><strong>ADVERTISEMENT</strong><small>Reserved space</small>
+          <a href="/contact/" data-astro-reload>Advertising enquiries ↗</a>
+        </div>
       </aside>
       <div class="pg-content">
         <nav class="pg-crumb" aria-label="Breadcrumb"><a href="/" data-pg-href-en="/" data-pg-href-de="/de/" data-astro-reload>Home</a><span>›</span><a href="/phones/" data-pg-href-en="/phones/" data-pg-href-de="/de/phones/" data-astro-reload>Phones &amp; Tablets</a><span>›</span><a href="/phones/#choose" data-pg-href-en="/phones/#choose" data-pg-href-de="/de/phones/#choose" data-astro-reload>Choose</a><span>›</span><strong>Phones Gallery</strong></nav>
-        <section class="pg-feature" id="focused-areas" aria-labelledby="focus-title">
-          <p class="pg-kicker">OUR SCOPE OF WORK</p><h2 id="focus-title">Our Scope of Work &amp; Focused Areas</h2>
-          <p>Our focus is six phone brands across three markets. We help visitors understand technology, compare independently and explore buying options. Apple and Samsung currently have integrated model catalogues; other focus brands will be added when validated data is ready.</p>
-          <div class="pg-scope-grid"><div><h3>Focused markets</h3><div class="pg-scope-markets">{markets.map(m=><button type="button" class="pg-scope-chip" data-scope-market={m.id}><img src={flagPaths[m.id]} width="38" height="25" alt="" loading="lazy" decoding="async"/><span>{m.label}</span></button>)}</div></div>
-          <div><h3>Focused brands</h3><div class="pg-scope-brands">{focusBrands.map(b=><button type="button" class="pg-scope-chip" data-jump-brand={b}><img src={brandLogo(b)} width="48" height="25" alt="" loading="lazy" decoding="async"/><span data-no-translate>{b}</span></button>)}</div></div></div>
-          <p class="pg-micro">Check each manufacturer's regional listing for configurations and local availability. Other brands and countries are not excluded on merit.</p>
-        </section>
-        <section class="pg-motion" id="motion" aria-labelledby="motion-title">
-          <header class="pg-section-heading"><div><h2 id="motion-title">Motion in Action</h2><p>Experience the technology in motion. Watch, explore, and feel the innovation.</p></div>
-            <label class="pg-motion-select">Select brand <select data-motion-brand aria-label="Select brand">{brandMovies.map(m=><option value={m.brand} data-video={m.available?m.path:""} data-poster={m.poster||""} selected={m.brand===motionInitial.brand}>{m.brand}</option>)}</select></label>
-          </header>
-          <div class="pg-cinema">
-            <video controls playsinline preload="none" poster={motionInitial.poster} data-motion-video aria-label="ONOCRA brand feature"></video>
-            <button type="button" class="pg-cinema-start" data-motion-start aria-label="Play selected brand video" disabled={!motionInitial.available}><span class="pg-cinema-mark">ONOCRA<span>.TECH</span></span><span class="pg-cinema-play">▶</span><strong data-motion-title>{motionInitial.brand} in Motion</strong><small>{motionInitial.available?"Watch ONOCRA feature":"Video coming soon"}</small></button>
-          </div>
-          <p class="pg-motion-status" role="status" data-motion-status>ONOCRA original brand feature · select a brand to play.</p>
-        </section>
+        <div class="pg-opening">
+          <section class="pg-motion" id="motion" aria-labelledby="motion-title">
+            <header class="pg-section-heading"><div><h2 id="motion-title">Motion in Action</h2><p>Experience the technology in motion. Watch, explore, and feel the innovation.</p></div>
+              <label class="pg-motion-select">Select brand <select data-motion-brand aria-label="Select brand">{brandMovies.map(m=><option value={m.brand} data-video={m.available?m.path:""} data-poster={m.poster||""} selected={m.brand===motionInitial.brand}>{m.brand}</option>)}</select></label>
+            </header>
+            <div class="pg-cinema">
+              <video controls playsinline preload="none" poster={motionInitial.poster} data-motion-video aria-label="ONOCRA brand feature"></video>
+              <button type="button" class="pg-cinema-start" data-motion-start aria-label="Play selected brand video" disabled={!motionInitial.available}><span class="pg-cinema-mark">ONOCRA<span>.TECH</span></span><span class="pg-cinema-play">▶</span><strong data-motion-title>{motionInitial.brand} in Motion</strong><small>{motionInitial.available?"Watch ONOCRA feature":"Video coming soon"}</small></button>
+            </div>
+            <p class="pg-motion-status" role="status" data-motion-status>ONOCRA original brand feature · select a brand to play.</p>
+          </section>
+          <section class="pg-feature" id="focused-areas" aria-labelledby="focus-title">
+            <p class="pg-kicker">OUR SCOPE OF WORK</p><h2 id="focus-title">Our Scope of Work &amp; Focused Areas</h2>
+            <p>Our focus is six phone brands across three markets. We help visitors understand technology, compare independently and explore buying options. Apple and Samsung currently have integrated model catalogues; other focus brands will be added when validated data is ready.</p>
+            <div class="pg-scope-grid"><div><h3>Focused markets</h3><div class="pg-scope-markets">{markets.map(m=><button type="button" class="pg-scope-chip" data-scope-market={m.id}><img src={flagPaths[m.id]} width="38" height="25" alt="" loading="lazy" decoding="async"/><span>{m.label}</span></button>)}</div></div>
+            <div><h3>Focused brands</h3><div class="pg-scope-brands">{focusBrands.map(b=><button type="button" class="pg-scope-chip" data-jump-brand={b}><img src={brandLogo(b)} width="48" height="25" alt="" loading="lazy" decoding="async"/><span data-no-translate>{b}</span></button>)}</div></div></div>
+            <p class="pg-micro">Check each manufacturer's regional listing for configurations and local availability. Other brands and countries are not excluded on merit.</p>
+          </section>
+        </div>
         <section id="advertising" class="pg-ad" aria-label="Advertising space">
           <span aria-hidden="true">⚑</span><strong>ADVERTISEMENT · RESERVED SPACE</strong><p>Brand campaigns &amp; selected advertising partners</p><a href="/contact/" data-astro-reload>Advertising enquiries ↗</a>
         </section>
@@ -565,6 +599,9 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
       </section>
     ))}
     </section>
+        <section id="advertising-sellers" class="pg-ad" aria-label="Advertising space">
+          <span aria-hidden="true">⚑</span><strong>ADVERTISEMENT · RESERVED SPACE</strong><p>Brand campaigns &amp; selected advertising partners</p><a href="/contact/" data-astro-reload>Advertising enquiries ↗</a>
+        </section>
     <section class="pg-feature pg-selling-directory" id="seller-platforms" aria-labelledby="seller-title">
       <header class="pg-directory-head"><div><p class="pg-kicker">CHOOSE · EXTERNAL SELLER PLATFORMS</p><h2 id="seller-title">Sellers Platforms</h2></div></header>
       <p class="pg-micro">Explore regional retailers and official brand websites. All destinations open in a new tab. Browse independently and confirm the model, condition, availability and seller terms. These links are not verified model-specific offers.</p>
@@ -714,7 +751,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
 @media(min-width:1150px){.pg-upper{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 @media(max-width:1180px){.pg-layout{grid-template-columns:153px minmax(0,1fr)}.pg-rank-tables{gap:3px}.pg-rank-header h2{font-size:12px}.pg-rank-tables :is(td,th):last-child{width:44px}.pg-rank-header button{font-size:9px}.pg-grid{gap:6px}.pg-action{font-size:10px}.pg-decision-copy summary{font-size:10px;padding:5px 3px}}
 @media(max-width:1050px){.pg-upper{grid-template-columns:minmax(0,1fr)}.pg-rankings{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pg-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pg-theme-nav{justify-content:flex-start}}
-@media(max-width:850px){.pg-layout{grid-template-columns:minmax(0,1fr)}.pg-side{position:static;max-height:none;overflow:auto;padding:0 0 4px}.pg-side-inner{display:flex;gap:5px;width:max-content}.pg-side-inner :is(a,button){width:auto;white-space:nowrap;min-height:31px}.pg-side-inner i{display:none}.pg-side-inner span{font-size:13px;width:14px}.pg-utility{left:auto;right:4px;bottom:90px}.pg-back-top span{display:none}.pg-language{gap:3px}.pg-utility button{padding:5px 7px}.pg-content{padding-right:3px}.pg-cinema{height:clamp(200px,52vw,360px)}.pg-section-heading>div{gap:5px}.pg-section-heading p{border:0;padding:0}.pg-ad a{margin-left:0}.pg-theme-nav{gap:4px}.pg-theme-nav :is(a,button){padding:6px 8px;font-size:10px}}
+@media(max-width:899px){.pg-layout{grid-template-columns:minmax(0,1fr)}.pg-side{position:static;max-height:none;overflow:auto;padding:0 0 4px}.pg-side-inner{display:flex;gap:5px;width:max-content}.pg-side-inner :is(a,button){width:auto;white-space:nowrap;min-height:31px}.pg-side-inner i{display:none}.pg-side-inner span{font-size:13px;width:14px}.pg-utility{left:auto;right:4px;bottom:90px}.pg-back-top span{display:none}.pg-language{gap:3px}.pg-utility button{padding:5px 7px}.pg-content{padding-right:3px}.pg-cinema{height:clamp(200px,52vw,360px)}.pg-section-heading>div{gap:5px}.pg-section-heading p{border:0;padding:0}.pg-ad a{margin-left:0}.pg-theme-nav{gap:4px}.pg-theme-nav :is(a,button){padding:6px 8px;font-size:10px}}
 @media(max-width:650px){.pg{width:calc(100% - 16px)}.pg-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.pg-filter-actions{grid-template-columns:minmax(0,1fr) auto}.pg-filter-actions input{grid-column:1/-1}.pg-filter-actions .pg-action{width:100%}.pg-rankings{grid-template-columns:1fr}.pg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pg-photo{max-height:195px;min-height:110px}.pg-directory-grid,.pg-policy-grid{grid-template-columns:1fr}.pg-ad{gap:5px;justify-content:flex-start}.pg-ad p{border:0;padding:0}.pg-ad a{margin-left:0}.pg-card-body{padding:4px 3px}.pg-action{font-size:10px;min-height:40px}.pg-decision-copy summary{font-size:9.5px}.pg-seller-dropdown{width:205px}.pg-grid .pg-card:nth-child(2n+1) .pg-seller-dropdown{right:auto;left:-50%}.pg-section-heading{align-items:flex-start}.pg-section-heading>div{display:block}.pg-section-heading p{margin:4px 0}.pg-cinema-start{gap:7px}.pg-cinema-play{width:47px;height:47px;font-size:20px}}
 @media(max-width:370px){.pg-grid{grid-template-columns:1fr}.pg-photo{max-height:235px}.pg-grid .pg-card:nth-child(2n+1) .pg-seller-dropdown{right:0;left:auto}.pg-decision-copy summary{font-size:11px}.pg-buy-filters{grid-template-columns:1fr}.pg-rank-header button span{display:none}}
 @media(prefers-reduced-motion:reduce){.pg *{scroll-behavior:auto!important;transition:none!important}}
@@ -760,7 +797,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
 :global(html:has([data-phone-gallery])){scroll-padding-top:0!important}
 :global(html:has([data-phone-gallery]) .onocra-site-shell > .onocra-sidebar){display:none!important}
 :global(html:has([data-phone-gallery]) .onocra-site-shell > .onocra-site-content){padding-left:0!important;padding-right:0!important;padding-top:0!important;width:100%!important;min-width:0!important}
-:global(html:has([data-phone-gallery]) body > #onocra-vertical-scroll-top),:global(html:has([data-phone-gallery]) body > #onocra-scroll-top){display:none!important}
+:global(html:has([data-phone-gallery]) body > #onocra-scroll-top){display:none!important}
 .pg{--pg-header-height:68px;width:min(calc(100% - 18px),1600px);margin:0 auto 2rem}
 .pg .pg-hero{position:sticky;top:0;z-index:75;display:grid;grid-template-columns:clamp(185px,19vw,292px) minmax(0,1fr) auto;align-items:center;gap:10px;min-height:62px;padding:5px 8px;border-bottom:1px solid var(--gold);background:var(--surface);box-shadow:0 2px 4px #062c2219;margin:0 0 9px}
 .pg-header-logo{display:flex;align-items:center;min-width:0;border-right:1px solid var(--gold);padding-right:9px;height:clamp(46px,5.1vw,66px)}
@@ -797,7 +834,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
 .pg .pg-crumb{margin:0 0 6px;font-size:10px}
 .pg :is(section[id],article[data-card],.pg-brand){scroll-margin-top:calc(var(--pg-header-height) + 12px)}
 @media(max-width:1100px){.pg .pg-hero{grid-template-columns:clamp(165px,18vw,235px) minmax(0,1fr) auto;gap:6px}.pg .pg-theme-nav a{font-size:10.5px;padding:5px 6px}.pg-theme-nav svg{width:15px;height:15px}.pg .pg-side-inner .pg-side-label{font-size:11px}}
-@media(max-width:850px){.pg .pg-hero{grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;padding:3px 5px}.pg-header-logo{grid-column:1;max-width:220px;height:43px;border:0}.pg-header-tools{grid-column:2;grid-row:1}.pg .pg-theme-nav{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:3px 2px 6px;scrollbar-width:thin}.pg .pg-theme-nav a{flex:none;min-height:29px}
+@media(max-width:899px){.pg .pg-hero{grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;padding:3px 5px}.pg-header-logo{grid-column:1;max-width:220px;height:43px;border:0}.pg-header-tools{grid-column:2;grid-row:1}.pg .pg-theme-nav{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:3px 2px 6px;scrollbar-width:thin}.pg .pg-theme-nav a{flex:none;min-height:29px}
 .pg .pg-layout{grid-template-columns:minmax(0,1fr);gap:6px}.pg .pg-side{position:static;max-height:none;overflow:visible;padding:0 0 2px;border:0;display:block}.pg .pg-side-inner{display:flex;width:100%;gap:5px;overflow-x:auto;overflow-y:hidden;padding:2px 1px 5px}.pg .pg-side-inner :is(a,button){min-height:29px;white-space:nowrap;width:auto;flex:none}.pg .pg-side-inner .pg-side-label{white-space:nowrap;overflow-wrap:normal}.pg .pg-side-inner i{display:none}.pg-side-extras{display:none}.pg .pg-content{padding-right:34px}
 .pg .pg-utility{position:fixed;right:3px;left:auto;bottom:max(90px,env(safe-area-inset-bottom));margin:0;gap:5px;z-index:76;pointer-events:none}.pg .pg-utility>*{pointer-events:auto}.pg .pg-language{width:30px;gap:4px}.pg .pg-language button{width:30px;padding:5px 2px;font-size:10px;min-height:27px}.pg .pg-back-top{min-width:30px;width:30px;min-height:30px;padding:4px}.pg .pg-utility .pg-back-top span{display:none}}
 @media(max-width:420px){.pg{width:calc(100% - 10px)}.pg .pg-content{padding-right:31px}.pg .pg-header-logo{max-width:183px}.pg .pg-side-inner .pg-side-label{font-size:10px}}
@@ -875,6 +912,174 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   .pg-selling-directory .pg-directory-button > span[data-no-translate]{padding-inline:12px}
 }
 
+
+/* V4.5 — Homepage parity. All styles below are confined to this gallery. */
+.pg{--pg-sidebar-width:148px;width:100%;max-width:none;margin:0 0 2rem}
+.pg .pg-hero{
+  grid-template-columns:clamp(280px,34vw,430px) minmax(0,1fr) auto;
+  gap:9px;min-height:106px;padding:4px 38px 4px 8px;
+  isolation:isolate;overflow:visible;
+}
+.pg-header-logo{height:clamp(90px,10vw,142px);border:0;padding:0;position:relative;z-index:1}
+.pg-header-logo img{display:block;width:100%;height:100%;max-width:none;object-fit:contain;object-position:left center}
+.pg-botanical-ribbon{position:absolute;z-index:-1;inset:0 20px 0 25%;width:calc(75% - 20px);height:100%;opacity:.13;pointer-events:none}
+.pg .pg-theme-nav,.pg-header-tools{position:relative;z-index:1}
+.pg-header-tools{align-self:start;padding-top:7px}
+.pg .pg-header-tool{width:38px;height:38px;border-radius:50%}
+.pg .pg-layout{grid-template-columns:var(--pg-sidebar-width) minmax(0,1fr);gap:11px}
+.pg .pg-content{padding-inline-end:39px}
+.pg .pg-side{
+  box-sizing:border-box;position:sticky;top:calc(var(--pg-header-height) + 8px);
+  height:calc(100dvh - var(--pg-header-height) - 18px);
+  max-height:calc(100dvh - var(--pg-header-height) - 18px);
+  padding:8px 7px 9px;gap:7px;background:var(--surface);
+  isolation:isolate;
+}
+.pg .pg-side::before{
+  content:"";position:absolute;inset:auto 0 0 -18px;width:170px;height:205px;
+  z-index:-1;opacity:.11;pointer-events:none;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20220%22%3E%0A%20%3Cg%20stroke%3D%22%239aaa8b%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%0A%20%20%3Cpath%20d%3D%22M4%20224C27%20178%2043%20127%2075%2090S132%2031%20157%208%22%20fill%3D%22none%22%20stroke-width%3D%221.75%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M37%20146Q17%20116%208%20103M64%20106Q48%2079%2050%2056M97%2059Q112%2050%20140%2049%22%20fill%3D%22none%22%20stroke-width%3D%221.55%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M28%20160C10%20157-1%20139%204%20123c19%208%2028%2018%2024%2037Z%22%20fill%3D%22%23a4b598%22%20stroke-width%3D%22.6%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M42%20138C33%20111%2040%2093%2053%2085c7%2019%202%2038-11%2053Z%22%20fill%3D%22%23c0c8ad%22%20stroke-width%3D%22.6%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M61%20112C45%20105%2040%2089%2048%2075c16%209%2022%2025%2013%2037Z%22%20fill%3D%22%23a4b598%22%20stroke-width%3D%22.6%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M84%2078C73%2061%2079%2042%2095%2031c9%2020%202%2037-11%2047Z%22%20fill%3D%22%23b5c19c%22%20stroke-width%3D%22.6%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M101%2061C119%2054%20135%2061%20143%2075c-18%207-34%202-42-14Z%22%20fill%3D%22%23c0c8ad%22%20stroke-width%3D%22.6%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M118%2041C119%2023%20133%2012%20152%2010c-5%2019-17%2030-34%2031Z%22%20fill%3D%22%23a4b598%22%20stroke-width%3D%22.6%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M40%20144C54%20137%2071%20141%2081%20151c-16%2011-32%209-41-7Z%22%20fill%3D%22%23b5c19c%22%20stroke-width%3D%22.6%22%2F%3E%0A%20%3C%2Fg%3E%0A%3C%2Fsvg%3E");
+  background-repeat:no-repeat;background-size:contain;
+}
+.pg .pg-side-inner{flex:0 1 auto;min-height:0;overflow-y:auto}
+.pg .pg-side-extras{flex:none;margin:0}
+.pg-sidebar-ad{
+  flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  min-height:clamp(94px,18vh,210px);margin-top:auto;padding:8px 3px;
+  background:color-mix(in srgb,var(--surface) 83%,transparent);
+  border:1px dashed var(--gold);border-radius:8px;text-align:center;
+}
+.pg-sidebar-ad>span{font-size:19px;color:var(--gold)}
+.pg-sidebar-ad strong{font-size:9px;letter-spacing:.025em;color:var(--muted)}
+.pg-sidebar-ad small{font-size:10px;color:var(--muted)}
+.pg-sidebar-ad a{font-size:9px;font-weight:700;line-height:1.2}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-botanical-ribbon{opacity:.08}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-side::before{opacity:.06}
+
+/* Native search disclosure: click first, type, then submit to the localized search route. */
+.pg-site-search{position:relative;flex:none}
+.pg-site-search summary{list-style:none}
+.pg-site-search summary::-webkit-details-marker{display:none}
+.pg-site-search[open]>summary{outline:1px solid var(--gold);outline-offset:2px}
+.pg-site-search-form{
+  position:absolute;top:calc(100% + 8px);right:0;z-index:85;
+  display:grid;gap:6px;width:min(320px,calc(100vw - 62px));
+  padding:10px;border:1px solid var(--edge);border-radius:10px;
+  background:var(--surface);box-shadow:0 7px 24px #062c223a;
+}
+.pg-site-search-form label{font-size:12px;font-weight:800;color:var(--ink)}
+.pg-site-search-field{display:flex;gap:5px;min-width:0}
+.pg-site-search-field input{min-width:0;flex:1;width:100%;padding:8px;border:1px solid var(--edge);border-radius:6px;background:var(--panel);color:var(--ink);font-size:13px}
+.pg-site-search-field button{flex:none;padding:7px 9px;border:1px solid var(--teal);border-radius:6px;background:var(--teal-rise);color:var(--button);font-size:12px;font-weight:800}
+
+/* Desktop opening section: 70% Motion in Action, 30% scope; compact vertical country list. */
+.pg-opening{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:12px;align-items:start;margin:0 0 10px}
+.pg-opening .pg-motion{min-width:0;margin:0}
+.pg-opening .pg-cinema{width:100%;height:auto;aspect-ratio:16/9;max-height:none}
+.pg-opening .pg-motion .pg-section-heading{gap:7px}
+.pg-opening .pg-motion .pg-section-heading>div{flex:1;min-width:0;gap:5px 9px}
+.pg-opening .pg-motion-status{margin-bottom:0}
+.pg-opening #focused-areas{min-width:0;margin:0;padding:10px}
+.pg-opening #focused-areas h2{font-size:clamp(17px,1.5vw,23px)}
+.pg-opening #focused-areas>p:not(.pg-kicker){font-size:11px;line-height:1.4;margin:5px 0}
+.pg-opening .pg-scope-grid{display:grid;grid-template-columns:1fr;gap:6px;margin:7px 0}
+.pg-opening .pg-scope-grid>div{padding:6px}
+.pg-opening .pg-scope-grid h3{font-size:12px;margin:0 0 5px}
+.pg-opening .pg-scope-markets{grid-template-columns:minmax(0,1fr);gap:4px}
+.pg-opening .pg-scope-brands{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.pg-opening .pg-scope-chip{display:flex;align-items:center;justify-content:flex-start;gap:5px;padding:4px 5px;min-width:0;min-height:31px;text-align:left}
+.pg-opening .pg-scope-chip img{width:36px;height:22px;flex:none}
+.pg-opening .pg-scope-brands .pg-scope-chip img{width:32px;height:22px}
+.pg-opening .pg-scope-chip span{min-width:0;overflow-wrap:anywhere;font-size:10.5px;line-height:1.2}
+
+/* Double the Choose to Buy dropdown seller-logo dimensions, retaining all link behavior. */
+.pg .pg-seller-dropdown{width:min(286px,calc(100vw - 48px));max-width:none}
+.pg-seller-dropdown :global(.pg-seller-row){grid-template-columns:96px minmax(0,1fr) 12px;gap:6px;min-height:61px;padding:4px 6px}
+.pg-seller-dropdown :global(.pg-seller-mark){width:96px;height:52px;font-size:14px}
+.pg-seller-dropdown :global(.pg-seller-mark img){width:88px;height:44px;object-fit:contain}
+
+/* Regional directory: +75% country flags/name, +25% seller/brand names, +20% Amazon/Apple logos. */
+.pg-selling-directory .pg-region-card{grid-template-columns:minmax(125px,16%) minmax(0,1fr)}
+.pg-selling-directory .pg-region-label img{width:84px;height:56px}
+.pg-selling-directory .pg-region-label h3{font-size:clamp(21px,2.0125vw,28px);overflow-wrap:anywhere}
+.pg-selling-directory .pg-region-row .pg-directory-button{height:101px;font-size:13.75px}
+.pg-selling-directory .pg-region-row .pg-brand-button{height:84px;font-size:12.5px}
+.pg-selling-directory .pg-directory-button .pg-logo-plate img{max-height:34px;max-width:100%}
+.pg-selling-directory .pg-brand-button .pg-logo-plate img{max-height:27px}
+.pg-selling-directory .pg-directory-button .pg-logo-plate:has(img[src$="/amazon.svg"]),
+.pg-selling-directory .pg-brand-button .pg-logo-plate:has(img[src$="/apple.onocra-optimized.webp"]){padding:2px 5px}
+.pg-selling-directory .pg-directory-button .pg-logo-plate img[src$="/amazon.svg"]{max-height:40.8px}
+.pg-selling-directory .pg-brand-button .pg-logo-plate img[src$="/apple.onocra-optimized.webp"]{max-height:32.4px}
+.pg-selling-directory .pg-directory-button > span[data-no-translate]{padding:4px 11px;line-height:1.15}
+
+/* Exact Home EN/DE rail dimensions and treatment; don't duplicate the shared top control. */
+.pg .pg-home-language{
+  position:fixed;right:5px;left:auto;top:calc(var(--pg-header-height) + 24px);bottom:auto;
+  transform:none;z-index:74;display:flex;flex-direction:column;align-items:center;
+  gap:3px;padding:3px;width:30px;border:1px solid rgba(120,157,137,.18);border-radius:10px;
+  background:linear-gradient(145deg,#fffef9,#e7eee7);box-shadow:0 2px 5px rgba(12,37,30,.08);
+  font:800 9px/1 var(--font-manrope),Arial,sans-serif;
+}
+.pg .pg-home-language button{
+  position:relative;display:grid;place-items:center;width:22px;height:29px;min-height:29px;
+  padding:0;border-radius:6px;border:1px solid transparent;color:#31594a;
+  background:rgba(255,255,255,.5);font:800 9px/1 var(--font-manrope),Arial,sans-serif;
+  box-shadow:none;
+}
+.pg .pg-home-language button[aria-pressed="true"]{
+  color:#fff;background:linear-gradient(160deg,#3b956f,#205a43);
+  border-color:#74b694;box-shadow:0 3px 0 #164532,inset 0 1px 0 #8ac9a4;
+}
+.pg .pg-home-language button:focus-visible{outline:2px solid #bd581d;outline-offset:2px}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-home-language{
+  background:linear-gradient(145deg,#344a49,#1c3033);border-color:rgba(125,160,141,.18);
+  box-shadow:0 2px 6px #0003,inset 0 1px 0 rgba(180,205,190,.14);
+}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-home-language button:not([aria-pressed="true"]){color:#e7f1ea;background:#2c4543}
+@media(min-width:900px) and (max-height:620px){
+  .pg-sidebar-ad{min-height:78px;gap:3px;padding:4px}
+}
+@media(max-width:1050px){
+  .pg-opening .pg-scope-brands .pg-scope-chip{flex-direction:column;justify-content:center;gap:2px;text-align:center}
+  .pg-opening .pg-scope-brands .pg-scope-chip img{width:30px;height:20px}
+}
+@media(max-width:899px){
+  .pg .pg-hero{grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;min-height:0;padding:4px 38px 4px 8px}
+  .pg-header-logo{height:auto;max-width:260px;width:100%;min-width:0}
+  .pg-header-logo img{width:100%;height:auto;max-height:48px}
+  .pg-header-tools{grid-column:2;grid-row:1;padding-top:0;align-self:center}
+  .pg .pg-theme-nav{grid-column:1/-1;grid-row:2}
+  .pg .pg-layout{grid-template-columns:minmax(0,1fr);gap:6px}
+  .pg .pg-content{padding-inline:8px 38px}
+  .pg .pg-side{height:auto;max-height:none;position:static;padding:0 8px 3px;border:0;background:transparent}
+  .pg .pg-side-inner{flex:none;overflow-x:auto;overflow-y:hidden}
+  .pg .pg-side::before,.pg-sidebar-ad{display:none}
+  .pg .pg-home-language{right:4px;top:calc(var(--pg-header-height) + 8px)}
+  .pg .pg-home-language button{height:30px;min-height:30px}
+  .pg-opening{grid-template-columns:minmax(0,1fr)}
+  .pg-opening .pg-scope-brands .pg-scope-chip{flex-direction:row;justify-content:flex-start;text-align:left;gap:5px}
+  .pg-opening .pg-scope-brands .pg-scope-chip img{width:32px;height:22px}
+}
+@media(max-width:650px){
+  .pg-selling-directory .pg-region-card{grid-template-columns:minmax(0,1fr)}
+  .pg-selling-directory .pg-region-label img{width:66.5px;height:43.75px}
+  .pg-selling-directory .pg-region-label h3{font-size:21px}
+  .pg-selling-directory .pg-region-row .pg-directory-button{height:94px}
+  .pg-selling-directory .pg-region-row .pg-brand-button{height:80px}
+  .pg-selling-directory .pg-directory-button .pg-logo-plate img{max-height:31px}
+  .pg-selling-directory .pg-brand-button .pg-logo-plate img{max-height:25px}
+  .pg-selling-directory .pg-directory-button .pg-logo-plate img[src$="/amazon.svg"]{max-height:37.2px}
+  .pg-selling-directory .pg-brand-button .pg-logo-plate img[src$="/apple.onocra-optimized.webp"]{max-height:30px}
+  .pg-selling-directory .pg-directory-button > span[data-no-translate]{padding-inline:7px}
+  .pg-botanical-ribbon{opacity:.07}
+  .pg .pg-seller-dropdown{width:min(270px,calc(100vw - 48px))}
+}
+@media(max-width:420px){
+  .pg-header-logo{max-width:190px}
+  .pg-header-logo img{max-height:44px}
+  .pg-site-search-form{right:-39px;width:min(285px,calc(100vw - 50px))}
+}
+
 </style>
 
 <script is:inline data-astro-rerun>
@@ -883,6 +1088,13 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   if(!root || root.dataset.ready==="yes") return;
   root.dataset.ready="yes";
   const $=s=>root.querySelector(s), all=(s,r=root)=>Array.from(r.querySelectorAll(s));
+  const siteSearch=$("[data-pg-site-search]"), siteSearchForm=$("[data-pg-search-form]");
+  if(siteSearch&&siteSearchForm){
+    const searchInput=siteSearchForm.querySelector("input[name=q]");
+    siteSearch.addEventListener("toggle",()=>{if(siteSearch.open)searchInput?.focus();});
+    siteSearch.addEventListener("keydown",event=>{if(event.key==="Escape"&&siteSearch.open){event.preventDefault();siteSearch.open=false;siteSearch.querySelector("summary")?.focus();}});
+    root.addEventListener("click",event=>{if(siteSearch.open&&!siteSearch.contains(event.target))siteSearch.open=false;});
+  }
   const region=$("[data-region]"), brand=$("[data-brand-filter]"), track=$("[data-track-filter]"), search=$("[data-search]");
   const shelves=all("[data-shelf]"), cards=all("[data-card]");
   const markets=["US","UK","DE"], page=4, limits=new Map(shelves.map(s=>[s,page]));
@@ -1295,7 +1507,6 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   insights.addEventListener("close",()=>{insightTrigger?.focus();insightTrigger=null;});
   insights.addEventListener("click",e=>{if(e.target===insights){const r=insights.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)insights.close();}});
   root.addEventListener("click",e=>{if(!e.target.closest?.("[data-seller-menu]"))all("[data-seller-menu][open]").forEach(m=>m.open=false);});
-  $("[data-gallery-top]").addEventListener("click",()=>window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));
   updateFilterOptions();
   render();
   // Gallery-local EN/DE controls. Translate UI copy, not model names, seller names,
@@ -1359,6 +1570,11 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     "Gallery controls":"Galerie-Steuerung",
     "Breadcrumb":"Brotkrumennavigation",
     "Search ONOCRA":"ONOCRA durchsuchen",
+    "Search":"Suchen",
+    "Search…":"Suchen…",
+    "ADVERTISEMENT":"WERBUNG",
+    "Reserved space":"Reservierter Platz",
+    "Advertising space":"Werbefläche",
     "Switch between light and dark theme":"Zwischen hellem und dunklem Design wechseln",
     "Change appearance":"Darstellung ändern",
     "ONOCRA Home — TechnoNavigation Made Easy":"ONOCRA Startseite — TechnoNavigation leicht gemacht",
@@ -1388,6 +1604,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   function applyLanguage(){
     if(!root.isConnected)return;
     root.lang=language;
+    if(siteSearchForm)siteSearchForm.action=language==="de"?"/de/search/":"/search/";
     all("[data-gallery-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.galleryLang===language)));
     all("[data-pg-href-en][data-pg-href-de]").forEach(a=>{const path=language==="de"?a.dataset.pgHrefDe:a.dataset.pgHrefEn;if(path&&a.getAttribute("href")!==path)a.setAttribute("href",path);});
     all("a[data-onocra-comparison-entry]").forEach(a=>{
