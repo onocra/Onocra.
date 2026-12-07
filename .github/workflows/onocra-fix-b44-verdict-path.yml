@@ -1,0 +1,67 @@
+name: ONOCRA - Repair B44 verdict file location
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: onocra-fix-b44-verdict-path
+  cancel-in-progress: false
+jobs:
+  repair:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Move only the misplaced verdict pricing module
+        shell: bash
+        run: |
+          set -euo pipefail
+          old=src/lib/lib/b44VerdictPricing.ts
+          new=src/lib/b44VerdictPricing.ts
+          test -f src/lib/b44Pricing.ts
+          if [ ! -f "$old" ]; then
+            if [ -f "$new" ]; then
+              echo "File already at the correct path."
+              exit 0
+            fi
+            echo "::error::Verdict pricing module not found at either known location."
+            exit 1
+          fi
+          git ls-files --error-unmatch "$old" >/dev/null
+          # Verify this is the expected module, not an unrelated file.
+          grep -q 'from "./b44Pricing"' "$old"
+          grep -q 'export function b44VerdictPair' "$old"
+          grep -q 'export function b44VerdictAssessment' "$old"
+          if [ -f "$new" ]; then
+            git ls-files --error-unmatch "$new" >/dev/null
+            if ! cmp -s "$old" "$new"; then
+              echo "::error::Both files exist with different content. No changes made."
+              exit 1
+            fi
+            git rm -- "$old"
+          else
+            git mv -- "$old" "$new"
+          fi
+          test -f "$new"
+          test ! -f "$old"
+          # A pure move or removal of an identical duplicate: no source-code edits.
+          actual=$(git diff --cached --name-only --no-renames | sort)
+          if git cat-file -e "HEAD:$new" 2>/dev/null; then
+            expected="$old"
+          else
+            expected=$(printf '%s\n' "$old" "$new" | sort)
+          fi
+          test "$actual" = "$expected"
+          if git cat-file -e "HEAD:$new" 2>/dev/null; then
+            git show "HEAD:$new" | cmp - "$new"
+          else
+            git show "HEAD:$old" | cmp - "$new"
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Fix B44 verdict pricing module path"
+          git push origin HEAD:main
+          echo "Correct path: $new"
