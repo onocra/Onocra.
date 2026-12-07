@@ -60,6 +60,33 @@ jobs:
           };
           const vals = (page, selector) => page.locator(selector).locator("option").evaluateAll(opts=>opts.map(o=>o.value).filter(Boolean));
           const journey = (mode,region,extra={}) => new URLSearchParams({mode,who:"adult",intent:mode==="match"?"buying":"researching",prio:"price,battery",region,...extra}).toString();
+          // Dismiss the same first-entry methodology offer a real visitor can dismiss.
+          // Never force a click through the overlay or change production dialog state.
+          async function dismissMethodology(page, waitMs = 3500) {
+            const dialog = page.locator('dialog[data-onocra-method-dialog][open]');
+            if (waitMs > 0) {
+              try { await dialog.first().waitFor({state:"visible", timeout:waitMs}); }
+              catch (e) { if (e.name !== "TimeoutError") throw e; }
+            }
+            if (!await dialog.count()) return false;
+            const current = dialog.first();
+            // Native cancel is a normal and accessible modal exit.
+            await page.keyboard.press("Escape");
+            try { await current.waitFor({state:"hidden",timeout:1200}); return true; }
+            catch (e) { if (e.name !== "TimeoutError") throw e; }
+            // Some dialogs deliberately prevent native Escape. In that case use their
+            // own visible close, skip or continue-without-video button.
+            const exit = current.getByRole("button",{name:/^(?:[×✕✖]|close\b|skip\b|dismiss\b|not now\b|later\b|continue(?: without| to|$)|proceed\b|schließen\b|überspringen\b|weiter\b)/i}).first();
+            if (await exit.count() && await exit.isVisible() && await exit.isEnabled()) {
+              await exit.click({timeout:5000});
+            }
+            try { await current.waitFor({state:"hidden",timeout:5000}); return true; }
+            catch (e) {
+              const labels = await current.locator("button").evaluateAll(bs=>bs.map(b=>b.getAttribute("aria-label")||b.textContent?.trim()||"(unlabelled)"));
+              throw Error("Methodology dialog could not be dismissed by a normal visitor action. Buttons: "+labels.join(" | "));
+            }
+          }
+
           async function open(page, route, ready) {
             const res=await page.goto(origin+route,{waitUntil:"domcontentloaded",timeout:30000});
             assert(res && res.ok(), "HTTP "+(res?.status()??"no response")+" for "+route);
@@ -73,6 +100,7 @@ jobs:
               const errors=[];page.on("pageerror",e=>errors.push(String(e.message)));
               const gallery="/phones/gallery/";
               let galleryOK=false;
+              let priceSample=null;
               await test("Gallery loads and exposes the six agreed brands and three markets",async()=>{
                 await open(page,gallery,"[data-card]");
                 assert(exact(await vals(page,"select[data-brand-filter]"),brands),"Unexpected gallery brand list");
@@ -81,6 +109,18 @@ jobs:
                   const map={};for(const c of cs)map[c.dataset.brand]=(map[c.dataset.brand]||0)+1;return map;
                 });
                 assert(exact(Object.keys(counts),brands),"One or more brands have no model cards");
+                priceSample=await page.evaluate(()=>{
+                  const day=new Date().toISOString().slice(0,10);
+                  const ids=["google-pixel-11-pro","iphone18-pro"];
+                  const samples=ids.map(id=>{
+                    const card=document.querySelector('[data-card][data-model="'+id+'"]');
+                    const row=[...(card?.querySelectorAll('[data-market="US"] [data-price-row]')||[])].find(
+                      r=>r.dataset.storageGb==="256" && r.dataset.referenceKind==="manufacturer-new" &&
+                         r.dataset.observed<=day && day<=r.dataset.expires && Number(r.dataset.amount)>0);
+                    return row?{id,amount:Number(row.dataset.amount)}:null;
+                  });
+                  return samples.every(Boolean)?samples:null;
+                });
                 galleryOK=true;await shot(page,"gallery-desktop");return JSON.stringify(counts);
               });
               if(galleryOK){
@@ -137,6 +177,7 @@ jobs:
               await test("Step 4 catalogue and native filters",async()=>{
                 await open(page,"/phones/reviews/models/?"+journey("match","US"),"#s4-brand");
                 await page.locator("#s4-popular-list [data-expand]").first().waitFor({state:"attached",timeout:20000});
+                if (await dismissMethodology(page,5000)) result("PASS","Step 4 methodology introduction","Dismissed through ordinary visitor controls");
                 assert(exact(await vals(page,"#s4-brand"),brands),"Unexpected Step 4 brand choices");
                 assert(exact(await vals(page,"#s4-region"),markets),"Unexpected Step 4 regions");
                 const numeric={};
@@ -157,6 +198,7 @@ jobs:
                 });
                 for(const brand of brands)await test("Step 4 filtered discovery "+brand,async()=>{
                   await page.locator("#s4-brand").selectOption(brand);
+                  await dismissMethodology(page,0);
                   await page.locator("#s4-run-filter").click();
                   const matches=page.locator("#s4-filtered-list [data-expand]");
                   assert(await matches.count()>0,"No matching phones");
@@ -164,6 +206,7 @@ jobs:
                 });
                 await test("Step 4 selected phone and comparison handoff",async()=>{
                   await page.locator("#s4-brand").selectOption("Google");
+                  await dismissMethodology(page,0);
                   await page.locator("#s4-run-filter").click();
                   const model=page.locator("#s4-filtered-list [data-expand]").first();
                   const id=await model.getAttribute("data-expand");
@@ -205,6 +248,21 @@ jobs:
                 }
                 await shot(page,"step5-"+market);return (await page.locator(".s5-selected").innerText()).slice(0,250).replace(/\s+/g," ");
               });
+              if(priceSample) await test("Step 5 fresh same-storage local price handoff",async()=>{
+                const [a,b]=priceSample;
+                await open(page,"/phones/reviews/verdict/?"+journey("match","US",{model:a.id,compare:b.id,storageGB:"256"}),"#s5-independent");
+                const lines=page.locator(".s5-selected .b30-price-line");
+                assert(await lines.count()===2,"Expected two selected phone price lines");
+                for(let i=0;i<2;i++){
+                  const expected=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(priceSample[i].amount);
+                  const line=lines.nth(i);
+                  const text=await line.innerText();
+                  assert(text.includes("256 GB") && text.includes(expected),"Gallery price not carried to Step 5: "+expected+"; observed "+text);
+                  assert(await line.locator("a[href^='https://']").count()>0,"Missing price evidence link");
+                }
+                await shot(page,"step5-local-price");
+                return priceSample.map(x=>x.id+" USD "+x.amount).join(" vs ")+"; dated references only";
+              }); else result("CHECK","Step 5 fresh local price handoff","Sample pair has no current 256 GB local references; no false price assertion");
               const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
               for(const [name,route,ready] of [
                 ["gallery",gallery,"[data-card]"],
@@ -212,6 +270,10 @@ jobs:
                 ["step5","/phones/reviews/verdict/?"+journey("match","DE",{model:"nothing-phone-3",compare:"motorola-edge-2026"}),"#s5-independent"]
               ])await test("Mobile "+name,async()=>{
                 await open(mobile,route,ready);
+                if(name==="step4"){
+                  await mobile.locator("#s4-popular-list [data-expand]").first().waitFor({state:"attached",timeout:20000});
+                  await dismissMethodology(mobile,5000);
+                }
                 await shot(mobile,name+"-mobile");
                 const size=await mobile.evaluate(()=>({view:innerWidth,doc:document.documentElement.scrollWidth}));
                 if(size.doc>size.view+6)result("CHECK","Mobile "+name+" horizontal overflow",JSON.stringify(size));
@@ -544,7 +606,7 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for try in $(seq 1 45); do
-            if curl -fsS http://127.0.0.1:4173/phones/gallery/ -o /dev/null; then break; fi
+            if curl -fs http://127.0.0.1:4173/phones/gallery/ -o /dev/null; then break; fi
             sleep 2
           done
           if ! curl -fsS http://127.0.0.1:4173/phones/gallery/ -o /dev/null; then
