@@ -1,6 +1,6 @@
 ---
 // REPLACE: src/pages/phones/flagship-reviews/index.astro
-// ONOCRA flagship review studio V2 — Gallery-aligned layout, two equal nominees.
+// ONOCRA flagship review studio V2.1 — Gallery-aligned layout, two equal nominees.
 // The German route continues to import this page. No real vote/comment submission,
 // artificial award, scores or model-level market-share estimates.
 import { getRelativeLocaleUrl } from "astro:i18n";
@@ -22,6 +22,37 @@ const de = /^\/de(?:\/|$)/.test(Astro.url.pathname);
 const locale = de ? "de" : "en";
 const t = (en: string, german: string) => de ? german : en;
 const link = (path: string) => getRelativeLocaleUrl(locale, path);
+// V2.1: keep all TypeScript generics and typed casts in frontmatter.
+// Astro's template parser interpreted the closing > in Record<..., ...>
+// as markup in V2; build the rows here and render plain template expressions.
+const reviewSpecFields = [
+  ["display", t("Display", "Display")],
+  ["battery", t("Battery", "Akku")],
+  ["cameras", t("Cameras", "Kameras")],
+  ["refresh", t("Refresh rate", "Bildwiederholrate")],
+  ["ram", "RAM"],
+  ["storage", t("Storage", "Speicher")],
+  ["charging", t("Charging", "Laden")],
+] as const;
+
+function reviewSpecRows(device: Device) {
+  const specs = device.specs as Record<string, Device["specs"]["ram"] | undefined>;
+  return reviewSpecFields.map(([key, label]) => {
+    const spec = specs?.[key];
+    if (
+      spec?.value &&
+      spec.publicationApproved === true &&
+      spec.kind === "manufacturer" &&
+      !spec.researchOnly &&
+      /^https:\/\//.test(spec.source || "") &&
+      !/^(not verified|unknown|n\/a)$/i.test(spec.value.trim())
+    ) {
+      return { label, value: spec.value, source: spec.source };
+    }
+    return { label, value: t("Verification pending", "Prüfung ausstehend"), source: undefined };
+  });
+}
+
 const title = t("Flagship Reviews | ONOCRA.Tech", "Smartphone-Tests | ONOCRA.Tech");
 const description = t("Independent flagship research and community discussion for everyday households, older people and families.", "Unabhängige Smartphone-Recherche und Diskussion für Haushalte, ältere Menschen und Familien.");
 const root = resolve(process.cwd(), "public");
@@ -217,11 +248,9 @@ const sectionNav = [
                 <details class="fr-details">
                   <summary>{t("Technical specifications & regional listings","Technische Daten und regionale Angebote")}</summary>
                   <div class="fr-detail-body">
-                    {device ? <dl class="fr-specs">{([["display",t("Display","Display")],["battery",t("Battery","Akku")],["cameras",t("Cameras","Kameras")],["refresh",t("Refresh rate","Bildwiederholrate")],["ram","RAM"],["storage",t("Storage","Speicher")],["charging",t("Charging","Laden")]] as const).map(([key,label]) => {
-                      const spec = (device.specs as Record<string, Device["specs"]["ram"] | undefined>)?.[key];
-                      const ok = Boolean(spec?.value && spec.publicationApproved === true && spec.kind === "manufacturer" && !spec.researchOnly && /^https:\/\//.test(spec.source || "") && !/^(not verified|unknown|n\/a)$/i.test(spec.value.trim()));
-                      return <div><dt>{label}</dt><dd>{ok ? spec?.value : t("Verification pending","Prüfung ausstehend")}{ok && <a href={spec?.source} target="_blank" rel="noopener noreferrer" aria-label={t("Specification source","Datenquelle")}> ↗</a>}</dd></div>;
-                    })}</dl> : <p>{t("Catalogue match required before technical data can be displayed.","Katalogzuordnung vor Anzeige technischer Daten erforderlich.")}</p>}
+                    {device ? <dl class="fr-specs">{reviewSpecRows(device).map(({label,value,source}) => (
+                      <div><dt>{label}</dt><dd>{value}{source && <a href={source} target="_blank" rel="noopener noreferrer" aria-label={t("Specification source","Datenquelle")}> ↗</a>}</dd></div>
+                    ))}</dl> : <p>{t("Catalogue match required before technical data can be displayed.","Katalogzuordnung vor Anzeige technischer Daten erforderlich.")}</p>}
                     <p class="fr-note">{t("Regional configurations and current prices must be checked on the official local listing.","Regionale Varianten und aktuelle Preise auf der offiziellen lokalen Seite prüfen.")}</p>
                     <div class="fr-linkrow">{profile?.official.map(([market,url]) => <a href={url} target="_blank" rel="noopener noreferrer">{market} ↗</a>)}</div>
                   </div>
