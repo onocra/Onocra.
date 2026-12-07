@@ -18,9 +18,10 @@ import type { HTMLAttributes } from "astro/types";
 
 type Props = HTMLAttributes<"footer"> & {
   noMarginTop?: boolean;
+  compactSiteLinks?: boolean;
 };
 
-const { class: className, noMarginTop = false, ...attrs } = Astro.props;
+const { class: className, noMarginTop = false, compactSiteLinks = false, ...attrs } = Astro.props;
 ---
 
 <footer class:list={["phones-footer", "onocra-brand-footer", { "no-margin-top": noMarginTop }, className]} {...attrs}>
@@ -136,12 +137,18 @@ const { class: className, noMarginTop = false, ...attrs } = Astro.props;
 
     <!-- Six approved site links: font size doubled from the former 9px to 18px. -->
     <nav class="footer-links" aria-label="Footer navigation">
+      {compactSiteLinks ? <>
+        <a href="/philosophy/">About &amp; Philosophy</a>
+        <a href="/contact/">Contact</a>
+        <a href="/policies/">Policies &amp; Site Information</a>
+      </> : <>
       <a href="/about/">About</a>
       <a href="/contact/">Contact</a>
       <a href="/privacy/">Privacy</a>
       <a href="/terms/">Terms</a>
       <a href="/sitemap-index.xml">Sitemap</a>
       <a href="/archives/">Archives</a>
+      </>}
     </nav>
 
     <!-- Original social order retained; '#' placeholders await real profile URLs. -->
