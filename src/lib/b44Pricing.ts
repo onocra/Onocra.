@@ -1,8 +1,9 @@
-// NEW: src/lib/b44Pricing.ts
+// B48: REPLACE src/lib/b44Pricing.ts; B44 and extension feeds share one gate.
 // Shared reference-price gate for the Phones Gallery and Step 5 Value Matrix.
 // B44_GALLERY_PRICE_FEED.json is the single price feed; no parallel price snapshot.
 // The source registry supplies provider identity/policy, not alternative prices.
 import feedJson from "../data/B44_GALLERY_PRICE_FEED.json";
+import extensionJson from "../data/phones/otherPhonePricingB45.json";
 import registryJson from "../data/ONOCRA_B39_Source_Registry.json";
 import { resolvePhoneId } from "../data/phoneSelectionV19";
 
@@ -22,6 +23,7 @@ export type B44PriceRow = {
   track: B44Track;
   kind: B44Kind;
   storageGB: number;
+  ramGB?: number;
   amount: number;
   currency: string;
   observedOn: string;
@@ -45,13 +47,14 @@ export type B44PriceRow = {
   conditional: true;
 };
 type FeedConfiguration = {
-  storageGB: number; amount: number; currency: string;
+  storageGB: number; ramGB?: number; amount: number; currency: string;
   referenceType: B44Kind; sourceUrl: string; purchaseUrl: string | null;
   checkedOn: string; validThrough: string; priceComparisonConditional: boolean;
   localPriceVerified: boolean; checkoutConfirmed: boolean;
   availabilityConfirmed: boolean; sourceMarket: B44Market; sourcePrice: number;
   sourceCurrency?: string; grade?: string; battery?: string; warranty?: string;
   sourceRegionalModelCode?: string; sourceSnapshotDate?: string; taxBasis?: string;
+  seller?: string; evidenceType?: string; sourceNote?: string;
   mandatoryServiceFee?: number; shipping?: number; disclaimer?: string;
   fx?: { provider: string; rateDate: string; checkedOn: string;
     unitsPerEUR: Record<string, string | number>; source: string } | null;
@@ -65,7 +68,11 @@ type FeedEntry = {
 };
 type Provider = { region: B44Market; name: string; queryDomain: string; policyUrls: string[] };
 
-const feed = feedJson as unknown as FeedEntry[];
+const feed = [...feedJson, ...extensionJson] as unknown as FeedEntry[];
+const legacyBrands = ["Apple", "Samsung"];
+const extensionBrands = ["Google", "Xiaomi", "Motorola", "Nothing"];
+const extensionIds = new Set((extensionJson as unknown as FeedEntry[]).map(f => f.modelId));
+const canonical = (id: string) => extensionIds.has(id) ? id : resolvePhoneId(id);
 const registry = registryJson as unknown as { priceSourceDirectory?: Provider[] };
 const providers = Array.isArray(registry.priceSourceDirectory) ? registry.priceSourceDirectory : [];
 const DAY = 86400000;
@@ -98,13 +105,25 @@ function localManufacturer(url: URL, brand: string, region: B44Market) {
     (region === "US" ? /^\/shop\//.test(url.pathname) : url.pathname.startsWith("/" + region.toLowerCase() + "/"));
   if (brand === "Samsung") return onDomain(url, "samsung.com") &&
     url.pathname.startsWith("/" + region.toLowerCase() + "/");
+  if (brand === "Google") return url.hostname === "store.google.com" &&
+    url.pathname.startsWith("/" + (region === "UK" ? "gb" : region.toLowerCase()) + "/");
+  if (brand === "Xiaomi") return onDomain(url, "mi.com") && region !== "US" &&
+    url.pathname.startsWith("/" + region.toLowerCase() + "/");
+  if (brand === "Motorola") return onDomain(url, "motorola.com") &&
+    url.pathname.startsWith("/" + region.toLowerCase() + "/");
+  if (brand === "Nothing") return url.hostname === ({US:"us.nothing.tech",UK:"nothing.tech",DE:"de.nothing.tech"}[region]);
   return false;
 }
 function manufacturerBuy(url: URL, brand: string, region: B44Market) {
   if (!localManufacturer(url, brand, region)) return false;
   // A comparison page or generic catalogue is not a direct buying destination.
-  return brand === "Apple" ? /\/shop\/buy-iphone\/[^/]+(?:\/|$)/i.test(url.pathname)
-    : /\/smartphones\/[^/]+\/buy(?:\/|$)/i.test(url.pathname);
+  if (brand === "Apple") return /\/shop\/buy-iphone\/[^/]+(?:\/|$)/i.test(url.pathname);
+  if (brand === "Samsung") return /\/smartphones\/[^/]+\/buy(?:\/|$)/i.test(url.pathname);
+  if (brand === "Google") return /\/config\/pixel_[^/]+(?:\/|$)/i.test(url.pathname);
+  if (brand === "Xiaomi") return /\/buy(?:\/|$)/i.test(url.pathname);
+  if (brand === "Motorola") return /\/p\/phones\//i.test(url.pathname);
+  if (brand === "Nothing") return /\/products\/phone-[^/]+$/i.test(url.pathname);
+  return false;
 }
 function providerFor(url: URL, market: B44Market) {
   return providers.find(p => p.region === market && typeof p.queryDomain === "string" &&
@@ -127,8 +146,8 @@ function allowedRefurbishedEvidence(c: FeedConfiguration) {
     text(c.taxBasis) && nonnegative(c.mandatoryServiceFee) && nonnegative(c.shipping);
 }
 function normalize(f: FeedEntry, c: FeedConfiguration): B44PriceRow | undefined {
-  const modelId = resolvePhoneId(f.modelId);
-  if (!modelId || !["Apple", "Samsung"].includes(f.brand) ||
+  const modelId = canonical(f.modelId);
+  if (!modelId || ![...legacyBrands, ...extensionBrands].includes(f.brand) ||
       !Number.isInteger(f.releaseYear) || !validMarket(f.region) ||
       f.currency !== currencyFor(f.region) ||
       f.priceStatus !== "dated-reference" || f.comparisonEnabled !== true ||
@@ -143,7 +162,10 @@ function normalize(f: FeedEntry, c: FeedConfiguration): B44PriceRow | undefined 
   // is held automatically until research reconciles the source configuration.
   const source = safeUrl(c.sourceUrl);
   if (!source) return undefined;
-  const observedOn = c.referenceType === "manufacturer-new" ? c.checkedOn : c.sourceSnapshotDate;
+  const extension = extensionBrands.includes(f.brand);
+  if (extension && !extensionIds.has(f.modelId)) return undefined;
+  if (c.ramGB !== undefined && !goodStorage(c.ramGB)) return undefined;
+  const observedOn = c.referenceType === "manufacturer-new" && !extension ? c.checkedOn : c.sourceSnapshotDate;
   if (!observedOn || !observedWindow(observedOn, c.checkedOn, c.validThrough)) return undefined;
   if (f.releaseYear < 2000 || f.releaseYear > Number(c.checkedOn.slice(0, 4)) ||
       f.priceTrack !== b44TrackFor(f.releaseYear, c.checkedOn)) return undefined;
@@ -151,7 +173,7 @@ function normalize(f: FeedEntry, c: FeedConfiguration): B44PriceRow | undefined 
   const purchase = safeUrl(c.purchaseUrl);
   const base: B44PriceRow = {
     modelId, brand: f.brand, releaseYear: f.releaseYear, market: f.region,
-    track: f.priceTrack, kind: c.referenceType, storageGB: c.storageGB,
+    track: f.priceTrack, kind: c.referenceType, storageGB: c.storageGB, ramGB: c.ramGB,
     amount: c.amount, currency: c.currency, observedOn, checkedOn: c.checkedOn,
     validThrough: c.validThrough, sourceUrl: source.href, seller: f.brand,
     sourceMarket: c.sourceMarket, taxBasis: c.taxBasis ?? (f.region === "US"
@@ -166,7 +188,11 @@ function normalize(f: FeedEntry, c: FeedConfiguration): B44PriceRow | undefined 
         !localManufacturer(source, f.brand, f.region)) return undefined;
     // Only the supplied local manufacturer buying URL is accepted.
     // Three Samsung UK compare links remain price evidence, never buy links.
-    if (purchase && purchase.href === source.href && manufacturerBuy(purchase, f.brand, f.region))
+    if (extension && text(c.seller)) base.seller = c.seller;
+    if (extension && text(c.sourceNote)) base.note += " " + c.sourceNote;
+    if (purchase && purchase.href === source.href && manufacturerBuy(purchase, f.brand, f.region) &&
+        !/promotion terms|comparison/i.test(c.evidenceType ?? "") &&
+        (!extension || f.configurations.filter(q => q.purchaseUrl === c.purchaseUrl).length === 1))
       base.purchaseUrl = purchase.href;
     return base;
   }
@@ -213,19 +239,21 @@ function normalize(f: FeedEntry, c: FeedConfiguration): B44PriceRow | undefined 
 const entries = new Map<string, FeedEntry>();
 const rowsByEntry = new Map<string, B44PriceRow[]>();
 const conflicted = new Set<string>();
-const keyOf = (id: string, market: B44Market) => resolvePhoneId(id) + "|" + market;
+const keyOf = (id: string, market: B44Market) => canonical(id) + "|" + market;
 let latestChecked = "";
 for (const f of Array.isArray(feed) ? feed : []) {
-  if (!f || !validMarket(f.region) || !resolvePhoneId(f.modelId) || !Array.isArray(f.configurations)) continue;
+  if (!f || !validMarket(f.region) || !canonical(f.modelId) || !Array.isArray(f.configurations)) continue;
   const key = keyOf(f.modelId, f.region);
   if (entries.has(key)) { conflicted.add(key); continue; }
   entries.set(key, f);
-  const counts = new Map<number, number>();
+  const variantKey = (c: FeedConfiguration) => c.storageGB + "|" +
+    (extensionBrands.includes(f.brand) ? c.ramGB ?? "unknown" : "legacy");
+  const counts = new Map<string, number>();
   for (const c of f.configurations) if (c && goodStorage(c.storageGB))
-    counts.set(c.storageGB, (counts.get(c.storageGB) ?? 0) + 1);
+    counts.set(variantKey(c), (counts.get(variantKey(c)) ?? 0) + 1);
   const rows: B44PriceRow[] = [];
   for (const c of f.configurations) {
-    if (!c || counts.get(c.storageGB) !== 1) continue;
+    if (!c || counts.get(variantKey(c)) !== 1) continue;
     const r = normalize(f, c);
     if (!r) continue;
     rows.push(r);
@@ -234,10 +262,10 @@ for (const f of Array.isArray(feed) ? feed : []) {
   rowsByEntry.set(key, rows.sort((a, b) => a.storageGB - b.storageGB));
 }
 for (const key of conflicted) { entries.delete(key); rowsByEntry.delete(key); }
-export const B44_RELEASE = "B44";
+export const B44_RELEASE = "B48";
 export const B44_LAST_CHECKED = latestChecked;
-export type B44Selection = { modelId: string; brand: string; releaseYear: number; market: B44Market; storageGB: number };
-type DeviceSelection = Omit<B44Selection, "storageGB">;
+export type B44Selection = { modelId: string; brand: string; releaseYear: number; market: B44Market; storageGB: number; ramGB?: number };
+type DeviceSelection = Omit<B44Selection, "storageGB" | "ramGB">;
 function matchingEntry(s: DeviceSelection, day: string) {
   if (!validMarket(s.market) || !Number.isFinite(dateMs(day))) return undefined;
   const key = keyOf(s.modelId, s.market), f = entries.get(key);
@@ -252,10 +280,16 @@ export function getB44StorageOptions(s: DeviceSelection, day = b44Today()): numb
 }
 // Structurally validated records, including expired rows, for status rendering.
 // Do NOT use any returned amount or purchaseUrl without a current-date check.
-export function getB44PriceRows(s: DeviceSelection, day = b44Today()): B44PriceRow[] {
+export function getB44ConfigurationRows(s: DeviceSelection, day = b44Today()): B44PriceRow[] {
   const match = matchingEntry(s, day);
   if (!match || match.f.priceTrack !== b44TrackFor(s.releaseYear, day)) return [];
   return (rowsByEntry.get(match.key) ?? []).filter(r => r.checkedOn <= day);
+}
+// Storage-only UI must not silently choose a RAM variant. Keep every validated
+// configuration in the central feed, but withhold ambiguous storage-only results.
+export function getB44PriceRows(s: DeviceSelection, day = b44Today()): B44PriceRow[] {
+  const rows = getB44ConfigurationRows(s, day);
+  return rows.filter(r => rows.filter(q => q.storageGB === r.storageGB).length === 1);
 }
 export function isB44PriceFresh(r: B44PriceRow, day = b44Today()) {
   return Number.isFinite(dateMs(day)) && r.observedOn <= r.checkedOn &&
@@ -272,8 +306,11 @@ export type B44Assessment = {
 // Safe consumption API for Step 5: no reference amount, verdict eligibility or
 // purchase URL is returned for an expired, mismatched or unverified selection.
 export function getB44Assessment(s: B44Selection, day = b44Today()): B44Assessment {
-  const row = goodStorage(s.storageGB)
-    ? getB44PriceRows(s, day).find(r => r.storageGB === s.storageGB) : undefined;
+  const rows = goodStorage(s.storageGB)
+    ? (s.ramGB === undefined ? getB44PriceRows(s, day) : getB44ConfigurationRows(s, day))
+        .filter(r => r.storageGB === s.storageGB && (s.ramGB === undefined || r.ramGB === s.ramGB))
+    : [];
+  const row = rows.length === 1 ? rows[0] : undefined;
   if (!row || !isB44PriceFresh(row, day)) return {
     status: row && day > row.validThrough ? "expired" : "unverified",
     priceVerdictConditional: false, vmPriceEligible: false,
