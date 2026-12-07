@@ -1,0 +1,604 @@
+name: ONOCRA - B50 Independent Reviews and Website Audit
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Commit B50 only after a successful build and candidate-browser audit (uncheck for review)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: onocra-b50-review-integration
+  cancel-in-progress: false
+jobs:
+  integrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prepare isolated browser audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/b50-audit/report"
+          npm --prefix "$RUNNER_TEMP/b50-audit" install --no-save --package-lock=false playwright@1.51.1
+          node "$RUNNER_TEMP/b50-audit/node_modules/playwright/cli.js" install --with-deps chromium
+          cat > "$RUNNER_TEMP/b50-audit/audit.cjs" <<'B50_AUDIT'
+          // Read-only browser smoke test. No account access, seller clicks, purchases,
+          // form submissions or changes to the deployed website. Ordinary page-view tracking may occur.
+          const { chromium } = require("playwright");
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const origin = process.argv[2].replace(/\/$/, "");
+          const label = process.argv[3];
+          const candidate = label === "candidate";
+          const out = process.argv[4];
+          fs.mkdirSync(out, { recursive: true });
+          const brands = ["Apple","Samsung","Google","Xiaomi","Motorola","Nothing"];
+          const markets = ["US","UK","DE"];
+          const currencies = {US:"USD",UK:"GBP",DE:"EUR"};
+          const rows = [];
+          const result = (status, name, detail = "") => {
+            rows.push({status,name,detail:String(detail)});
+            console.log(status + " " + name + ": " + detail);
+          };
+          const assert = (condition, message) => { if (!condition) throw Error(message); };
+          const test = async (name, fn) => {
+            try { result("PASS", name, await fn() ?? "OK"); }
+            catch(e) { result("FAIL", name, e.message); }
+          };
+          const exact = (actual, expected) => JSON.stringify([...actual].sort())===JSON.stringify([...expected].sort());
+          const shot = async (page,name) => {
+            try { await page.screenshot({path:path.join(out,label+"-"+name+".png"),timeout:15000}); } catch(e) { result("CHECK",name+" screenshot",e.message); }
+          };
+          const vals = (page, selector) => page.locator(selector).locator("option").evaluateAll(opts=>opts.map(o=>o.value).filter(Boolean));
+          const journey = (mode,region,extra={}) => new URLSearchParams({mode,who:"adult",intent:mode==="match"?"buying":"researching",prio:"price,battery",region,...extra}).toString();
+          async function open(page, route, ready) {
+            const res=await page.goto(origin+route,{waitUntil:"domcontentloaded",timeout:30000});
+            assert(res && res.ok(), "HTTP "+(res?.status()??"no response")+" for "+route);
+            await page.locator(ready).first().waitFor({state:"attached",timeout:20000});
+            return res.status();
+          }
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try {
+              const page=await browser.newPage({viewport:{width:1440,height:900}});
+              const errors=[];page.on("pageerror",e=>errors.push(String(e.message)));
+              const gallery="/phones/gallery/";
+              let galleryOK=false;
+              await test("Gallery loads and exposes the six agreed brands and three markets",async()=>{
+                await open(page,gallery,"[data-card]");
+                assert(exact(await vals(page,"select[data-brand-filter]"),brands),"Unexpected gallery brand list");
+                assert(exact(await vals(page,"select[data-region]"),markets),"Unexpected gallery market list");
+                const counts=await page.locator("[data-card]").evaluateAll(cs=>{
+                  const map={};for(const c of cs)map[c.dataset.brand]=(map[c.dataset.brand]||0)+1;return map;
+                });
+                assert(exact(Object.keys(counts),brands),"One or more brands have no model cards");
+                galleryOK=true;await shot(page,"gallery-desktop");return JSON.stringify(counts);
+              });
+              if(galleryOK){
+                for(const market of markets){
+                  await test("Gallery region "+market+" and fresh local-price filter",async()=>{
+                    await page.locator("select[data-region]").selectOption(market);
+                    const price=page.locator('select[data-filter="price"]');
+                    const options=await vals(page,'select[data-filter="price"]');
+                    const qualifying=await page.locator('[data-card]').evaluateAll((cs,market)=>{
+                      const day=new Date().toISOString().slice(0,10);
+                      return cs.flatMap(c=>[...c.querySelectorAll('[data-market="'+market+'"] [data-price-row]')])
+                        .filter(r=>r.dataset.observed<=day && day<=r.dataset.expires && r.dataset.referenceKind!=="overseas-converted").length;
+                    },market);
+                    if(qualifying){assert(options.length>0,"Fresh local evidence exists but price filter has no ranges");assert(await price.isEnabled(),"Price selector is disabled");}
+                    return options.length+" budget ranges; "+qualifying+" dated local-reference rows";
+                  });
+                }
+                await test("Gallery German/English language buttons",async()=>{
+                  const de=page.locator('[data-gallery-lang="de"]'),en=page.locator('[data-gallery-lang="en"]');
+                  await de.click();assert(await de.getAttribute("aria-pressed")==="true","German did not activate");
+                  await shot(page,"gallery-de");
+                  await en.click();assert(await en.getAttribute("aria-pressed")==="true","English did not reactivate");
+                });
+                await test("Gallery individual brand cards and comparison path",async()=>{
+                  const details={};
+                  for(const brand of brands){
+                    await page.locator("select[data-brand-filter]").selectOption(brand);
+                    await page.locator("[data-apply-filters]").click();
+                    const card=page.locator('[data-card][data-brand="'+brand+'"]:visible').first();
+                    await card.waitFor({state:"visible",timeout:15000});
+                    await card.scrollIntoViewIfNeeded();
+                    const href=await card.locator("a[data-compare]").getAttribute("href");
+                    assert(href && new URL(href,origin).pathname.startsWith("/phones/reviews"),"Missing comparison entry for "+brand);
+                    details[brand]=await card.getAttribute("data-model");
+                    // Missing real images are reported, not substituted with incorrect photos.
+                    if(!await card.locator("[data-gallery-photo]").count())result("CHECK",brand+" sample image",details[brand]+" has no mapped photo");
+                    else {
+                      const img=card.locator("[data-gallery-photo]").first();
+                      try { await img.evaluate(i=>Promise.race([i.decode(),new Promise(resolve=>setTimeout(resolve,5000))])); } catch {}
+                      if(await img.evaluate(i=>i.complete&&!i.naturalWidth))result("CHECK",brand+" sample photo","No loaded photograph for "+details[brand]);
+                    }
+                  }
+                  return JSON.stringify(details);
+                });
+              }
+              await test("Step 1 comparison entry",async()=>{
+                await open(page,"/phones/reviews/","body");
+                const body=await page.locator("body").innerText();
+                assert(body.trim().length>100,"Blank review entry");
+                await shot(page,"step1");
+                return "Review entry loaded";
+              });
+              let step4OK=false;
+              await test("Step 4 catalogue and native filters",async()=>{
+                await open(page,"/phones/reviews/models/?"+journey("match","US"),"#s4-brand");
+                await page.locator("#s4-popular-list [data-expand]").first().waitFor({state:"attached",timeout:20000});
+                assert(exact(await vals(page,"#s4-brand"),brands),"Unexpected Step 4 brand choices");
+                assert(exact(await vals(page,"#s4-region"),markets),"Unexpected Step 4 regions");
+                const numeric={};
+                for(const key of ["price","ram","storage","battery","screen","camera","year"]){
+                  numeric[key]=(await vals(page,"#s4-"+key)).filter(v=>Number(v)>0).length;
+                  assert(numeric[key]>0,"Empty numeric filter: "+key);
+                }
+                if(candidate)assert((await page.locator("#s4-price option[value=verified]").innerText()).includes("local"),"Buying budget does not identify local-only references");
+                step4OK=true;await shot(page,"step4-desktop");return JSON.stringify(numeric);
+              });
+              if(step4OK){
+                for(const market of markets)await test("Step 4 region/currency "+market,async()=>{
+                  await page.locator("#s4-region").selectOption(market);
+                  assert((await page.locator("#s4-currency").innerText()).includes(currencies[market]),"Currency did not change");
+                  const options=await vals(page,"#s4-price");
+                  assert(options.some(x=>Number(x)>0),"No price ceilings for "+market);
+                  return options.join(", ");
+                });
+                for(const brand of brands)await test("Step 4 filtered discovery "+brand,async()=>{
+                  await page.locator("#s4-brand").selectOption(brand);
+                  await page.locator("#s4-run-filter").click();
+                  const matches=page.locator("#s4-filtered-list [data-expand]");
+                  assert(await matches.count()>0,"No matching phones");
+                  return (await page.locator("#s4-filtered-title").innerText());
+                });
+                await test("Step 4 selected phone and comparison handoff",async()=>{
+                  await page.locator("#s4-brand").selectOption("Google");
+                  await page.locator("#s4-run-filter").click();
+                  const model=page.locator("#s4-filtered-list [data-expand]").first();
+                  const id=await model.getAttribute("data-expand");
+                  await model.click();
+                  await page.locator('#s4-filtered-list [data-primary="'+id+'"]').click();
+                  const next=page.locator("#models-next");
+                  const href=new URL(await next.getAttribute("href"),origin);
+                  assert(href.searchParams.get("model")===id,"Primary identity lost");
+                  assert(href.searchParams.get("region")==="DE","Selected market lost");
+                  const manual=page.locator("#s4-manual-model");
+                  const choices=await vals(page,"#s4-manual-model");
+                  if(choices.length && await manual.isEnabled()){
+                    await manual.selectOption(choices[0]);
+                    await page.locator("#s4-manual-add").click();
+                    const handoff=new URL(await next.getAttribute("href"),origin);
+                    assert((handoff.searchParams.get("compare")||"").split(",").includes(choices[0]),"Comparison identity lost");
+                  } else result("CHECK","Step 4 manual comparison selector","No enabled comparison choice for selected example");
+                  await shot(page,"step4-selection");
+                  return id+" → "+href.pathname;
+                });
+              }
+              // Three routes, six brand identities, all three currencies.
+              for(const [market,model,compare] of [
+                ["US","google-pixel-10-pro","iphone17-pro"],
+                ["UK","xiaomi-17","SAMSUNG-GALAXYS25ULTRA"],
+                ["DE","nothing-phone-3","motorola-edge-2026"]
+              ])await test("Step 5 "+market+" "+model+" / "+compare,async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match",market,{model,compare}),"#s5-independent");
+                assert(await page.locator("#s5-verdict").count()===1,"Verdict not rendered");
+                assert(await page.locator("#s5-vm").count()===1,"Value Matrix not rendered");
+                await page.locator("#s5-independent > summary").click();
+                if(candidate){
+                  const review=page.locator("#s5-independent .tp-synopsis").filter({hasText:"Independent editorial and test evidence"}).last();
+                  assert(await review.count()>0,"B50 review section absent");
+                  const entries=review.locator(".tp-article");
+                  assert(await entries.count()>0,"Approved source review absent");
+                  const links=await entries.locator("a").evaluateAll(as=>as.map(a=>a.href));
+                  assert(links.length>0&&links.every(x=>x.startsWith("https://")),"Missing HTTPS review source");
+                }
+                await shot(page,"step5-"+market);return (await page.locator(".s5-selected").innerText()).slice(0,250).replace(/\s+/g," ");
+              });
+              const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+              for(const [name,route,ready] of [
+                ["gallery",gallery,"[data-card]"],
+                ["step4","/phones/reviews/models/?"+journey("match","US"),"#s4-brand"],
+                ["step5","/phones/reviews/verdict/?"+journey("match","DE",{model:"nothing-phone-3",compare:"motorola-edge-2026"}),"#s5-independent"]
+              ])await test("Mobile "+name,async()=>{
+                await open(mobile,route,ready);
+                await shot(mobile,name+"-mobile");
+                const size=await mobile.evaluate(()=>({view:innerWidth,doc:document.documentElement.scrollWidth}));
+                if(size.doc>size.view+6)result("CHECK","Mobile "+name+" horizontal overflow",JSON.stringify(size));
+                return JSON.stringify(size);
+              });
+              if(errors.length)result("CHECK","Browser runtime errors",[...new Set(errors)].slice(0,15).join(" | "));
+            }finally{await browser.close();}
+          })().catch(e=>result("FAIL","Browser audit",e.stack||e.message)).finally(()=>{
+            const fail=rows.filter(r=>r.status==="FAIL").length;
+            const check=rows.filter(r=>r.status==="CHECK").length;
+            const md=["# "+label+" website audit","",origin,"",`PASS ${rows.length-fail-check} · FAIL ${fail} · CHECK ${check}`,"",...rows.map(r=>"- **"+r.status+"** "+r.name+": "+r.detail.replace(/\n/g," ")),""].join("\n");
+            fs.writeFileSync(path.join(out,label+".json"),JSON.stringify(rows,null,2));
+            fs.writeFileSync(path.join(out,label+".md"),md);
+            // A baseline problem is diagnostic. The candidate must pass smoke tests
+            // before it can be published. Photo and visual CHECKs require human review.
+            if(candidate&&fail)process.exitCode=1;
+          });
+          B50_AUDIT
+          node --check "$RUNNER_TEMP/b50-audit/audit.cjs"
+      - name: Observe deployed website before changing candidate files
+        shell: bash
+        run: |
+          node "$RUNNER_TEMP/b50-audit/audit.cjs" https://onocra.com baseline "$RUNNER_TEMP/b50-audit/report"
+      - name: Prepare bilingual evidence translations
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/b50_translations.psv" <<'B50_TRANSLATIONS'
+          google-pixel-11|Der Tester lobte das hellere Display und praktische KI-gestützte Fotowerkzeuge.|Trotz des höheren Einführungspreises sah der Tester nur geringe Fortschritte bei Prozessorleistung und Akkulaufzeit.
+          google-pixel-11-pro|Der Tester schätzte die Softwareverbesserungen, die Aufnahmefunktionen und die ganztägige Akkulaufzeit.|Wegen des höheren Preises sah er für Besitzer eines neueren Pixel-Modells wenig Anlass zum Wechsel.
+          google-pixel-11-pro-xl|Der Tester lobte die Akkulaufzeit und die neuen kamerabezogenen Softwarefunktionen.|Für Besitzer neuerer Pixel-Modelle fallen die Hardwareänderungen aus Sicht des Testers gering aus, während der Preis gestiegen ist.
+          google-pixel-11-pro-fold|Der Tester begrüßte das leichtere Gehäuse, das verbesserte Scharnier und das äußere Display.|Er hätte sich größere Kameraverbesserungen gewünscht und sah wenig Anlass zum Wechsel vom Vorgängermodell.
+          google-pixel-10a|Der Tester hob die verbesserte Laufzeit, das Laden und praktische Softwarefunktionen zum getesteten Preis hervor.|Prozessor und Kamerahardware wurden weitgehend vom Vorgängermodell übernommen.
+          google-pixel-10|Das zusätzliche 5-fach-Teleobjektiv bietet nützlichen Zoom; die Kamerafunktionen überzeugten im Test.|Bei Benchmarks und Akkulaufzeit blieb das Gerät hinter einigen direkten Flaggschiff-Konkurrenten zurück.
+          google-pixel-10-pro|Der Tester schätzte nützliche KI-Funktionen und das magnetische Laden.|Leistung und Akkulaufzeit waren laut Tester im Vergleich zu großen Android-Flaggschiffen eher schwach.
+          google-pixel-10-pro-xl|Der Tester lobte die Displayhelligkeit, die vielseitigen Kameras und die KI-Funktionen.|Er stellte begrenzte Rechenleistung sowie noch unvollständige oder langsam anpassende KI-Funktionen fest.
+          google-pixel-9a|Im Test überzeugten das helle Display, die Fotofunktionen und die längere Akkulaufzeit gegenüber dem Vorgänger.|Das Design ist schlicht; der Testzeitraum für Premium-Gemini-Funktionen war zum Zeitpunkt der Rezension begrenzt.
+          google-pixel-9|Der Tester hob die verbesserte Laufzeit, das hellere Display und die aufgewertete Ultraweitwinkelkamera hervor.|Er bemängelte die erneute Erhöhung des Einführungspreises und schwache Benchmark-Ergebnisse.
+          google-pixel-8a|Kameraergebnisse und die lange Softwareunterstützung überzeugten den Tester.|Es fehlt ein weitreichender optischer Zoom; Akkulaufzeit und Schutzmaterialien liegen hinter Premium-Alternativen zurück.
+          google-pixel-8-pro|Der Tester fand die KI-gestützte Bedienung und Kamerasoftware nützlich.|Die gemessene Akkulaufzeit lag hinter konkurrierenden Flaggschiffen; auch die Prozessorleistung wurde kritisiert.
+          xiaomi-18-pro-max|Das rückseitige Display erleichtert die Bildgestaltung bei Selbstporträts und Videos; die Verarbeitungsgeschwindigkeit überzeugte.|Ultraweitwinkelkamera und Sichtschutzfunktion enttäuschten im Vergleich zur übrigen Hardware.
+          xiaomi-17|Kompaktes Gehäuse, überzeugende Laufzeit, schnelles Laden und leistungsfähige Kameras waren Stärken.|Die Änderungen gegenüber dem Xiaomi 15 fielen gering aus; der getestete Preis war vergleichsweise hoch.
+          xiaomi-17-ultra|Der Tester lobte insbesondere den großen Hauptkamerasensor, die variable Zoomkamera und die Dauerleistung.|Software und Videoerlebnis überzeugten weniger als die Fotografie.
+          xiaomi-17t|Hauptkamera und 5-fach-Zoom überzeugten; Laufzeit und Ladegeschwindigkeit waren ebenfalls nützlich.|Bei wenig Licht war die Ultraweitwinkelkamera schwach; anspruchsvolles Spielen hielt der Tester nicht für die Stärke des Geräts.
+          xiaomi-redmi-note-17-5g|Der Tester maß eine lange WLAN-Akkulaufzeit und lobte die Verarbeitung.|Er stellte Einschränkungen bei Displayhelligkeit, Kameravielfalt, Lautsprecheranordnung und Reaktionsgeschwindigkeit fest.
+          xiaomi-poco-x8-pro|Der Tester hielt den Chipsatz in seiner Preisklasse für alltagstauglich und für anspruchsvolle Spiele geeignet.|Das Testgerät bot weder eSIM noch kabelloses Laden; unter Dauerlast wurde die Leistung gedrosselt.
+          xiaomi-14|Im Test überzeugten die Akkulaufzeit, das helle OLED-Display und die Leica-Kamerahardware im kompakten Gerät.|Bei anhaltender hoher Last stieß der Prozessor an thermische Grenzen.
+          motorola-edge-2026|Kompaktes, angenehm zu haltendes Gehäuse und Hauptkamera wurden gelobt.|Der Tester bemängelte schwache Leistung für den Preis, uneinheitliche Zusatzkameras und begrenzte Update-Unterstützung.
+          motorola-moto-g-power-2026|Akkulaufzeit und Wasserbeständigkeit waren positive Testergebnisse.|Das Display war wenig hell, der Prozessor mäßig und kabelloses Laden war entfallen.
+          motorola-razr-2026|Der Tester lobte das nutzbare Außendisplay, das Design und die ganztägige Akkulaufzeit gegenüber ähnlich teuren Klapphandys.|Gegenüber dem Vorgänger sah er nur begrenzte Verbesserungen, mittelmäßige Kameras und gelegentliche Verlangsamungen.
+          motorola-edge-50-neo|Im Test überzeugten ein helles Display, die kompakte wasserbeständige Bauweise und vielseitige Kameras.|Die Laufzeit war relativ kurz; Konkurrenten boten größere Leistungsreserven.
+          xiaomi-redmi-17-4g|Der Tester hielt den großen Akku für eine Stärke eines preisgünstigen Alltagsgeräts.|Das Gerät ist wuchtig und zeigte gelegentliche Verlangsamungen.
+          xiaomi-17t-pro|Der Tester hob die lange Laufzeit, Prozessorleistung, Displayhelligkeit sowie Haupt- und Zoomkamera hervor.|Er bemängelte die schwächere Ultraweitwinkelkamera, langsame USB-Übertragungen und Leistungseinbußen unter anhaltender hoher Last.
+          xiaomi-redmi-note-17-pro-max-5g|Der Tester berichtete von sehr langer Akkulaufzeit und lobte das Display.|Die Fotografie überzeugte weniger, insbesondere wegen des fehlenden Teleobjektivs.
+          xiaomi-redmi-note-17-pro-5g|Der Test ergab eine außergewöhnliche Laufzeit und hob die Widerstandsfähigkeit hervor.|Der getestete Prozessor bot mäßige Geschwindigkeit; Fotografie bei wenig Licht und Zoomaufnahmen verschlechterten sich.
+          xiaomi-poco-f9-ultra|Der Labortest hob außergewöhnliche Laufzeit, starke Leistung und kraftvolle Lautsprecher hervor.|Wärmeentwicklung bei Dauerlast und schwächere Hauptkameraergebnisse gegenüber dem Vorgänger wurden kritisiert.
+          xiaomi-poco-f9-pro|Schnelle Bedienung, OLED-Qualität und rasches Laden überzeugten den Tester.|Die Ultraweitwinkelkamera war schwächer; der getestete Preis war gegenüber dem früheren Modell deutlich gestiegen.
+          xiaomi-redmi-a7-pro|Der Videodauertest zeigte eine beachtliche Akkulaufzeit.|Der getestete Prozessor hatte Schwierigkeiten mit anspruchsvollen Spielen; das Laden war langsam und Hotspot-Nutzung entlud den Akku rasch.
+          xiaomi-15|Labortests zeigten eine starke Akkulaufzeit, hohe Displayhelligkeit und sehr schnelle Leistung.|Bei anhaltend hoher Last entwickelte sich Wärme; das kürzere Teleobjektiv schränkte die Bildgestaltung ein.
+          xiaomi-redmi-note-15-pro-5g|Der Tester lobte das AMOLED-Display und die Akkulaufzeit.|Er kritisierte die Software, insbesondere unerwünschte vorinstallierte Anwendungen.
+          xiaomi-redmi-note-15-pro-plus-5g|Der Tester lobte die robuste Bauweise, Laufzeit, Ladegeschwindigkeit und Hauptkamera.|Nachteile waren vorinstallierte Apps und Werbung, gelegentliches Ruckeln sowie schwächere Zusatzkameras.
+          xiaomi-poco-x8-pro-max|Laufzeit, schnelles Wiederaufladen und Spieleleistung waren die stärksten Testergebnisse.|Weniger überzeugten den Tester das Kamerasystem und vorinstallierte Software.
+          xiaomi-poco-f8-pro|Im Test überzeugten das lebendige Display, die Leistung, der Akku und das Laden.|Eingeschränkte Zusatzkameras, langsame USB-Übertragungen und fehlendes kabelloses Laden wurden bemängelt.
+          xiaomi-poco-f8-ultra|Der Test lobte die Farbgenauigkeit, vielseitige Kameras, starken Ton und das Akkuladen.|Unter Dauerlast entwickelte sich erhebliche Wärme; WLAN im 6-GHz-Band und LTPO fehlen.
+          xiaomi-poco-x8s|Im deutschen Test überzeugten lange Laufzeit und stabile Dauerleistung im kompakten Gehäuse.|Die Grafikleistung lag in Belastungstests deutlich unter der des Poco X8 Pro.
+          xiaomi-poco-m8-pro-5g|Das Labor maß eine lange WLAN-Laufzeit und lobte Display und Alltagsgeschwindigkeit.|Die Testversion hatte keine eSIM; Werbung in der Software beeinträchtigte die Bedienung.
+          xiaomi-poco-m8-5g|Der Tester sah im AMOLED-Display eine deutliche Verbesserung und lobte Laufzeit und Laden.|Die Alltagsgeschwindigkeit war lediglich ausreichend; beim Streaming fehlte HDR-Unterstützung.
+          xiaomi-poco-c85|Der Test ergab eine lange Laufzeit auch bei hoher Nutzung und lobte das schlichte, robuste Design.|Der Prozessor hatte Mühe mit flüssiger Bedienung; die Blickwinkel des Displays waren eingeschränkt.
+          nothing-phone-4b|Die Akkulaufzeit überzeugte in den Tests.|Das Testgerät bot langsames WLAN und keine eSIM-Unterstützung.
+          nothing-phone-4a|Der Tester lobte die Bildaufnahme, Ausdauer und Displayhelligkeit.|Das Testgerät unterstützt keine eSIM; zugesagt waren nur drei große Android-Upgrades.
+          nothing-phone-4a-pro|Verarbeitung, Displayablesbarkeit und Akkulaufzeit überzeugten den Tester.|Kabelloses Laden fehlt; bei Videoaufnahmen bleibt das Gerät hinter höherklassigen Modellen zurück.
+          nothing-phone-3|Die Tests ergaben gute Bildaufnahme und überzeugende Laufzeit.|Der Tester maß erhebliche Wärmeentwicklung unter Last und Leistung unterhalb der Spitzenmodelle.
+          nothing-phone-2a|Im Test überzeugten flüssige Bedienung und überdurchschnittliche Akkulaufzeit.|Das Testgerät unterstützte weder eSIM noch kabelloses Laden.
+          nothing-phone-3a|Im Test wurden flüssige Bedienung und lange Akkulaufzeiten hervorgehoben.|Kabelloses Laden und eSIM fehlten beim Testgerät.
+          nothing-phone-3a-pro|Der Tester lobte das Display, die Reaktionsgeschwindigkeit und die Akkulaufzeiten.|Das hervorstehende Kameramodul und die USB-2.0-Schnittstelle waren Nachteile.
+          nothing-phone-2a-plus|Der Tester stellte stabile Dauerleistung und schnelles WLAN fest.|Es fehlen Teleobjektiv und kabelloses Laden; der Test bemängelte den hohen Kunststoffanteil.
+          nothing-phone-1|Im Test wurden gute Laufzeit und präzise Displayfarben gemessen.|Das Laden und WLAN-Downloads verliefen im Test verhältnismäßig langsam.
+          nothing-phone-2|Der Test zeigte gute Fotografie, Leistung und Akkulaufzeit.|Unter Dauerlast sank die Leistung; die Schnittstelle entspricht USB 2.0.
+          nothing-phone-3a-lite|Der Tester lobte Display, Akkulaufzeit und das Softwareerlebnis.|Er bemängelte schwache Zusatzkameras und einen wenig überzeugenden Monolautsprecher.
+          B50_TRANSLATIONS
+      - name: Prepare narrative-only review renderer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/independentReviewB50.ts" <<'B50_MODULE'
+          // ONOCRA B50 — source-attributed narrative only. No review-derived score or verdict.
+          import rawReviews from "../data/phones/otherPhoneReviewsB45.json";
+
+          const SCOPE = "attributed-independent-summary-only";
+          const brands = new Set(["Google", "Xiaomi", "Motorola", "Nothing"]);
+          const publishers: Record<string, string> = {
+            "www.notebookcheck.net":"Notebookcheck", "www.techradar.com":"TechRadar",
+            "www.tomsguide.com":"Tom's Guide", "www.gadgets360.com":"Gadgets 360",
+            "www.theguardian.com":"The Guardian", "www.techadvisor.com":"Tech Advisor",
+            "www.androidauthority.com":"Android Authority", "stuff.co.za":"Stuff",
+            "www.digitalcameraworld.com":"Digital Camera World", "www.lowyat.net":"Lowyat.NET",
+            "www.smartzone.de":"Smartzone", "www.wired.com":"WIRED",
+          };
+          type Model = {id:string;name:string;brand:string;category?:string};
+          type Localize = (en:string,de:string)=>string;
+          type Review = {
+            modelId:string; brand:string; sourceUrl:string; publisher:string; reviewDate:string;
+            reviewDateType:"published"|"updated"|"tested"; reviewDateCheckedOn:string;
+            findingCheckedOn:string; positive:string; limitation:string; positiveDe:string;
+            limitationDe:string; publicationApproved:boolean; publicationScope:string;
+            verdictApproved:boolean; score:null; evidenceValidation:string; reviewerAttributionRequired:boolean;
+          };
+          const input = rawReviews as unknown as Review[];
+          const reviewMap = new Map<string,Review>();
+          const duplicate = new Set<string>();
+          for(const r of input){
+            if(!r || typeof r.modelId!=="string")continue;
+            if(reviewMap.has(r.modelId)){duplicate.add(r.modelId);continue;}
+            reviewMap.set(r.modelId,r);
+          }
+          const esc = (v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
+          const dateOK = (v:unknown):v is string=>{
+            if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+            const ms=Date.parse(v+"T00:00:00Z");
+            return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===v;
+          };
+          // B49 audit dates use the editorial calendar in Pakistan, not UTC midnight.
+          const auditDay=()=>{
+            const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+            const get=(name:string)=>parts.find(p=>p.type===name)?.value??"";
+            return get("year")+"-"+get("month")+"-"+get("day");
+          };
+          const hasText=(v:unknown)=>typeof v==="string"&&v.trim().length>0&&v.length<=1000;
+          export const isB50ReviewModel=(m:Model)=>brands.has(m.brand)&&(!m.category||m.category==="phones");
+          export function b50ReviewFor(m:Model):Review|undefined {
+            if(!isB50ReviewModel(m)||duplicate.has(m.id))return;
+            const r=reviewMap.get(m.id);
+            if(!r||r.brand!==m.brand||r.publicationApproved!==true||r.publicationScope!==SCOPE||
+              r.verdictApproved!==false||r.score!==null||r.evidenceValidation!=="balanced-source-checked"||
+              r.reviewerAttributionRequired!==true||!dateOK(r.reviewDate)||!dateOK(r.reviewDateCheckedOn)||!dateOK(r.findingCheckedOn)||
+              r.reviewDate>r.reviewDateCheckedOn||r.findingCheckedOn>r.reviewDateCheckedOn||
+              r.reviewDateCheckedOn>auditDay()||
+              !["published","updated","tested"].includes(r.reviewDateType)||
+              ![r.positive,r.limitation,r.positiveDe,r.limitationDe].every(hasText))return;
+            try{
+              const url=new URL(r.sourceUrl);
+              if(url.protocol!=="https:"||url.username||url.password||url.port||url.pathname==="/"||!Object.prototype.hasOwnProperty.call(publishers,url.hostname)||
+                publishers[url.hostname]!==r.publisher)return;
+            }catch{return;}
+            return r;
+          }
+          export function renderB50IndependentReviews(models:readonly Model[],t:Localize):string{
+            const seen=new Set<string>();
+            const targets=models.filter(m=>isB50ReviewModel(m)&&!seen.has(m.id)&&!!seen.add(m.id));
+            if(!targets.length)return "";
+            const dates:Record<Review["reviewDateType"],[string,string]>={published:["Published","Veröffentlicht"],updated:["Article updated","Artikel aktualisiert"],tested:["Test date","Testdatum"]};
+            return `<section class="tp-synopsis" data-no-translate>
+              <p class="tp-summary">${t("Independent editorial and test evidence · selected phones","Unabhängige redaktionelle Berichte und Tests · ausgewählte Smartphones")}</p>
+              <p class="tp-caution">${t("These are attributed observations from the reviewed variant at the documented date, not a regional availability promise or a direct comparison test. They do not determine the ONOCRA verdict or numerical scores.","Dies sind zugeordnete Beobachtungen zur getesteten Variante am dokumentierten Datum, keine Zusage regionaler Verfügbarkeit und kein direkter Vergleichstest. Sie bestimmen weder das ONOCRA-Urteil noch eine Zahlenwertung.")}</p>
+              ${targets.map(m=>{
+                const r=b50ReviewFor(m);
+                if(!r)return `<article class="tp-model"><h3>${esc(m.name)}</h3><p>${t("No approved independent summary is available for this model yet.","Für dieses Modell liegt noch keine freigegebene unabhängige Zusammenfassung vor.")}</p></article>`;
+                const [en,de]=dates[r.reviewDateType];
+                return `<article class="tp-model"><h3>${esc(m.name)}</h3><div class="tp-article">
+                  <h4>${esc(r.publisher)} · ${t(en,de)} ${esc(r.reviewDate)}</h4>
+                  <p><strong>${t("Reported strength","Berichtete Stärke")}:</strong> ${t(r.positive,r.positiveDe)}</p>
+                  <p><strong>${t("Reported limitation","Berichtete Einschränkung")}:</strong> ${t(r.limitation,r.limitationDe)}</p>
+                  <p class="tp-meta">${t("Finding checked","Befund geprüft")}: ${esc(r.findingCheckedOn)} · ${t("Date checked","Datum geprüft")}: ${esc(r.reviewDateCheckedOn)} · ${t("Source-specific variant; verify local configuration.","Quellspezifische Variante; lokale Konfiguration prüfen.")}</p>
+                  <a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">${t("Read the original independent review","Unabhängigen Originaltest lesen")} ↗</a>
+                </div></article>`;
+              }).join("")}
+            </section>`;
+          }
+          B50_MODULE
+      - name: Validate and apply B50 review integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/activate_b50.py" <<'B50_PYTHON'
+          """B50 publication is limited to attributed, sourced narrative. Scores stay unchanged."""
+          from pathlib import Path
+          import argparse, json, hashlib, datetime, urllib.parse, difflib
+          p=argparse.ArgumentParser()
+          p.add_argument('--root',type=Path,default=Path('.'))
+          p.add_argument('--translations',type=Path,required=True)
+          p.add_argument('--module',type=Path,required=True)
+          p.add_argument('--check',action='store_true')
+          args=p.parse_args()
+          root=args.root
+          data=root/'src/data/phones/otherPhoneReviewsB45.json'
+          catalogue=root/'src/data/phones/otherPhonesB45.json'
+          page=root/'src/pages/phones/reviews/verdict/index.astro'
+          lib=root/'src/lib/independentReviewB50.ts'
+          marker='ONOCRA_B50_INDEPENDENT_REVIEWS'
+          scope='attributed-independent-summary-only'
+          def stop(msg):raise SystemExit('B50 stopped; no source files modified. '+msg)
+          def need(ok,msg):
+              if not ok:stop(msg)
+          for file in [page,data,catalogue,args.translations,args.module]:
+              need(file.is_file(),'Missing '+str(file))
+          old=page.read_text()
+          rows=json.loads(data.read_text())
+          models=json.loads(catalogue.read_text())
+          need(isinstance(rows,list) and len(rows)==51,'Expected 51 audited B49 reviews.')
+          need(isinstance(models,list) and len(models)==51,'Expected 51 B48 extension models.')
+          by_id={m['id']:m for m in models}
+          need(len(by_id)==51 and len({r['modelId'] for r in rows})==51 and set(by_id)=={r['modelId'] for r in rows}, 'Review and catalogue identities differ.')
+          if marker in old:
+              need(lib.is_file() and all(r.get('publicationApproved') is True and r.get('publicationScope')==scope and r.get('verdictApproved') is False and r.get('score') is None for r in rows),'Partially installed B50.')
+              print('B50 already active. No changes needed.');raise SystemExit(0)
+          need(not lib.exists(),'Unexpected B50 module already exists.')
+          need('ONOCRA_PHONE_B48_ACTIVE' in old and 'ONOCRA_B44_STEP5_V1' in old,'B48/B44 Step 5 is not active.')
+          def digest(value):return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+          # Reject changed summaries or mismatched source records: this translation/approval batch
+          # belongs to precisely the B49 handoff, even if JSON whitespace or key order changed.
+          need(digest(rows)=='ac4dbd73eb0d7fb046949d61944bb043220fbefa78468aa991d6af1c3903b348','B49 reviewed data does not match the audited handoff.')
+          translation={}
+          for line in args.translations.read_text().splitlines():
+              id,pos,neg=line.split('|')
+              need(id not in translation and bool(pos.strip()) and bool(neg.strip()),'Invalid translation '+id)
+              translation[id]=(pos,neg)
+          need(set(translation)==set(by_id),'Incomplete translation set.')
+          publishers={"www.notebookcheck.net":"Notebookcheck","www.techradar.com":"TechRadar","www.tomsguide.com":"Tom's Guide","www.gadgets360.com":"Gadgets 360","www.theguardian.com":"The Guardian","www.techadvisor.com":"Tech Advisor","www.androidauthority.com":"Android Authority","stuff.co.za":"Stuff","www.digitalcameraworld.com":"Digital Camera World","www.lowyat.net":"Lowyat.NET","www.smartzone.de":"Smartzone","www.wired.com":"WIRED"}
+          new_rows=[]
+          for r in rows:
+              id=r['modelId']; model=by_id[id]
+              need(model['brand'] in {'Google','Xiaomi','Motorola','Nothing'},'Out-of-scope device '+id)
+              need(r['publicationApproved'] is False and r['score'] is None and r['evidenceValidation']=='balanced-source-checked' and r['reviewerAttributionRequired'] is True,'Unapproved data state differs for '+id)
+              url=urllib.parse.urlparse(r['sourceUrl'])
+              need(url.scheme=='https' and url.hostname in publishers and not url.username and not url.password and not url.port and url.path not in ('','/') and r['reviewDateSourceUrl']==r['sourceUrl'],'Invalid review source '+id)
+              for k in ['reviewDate','reviewDateCheckedOn','findingCheckedOn']:
+                  try:date=datetime.date.fromisoformat(r[k])
+                  except (ValueError,TypeError,KeyError):stop('Invalid review date '+id)
+                  need(date.isoformat()==r[k] and date<=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5))).date(),'Invalid/future date '+id)
+              need(r['reviewDate']<=r['reviewDateCheckedOn'] and r['findingCheckedOn']<=r['reviewDateCheckedOn'] and r['reviewDateType'] in ['published','updated','tested'],'Invalid date evidence '+id)
+              need(r['publishedOn']==r['reviewDate'] if r['reviewDateType']=='published' else r['publishedOn'] is None,'Date type mismatch '+id)
+              need(all(isinstance(r[k],str) and 0<len(r[k].strip())<=1000 for k in ['positive','limitation']),'Incomplete summary '+id)
+              pos,neg=translation[id]
+              new_rows.append({**r,'brand':model['brand'],'publisher':publishers[url.hostname],
+                               'positiveDe':pos,'limitationDe':neg,
+                               'publicationApproved':True,'publicationScope':scope,
+                               'verdictApproved':False,'score':None})
+          new=old
+          def exact(a,b):
+              global new
+              need(new.count(a)==1, 'Step 5 expected one anchor '+repr(a[:125])+', got '+str(new.count(a)))
+              new=new.replace(a,b,1)
+          exact('  import { buildThirdPartySynopsis } from "../../../../lib/thirdPartySynopsis";',
+                '  import { buildThirdPartySynopsis } from "../../../../lib/thirdPartySynopsis";\n  // '+marker+' — independent narrative only; no verdict-score inputs.\n  import { isB50ReviewModel, b50ReviewFor, renderB50IndependentReviews } from "../../../../lib/independentReviewB50";')
+          # Existing verdict coverage must not imply the supplementary reviews are missing,
+          # nor should their presence change the published verdict's data or score logic.
+          exact("b30Text('Independent reviews · '+editorial.coverage+'/2 models','Unabhängige Tests · '+editorial.coverage+'/2 Modelle')",
+                "b30Text('Independent reviews used in verdict · '+editorial.coverage+'/2 models','Im Urteil verwendete unabhängige Tests · '+editorial.coverage+'/2 Modelle')")
+          exact("b30Text('No checked review in this source panel.','Kein geprüfter Test in dieser Quellengruppe.')",
+                "(b50ReviewFor(r.model)?b30Text('Source-checked review available in section 6; not yet used in the verdict.','Quellengeprüfter Test in Abschnitt 6 verfügbar; noch nicht im Urteil verwendet.'):b30Text('No checked review in this source panel.','Kein geprüfter Test in dieser Quellengruppe.'))")
+          exact('    root.innerHTML = `${guide()}',
+                '    const independentModels = selected.length>1?selected:prev?[model,prev]:[model];\n    const legacyReviewIds = independentModels.filter(d=>!isB50ReviewModel(d)).map(d=>d.id);\n    root.innerHTML = `${guide()}')
+          exact("${buildThirdPartySynopsis({modelIds:selected.length>1?selected.map(d=>d.id):prev?[model.id,prev.id]:[model.id],devices:devs,region:state.region,route:buying?'choose':'explore'})}",
+                "${legacyReviewIds.length?buildThirdPartySynopsis({modelIds:legacyReviewIds,devices:devs,region:state.region,route:buying?'choose':'explore'}):''}\n        ${renderB50IndependentReviews(independentModels,b30Text)}")
+          module=args.module.read_text()
+          need('export function renderB50IndependentReviews' in module and scope in module,'Missing guarded review renderer.')
+          print(''.join(difflib.unified_diff(old.splitlines(True),new.splitlines(True),fromfile=str(page),tofile=str(page))),end='')
+          if not args.check:
+              # All input, date, identity, and source anchors are validated before any source writes.
+              data.write_text(json.dumps(new_rows,ensure_ascii=False,indent=2)+'\n')
+              lib.write_text(module)
+              page.write_text(new)
+          print('B50: 51 attributed narratives approved for display only; no verdict scoring approved.' if not args.check else 'B50 dry run passed; no source edits performed.')
+          B50_PYTHON
+          python3 "$RUNNER_TEMP/activate_b50.py" --translations "$RUNNER_TEMP/b50_translations.psv" --module "$RUNNER_TEMP/independentReviewB50.ts"
+      - name: Apply guarded local-budget safeguard to Step 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/refine_b50.py" <<'B50_REFINEMENT'
+          """Keep overseas estimates conditional; local buying-budget filters use local evidence."""
+          from pathlib import Path
+
+          page = Path('src/pages/phones/reviews/models/index.astro')
+          old = page.read_text()
+          marker = 'ONOCRA_B50_LOCAL_BUYING_BUDGET'
+          if marker in old:
+              if old.count(marker)!=1 or 's.mode!=="match"||r.kind!=="overseas-converted"' not in old:
+                  raise SystemExit('B50 stopped: incomplete Step 4 budget safeguard.')
+              print('B50 Step 4 safeguard already active.')
+              raise SystemExit(0)
+          if 'ONOCRA_PHONE_B48_ACTIVE' not in old:
+              raise SystemExit('B50 stopped: Step 4 B48 is not active.')
+          new = old
+          def edit(a,b):
+              global new
+              if new.count(a)!=1:
+                  raise SystemExit(f'B50 stopped: Step 4 anchor count {new.count(a)} for {a[:110]!r}. No Step 4 edits written.')
+              new = new.replace(a,b,1)
+          # Keep all current dated references for Explore & Compare, including the
+          # explicitly labelled converted ones. For Help Me Choose, do not treat an
+          # overseas conversion as satisfying a local budget or verified price filter.
+          edit('''    const matchingPrices=(d:Item,storageMin:number|null=null,exactStorage:number|null=null)=>
+                references(d).filter(r=>(storageMin===null||r.storageGB>=storageMin)&&(exactStorage===null||r.storageGB===exactStorage)).sort((a,b)=>a.amount-b.amount||a.storageGB-b.storageGB);''',
+          '''    // ONOCRA_B50_LOCAL_BUYING_BUDGET: comparison-only overseas estimates never qualify as local buying-budget evidence.
+              const matchingPrices=(d:Item,storageMin:number|null=null,exactStorage:number|null=null)=>
+                references(d).filter(r=>(s.mode!=="match"||r.kind!=="overseas-converted")&&(storageMin===null||r.storageGB>=storageMin)&&(exactStorage===null||r.storageGB===exactStorage)).sort((a,b)=>a.amount-b.amount||a.storageGB-b.storageGB);''')
+          edit('''A price limit uses current, conditional B48 references in the chosen currency; overseas equivalents and local single-seller references are indicative, not local purchase offers.''',
+          '''In Help Me Choose, price limits use only current local indicative references; overseas conversions do not qualify. Explore &amp; Compare may use current, clearly labelled overseas equivalents for conditional comparisons. Neither establishes current stock or a checkout offer.''')
+          edit('''const max=inventory.flatMap(d=>references(d)).reduce((m,r)=>Math.max(m,r.amount),0);''',
+          '''const max=inventory.flatMap(d=>matchingPrices(d)).reduce((m,r)=>Math.max(m,r.amount),0);''')
+          edit('''new Option("Current B48 references only","verified"),...caps.map''',
+          '''new Option(s.mode==="match"?"Current local price references only":"Current B48 references only","verified"),...caps.map''')
+          page.write_text(new)
+          print('B50 Step 4: local buying-budget safeguard applied; Explore & Compare is unchanged.')
+          B50_REFINEMENT
+          python3 "$RUNNER_TEMP/refine_b50.py"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.1
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build existing website
+        run: pnpm run build
+      - name: Test actual built website in Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          static=""
+          for dir in dist dist/client; do
+            if test -f "$dir/phones/gallery/index.html" && test -f "$dir/phones/reviews/models/index.html"; then
+              static="$dir"; break
+            fi
+          done
+          if test -n "$static"; then
+            python3 -m http.server 4173 --bind 127.0.0.1 --directory "$static" > "$RUNNER_TEMP/b50-preview.log" 2>&1 &
+          else
+            pnpm exec astro preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/b50-preview.log" 2>&1 &
+          fi
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for try in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:4173/phones/gallery/ -o /dev/null; then break; fi
+            sleep 2
+          done
+          if ! curl -fsS http://127.0.0.1:4173/phones/gallery/ -o /dev/null; then
+            cat "$RUNNER_TEMP/b50-preview.log"
+            echo "Cannot serve the built website; no publish."
+            exit 1
+          fi
+          node "$RUNNER_TEMP/b50-audit/audit.cjs" http://127.0.0.1:4173 candidate "$RUNNER_TEMP/b50-audit/report"
+      - name: Show audit summary
+        if: always()
+        shell: bash
+        run: |
+          for label in baseline candidate; do
+            report="$RUNNER_TEMP/b50-audit/report/$label.md"
+            if test -f "$report"; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; else echo "$label audit did not finish" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B50-website-audit
+          path: ${{ runner.temp }}/b50-audit/report
+          if-no-files-found: warn
+      - name: Prepare B50 reviewed diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -N -- src/lib/independentReviewB50.ts
+          git diff -- src/data/phones/otherPhoneReviewsB45.json src/lib/independentReviewB50.ts src/pages/phones/reviews/verdict/index.astro src/pages/phones/reviews/models/index.astro > B50-source-changes.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B50-source-changes
+          path: B50-source-changes.patch
+      - name: Commit only validated B50 changes
+        if: inputs.publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(src/data/phones/otherPhoneReviewsB45.json src/lib/independentReviewB50.ts src/pages/phones/reviews/verdict/index.astro src/pages/phones/reviews/models/index.astro)
+          mapfile -t changed < <(git diff --name-only)
+          if (( ${#changed[@]} == 0 )); then
+            echo "Revised B50 already active."
+            exit 0
+          fi
+          for file in "${changed[@]}"; do
+            allowed=false
+            for target in "${files[@]}"; do
+              if [[ "$file" == "$target" ]]; then allowed=true; break; fi
+            done
+            if [[ "$allowed" != true ]]; then echo "Unexpected source edit: $file"; exit 1; fi
+          done
+          expected=$(printf '%s\n' "${changed[@]}" | sort)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${changed[@]}"
+          test "$(git diff --cached --name-only | sort)" = "$expected"
+          git commit -m "ONOCRA B50: integrate checked reviews and local budget safeguard"
+          git push origin HEAD:main
