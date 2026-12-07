@@ -1,0 +1,60 @@
+name: ONOCRA - Activate six-brand B48
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Commit the five guarded source edits to main after successful build (uncheck to preview)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: onocra-b48-activation
+  cancel-in-progress: false
+jobs:
+  integrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Validate and apply targeted source edits
+        run: python3 scripts/activate_phone_b48.py
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build existing website
+        run: pnpm run build
+      - name: Prepare reviewed diff
+        run: |
+          git diff -- src/data/devices.ts src/lib/reviewFlow.ts src/components/Phones/PhonesGalleryV2.astro src/pages/phones/reviews/models/index.astro src/pages/phones/reviews/verdict/index.astro > B48-source-changes.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B48-source-changes
+          path: B48-source-changes.patch
+      - name: Commit only validated source changes
+        if: inputs.publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(src/data/devices.ts src/lib/reviewFlow.ts src/components/Phones/PhonesGalleryV2.astro src/pages/phones/reviews/models/index.astro src/pages/phones/reviews/verdict/index.astro)
+          if git diff --quiet -- "${files[@]}"; then
+            echo 'B48 activation already present.'
+            exit 0
+          fi
+          expected=$(printf '%s\n' "${files[@]}" | sort)
+          actual=$(git diff --name-only | sort)
+          test "$actual" = "$expected"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${files[@]}"
+          test "$(git diff --cached --name-only | sort)" = "$expected"
+          git commit -m "ONOCRA: activate six-brand B48 phone catalogue and price gate"
+          git push origin HEAD:main
