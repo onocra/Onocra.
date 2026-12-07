@@ -1,6 +1,6 @@
 ---
 // NEW: src/components/Phones/PhonesGalleryV2.astro
-// V4.6 — Aligned sidebar placements, Model Phone of the Month, inline search and full-width footer.
+// V4.7 — Nothing in focus, fixed aligned header, gallery footer, live popularity adapter.
 // Retains the single gallery-specific header, sidebar and vertical EN/DE rail.
 // Retains V3 catalogue, verified specification and B44 price gates.
 import Layout from "@/layouts/Layout.astro";
@@ -22,8 +22,8 @@ import { resolve, sep } from "node:path";
 
 // Existing validated catalogue is deliberately unchanged; all six focus brands are navigable.
 const brands = ["Apple", "Samsung"] as const;
-const focusBrands = ["Apple","Samsung","Google","Motorola","OnePlus","Xiaomi"] as const;
-const brandLogo = (brand:string) => "/"+brand.toLowerCase()+".onocra-optimized.webp";
+const focusBrands = ["Apple","Samsung","Google","Motorola","Nothing","Xiaomi"] as const;
+const brandLogo = (brand:string) => brand==="Nothing"?"/nothing-logo.png":"/"+brand.toLowerCase()+".onocra-optimized.webp";
 const flagPaths: Record<Market,string> = {US:"/internet/flag-us.png",UK:"/internet/flag-uk.png",DE:"/internet/flag-germany.png"};
 const today = b44Today();
 const year = Number(today.slice(0, 4));
@@ -126,7 +126,7 @@ const official: Record<string, Record<Market,string>> = {
   Samsung: {US:"https://www.samsung.com/us/smartphones/",UK:"https://www.samsung.com/uk/smartphones/",DE:"https://www.samsung.com/de/smartphones/"},
   Google: {US:"https://store.google.com/us/category/phones?hl=en-US",UK:"https://store.google.com/gb/category/phones?hl=en-GB",DE:"https://store.google.com/de/category/phones?hl=de"},
   Motorola: {US:"https://www.motorola.com/us/en/smartphones",UK:"https://www.motorola.com/gb/en/homepage.html",DE:"https://www.motorola.com/de/de/homepage"},
-  OnePlus: {US:"https://www.oneplus.com/us",UK:"https://www.oneplus.com/uk",DE:"https://www.oneplus.com/de"},
+  Nothing: {US:"https://us.nothing.tech/",UK:"https://nothing.tech/",DE:"https://de.nothing.tech/"},
   // Official US information page: not represented as an official US phone store.
   Xiaomi: {US:"https://www.mi.com/us/about/index.html",UK:"https://www.mi.com/uk/product-list/phone/",DE:"https://www.mi.com/de/product-list/phone/"},
 };
@@ -134,50 +134,10 @@ const official: Record<string, Record<Market,string>> = {
 // and no simulated rankings, seller relationships, or prices are fabricated.
 const settings=(Object.values(import.meta.glob("../../data/ONOCRA_GALLERY_DIRECTORY.json",{eager:true,import:"default"}))[0] as any) ?? {};
 const isDay=(v:unknown):v is string=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v;
-const count=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
-const popularity=settings.popularity;
-const actualCounts=popularity?.publish===true&&popularity?.verified===true&&typeof popularity.source==="string"&&popularity.source.trim()&&isDay(popularity.periodStart)&&isDay(popularity.periodEnd)&&popularity.periodStart<=popularity.periodEnd&&popularity.periodEnd<=today;
-// The new report format uses real aggregated favourites and comparison searches.
-// Legacy view/search counts are NOT reinterpreted as favourites.
-const regionReports=actualCounts&&Array.isArray(popularity.regionalReports)?popularity.regionalReports:[];
-const modelNames=new Map(catalogue.map(d=>[d.id,d.name]));
-const rankData={fans:[] as {id:string;label:string;total:number;US:number|null;UK:number|null;DE:number|null}[],comparisons:[] as {id:string;label:string;total:number;US:number|null;UK:number|null;DE:number|null}[]};
-const reportMarkets=markets.filter(m=>regionReports.filter((r:any)=>r?.market===m.id).length===1);
-for(const mode of ["fans","comparisons"] as const){
-  const items=new Map<string,{id:string;label:string;US:number|null;UK:number|null;DE:number|null}>();
-  for(const m of reportMarkets){
-    const report=regionReports.find((r:any)=>r.market===m.id);
-    const entries=mode==="fans"?report.models:report.comparisons;
-    if(!Array.isArray(entries))continue;
-    const normalized=entries.flatMap((e:any)=>{
-      const ids=mode==="fans"?[resolvePhoneId(e?.modelId)]:Array.isArray(e?.modelIds)&&e.modelIds.length===2?e.modelIds.map((id:unknown)=>resolvePhoneId(id)).sort():[];
-      const value=mode==="fans"?e?.favorites:e?.searches;
-      if(ids.length!==(mode==="fans"?1:2)||new Set(ids).size!==ids.length||!ids.every((id:string)=>modelNames.has(id))||!count(value))return [];
-      return [{id:ids.join("|"),label:ids.map((id:string)=>modelNames.get(id)).join(" vs. "),value}];
-    });
-    const countsById=new Map<string,number>();
-    for(const e of normalized)countsById.set(e.id,(countsById.get(e.id)||0)+1);
-    for(const e of normalized){
-      if(countsById.get(e.id)!==1)continue;
-      const row=items.get(e.id)??{id:e.id,label:e.label,US:null,UK:null,DE:null};
-      row[m.id]=e.value;items.set(e.id,row);
-    }
-  }
-  rankData[mode]=[...items.values()].map(row=>({...row,total:(row.US??0)+(row.UK??0)+(row.DE??0)}))
-    .filter(row=>Number.isSafeInteger(row.total)&&row.total>0)
-    .sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label));
-}
-const rankSections=[{id:"fans" as const,title:"Top 10 by Fans",column:"Device",metric:"Favorites"},
-  {id:"comparisons" as const,title:"Top 10 Popular Comparisons",column:"Comparison",metric:"Searches"}];
-const rankReady=(id:"fans"|"comparisons")=>actualCounts&&rankData[id].length>=10;
-// Only retain the overall and each market's ten leaders for browser charts.
-function chartLeaders(mode:"fans"|"comparisons"){
-  if(!rankReady(mode))return [];
-  const rows=rankData[mode],keep=new Set(rows.slice(0,10).map(r=>r.id));
-  for(const m of markets)rows.filter(r=>r[m.id]!==null).sort((a,b)=>(b[m.id]??0)-(a[m.id]??0)||a.label.localeCompare(b.label)).slice(0,10).forEach(r=>keep.add(r.id));
-  return rows.filter(r=>keep.has(r.id));
-}
-const rankPayload={fans:chartLeaders("fans"),comparisons:chartLeaders("comparisons"),period:actualCounts?popularity.periodStart+" – "+popularity.periodEnd:"",source:actualCounts?popularity.source:""};
+// Rankings start empty. Only the optional first-party collector may populate them.
+const rankSections=[{id:"hits" as const,title:"Top 10 by Hits",column:"Device",metric:"Hits"},
+  {id:"comparisons" as const,title:"Top 10 by Comparison",column:"Comparison",metric:"Submissions"}];
+const rankPayload={hits:[],comparisons:[],period:"",source:""};
 // Only actual B44 structurally validated local evidence sources enter this directory.
 // Expired references identify a source, never an available price or exact-offer link.
 const localEvidence=markets.flatMap(m=>catalogue.flatMap(d=>pricesFor(d,m.id).filter(r=>r.kind==="local-single-source"&&r.market===m.id&&r.sourceMarket===m.id)));
@@ -512,21 +472,17 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
                 <label><span>◎ Camera (minimum)</span><select data-filter="camera"><option value="">Any camera</option></select></label>
                 <label><span>▱ Battery (minimum)</span><select data-filter="battery"><option value="">Any battery</option></select></label>
                 <label><span>⌁ 5G support</span><select data-filter="network"><option value="">Any / not specified</option><option value="yes">5G documented</option><option value="no">No 5G documented</option><option value="unknown">Not recorded</option></select></label>
-                <div class="pg-filter-note"><span>Research scope</span><small>Apple · Samsung<br/>Evidence-led filters</small></div>
               </div>
               <div class="pg-filter-actions"><input data-search type="search" aria-label="Search model" placeholder="Search model (e.g. iPhone 17, Galaxy S25…)" /><button type="button" class="pg-action pg-comparison" data-apply-filters>Show matching phones ›</button><button type="button" class="pg-clear" data-reset-filters>↻ Reset</button></div>
               <p class="pg-filter-status pg-micro" data-filter-status role="status"></p>
             </section>
             <div class="pg-rankings" id="popular" data-rank-data={JSON.stringify(rankPayload)}>
-              {rankSections.map(r=><section class="pg-rank-panel" id={r.id==="comparisons"?"popular-comparisons":"popular-fans"} aria-label={r.title}>
-                <header class="pg-rank-header"><h2>{r.title}</h2><button type="button" data-rank-insights={r.id} title="Regional popularity insights">▥ <span>Regional insights</span> ↗</button>{!rankReady(r.id)&&<small>Coming soon</small>}</header>
+              {rankSections.map(r=><section class="pg-rank-panel" id={r.id==="comparisons"?"popular-comparisons":"popular-hits"} data-live-rank={r.id} aria-label={r.title}>
+                <header class="pg-rank-header"><h2 title={r.id==="hits"?"One deliberate model interaction per market per page visit; not unique visitors.":"Primary–alternative pairs submitted when continuing from Step 4 to Step 5."}>{r.title}</h2><button type="button" data-rank-insights={r.id} title="Regional popularity insights">▥ <span>Regional insights</span> ↗</button><small data-rank-state>Coming soon</small></header>
                 <div class="pg-rank-tables">{[0,5].map(start=><table><thead><tr><th>#</th><th>{r.column}</th><th>{r.metric}</th></tr></thead><tbody>
-                {Array.from({length:5},(_,i)=>{
-                  const index=start+i,row=rankReady(r.id)?rankData[r.id][index]:undefined;
-                  return <tr><td>{String(index+1).padStart(2,"0")}</td><td>{row?(r.id==="fans"?<button type="button" data-popular-model={row.id}>{row.label}</button>:<a href={comparisonLink} data-onocra-comparison-entry data-astro-reload>{row.label}</a>):"—"}</td><td>{row?row.total.toLocaleString("en-US"):"—"}</td></tr>;
-                })}
+                {Array.from({length:5},(_,i)=><tr><td>{String(start+i+1).padStart(2,"0")}</td><td data-rank-label>—</td><td data-rank-total>—</td></tr>)}
                 </tbody></table>)}</div>
-                {rankReady(r.id)&&<p class="pg-rank-note">{rankPayload.period} · verified recorded interactions</p>}
+                <p class="pg-rank-note" data-rank-period hidden></p>
               </section>)}
             </div>
           </div>
@@ -641,11 +597,14 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
       <details class="pg-reference-sources pg-fold"><summary><span>Qualified B44 refurbished reference sources</span><span>⌄</span></summary><div class="pg-reference-grid">{marketDirectory.map(({market:m,providers})=><div><strong>{m.label}</strong>{providers.map((p:any)=><div class="pg-reference-source"><a href={safeURL(p.catalogueUrl)} target="_blank" rel="noopener noreferrer">{p.name} ↗</a><small>{p.eligibility||"Individual quote check required"}</small>{Array.isArray(p.policyUrls)&&p.policyUrls.filter(safeURL).slice(0,2).map((u:string)=><a href={safeURL(u)} target="_blank" rel="noopener noreferrer">Seller policy ↗</a>)}</div>)}</div>)}</div></details>
     </section>
     <p class="pg-footer-note">ONOCRA · Compare independently. Choose with confidence. <a href="/phones/#choose-stores" data-astro-reload>Stores &amp; buying platforms →</a></p>
+        <section id="advertising-footer" class="pg-ad" aria-label="Advertising space">
+          <span aria-hidden="true">⚑</span><strong>ADVERTISEMENT · RESERVED SPACE</strong><p>Brand campaigns &amp; selected advertising partners</p><a href="/contact/" data-astro-reload>Advertising enquiries ↗</a>
+        </section>
     </div></div>
 
     <dialog class="pg-dialog pg-insights-dialog" data-insights-dialog aria-labelledby="pg-insights-title">
       <header class="pg-dialog-head"><div><p class="pg-kicker">ONOCRA · DEEPER ANALYSIS</p><h2 id="pg-insights-title">Regional popularity insights</h2></div><button class="pg-close" type="button" data-close-dialog aria-label="Close regional insights">×</button></header>
-      <div class="pg-insights-tabs"><button type="button" data-insights-mode="fans" aria-pressed="true">Fan favourites</button><button type="button" data-insights-mode="comparisons" aria-pressed="false">Popular comparisons</button></div>
+      <div class="pg-insights-tabs"><button type="button" data-insights-mode="hits" aria-pressed="true">Model hits</button><button type="button" data-insights-mode="comparisons" aria-pressed="false">Popular comparisons</button></div>
       <div class="pg-insights-tabs pg-insights-regions"><span>Region:</span><button type="button" data-insights-region="all" aria-pressed="true">All regions</button>{markets.map(m=><button type="button" data-insights-region={m.id} aria-pressed="false">{m.id}</button>)}</div>
       <div class="pg-chart-legend"><span><i class="pg-legend-us"></i>US</span><span><i class="pg-legend-uk"></i>UK</span><span><i class="pg-legend-de"></i>DE</span></div>
       <div data-insights-chart class="pg-insights-chart" role="region" aria-label="Regional data chart"></div>
@@ -674,7 +633,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     </dialog>
     <ComparisonIntro />
   </main>
-  <PhonesFooter />
+  <PhonesFooter compactSiteLinks />
 </Layout>
 <style>
 .pg{
@@ -1208,6 +1167,46 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   pointer-events:none!important;
 }
 
+
+/* V4.7 — frozen header; both logo variants occupy precisely the same box. */
+.pg{--pg-header-height:clamp(106px,11vw,150px);padding-top:calc(var(--pg-header-height) + 9px)}
+.pg .pg-hero{position:fixed!important;inset:0 0 auto 0!important;width:100%;max-width:none;margin:0!important;z-index:150}
+.pg .pg-header-logo{position:relative;isolation:isolate}
+.pg .pg-header-logo :is(.pg-logo-light,.pg-logo-dark){
+  position:absolute;inset:0;display:block!important;width:100%;height:100%;max-width:none;
+  object-fit:contain;object-position:left center;margin:0;padding:0;transform:none;
+}
+.pg .pg-header-logo .pg-logo-light{visibility:visible;opacity:1}
+.pg .pg-header-logo .pg-logo-dark{visibility:hidden;opacity:0}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-header-logo .pg-logo-light{visibility:hidden;opacity:0}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-header-logo .pg-logo-dark{visibility:visible;opacity:1}
+@media(min-width:900px){
+  .pg .pg-hero{grid-template-columns:clamp(280px,34vw,430px) minmax(0,1fr) auto;grid-template-rows:minmax(38px,1fr) auto;align-items:end;gap:4px 8px}
+  .pg .pg-header-logo{grid-column:1;grid-row:1/3;align-self:stretch;height:clamp(90px,10vw,142px)}
+  .pg .pg-header-tools{grid-column:3;grid-row:1;align-self:start;justify-self:end;padding-top:5px}
+  .pg .pg-theme-nav{grid-column:2/4;grid-row:2;justify-content:flex-end;align-self:end;padding-bottom:3px}
+}
+@media(max-width:899px){
+  .pg{--pg-header-height:89px}
+  .pg .pg-header-logo{height:48px;max-width:260px}
+}
+@media(max-width:420px){
+  .pg .pg-header-logo{height:44px;max-width:190px}
+}
+/* Remove the white logo plates and rendered shadows in dark mode. Asset artwork itself is unchanged. */
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-selling-directory .pg-logo-plate,
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-seller-dropdown :global(.pg-seller-mark),
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-buy-results :global(.pg-seller-mark){
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-selling-directory .pg-logo-plate img,
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-seller-dropdown :global(.pg-seller-mark img),
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-buy-results :global(.pg-seller-mark img){
+  background:transparent!important;box-shadow:none!important;filter:none!important;
+}
+.pg #advertising-footer{min-height:110px;margin:18px 0 12px}
+.pg .pg-home-language{z-index:151}
+
 </style>
 
 <script is:inline data-astro-rerun>
@@ -1388,13 +1387,19 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   }
   const reset=()=>{shelves.forEach(s=>limits.set(s,page));render();};
   const recorded=new Set();
+  let popularityActive=false;
   function modelInterest(kind,card){
-    if(!card||!["view","search"].includes(kind))return;
-    const key=kind+"|"+card.dataset.model;
+    if(!card||!["view","search"].includes(kind)||!card.dataset.model)return;
+    if(!popularityActive||navigator.globalPrivacyControl===true||navigator.doNotTrack==="1")return;
+    const key=region.value+"|"+card.dataset.model;
     if(recorded.has(key))return;recorded.add(key);
-    // Local event only, ready for a privacy-reviewed first-party aggregate collector.
-    // No network transfer, inferred visitor geography, free-text query, user identifier or browser-local ranking.
     window.dispatchEvent(new CustomEvent("onocra:phone-interest",{detail:{surface:"phones-gallery",kind,modelId:card.dataset.model,selectedMarket:region.value}}));
+    // No persistent visitor identifier, IP address, cookies or raw search text is saved.
+    if(!globalThis.crypto?.randomUUID)return;
+    const eventId=crypto.randomUUID();
+    fetch("/api/phone-popularity",{method:"POST",credentials:"same-origin",keepalive:true,
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({eventId,kind:"hit",market:region.value,modelIds:[card.dataset.model]})})
+      .then(r=>{if(r.ok&&root.isConnected)queuePopularityRefresh();}).catch(()=>{});
   }
   const normalizeName=value=>value.trim().toLowerCase().replace(/\s+/g," ");
   function registerExactSearch(){
@@ -1568,9 +1573,19 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
       }return;
     }
     const compare=closest("[data-compare]");if(compare)modelInterest("view",compare.closest("[data-card]"));
+    const journey=closest("a[data-popular-pair],a[data-method-continue],a[data-onocra-comparison-entry]");
+    if(journey&&!e.defaultPrevented){
+      try{
+        const href=new URL(journey.href,location.href);
+        const pair=href.searchParams.get("onocraPopularPair");
+        if(pair&&href.origin===location.origin&&href.pathname==="/phones/reviews/"){
+          sessionStorage.setItem("onocra:popular-pair",JSON.stringify({pair,expires:Date.now()+30*60*1000}));
+        }else if(href.pathname==="/phones/reviews/"){sessionStorage.removeItem("onocra:popular-pair");}
+      }catch{}
+    }
     const marketJump=closest("[data-scope-market]");if(marketJump){region.value=marketJump.dataset.scopeMarket;updateFilterOptions();reset();$("[id=gallery-models]").scrollIntoView({behavior:"smooth"});return;}
     const jump=closest("[data-jump-brand]");if(jump){jumpToModel(jump.dataset.jumpBrand);return;}
-    const popular=closest("[data-popular-model]");if(popular){const card=cards.find(c=>c.dataset.model===popular.dataset.popularModel);if(card)jumpToModel(card.dataset.brand,card.dataset.name,card.dataset.model);return;}
+    const popular=closest("[data-popular-model]");if(popular){const card=cards.find(c=>c.dataset.model===popular.dataset.popularModel);if(card){modelInterest("view",card);jumpToModel(card.dataset.brand,card.dataset.name,card.dataset.model);}return;}
     const offer=closest("[data-offer-expiry]");if(offer&&(!buyCard||!correctTrack(buyCard)||!(offer.dataset.offerChecked<=safeDay()&&safeDay()<=offer.dataset.offerExpiry))){e.preventDefault();showOffers();}
   });
   let lastDay=safeDay();
@@ -1580,7 +1595,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   },60000);
   root.addEventListener("toggle",e=>{
     if(e.target.tagName!=="DETAILS"||!e.target.open)return;
-    if(e.target.matches("[data-seller-menu]")){const menu=e.target;all("[data-seller-menu][open]").forEach(m=>{if(m!==menu)m.open=false;});renderSellerMenu(menu.closest("[data-card]"),menu);}
+    if(e.target.matches("[data-seller-menu]")){const menu=e.target;modelInterest("view",menu.closest("[data-card]"));all("[data-seller-menu][open]").forEach(m=>{if(m!==menu)m.open=false;});renderSellerMenu(menu.closest("[data-card]"),menu);}
     else if(e.target.matches("[data-spec-box]")){const card=e.target.closest("[data-card]");modelInterest("view",card);renderSpec(card);}
     else if(e.target.matches("[data-price-box]")){modelInterest("view",e.target.closest("[data-card]"));prices();}
   },true);
@@ -1605,8 +1620,54 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   // All native modals appear above video and shared floating site widgets.
   document.addEventListener("click",e=>{if(e.target.closest?.("[data-onocra-method],[data-onocra-comparison-entry],[data-rank-insights],[data-choose],[data-zoom-photo]"))motion.pause();},{signal:(()=>{const c=new AbortController();document.addEventListener("astro:before-swap",()=>c.abort(),{once:true});return c.signal;})()});
   const insights=$("[data-insights-dialog]"),chart=$("[data-insights-chart]"),insightNote=$("[data-insights-note]");
-  let rankData={fans:[],comparisons:[]},insightMode="fans",insightMarket="all",insightTrigger=null;
+  let rankData={hits:[],comparisons:[]},insightMode="hits",insightMarket="all",insightTrigger=null;
   try{rankData=JSON.parse($("[data-rank-data]").dataset.rankData||"{}")}catch{}
+  let rankFetchBusy=false,rankRefreshTimer=0;
+  function renderLiveRanks(){
+    for(const mode of ["hits","comparisons"]){
+      const panel=$('[data-live-rank="'+mode+'"]');if(!panel)continue;
+      const rows=(rankData[mode]||[]).filter(r=>r&&typeof r.label==="string"&&Number.isSafeInteger(r.total)&&r.total>0)
+        .sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label)).slice(0,10);
+      const names=all("[data-rank-label]",panel),totals=all("[data-rank-total]",panel);
+      names.forEach((cell,index)=>{
+        const row=rows[index];cell.replaceChildren();totals[index].textContent=row?row.total.toLocaleString("en-US"):"—";
+        if(!row){cell.textContent="—";return;}
+        if(mode==="hits"){
+          const item=cards.find(c=>c.dataset.model===row.id);
+          if(item){const button=element("button","",row.label);button.type="button";button.dataset.popularModel=row.id;cell.append(button);}
+          else cell.textContent=row.label;
+        }else{
+          const ids=String(row.id).split("|");
+          if(ids.length!==2||!ids.every(id=>typeof id==="string"&&id.length>0)){cell.textContent=row.label;return;}
+          const link=element("a","",row.label);
+          const href=new URL("/phones/reviews/",location.origin);href.searchParams.set("onocraPopularPair",ids.join("|"));
+          href.searchParams.set("region",region.value);
+          link.href=href.pathname+href.search;link.dataset.popularPair="";link.dataset.onocraComparisonEntry="";link.dataset.astroReload="";cell.append(link);
+        }
+      });
+      const status=panel.querySelector("[data-rank-state]"),period=panel.querySelector("[data-rank-period]");
+      if(status){status.hidden=rows.length>0;}
+      if(period){period.hidden=!rows.length;period.textContent=rankData.period||"";}
+    }
+    if(insights.open)renderInsights();
+    scheduleLanguage();
+  }
+  async function refreshPopularity(){
+    if(rankFetchBusy||!root.isConnected||document.hidden)return;
+    rankFetchBusy=true;
+    try{
+      const r=await fetch("/api/phone-popularity",{headers:{Accept:"application/json"},credentials:"same-origin",cache:"no-store"});
+      if(!r.ok)return;
+      const data=await r.json();if(!root.isConnected)return;popularityActive=data.active===true;
+      if(!popularityActive||!Array.isArray(data.hits)||!Array.isArray(data.comparisons))return;
+      rankData=data;renderLiveRanks();
+    }catch{}finally{rankFetchBusy=false;}
+  }
+  function queuePopularityRefresh(){if(rankRefreshTimer)return;rankRefreshTimer=setTimeout(()=>{rankRefreshTimer=0;refreshPopularity();},1200);}
+  const rankInterval=setInterval(refreshPopularity,60000);
+  document.addEventListener("visibilitychange",refreshPopularity);
+  document.addEventListener("astro:before-swap",()=>{clearInterval(rankInterval);clearTimeout(rankRefreshTimer);document.removeEventListener("visibilitychange",refreshPopularity);},{once:true});
+
   function renderInsights(){
     all("[data-insights-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.insightsMode===insightMode)));
     all("[data-insights-region]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.insightsRegion===insightMarket)));
@@ -1648,7 +1709,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     "Compare independently. Choose with confidence.":"Unabhängig vergleichen. Sicher entscheiden.","⌕ Find your phone":"⌕ Smartphone finden","◈ Brand":"◈ Marke","⌖ Region":"⌖ Region","▤ Condition":"▤ Zustand","◇ Price range":"◇ Preisbereich","▦ Release year":"▦ Erscheinungsjahr","▧ RAM (minimum)":"▧ RAM (Minimum)","▤ ROM (minimum)":"▤ Speicher (Minimum)","▯ Screen (minimum)":"▯ Display (Minimum)","◎ Camera (minimum)":"◎ Kamera (Minimum)","▱ Battery (minimum)":"▱ Akku (Minimum)","⌁ 5G support":"⌁ 5G-Unterstützung","Research scope":"Rechercheumfang","Evidence-led filters":"Belegbasierte Filter",
     "All brands":"Alle Marken","All conditions":"Alle Zustände","United States (USD)":"USA (USD)","United Kingdom (GBP)":"Vereinigtes Königreich (GBP)","Germany (EUR)":"Deutschland (EUR)","United States":"USA","United Kingdom":"Vereinigtes Königreich","Germany":"Deutschland",
     "Any price (unfiltered)":"Beliebiger Preis (ungefiltert)","Any year":"Beliebiges Jahr","Any RAM":"Beliebiger RAM","Any ROM":"Beliebiger Speicher","Any size":"Beliebige Größe","Any camera":"Beliebige Kamera","Any battery":"Beliebiger Akku","Any / not specified":"Beliebig / nicht festgelegt","5G documented":"5G belegt","No 5G documented":"Kein 5G belegt","Not recorded":"Nicht erfasst","Search model":"Modell suchen","Search model (e.g. iPhone 17, Galaxy S25…)":"Modell suchen (z. B. iPhone 17, Galaxy S25…)","Show matching phones ›":"Passende Smartphones anzeigen ›","↻ Reset":"↻ Zurücksetzen",
-    "Top 10 by Fans":"Top 10 der Fans","Top 10 Popular Comparisons":"Top 10 beliebte Vergleiche","Regional insights":"Regionale Analyse","Regional popularity insights":"Beliebtheit nach Regionen","Coming soon":"In Kürze","Device":"Gerät","Favorites":"Favoriten","Comparison":"Vergleich","Searches":"Suchanfragen","ONOCRA · DEEPER ANALYSIS":"ONOCRA · VERTIEFTE ANALYSE","Fan favourites":"Fan-Favoriten","Popular comparisons":"Beliebte Vergleiche","Region:":"Region:","All regions":"Alle Regionen","Regional data chart":"Regionaldiagramm","Close regional insights":"Regionale Analyse schließen","Regional popularity charts will appear after verified ONOCRA records are published.":"Regionale Diagramme erscheinen nach Veröffentlichung geprüfter ONOCRA-Daten.","No invented statistics. Rankings are independent of advertising and paid partnerships.":"Keine erfundenen Statistiken. Ranglisten sind unabhängig von Werbung und bezahlten Partnerschaften.",
+    "Regional insights":"Regionale Analyse","Regional popularity insights":"Beliebtheit nach Regionen","Coming soon":"In Kürze","Device":"Gerät","Favorites":"Favoriten","Comparison":"Vergleich","Searches":"Suchanfragen","ONOCRA · DEEPER ANALYSIS":"ONOCRA · VERTIEFTE ANALYSE","Fan favourites":"Fan-Favoriten","Popular comparisons":"Beliebte Vergleiche","Region:":"Region:","All regions":"Alle Regionen","Regional data chart":"Regionaldiagramm","Close regional insights":"Regionale Analyse schließen","Regional popularity charts will appear after verified ONOCRA records are published.":"Regionale Diagramme erscheinen nach Veröffentlichung geprüfter ONOCRA-Daten.","No invented statistics. Rankings are independent of advertising and paid partnerships.":"Keine erfundenen Statistiken. Ranglisten sind unabhängig von Werbung und bezahlten Partnerschaften.",
     "Current and previous calendar-year models · local manufacturer prices only":"Modelle des aktuellen und vorherigen Kalenderjahrs · nur lokale Herstellerpreise","Older models · professionally refurbished reference pricing":"Ältere Modelle · Referenzpreise für professionell aufbereitete Geräte",
     "New":"Neu","Condition":"Zustand","Specifications":"Technische Daten","Not verified":"Nicht verifiziert","Price not verified":"Preis nicht verifiziert","Awaiting refresh":"Aktualisierung ausstehend","View price evidence in specifications":"Preisbelege in den technischen Daten ansehen","Storage for price evidence":"Speicher für Preisbeleg","New · manufacturer":"Neu · Hersteller","Refurbished · reference":"Generalüberholt · Referenz","New · retailer browsing links":"Neu · Händler-Websites","Manufacturer · dated reference":"Hersteller · datierter Referenzpreis","Single seller · indicative":"Einzelhändler · Richtpreis","Estimated overseas equivalent · conditional":"Umgerechneter Auslandswert · bedingt","Manufacturer descriptions only. Check regional configurations and availability. No rating or performance judgement.":"Nur Herstellerbeschreibungen. Regionale Ausstattung und Verfügbarkeit prüfen. Keine Bewertung der Leistung.","The dated reference has expired. Awaiting refresh.":"Die Preisreferenz ist abgelaufen. Aktualisierung ausstehend.","No current qualifying reference for this storage and market.":"Keine aktuelle qualifizierte Referenz für diesen Speicher und Markt.","Seller policy ↗":"Händlerrichtlinie ↗","Price source":"Preisquelle","Overseas evidence":"Auslandsbeleg","Source ↗":"Quelle ↗",
     "Processor / chipset":"Prozessor / Chipsatz","Display":"Display","Refresh rate":"Bildwiederholrate","RAM":"RAM","Storage (ROM)":"Speicher (ROM)","Cameras":"Kameras","Battery":"Akku","Charging":"Laden","Network / 5G":"Netzwerk / 5G","Software at launch":"Software zur Markteinführung","Update support":"Update-Unterstützung","Security":"Sicherheit","Connectivity":"Konnektivität","Water / dust rating":"Wasser-/Staubschutz",
@@ -1703,6 +1764,11 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     "ADVERTISEMENT":"WERBUNG",
     "Reserved space":"Reservierter Platz",
     "Model Phone of the Month":"Smartphone des Monats",
+    "Top 10 by Hits":"Top 10 nach Aufrufen",
+    "Top 10 by Comparison":"Top 10 nach Vergleichen",
+    "Hits":"Aufrufe",
+    "Submissions":"Vergleichsanfragen",
+    "Model hits":"Modellaufrufe",
     "Advertising space":"Werbefläche",
     "Switch between light and dark theme":"Zwischen hellem und dunklem Design wechseln",
     "Change appearance":"Darstellung ändern",
@@ -1821,6 +1887,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     applyLanguage();syncHeaderHeight();queueRailAlignment();
   }));
   applyLanguage();
+  refreshPopularity();
   observer=new MutationObserver(scheduleLanguage);observer.observe(root,{subtree:true,childList:true,characterData:true});
   document.addEventListener("astro:before-swap",()=>{observer.disconnect();headerObserver?.disconnect();railObserver?.disconnect();railMutations?.disconnect();window.removeEventListener("resize",queueRailAlignment);if(railFrame)cancelAnimationFrame(railFrame);if(!headerObserver)window.removeEventListener("resize",syncHeaderHeight);if(translationFrame)cancelAnimationFrame(translationFrame);},{once:true});
 
