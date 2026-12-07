@@ -1,9 +1,8 @@
 ---
 // NEW: src/components/Phones/PhonesGalleryV2.astro
-// V4.2 — Regional seller navigation, six-brand scope, compact interactive policy and EN/DE controls.
+// V4.3 — One gallery-specific header/sidebar, with a single vertical EN/DE and Back to Top rail.
 // Retains V3 catalogue, verified specification and B44 price gates.
 import Layout from "@/layouts/Layout.astro";
-import PhonesHeader from "@/components/Phones/Header.astro";
 import PhonesFooter from "@/components/Phones/Footer.astro";
 import ComparisonIntro from "@/components/Phones/ComparisonIntro.astro";
 import registryJson from "@/data/ONOCRA_B39_Source_Registry.json";
@@ -349,44 +348,84 @@ const shelves = brands.map(brand => ({brand, tracks: [
   {id:"new" as const,label:"New Mobiles",caption:"Current and previous calendar-year models · local manufacturer prices only"},
   {id:"refurbished" as const,label:"Refurbished",caption:"Older models · professionally refurbished reference pricing"},
 ].map(t => ({...t,items:catalogue.filter(d => d.brand === brand && trackFor(d) === t.id)}))}));
+const pgIcons: Record<string,string> = {
+  "compare": "<path d=\"M12 3v17M5 20h14M4 7h16M5 7l-3 6h6L5 7Zm14 0-3 6h6l-3-6Z\"/><path d=\"M2 13c0 2 6 2 6 0m8 0c0 2 6 2 6 0\"/>",
+  "choose": "<path d=\"M3 4h2l3 12h11l3-9H6\"/><circle cx=\"10\" cy=\"20\" r=\"1\"/><circle cx=\"18\" cy=\"20\" r=\"1\"/>",
+  "motion": "<path d=\"m8 5 12 7-12 7V5Z\" fill=\"currentColor\" stroke=\"none\"/>",
+  "top": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 13v5m-4 2h8\"/>",
+  "seller": "<path d=\"M4 10v10h16V10M3 8l2-4h14l2 4M3 8v3a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V8H3ZM9 20v-5h6v5\"/>",
+  "policy": "<path d=\"m12 3 8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6l8-3Z\"/><path d=\"m8 12 3 3 5-6\"/>",
+  "scope": "<path d=\"M20 4C11 3 4 8 4 15c3 5 11 5 15-4l1-7ZM3 21l11-11\"/>",
+  "gallery": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
+  "advert": "<path d=\"m3 10 15-5v14L3 14v-4Zm4 5 2 6h4l-2-5m9-9 2-2m-2 12 2 2\"/>",
+  "new": "<rect x=\"7\" y=\"3\" width=\"10\" height=\"18\" rx=\"2\"/><path d=\"M10 6h4m-3 12h2\"/>",
+  "refurb": "<path d=\"m9 5 3-3 4 4m-4-4v6M19 11l3 5-5 3m5-3h-6M7 20l-5-3 3-5m-3 5 6-1\"/>",
+  "search": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>",
+  "theme": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/>",
+  "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01\"/>",
+  "tablet": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M11 18h2\"/>"
+};
+const pgHeaderItems: {label:string;icon:string;href:string;compare?:boolean}[] = [
+  {label:"Compare & Reviews",icon:"compare",href:comparisonLink,compare:true},
+  {label:"Choose",icon:"choose",href:"#gallery-models"},
+  {label:"Motion in Action",icon:"motion",href:"#motion"},
+  {label:"Top 10",icon:"top",href:"#popular"},
+  {label:"Sellers",icon:"seller",href:"#seller-platforms"},
+  {label:"Our Policy",icon:"policy",href:"#gallery-policy"},
+  {label:"Focus Areas",icon:"scope",href:"#focused-areas"},
+];
+const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand?:string;track?:string}[] = [
+  {label:"Explore Gallery",icon:"gallery",href:"#gallery-models",primary:true},
+  {label:"Motion in Action",icon:"motion",href:"#motion"},
+  {label:"Advertising",icon:"advert",href:"#advertising"},
+  {label:"Apple",icon:"brand",brand:"Apple"},
+  {label:"Samsung",icon:"brand",brand:"Samsung"},
+  {label:"New Mobiles",icon:"new",track:"new"},
+  {label:"Refurbished",icon:"refurb",track:"refurbished"},
+  {label:"Top 10",icon:"top",href:"#popular"},
+  {label:"Popular Comparisons",icon:"compare",href:"#popular-comparisons"},
+  {label:"Sellers Platforms",icon:"seller",href:"#seller-platforms"},
+  {label:"ONOCRA Policy",icon:"policy",href:"#gallery-policy"},
+  {label:"Our Focused Areas",icon:"scope",href:"#focused-areas"},
+];
+
 ---
 <Layout title="Phones Gallery | ONOCRA">
-  <PhonesHeader />
   <main id="main-content" class="pg" data-phone-gallery>
-    <nav class="pg-crumb" aria-label="Breadcrumb"><a href="/" data-astro-reload>Home</a><span>›</span><a href="/phones/" data-astro-reload>Phones &amp; Tablets</a><span>›</span><a href="/phones/#choose" data-astro-reload>Choose</a><span>›</span><strong>Phones Gallery</strong></nav>
-    <header class="pg-hero">
+    <!-- One gallery-specific header: the shared Phones Hub header is not rendered here. -->
+    <header class="pg-hero" data-pg-header>
+      <a class="pg-header-logo" href="/" data-pg-href-en="/" data-pg-href-de="/de/" data-astro-reload aria-label="ONOCRA Home — TechnoNavigation Made Easy">
+        <img class="pg-logo-light" src="/Header/logonamehero.png" alt="ONOCRA — TechnoNavigation Made Easy" width="2048" height="682" loading="eager" decoding="async"/>
+        <img class="pg-logo-dark" src="/Header/logonamehero-dark.png" alt="ONOCRA — TechnoNavigation Made Easy" width="2172" height="724" loading="eager" decoding="async"/>
+      </a>
       <nav class="pg-theme-nav" aria-label="Gallery thematic navigation">
-        <a class="pg-theme-compare" href={comparisonLink} data-onocra-comparison-entry data-astro-reload>⚖ Compare &amp; Reviews</a>
-        <a class="pg-theme-choose" href="#gallery-models">▣ Choose</a>
-        <a href="#motion">▶ Motion in Action</a><a href="#popular">♜ Top 10</a>
-        <a href="#seller-platforms">▤ Sellers</a><a href="#gallery-policy">♢ Our Policy</a><a href="#focused-areas">❧ Focus Areas</a>
-        <button type="button" data-onocra-method>Methodology ▶</button>
-        <span class="pg-inline-language" role="group" aria-label="Select language"><button type="button" data-gallery-lang="en" lang="en" aria-pressed="true">EN</button><button type="button" data-gallery-lang="de" lang="de" aria-pressed="false">DE</button></span>
+        {pgHeaderItems.map(item=><a class:list={[{"pg-theme-compare":item.compare,"pg-theme-choose":item.icon==="choose"}]} href={item.href} data-onocra-comparison-entry={item.compare?"":undefined} data-astro-reload={item.compare?true:undefined}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons[item.icon]}></svg><span>{item.label}</span></a>)}
       </nav>
+      <div class="pg-header-tools">
+        <a class="pg-header-tool" href="/search/" data-pg-href-en="/search/" data-pg-href-de="/de/search/" data-astro-reload aria-label="Search ONOCRA" title="Search ONOCRA"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons.search}></svg></a>
+        <button type="button" id="theme-btn" class="pg-header-tool" aria-label="Switch between light and dark theme" title="Change appearance"><svg class="pg-theme-sun" viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons.theme}></svg><svg class="pg-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>
+      </div>
     </header>
     <div class="pg-layout">
       <aside class="pg-side" aria-label="Gallery navigation">
-        <div class="pg-side-inner">
-          <a class="pg-side-primary" href="#gallery-models"><span>▦</span>Explore Gallery <i>›</i></a>
-          <a href="#motion"><span>▶</span>Motion in Action <i>›</i></a>
-          <a href="#advertising"><span>⚑</span>Advertising <i>›</i></a>
-          {brands.map(b=><button type="button" data-jump-brand={b}><span>{b==="Apple"?"●":"◈"}</span>{b}<i>›</i></button>)}
-          <button type="button" data-jump-track="new"><span>▯</span>New Mobiles <i>›</i></button>
-          <button type="button" data-jump-track="refurbished"><span>♻</span>Refurbished <i>›</i></button>
-          <a href="#popular"><span>♜</span>Top 10 <i>›</i></a>
-          <a href="#popular-comparisons"><span>⚖</span>Popular Comparisons <i>›</i></a>
-          <a href="#seller-platforms"><span>▤</span>Sellers Platforms <i>›</i></a>
-          <a href="#gallery-policy"><span>♢</span>ONOCRA Policy <i>›</i></a>
-          <a href="#focused-areas"><span>❧</span>Our Focused Areas <i>›</i></a>
-          <button class="pg-side-method" type="button" data-onocra-method>▶ How comparison works</button>
-          <a href="/tablets/gallery/" data-astro-reload><span>▣</span>Tablets Gallery <i>›</i></a>
+        <nav class="pg-side-inner" aria-label="Gallery sections">
+          {pgSideItems.map(item=>item.href?
+            <a class:list={[{"pg-side-primary":item.primary}]} href={item.href}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons[item.icon]}></svg><span class="pg-side-label">{item.label}</span><i aria-hidden="true">›</i></a>:
+            <button type="button" data-jump-brand={item.brand} data-jump-track={item.track}>{item.brand?<img class="pg-side-brand-logo" src={brandLogo(item.brand)} alt="" width="48" height="26" loading="lazy" decoding="async"/>:<svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons[item.icon]}></svg>}<span class="pg-side-label">{item.label}</span><i aria-hidden="true">›</i></button>
+          )}
+        </nav>
+        <!-- Keep the remaining side area vacant for advertisements. One language rail. -->
+        <div class="pg-utility" data-gallery-utility aria-label="Gallery controls">
+          <nav class="pg-language" aria-label="Select language">
+            <button type="button" data-gallery-lang="en" lang="en" aria-pressed="true" aria-label="Switch to English">EN</button>
+            <button type="button" data-gallery-lang="de" lang="de" aria-pressed="false" aria-label="Zu Deutsch wechseln">DE</button>
+          </nav>
+          <button type="button" class="pg-back-top" data-gallery-top aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6"/></svg><span>Back to top</span></button>
         </div>
+        <div class="pg-side-extras"><button type="button" data-onocra-method>How comparison works</button><a href="/tablets/gallery/" data-astro-reload>Tablets Gallery</a></div>
       </aside>
-      <div class="pg-utility" data-gallery-utility aria-label="Gallery controls">
-        <nav class="pg-language" aria-label="Select language"><button type="button" data-gallery-lang="en" lang="en" aria-pressed="true">EN</button><button type="button" data-gallery-lang="de" lang="de" aria-pressed="false">DE</button></nav>
-        <button type="button" class="pg-back-top" data-gallery-top aria-label="Back to top">↑ <span>Back to top</span></button>
-      </div>
       <div class="pg-content">
+        <nav class="pg-crumb" aria-label="Breadcrumb"><a href="/" data-pg-href-en="/" data-pg-href-de="/de/" data-astro-reload>Home</a><span>›</span><a href="/phones/" data-pg-href-en="/phones/" data-pg-href-de="/de/phones/" data-astro-reload>Phones &amp; Tablets</a><span>›</span><a href="/phones/#choose" data-pg-href-en="/phones/#choose" data-pg-href-de="/de/phones/#choose" data-astro-reload>Choose</a><span>›</span><strong>Phones Gallery</strong></nav>
         <section class="pg-motion" id="motion" aria-labelledby="motion-title">
           <header class="pg-section-heading"><div><h2 id="motion-title">Motion in Action</h2><p>Experience the technology in motion. Watch, explore, and feel the innovation.</p></div>
             <label class="pg-motion-select">Select brand <select data-motion-brand aria-label="Select brand">{brandMovies.map(m=><option value={m.brand} data-video={m.available?m.path:""} data-poster={m.poster||""} selected={m.brand===motionInitial.brand}>{m.brand}</option>)}</select></label>
@@ -519,9 +558,7 @@ const shelves = brands.map(brand => ({brand, tracks: [
     ))}
     </section>
     <section class="pg-feature pg-selling-directory" id="seller-platforms" aria-labelledby="seller-title">
-      <header class="pg-directory-head"><div><p class="pg-kicker">CHOOSE · EXTERNAL SELLER PLATFORMS</p><h2 id="seller-title">Sellers Platforms</h2></div>
-        <span class="pg-inline-language" role="group" aria-label="Select language"><button type="button" data-gallery-lang="en" lang="en" aria-pressed="true">EN</button><button type="button" data-gallery-lang="de" lang="de" aria-pressed="false">DE</button></span>
-      </header>
+      <header class="pg-directory-head"><div><p class="pg-kicker">CHOOSE · EXTERNAL SELLER PLATFORMS</p><h2 id="seller-title">Sellers Platforms</h2></div></header>
       <p class="pg-micro">Explore regional retailers and official brand websites. All destinations open in a new tab. Browse independently and confirm the model, condition, availability and seller terms. These links are not verified model-specific offers.</p>
       <div class="pg-region-directory">{markets.map(m=><article class="pg-region-card" data-directory-market={m.id}>
         <div class="pg-region-label"><img src={flagPaths[m.id]} alt="" width="46" height="30" loading="lazy" decoding="async"/><h3>{m.label}</h3><span>{m.currency}</span></div>
@@ -719,6 +756,54 @@ const shelves = brands.map(brand => ({brand, tracks: [
 @media(max-width:1050px){.pg-policy-capsules{grid-template-columns:repeat(2,minmax(0,1fr))}.pg-brand-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.pg-region-card{grid-template-columns:1fr;gap:7px;padding:8px}.pg-region-label{flex-direction:row;justify-content:flex-start;border-right:0;border-bottom:1px solid var(--region-edge);padding:0 0 6px;gap:8px}.pg-region-label img{width:38px;height:25px}.pg-region-label>span{margin-left:auto}.pg-retailer-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}.pg-brand-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}.pg-scope-grid,.pg-reference-grid{grid-template-columns:1fr}.pg-policy-capsule summary{font-size:11px;padding:8px 6px;min-height:49px}.pg-policy-capsule summary>span:first-child{font-size:16px}.pg-brand-pending{flex-wrap:wrap}.pg-brand-pending .pg-directory-button{width:100%}}
 @media(max-width:355px){.pg-policy-capsules{grid-template-columns:1fr}.pg-scope-markets{grid-template-columns:1fr}}
+
+
+/* V4.3 — isolation: only the gallery route uses this single-shell geometry. */
+:global(html:has([data-phone-gallery])){scroll-padding-top:0!important}
+:global(html:has([data-phone-gallery]) .onocra-site-shell > .onocra-sidebar){display:none!important}
+:global(html:has([data-phone-gallery]) .onocra-site-shell > .onocra-site-content){padding-left:0!important;padding-right:0!important;padding-top:0!important;width:100%!important;min-width:0!important}
+:global(html:has([data-phone-gallery]) body > #onocra-vertical-scroll-top),:global(html:has([data-phone-gallery]) body > #onocra-scroll-top){display:none!important}
+.pg{--pg-header-height:68px;width:min(calc(100% - 18px),1600px);margin:0 auto 2rem}
+.pg .pg-hero{position:sticky;top:0;z-index:75;display:grid;grid-template-columns:clamp(185px,19vw,292px) minmax(0,1fr) auto;align-items:center;gap:10px;min-height:62px;padding:5px 8px;border-bottom:1px solid var(--gold);background:var(--surface);box-shadow:0 2px 4px #062c2219;margin:0 0 9px}
+.pg-header-logo{display:flex;align-items:center;min-width:0;border-right:1px solid var(--gold);padding-right:9px;height:clamp(46px,5.1vw,66px)}
+.pg-header-logo img{width:100%;max-width:290px;height:100%;display:block;object-fit:contain;object-position:left center}
+.pg-header-logo .pg-logo-dark{display:none}.pg .pg-header-logo .pg-logo-light{display:block}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-logo-light{display:none}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-logo-dark{display:block}
+.pg .pg-theme-nav{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:5px;min-width:0}
+.pg .pg-theme-nav a,.pg .pg-side-inner :is(a,button){display:flex;align-items:center;justify-content:flex-start;gap:5px;min-width:0;color:var(--ink);font-size:11.5px;font-weight:820;line-height:1.2;border-radius:7px;border:1px solid var(--edge);background:var(--rise);box-shadow:inset 0 1px 1px #ffffff80,0 2px 0 #b29c713d,0 3px 5px #062c2212;text-decoration:none;transition:transform .16s,filter .16s,box-shadow .16s}
+.pg .pg-theme-nav a{padding:7px 8px;white-space:nowrap;min-height:34px}
+.pg .pg-theme-nav a.pg-theme-compare,.pg .pg-side-inner .pg-side-primary{background:var(--teal-rise);color:var(--button);border-color:#0d5c63}
+.pg .pg-theme-nav a.pg-theme-choose{background:var(--gold-rise);color:var(--buyink);border-color:var(--gold)}
+.pg-theme-nav svg,.pg-side-inner svg,.pg-header-tool svg,.pg-back-top svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;color:var(--gold)}
+.pg-theme-nav .pg-theme-compare svg,.pg-side-inner .pg-side-primary svg{color:#f5dfa0}
+.pg .pg-theme-nav a:hover,.pg .pg-side-inner :is(a,button):hover{transform:translateY(-1px);filter:brightness(1.045);border-color:var(--gold)}
+.pg-header-tools{display:flex;gap:4px;align-items:center}.pg .pg-header-tool{width:31px;height:34px;border:1px solid var(--edge);border-radius:7px;display:grid;place-items:center;color:var(--ink);background:var(--rise);box-shadow:var(--bevel);cursor:pointer;padding:3px}
+.pg .pg-header-tool svg{width:17px;height:17px;color:var(--ink)}.pg .pg-theme-moon{display:none}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-theme-sun{display:none}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-theme-moon{display:block}
+.pg .pg-layout{grid-template-columns:clamp(150px,13.4vw,200px) minmax(0,1fr);gap:11px;align-items:start}
+.pg .pg-side{display:flex;flex-direction:column;position:sticky;top:calc(var(--pg-header-height) + 8px);max-height:calc(100dvh - var(--pg-header-height) - 18px);min-width:0;overflow:hidden;gap:7px;padding:2px 6px 7px 1px;border-right:1px solid var(--edge)}
+.pg .pg-side-inner{display:grid;grid-template-columns:1fr;gap:7px;overflow:auto;min-height:0;scrollbar-width:thin;padding:1px 2px 4px}
+.pg .pg-side-inner :is(a,button){width:100%;min-height:34px;padding:6px 7px;text-align:left}
+.pg .pg-side-inner .pg-side-label{font-size:11.5px;width:auto;color:inherit;text-align:left;flex:1;min-width:0;overflow-wrap:anywhere}
+.pg .pg-side-inner i{margin-left:auto;color:inherit;flex:none;font-size:16px}
+.pg-side-brand-logo{width:22px;height:20px;object-fit:contain;background:#fff;border-radius:3px;flex:none;padding:1px}
+.pg .pg-utility{position:static;flex:none;display:grid;justify-items:center;gap:7px;margin-top:clamp(9px,4vh,42px);pointer-events:auto;z-index:12}
+.pg .pg-language{display:grid;gap:4px;width:67px}.pg .pg-language button{width:100%;padding:5px 9px;min-height:27px;border-radius:7px;font-size:11px;font-weight:800}
+.pg .pg-language button[aria-pressed="true"]{background:var(--teal-rise);border-color:#0d5c63;color:var(--button)}
+.pg .pg-back-top{display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 7px;min-width:95px;min-height:27px;font-size:10px}
+.pg-back-top svg{height:14px;width:14px;color:inherit}.pg .pg-utility .pg-back-top span{display:inline;width:auto}
+.pg-side-extras{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 9px;font-size:9.5px;line-height:1.1;margin-top:4px;flex:none}
+.pg-side-extras button,.pg-side-extras a{background:none;color:var(--teal);border:none;padding:3px;text-decoration:underline;font-size:9.5px;cursor:pointer}
+.pg .pg-crumb{margin:0 0 6px;font-size:10px}
+.pg :is(section[id],article[data-card],.pg-brand){scroll-margin-top:calc(var(--pg-header-height) + 12px)}
+@media(max-width:1100px){.pg .pg-hero{grid-template-columns:clamp(165px,18vw,235px) minmax(0,1fr) auto;gap:6px}.pg .pg-theme-nav a{font-size:10.5px;padding:5px 6px}.pg-theme-nav svg{width:15px;height:15px}.pg .pg-side-inner .pg-side-label{font-size:11px}}
+@media(max-width:850px){.pg .pg-hero{grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;padding:3px 5px}.pg-header-logo{grid-column:1;max-width:220px;height:43px;border:0}.pg-header-tools{grid-column:2;grid-row:1}.pg .pg-theme-nav{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:3px 2px 6px;scrollbar-width:thin}.pg .pg-theme-nav a{flex:none;min-height:29px}
+.pg .pg-layout{grid-template-columns:minmax(0,1fr);gap:6px}.pg .pg-side{position:static;max-height:none;overflow:visible;padding:0 0 2px;border:0;display:block}.pg .pg-side-inner{display:flex;width:100%;gap:5px;overflow-x:auto;overflow-y:hidden;padding:2px 1px 5px}.pg .pg-side-inner :is(a,button){min-height:29px;white-space:nowrap;width:auto;flex:none}.pg .pg-side-inner .pg-side-label{white-space:nowrap;overflow-wrap:normal}.pg .pg-side-inner i{display:none}.pg-side-extras{display:none}.pg .pg-content{padding-right:34px}
+.pg .pg-utility{position:fixed;right:3px;left:auto;bottom:max(90px,env(safe-area-inset-bottom));margin:0;gap:5px;z-index:76;pointer-events:none}.pg .pg-utility>*{pointer-events:auto}.pg .pg-language{width:30px;gap:4px}.pg .pg-language button{width:30px;padding:5px 2px;font-size:10px;min-height:27px}.pg .pg-back-top{min-width:30px;width:30px;min-height:30px;padding:4px}.pg .pg-utility .pg-back-top span{display:none}}
+@media(max-width:420px){.pg{width:calc(100% - 10px)}.pg .pg-content{padding-right:31px}.pg .pg-header-logo{max-width:183px}.pg .pg-side-inner .pg-side-label{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.pg .pg-theme-nav a,.pg .pg-side-inner :is(a,button){transition:none!important}}
 
 </style>
 
@@ -1192,7 +1277,23 @@ const shelves = brands.map(brand => ({brand, tracks: [
     "General retailer catalogue. Confirm sealed-new condition, exact model, stock, warranty and total price. Not a manufacturer-price source.":"Allgemeiner Händlerkatalog. Versiegelten Neuzustand, exaktes Modell, Bestand, Garantie und Gesamtpreis prüfen. Keine Herstellerpreisquelle.",
     "General retailer catalogue. Search for professionally refurbished devices; availability and qualification are not verified. Check grade, battery, warranty and exact configuration.":"Allgemeiner Händlerkatalog. Suchen Sie professionell aufbereitete Geräte; Verfügbarkeit und Qualifikation sind nicht verifiziert. Zustand, Akku, Garantie und genaue Ausstattung prüfen.",
     "Official regional manufacturer catalogue. Check the chosen model and exact configuration on the platform.":"Offizieller regionaler Herstellerkatalog. Gewähltes Modell und genaue Ausstattung dort prüfen.",
-    "Refurbished · browsing links and separately qualified local references":"Generalüberholt · Händlerlinks und gesondert qualifizierte lokale Referenzen"
+    "Refurbished · browsing links and separately qualified local references":"Generalüberholt · Händlerlinks und gesondert qualifizierte lokale Referenzen",
+    "Compare & Reviews":"Vergleiche & Tests",
+    "Sellers":"Händler",
+    "Our Policy":"Unsere Richtlinien",
+    "Focus Areas":"Schwerpunkte",
+    "How comparison works":"So funktioniert der Vergleich",
+    "Gallery thematic navigation":"Thematische Galerienavigation",
+    "Gallery navigation":"Galerienavigation",
+    "Gallery sections":"Galeriebereiche",
+    "Gallery controls":"Galerie-Steuerung",
+    "Breadcrumb":"Brotkrumennavigation",
+    "Search ONOCRA":"ONOCRA durchsuchen",
+    "Switch between light and dark theme":"Zwischen hellem und dunklem Design wechseln",
+    "Change appearance":"Darstellung ändern",
+    "ONOCRA Home — TechnoNavigation Made Easy":"ONOCRA Startseite — TechnoNavigation leicht gemacht",
+    "ONOCRA — TechnoNavigation Made Easy":"ONOCRA — TechnoNavigation leicht gemacht",
+    "Switch to English":"Zu Englisch wechseln"
   };
   let language=new URLSearchParams(location.search).get("lang")==="de"||(/^\/de(?:\/|$)/.test(location.pathname)&&new URLSearchParams(location.search).get("lang")!=="en")?"de":"en";
   const originalText=new WeakMap(),originalAttr=new WeakMap();
@@ -1218,6 +1319,13 @@ const shelves = brands.map(brand => ({brand, tracks: [
     if(!root.isConnected)return;
     root.lang=language;
     all("[data-gallery-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.galleryLang===language)));
+    all("[data-pg-href-en][data-pg-href-de]").forEach(a=>{const path=language==="de"?a.dataset.pgHrefDe:a.dataset.pgHrefEn;if(path&&a.getAttribute("href")!==path)a.setAttribute("href",path);});
+    all("a[data-onocra-comparison-entry]").forEach(a=>{
+      const path=new URL(a.href,location.href);
+      if(path.origin!==location.origin||!path.pathname.startsWith("/phones/reviews/"))return;
+      if(language==="de")path.searchParams.set("lang","de");else path.searchParams.delete("lang");
+      if(a.href!==path.href)a.href=path.href;
+    });
     const skip=el=>!el||el.closest("script,style,svg,textarea,[data-gallery-lang],[data-no-translate]");
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
     while(walker.nextNode()){
@@ -1239,22 +1347,22 @@ const shelves = brands.map(brand => ({brand, tracks: [
     all("[data-gallery-lang]").forEach(b=>b.title=b.dataset.galleryLang==="de"?"Deutsch":"English");
   }
   function scheduleLanguage(){if(!translationFrame)translationFrame=requestAnimationFrame(()=>{translationFrame=0;applyLanguage();});}
-  // Hide only known duplicate floating controls for this page; shared header/footer stay intact.
-  const duplicate=[];
-  for(const el of document.querySelectorAll('nav,[data-language-switcher],[class*="sticky-language"],[class*="language-switch"],[class*="lang-switch"]')){
-    if(root.contains(el)||el.contains(root))continue;
-    const controls=[...el.querySelectorAll("a,button")];
-    if(controls.length===2&&controls.map(c=>c.textContent.trim().toUpperCase()).sort().join(",")==="DE,EN"){
-      duplicate.push([el,el.hidden,el.style.display]);el.hidden=true;el.style.display="none";
-    }
-  }
-  for(const el of document.querySelectorAll("#onocra-vertical-scroll-top,#onocra-scroll-top"))if(!root.contains(el)){duplicate.push([el,el.hidden,el.style.display]);el.hidden=true;el.style.display="none";}
+  // Single shell: only the gallery rail is rendered; no mutation of other pages.
+  const galleryHeader=$("[data-pg-header]");
+  const syncHeaderHeight=()=>{if(galleryHeader)root.style.setProperty("--pg-header-height",Math.ceil(galleryHeader.getBoundingClientRect().height)+"px");};
+  syncHeaderHeight();
+  const headerObserver=typeof ResizeObserver==="function"&&galleryHeader?new ResizeObserver(syncHeaderHeight):null;
+  if(headerObserver)headerObserver.observe(galleryHeader);
+  if(!headerObserver)window.addEventListener("resize",syncHeaderHeight);
   all("[data-gallery-lang]").forEach(b=>b.addEventListener("click",()=>{
-    language=b.dataset.galleryLang;const u=new URL(location.href);u.searchParams.set("lang",language);history.replaceState(history.state,"",u.href);applyLanguage();
+    language=b.dataset.galleryLang;
+    const u=new URL(location.href);u.searchParams.set("lang",language);
+    try{history.replaceState(history.state,"",u.href);}catch{}
+    applyLanguage();syncHeaderHeight();
   }));
   applyLanguage();
   observer=new MutationObserver(scheduleLanguage);observer.observe(root,{subtree:true,childList:true,characterData:true});
-  document.addEventListener("astro:before-swap",()=>{observer.disconnect();if(translationFrame)cancelAnimationFrame(translationFrame);duplicate.forEach(([el,h,d])=>{el.hidden=h;el.style.display=d;});},{once:true});
+  document.addEventListener("astro:before-swap",()=>{observer.disconnect();headerObserver?.disconnect();if(!headerObserver)window.removeEventListener("resize",syncHeaderHeight);if(translationFrame)cancelAnimationFrame(translationFrame);},{once:true});
 
 })();
 </script>
