@@ -1,0 +1,213 @@
+---
+// ADD: src/pages/phones/flagship-reviews/index.astro
+// Stage 2 entry page. The DE route reuses this bilingual component.
+// Research status only: no public ratings, community polling, or award results.
+import { getRelativeLocaleUrl } from "astro:i18n";
+import Layout from "@/layouts/Layout.astro";
+import PhonesHeader from "@/components/Phones/Header.astro";
+import PhonesFooter from "@/components/Phones/Footer.astro";
+import {
+  REVIEW_CRITERIA,
+  REVIEW_COHORT,
+  REVIEW_ROTATION,
+  REVIEW_BRANDS,
+} from "@/lib/phoneReviewFoundationV1";
+
+const de = Astro.url.pathname === "/de" || Astro.url.pathname.startsWith("/de/");
+const locale = de ? "de" : "en";
+const t = (en: string, german: string) => (de ? german : en);
+const link = (path: string) => getRelativeLocaleUrl(locale, path);
+const selection = new Map(REVIEW_COHORT.map((candidate) => [candidate.key, candidate]));
+const openingPair = REVIEW_ROTATION[0].map((key) => selection.get(key)).filter(
+  (candidate): candidate is (typeof REVIEW_COHORT)[number] => candidate !== undefined,
+);
+const title = t("Flagship Reviews | ONOCRA", "Smartphone-Tests | ONOCRA");
+const description = t(
+  "Evidence-led smartphone reviews, focused on ordinary households, older adults and families.",
+  "Evidenzbasierte Smartphone-Tests mit Fokus auf Haushalte, ältere Menschen und Familien.",
+);
+---
+<Layout title={title} description={description}>
+  <PhonesHeader />
+  <main id="main-content" class="fr-page">
+    <nav class="fr-crumb" aria-label={t("Breadcrumb", "Brotkrümelnavigation")}>
+      <a href={link("")}>{t("Home", "Startseite")}</a>
+      <span aria-hidden="true">›</span>
+      <a href={link("phones/")}>{t("Phones", "Smartphones")}</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{t("Flagship Reviews", "Smartphone-Tests")}</span>
+    </nav>
+    <header class="fr-hero">
+      <div class="fr-hero-copy">
+        <p class="fr-kicker">ONOCRA · {t("Reviews", "Tests")}</p>
+        <h1>{t("Beyond innovation.", "Über Innovation hinaus.")}<br />
+          <span>{t("Towards inclusion.", "Hin zur Teilhabe.")}</span>
+        </h1>
+        <p>{t(
+          "What does advanced technology actually make easier in everyday life? We examine leading smartphones through evidence, accessibility, affordability and community perspectives.",
+          "Was erleichtert moderne Technik tatsächlich im Alltag? Wir betrachten führende Smartphones anhand von Evidenz, Barrierefreiheit, Erschwinglichkeit und Erfahrungen der Gemeinschaft.",
+        )}</p>
+        <p class="fr-promise">{t(
+          "We present the evidence. You shape the conversation.",
+          "Wir legen die Fakten vor. Sie gestalten die Diskussion.",
+        )}</p>
+        <div class="fr-actions">
+          <a class="fr-primary" href="#review-method">{t("Our assessment method", "Unsere Bewertungsmethode")}</a>
+          <a class="fr-secondary" href={link("phones/gallery/")} data-astro-reload>{t("Explore the Gallery", "Galerie entdecken")}</a>
+          <a class="fr-secondary" href={link("phones/reviews/")} data-astro-reload>{t("Compare phones", "Smartphones vergleichen")}</a>
+        </div>
+      </div>
+      <aside class="fr-scope" aria-label={t("Our focus", "Unser Fokus")}>
+        <p class="fr-kicker">{t("Our focus", "Unser Fokus")}</p>
+        <h2>{t("Technology for everyone", "Technik für alle")}</h2>
+        <ul>
+          <li>{t("Everyday households", "Alltag im Haushalt")}</li>
+          <li>{t("Older adults", "Ältere Menschen")}</li>
+          <li>{t("Children through parents and caregivers", "Kinder mit Eltern und Sorgeberechtigten")}</li>
+        </ul>
+        <div class="fr-market-list" aria-label={t("Focus markets", "Schwerpunktmärkte")}>
+          <span>🇺🇸 {t("United States", "USA")}</span>
+          <span>🇬🇧 {t("United Kingdom", "Großbritannien")}</span>
+          <span>🇩🇪 {t("Germany", "Deutschland")}</span>
+        </div>
+        <p class="fr-status">{t("Editorial platform in preparation", "Redaktionelle Plattform im Aufbau")}</p>
+      </aside>
+    </header>
+    <nav class="fr-subnav" aria-label={t("Reviews page navigation", "Navigation der Testseite")}>
+      <a href="#review-spotlight">{t("Weekly spotlight", "Wöchentlicher Fokus")}</a>
+      <a href="#review-method">{t("Assessment", "Bewertung")}</a>
+      <a href="#review-community">{t("Community voice", "Meinungen der Gemeinschaft")}</a>
+      <a href="#review-recognition">{t("Model of the Month", "Modell des Monats")}</a>
+    </nav>
+    <section class="fr-section" id="review-spotlight">
+      <p class="fr-kicker">{t("Weekly spotlight", "Wöchentlicher Fokus")}</p>
+      <h2>{t("Two models. One fair conversation.", "Zwei Modelle. Ein fairer Dialog.")}</h2>
+      <p>{t(
+        "The first proposed editorial pairing is shown below. Model identity, evidence and regional availability will be checked before any review is published. The full six-brand rotation is provisional.",
+        "Das erste vorgeschlagene redaktionelle Paar ist unten aufgeführt. Modellidentität, Belege und regionale Verfügbarkeit werden vor der Veröffentlichung geprüft. Die Rotation mit sechs Marken ist vorläufig.",
+      )}</p>
+      <div class="fr-two">
+        {openingPair.map((candidate) => (
+          <article class="fr-model">
+            <span class="fr-kicker">{candidate.brand}</span>
+            <h3>{candidate.name}</h3>
+            <p class="fr-status">{t("Research in progress", "Recherche läuft")}</p>
+            <a href={candidate.source} rel="noopener noreferrer" target="_blank">{t("Manufacturer source ↗", "Herstellerquelle ↗")}</a>
+          </article>
+        ))}
+      </div>
+      <div class="fr-brands" aria-label={t("Provisional brand scope", "Vorläufiger Markenumfang")}>
+        {REVIEW_BRANDS.map((brand) => <span>{brand}</span>)}
+      </div>
+    </section>
+    <section class="fr-section" id="review-method">
+      <p class="fr-kicker">{t("Our method", "Unsere Methode")}</p>
+      <h2>{t("A 100-point editorial framework", "Redaktionelles 100-Punkte-Verfahren")}</h2>
+      <p>{t(
+        "Independent evidence, manufacturer information and documented everyday tasks inform the assessment. No points are assigned without sufficient evidence. Market popularity is reported separately.",
+        "Unabhängige Belege, Herstellerinformationen und dokumentierte Alltagsaufgaben bilden die Bewertungsgrundlage. Ohne ausreichende Belege werden keine Punkte vergeben. Die Marktbeliebtheit wird gesondert ausgewiesen.",
+      )}</p>
+      <div class="fr-criteria">
+        {REVIEW_CRITERIA.map((criterion) => (
+          <div class="fr-weight">
+            <span>{de ? criterion.de : criterion.en}</span>
+            <strong>{criterion.weight}%</strong>
+          </div>
+        ))}
+      </div>
+      <p class="fr-note">{t(
+        "Equivalent lifecycle quarters are compared only when valid regional launch dates and comparable market data exist. Missing figures are not treated as zero.",
+        "Gleichwertige Lebenszyklusquartale werden nur bei gültigen regionalen Markteinführungsterminen und vergleichbaren Marktdaten verglichen. Fehlende Werte werden nicht als null gewertet.",
+      )}</p>
+    </section>
+    <div class="fr-two fr-outlook">
+      <section class="fr-section" id="review-community">
+        <p class="fr-kicker">{t("Community voice", "Meinungen der Gemeinschaft")}</p>
+        <h2>{t("Your experience matters", "Ihre Erfahrung zählt")}</h2>
+        <p>{t(
+          "We will invite adults to share experiences of understanding and using advanced features. Commenting and opinion polls will open after moderation and privacy controls are validated.",
+          "Wir werden Erwachsene einladen, ihre Erfahrungen mit dem Verständnis und der Nutzung moderner Funktionen zu teilen. Kommentare und Umfragen werden nach Prüfung der Moderations- und Datenschutzkontrollen freigeschaltet.",
+        )}</p>
+        <p class="fr-status">{t("Participation not yet open", "Teilnahme noch nicht geöffnet")}</p>
+      </section>
+      <section class="fr-section" id="review-recognition">
+        <p class="fr-kicker">ONOCRA · {t("Recognition", "Auszeichnung")}</p>
+        <h2>{t("Model of the Month", "Modell des Monats")}</h2>
+        <p>{t(
+          "A future community-led recognition will consider validated ballots and engagement in the Gallery, comparisons and reviews. It is distinct from the editorial assessment. No winner has been selected.",
+          "Eine künftige gemeinschaftsbasierte Auszeichnung berücksichtigt geprüfte Stimmen sowie die Nutzung von Galerie, Vergleichen und Tests. Sie ist von der redaktionellen Bewertung getrennt. Es wurde noch kein Gewinner gewählt.",
+        )}</p>
+        <p class="fr-status">{t("Recognition not yet active", "Auszeichnung noch nicht aktiv")}</p>
+      </section>
+    </div>
+    <aside class="fr-disclosure">
+      <strong>{t("Editorial disclosure", "Redaktioneller Hinweis")}</strong>
+      <p>{t(
+        "This is a preparation-stage editorial platform. No hands-on testing, technical ratings, market share estimates, votes or awards are represented as completed. Please verify regional models, features and availability directly with the manufacturer.",
+        "Diese redaktionelle Plattform befindet sich im Aufbau. Es werden keine praktischen Tests, technischen Bewertungen, Marktanteilsschätzungen, Stimmen oder Auszeichnungen als abgeschlossen dargestellt. Bitte prüfen Sie regionale Modelle, Funktionen und Verfügbarkeit direkt beim Hersteller.",
+      )}</p>
+    </aside>
+  </main>
+  <PhonesFooter />
+</Layout>
+<style>
+  .fr-page {
+    --fr-ink: #213d32;
+    --fr-muted: #4c6659;
+    --fr-paper: #fff9ef;
+    --fr-light: #eef3e9;
+    --fr-border: #d7ded0;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 14px clamp(14px, 3vw, 42px) 30px;
+    color: var(--fr-ink);
+  }
+  :global(html[data-theme="dark"]) .fr-page,
+  :global(html.dark) .fr-page {
+    --fr-ink: #e5efe8;
+    --fr-muted: #b7cbbf;
+    --fr-paper: #172923;
+    --fr-light: #20372d;
+    --fr-border: #3c5849;
+  }
+  .fr-page a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  .fr-crumb { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: .78rem; margin: 2px 0 14px; color: var(--fr-muted); }
+  .fr-crumb a { text-decoration: underline; text-underline-offset: 2px; }
+  .fr-hero { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 18px; padding: clamp(18px, 3vw, 38px); background: var(--fr-paper); border: 1px solid var(--fr-border); border-radius: 18px; align-items: center; }
+  .fr-kicker { font-size: .72rem; letter-spacing: .11em; font-weight: 800; text-transform: uppercase; color: var(--fr-muted); }
+  .fr-hero h1 { font-size: clamp(1.9rem, 4vw, 3.4rem); line-height: 1.12; margin: 12px 0; font-weight: 850; }
+  .fr-hero h1 span { color: var(--fr-muted); }
+  .fr-hero p:not(.fr-kicker), .fr-section p, .fr-disclosure p { font-size: .92rem; line-height: 1.6; margin-top: 8px; }
+  .fr-promise { font-weight: 750; }
+  .fr-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 20px; }
+  .fr-actions a { text-decoration: none; border-radius: 8px; padding: 10px 13px; font-size: .82rem; line-height: 1.35; font-weight: 750; }
+  .fr-primary { background: #285b43; color: #fff; }
+  .fr-secondary { border: 1px solid var(--fr-border); background: var(--fr-light); color: var(--fr-ink); }
+  .fr-actions a:hover { text-decoration: underline; }
+  .fr-scope { background: var(--fr-light); padding: 20px; border-radius: 12px; border: 1px solid var(--fr-border); }
+  .fr-scope h2, .fr-section h2 { font-size: clamp(1.15rem, 2vw, 1.65rem); line-height: 1.25; font-weight: 800; margin-top: 6px; }
+  .fr-scope ul { list-style: disc; padding-left: 20px; margin: 14px 0; font-size: .88rem; line-height: 1.6; }
+  .fr-market-list { display: grid; gap: 6px; font-size: .82rem; font-weight: 700; }
+  .fr-status { font-weight: 700; font-size: .78rem !important; color: var(--fr-muted); }
+  .fr-subnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; padding: 10px; border: 1px solid var(--fr-border); border-radius: 10px; background: var(--fr-paper); }
+  .fr-subnav a { padding: 7px 11px; border-radius: 6px; background: var(--fr-light); font-size: .8rem; font-weight: 700; }
+  .fr-subnav a:hover { text-decoration: underline; }
+  .fr-section { padding: clamp(16px, 2.4vw, 28px); border-radius: 14px; background: var(--fr-paper); border: 1px solid var(--fr-border); margin-top: 12px; scroll-margin-top: 155px; }
+  .fr-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .fr-model { margin-top: 14px; padding: 18px; border: 1px solid var(--fr-border); background: var(--fr-light); border-radius: 10px; min-width: 0; }
+  .fr-model h3 { font-size: clamp(1.1rem, 2.2vw, 1.55rem); font-weight: 800; margin: 8px 0; }
+  .fr-model a { font-size: .8rem; text-decoration: underline; text-underline-offset: 3px; display: inline-block; margin-top: 12px; }
+  .fr-brands { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
+  .fr-brands span { padding: 5px 10px; border: 1px solid var(--fr-border); border-radius: 20px; font-size: .72rem; }
+  .fr-criteria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+  .fr-weight { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 6px; background: var(--fr-light); font-size: .82rem; }
+  .fr-weight strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fr-note { color: var(--fr-muted); font-size: .82rem !important; }
+  .fr-disclosure { padding: 18px; margin-top: 12px; background: var(--fr-light); border-radius: 10px; color: var(--fr-muted); border: 1px solid var(--fr-border); }
+  .fr-disclosure p { font-size: .82rem; }
+  @media (max-width: 760px) {
+    .fr-hero, .fr-two, .fr-criteria { grid-template-columns: 1fr; }
+    .fr-section { scroll-margin-top: 125px; }
+    .fr-page { padding-inline: 13px; }
+  }
+</style>
