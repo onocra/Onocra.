@@ -31,7 +31,7 @@ jobs:
           grep -q 'ONOCRA_GALLERY_HANDOFF_V2' src/pages/phones/reviews/models/index.astro || { echo 'Run ONOCRA - Connect Gallery to Step 4 first.'; exit 1; }
           python3 - <<'PYTHON'
           from pathlib import Path
-          import sys
+          import sys, re
           root=Path(sys.argv[1]) if len(sys.argv)>1 else Path(".")
           page=root/"src/pages/phones/reviews/verdict/index.astro"
           editorial=root/"src/lib/qualitativePhoneVerdict.ts"
@@ -123,8 +123,15 @@ jobs:
           ''')
           s=exact(s,'${b30PriceLines(d.id)}','${b30PriceLines(d)}')
           # Qualitative verdict uses the identical B44 pair, never the old Germany feed.
-          s=exact(s,"condition:state.priceCondition??'new',priorities:vmPriorityOrder,buying,budget:state.budget,field:glField});",
-           "condition:state.priceCondition??'new',priorities:vmPriorityOrder,buying,budget:state.budget,field:glField,referencePair:b44Pair(primary,other)});")
+          # Anchor at the start of the unique existing editorial call, not at
+          # its tail: later budget/field typing fixes and formatting are preserved.
+          calls=list(re.finditer(r"\bqualitativePhoneVerdict\s*\(",s))
+          call=re.compile(r"\bconst\s+editorial\s*=\s*qualitativePhoneVerdict\s*\(\s*\{\s*primary\s*,\s*alternative\s*:\s*other\s*,\s*region\s*:\s*state\.region\s*,")
+          matches=list(call.finditer(s))
+          if len(calls)!=1 or len(matches)!=1 or re.search(r"\breferencePair\s*:",s):
+              raise SystemExit("Unexpected editorial call; no source files modified. Supply current verdict/index.astro.")
+          m=matches[0]
+          s=s[:m.end()]+"referencePair:b44Pair(primary,other),"+s[m.end():]
           s=exact(s,'    const comparable = comparableRetailPrices(primary,other,state.region);','    const comparable = b44Pair(primary,other);')
           s=exact(s,'The recorded like-for-like new-phone price difference is','The conditional same-storage reference-price difference is')
           s=exact(s,'We do not yet have comparable, checked retail offers for both models in','We do not yet have comparable current B44 references for both models in')
@@ -172,7 +179,9 @@ jobs:
           s=exact(s,'We need current, like-for-like new-phone prices for','We need current, matching B44 price references for')
           s=exact(s,' · factory-sealed new prices',' · B44 conditional references')
           s=exact(s,'Alternative ${i} · current new-market price','Alternative ${i} · dated reference price')
-          s=exact(s,'balanced against the verified extra cost.','balanced against the conditional dated reference cost.')
+          if s.count('balanced against the verified extra cost.') not in (1,2):
+              raise SystemExit("Unexpected verified-extra-cost wording; no source files modified.")
+          s=s.replace('balanced against the verified extra cost.','balanced against the conditional dated reference cost.')
           s=exact(s,'${state.region==="DE"?`<p class="flow-note" data-no-translate>${b30Text("The reference calculations above and the stricter checkout-based Value Matrix below are separate. The latter remains pending until matching retail and technical evidence is approved.","Die Richtpreisberechnungen oben und die strengere, kaufpreisbasierte Value Matrix unten sind getrennt. Letztere bleibt offen, bis passende Händler- und Technikbelege freigegeben sind.")}</p>`:""}',
           '''`<p class="flow-note" data-no-translate>${b30Text("B44 references above are conditional. The numerical price score and full buying verdict remain pending until matching checkout and technical scoring evidence is approved.","B44-Richtpreise sind bedingt. Die numerische Preiswertung und vollständige Kaufempfehlung bleiben bis zur Freigabe vergleichbarer Kaufpreis- und Technikbelege offen.")}</p>`'''.join(["${","}"]))
           # Keep cross-brand weighting/technical content, not its stale catalogue price
