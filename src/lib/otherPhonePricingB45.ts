@@ -94,4 +94,3 @@ export function selectPhonePriceB45(
     purchaseUrl:local && !evidenceOnly && isHttps(p.purchaseUrl) ? p.purchaseUrl : null,
     priceComparisonConditional:true, state:"dated-reference"};
 }
-
