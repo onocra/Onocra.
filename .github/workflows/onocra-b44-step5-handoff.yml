@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-      - name: Verify prerequisites and patch the two Step 5 files
+      - name: Verify prerequisites
         shell: bash
         run: |
           set -euo pipefail
@@ -29,9 +29,12 @@ jobs:
           test -f src/data/B44_GALLERY_PRICE_FEED.json
           test -f src/data/ONOCRA_B39_Source_Registry.json
           grep -q 'ONOCRA_GALLERY_HANDOFF_V2' src/pages/phones/reviews/models/index.astro || { echo 'Run ONOCRA - Connect Gallery to Step 4 first.'; exit 1; }
-          python3 - <<'PYTHON'
+      - name: Prepare guarded integration script (1/3)
+        shell: bash
+        run: |
+          cat <<'ONOCRA_B44_PYTHON_1' > "$RUNNER_TEMP/onocra-b44-step5.py"
           from pathlib import Path
-          import sys, re
+          import sys, re, hashlib
           root=Path(sys.argv[1]) if len(sys.argv)>1 else Path(".")
           page=root/"src/pages/phones/reviews/verdict/index.astro"
           editorial=root/"src/lib/qualitativePhoneVerdict.ts"
@@ -52,6 +55,105 @@ jobs:
                   raise SystemExit("Expected unique anchors: "+start+" / "+end+". No files modified.")
               a=src.index(start);b=src.index(end,a)
               return src[:a]+new+src[b:]
+          # Earlier deployment retained the pre-B32 page although its editorial
+          # module was installed. Restore the known B32 delta only on the exact
+          # source supplied by the site owner. Keep its current layout/defaults.
+          if not re.search(r"\bqualitativePhoneVerdict\s*\(",s):
+              s=s.rstrip("\n")+"\n"
+              if hashlib.sha256(s.encode("utf-8")).hexdigest() != "73e5e2cf1abe054450e41ae52f4987f936471519b64165124becf50e41af804b":
+                  raise SystemExit("Step 5 source changed since the supplied copy; no source files modified.")
+              lines=s.splitlines(keepends=True)
+              b32_delta=[
+                  (2963,2963, [
+                      '\n',
+                      '<style is:global>\n',
+                      '  #verdict .b32-verdict-evidence { grid-column:1/-1; display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px; }\n',
+                      '  #verdict .b32-verdict-evidence>section { min-width:0;border:1px solid #a3bbae75;border-radius:9px;padding:10px;background:#ffffff85;color:#244b49;overflow-wrap:anywhere; }\n',
+                      '  #verdict .b32-verdict-evidence h4 { font:700 13px/1.3 system-ui,sans-serif;margin:0 0 7px;color:inherit; }\n',
+                      '  #verdict .b32-verdict-evidence p { font-size:12px;line-height:1.45;margin:0 0 8px;color:inherit; }\n',
+                      '  #verdict .b32-verdict-evidence small { display:block; font-size:11px; opacity:.85;line-height:1.4; }\n',
+                      '  #verdict .b32-verdict-evidence a,#verdict .tp-article a { color:inherit;text-decoration:underline;text-underline-offset:2px; }\n',
+                      '  #verdict .b32-gl-fact { font-size:11.8px;line-height:1.4;border-top:1px solid #9bb0a64d;padding:7px 0; }\n',
+                      '  #verdict .b32-gl-fact>strong,#verdict .b32-gl-fact>span { display:block; }\n',
+                      '  #verdict .b32-verdict-scope { grid-column:1/-1;font-weight:600; }\n',
+                      '  #verdict .b32-independent { padding:12px 15px; }\n',
+                      '  #verdict .b32-independent summary { cursor:pointer; }\n',
+                      '  #verdict .tp-synopsis { font-size:12.5px;line-height:1.55; padding:.8rem .35rem; }\n',
+                      '  #verdict .tp-summary { font-weight:700;margin:.2rem 0 .55rem; }\n',
+                      '  #verdict .tp-caution,#verdict .tp-meta { opacity:.82;font-size:11.5px; }\n',
+                      '  #verdict .tp-model { border-top:1px solid #9bb0a66e;padding:.8rem 0; }\n',
+                      '  #verdict .tp-model>h3 { font:700 1rem Georgia,serif;margin:0 0 .5rem; }\n',
+                      '  #verdict .tp-article { border:1px solid #9bb0a66e;border-radius:9px;padding:.75rem;margin:.4rem 0; }\n',
+                      '  #verdict .tp-article h4 { font-size:13px;margin:0; }\n',
+                      '  #verdict .tp-article ul { list-style:disc;margin:.4rem 0;padding-left:1.25rem; }\n',
+                      '  html[data-theme="dark"] #verdict .b32-verdict-evidence>section,html.dark #verdict .b32-verdict-evidence>section,html[data-onocra-appearance="darker"] #verdict .b32-verdict-evidence>section { background:#253d36;color:#f0f4e9; }\n',
+                      '  @media(max-width:920px){#verdict .b32-verdict-evidence{grid-template-columns:1fr}}\n',
+                      '</style>\n',
+                  ]),
+                  (1209,1209, [
+                      '      <details class="s5-panel b32-independent" id="s5-independent">\n',
+                      '        <summary class="s5-report-title"><span class="s5-num">6</span><h2 data-no-translate>${b30Text(\'Independent reviews\',\'Unabhängige Tests\')}</h2><span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span></summary>\n',
+                      "        ${buildThirdPartySynopsis({modelIds:selected.length>1?selected.map(d=>d.id):prev?[model.id,prev.id]:[model.id],devices:devs,region:state.region,route:buying?'choose':'explore'})}\n",
+                      '      </details>\n',
+                  ]),
+                  (1206,1207, [
+                      '      ${selected.some(d=>d.brand==="Samsung")?`<p class="flow-note">Samsung V19: source-market manufacturer research references. Local availability and exact variant remain to be verified. Independent review evidence is shown separately where available; numerical judgements remain unapproved.</p>`:""}\n',
+                  ]),
+                  (1144,1145, [
+                      '      <div class="vm16-main-body"><p class="vm16-intro">Buyer-focused value: four fixed assessment areas and your ranked priorities, balanced against the verified extra cost. The numeric Value Matrix remains separate from the conditional ONOCRA guidance above.</p>\n',
+                  ]),
+                  (1123,1124, [
+                      "          ${vmPriorityStrip(true)}<p>${onePairPrice} ${verdict?'The judgement also accounts for the reviewed technical benefits and your ranked needs.':'A numerical buying verdict needs validated prices and technical benefits; see the conditional ONOCRA guidance above.'}</p></div>\n",
+                  ]),
+                  (1089,1090, [
+                      '      ? `All ${vmLeadPriorities.length} leading priorities have reviewed evidence. The cash premium and the four value areas must also be validated before a validated numerical purchase recommendation is issued.`\n',
+                  ]),
+                  (395,395, [
+                      '          ${evidenceSummary}\n',
+                  ]),
+                  (390,392, [
+                      "            <h3 ${ready?'':'data-no-translate'}>${buyerResult}</h3>\n",
+                      "            <p ${ready?'':'data-no-translate'}>${buyerMeaning}</p>\n",
+                  ]),
+                  (379,380, [
+                      "              <div><span>ONOCRA comparison score</span><b ${ready?'':'data-no-translate'}>${ready?'Validated result':b30Text('Qualitative verdict · numerical score pending','Qualitatives Urteil · Zahlenwertung offen')}</b><small>${buying?'For your needs and budget':'For technical exploration'}</small></div></div>\n",
+                  ]),
+                  (366,369, [
+                      '        : b30Text(editorial.advice.en,editorial.advice.de);\n',
+                      '      const evidenceSummary=`<div class="b32-verdict-evidence" data-no-translate>\n',
+                      '        <p class="b32-verdict-scope">${b30Text(editorial.scope.en,editorial.scope.de)}</p>\n',
+                      "        <section><h4>${b30Text('GL · documented differences','GL · dokumentierte Unterschiede')}</h4>\n",
+                      '          ${editorial.facts.length?editorial.facts.map(f=>`<div class="b32-gl-fact"><strong>${b30Text(f.label.en,f.label.de)}</strong>\n',
+                      '            <span>${safeText(primary.name,75)}: ${esc(f.a.value)}</span><span>${safeText(other.name,75)}: ${esc(f.b.value)}</span>\n',
+                      "            <small>${f.referenceOnly?b30Text('Manufacturer source-market reference; local SKU not confirmed.','Herstellerangabe zum Quellmarkt; lokale Variante nicht bestätigt.'):b30Text('Published specification; real-world advantage not inferred.','Veröffentlichte Spezifikation; kein abgeleiteter Praxisvorteil.')}</small>\n",
+                      '            <a href="${esc(f.a.source)}" target="_blank" rel="noopener noreferrer">${b30Text(\'Primary source\',\'Quelle Hauptmodell\')} ↗</a> · <a href="${esc(f.b.source)}" target="_blank" rel="noopener noreferrer">${b30Text(\'Alternative source\',\'Quelle Alternative\')} ↗</a></div>`).join(\'\'):`<p>${b30Text(\'No distinct like-for-like specification is established in the available fields.\',\'Keine eindeutigen Unterschiede in den verfügbaren vergleichbaren Angaben belegt.\')}</p>`}\n',
+                      '        </section>\n',
+                      "        <section><h4>${b30Text('VM · price and value','VM · Preis und Nutzen')}</h4><p>${b30Text(editorial.priceText.en,editorial.priceText.de)}</p></section>\n",
+                      "        <section><h4>${b30Text('Independent reviews · '+editorial.coverage+'/2 models','Unabhängige Tests · '+editorial.coverage+'/2 Modelle')}</h4>\n",
+                      '          ${editorial.sources.map(r=>`<p><strong>${safeText(r.model.name,75)}:</strong> ${r.review&&r.finding?`${b30Text(r.finding.finding,r.finding.findingDe??r.finding.finding)} ${r.caveat?b30Text(\'Caution: \'+r.caveat.finding,\'Zu beachten: \'+(r.caveat.findingDe??r.caveat.finding)):\'\'} <a href="${esc(r.review.articleUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.review.publisher===\'notebookcheck\'?\'Notebookcheck\':r.review.publisher===\'which\'?\'Which?\':r.review.publisher===\'pcmag\'?\'PCMag\':\'Consumer Reports\')} ↗</a>` : b30Text(\'No checked review in this source panel.\',\'Kein geprüfter Test in dieser Quellengruppe.\')}</p>`).join(\'\')}\n',
+                      "          <small>${b30Text('Separate review findings are not a head-to-head benchmark. Full source details in Independent reviews below.','Einzeltests sind kein direkter Vergleichstest. Vollständige Quellenangaben unten bei Unabhängige Tests.')}</small>\n",
+                      '        </section>\n',
+                      '      </div>`;\n',
+                  ]),
+                  (360,363, [
+                      '      const editorial=qualitativePhoneVerdict({primary,alternative:other,region:state.region,\n',
+                      "        condition:state.priceCondition??'new',priorities:vmPriorityOrder,buying,budget:state.budget,field:glField});\n",
+                      '      const buyerResult=ready\n',
+                      "        ? buying ? safeText(validatedValue.verdict,190) : 'Reviewed comparison ready for your technical assessment'\n",
+                      '        : b30Text(editorial.headline.en,editorial.headline.de);\n',
+                  ]),
+                  (270,271, [
+                      "        ? 'We look first at your ranked needs, especially your three leading priorities, and check whether the practical benefits are worth the price. We also consider long-term use. A conditional recommendation can use checked facts; an unconditional or numerical recommendation needs fully validated evidence.'\n",
+                  ]),
+                  (25,25, [
+                      '  import { qualitativePhoneVerdict } from "../../../../lib/qualitativePhoneVerdict";\n',
+                      '  import { buildThirdPartySynopsis } from "../../../../lib/thirdPartySynopsis";\n',
+                  ]),
+              ]
+              for a,b,replacement in b32_delta:
+                  lines[a:b]=replacement
+              s="".join(lines)
+              print("Reconnected the existing B32 editorial and independent-review presentation.")
           # Shared conditional assessment, never a publication-approval shortcut.
           s=exact(s,'  import { germanyPriceReference, germanyPriceText, compareGermanyPrices, euro, storageLabel } from "../../../../lib/germanyPhonePricing";',
           '''  // ONOCRA_B44_STEP5_V1 — dated references use the same gate as the Gallery.
@@ -84,6 +186,11 @@ jobs:
               const storage=b44StorageGB===null?"":` · ${b44StorageLabel(b44StorageGB)}`;
               if(!r){
                 const en=assessment.status==="expired"?"Awaiting refresh":"Price not verified";
+          ONOCRA_B44_PYTHON_1
+      - name: Prepare guarded integration script (2/3)
+        shell: bash
+        run: |
+          cat <<'ONOCRA_B44_PYTHON_2' >> "$RUNNER_TEMP/onocra-b44-step5.py"
                 const de=assessment.status==="expired"?"Aktualisierung ausstehend":"Preis nicht verifiziert";
                 return `<div class="b30-price-line">${b30Text(enTrack+storage+" · "+en,deTrack+storage+" · "+de)}</div>`;
               }
@@ -213,6 +320,11 @@ jobs:
            "priorities:string[]; buying:boolean; budget?:number|null; field:(model:Model,key:string)=>Field|null; now?:Date; referencePair?:B44VerdictPair|null;")
           q=exact(q,"  const price=compareGermanyPrices(a.id,b.id,region,condition,ctx.now);",
           '''  // A present null means no comparable B44 pair: never fall back to a stale price.
+          ONOCRA_B44_PYTHON_2
+      - name: Prepare guarded integration script (3/3)
+        shell: bash
+        run: |
+          cat <<'ONOCRA_B44_PYTHON_3' >> "$RUNNER_TEMP/onocra-b44-step5.py"
             const price=ctx.referencePair===undefined?compareGermanyPrices(a.id,b.id,region,condition,ctx.now):ctx.referencePair;
             const format=(amount:number,lang:"en"|"de"="en")=>b44VerdictMoney(amount,region,lang);
             const priceTrack=ctx.referencePair?.a.track??condition;
@@ -237,7 +349,10 @@ jobs:
           page.write_text(s,encoding="utf-8")
           editorial.write_text(q,encoding="utf-8")
           print("Applied B44 to Step 5 price display, conditional VM and B32 editorial price guidance; GL and third-party scoring not changed.")
-          PYTHON
+          ONOCRA_B44_PYTHON_3
+      - name: Apply guarded Step 5 integration
+        shell: bash
+        run: python3 "$RUNNER_TEMP/onocra-b44-step5.py"
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -261,7 +376,7 @@ jobs:
             exit 0
           fi
           expected=$(printf '%s\n' "$page" "$module" | sort)
-          actual=$(git diff --name-only -- "$page" "$module" | sort)
+          actual=$(git diff --name-only | sort)
           test "$actual" = "$expected"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
