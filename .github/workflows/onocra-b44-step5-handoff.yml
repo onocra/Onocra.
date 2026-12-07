@@ -1,0 +1,262 @@
+name: ONOCRA - Connect B44 to Step 5
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: onocra-b44-step5
+  cancel-in-progress: false
+
+jobs:
+  connect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify prerequisites and patch the two Step 5 files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f src/lib/b44Pricing.ts
+          test -f src/lib/b44VerdictPricing.ts
+          test -f src/data/B44_GALLERY_PRICE_FEED.json
+          test -f src/data/ONOCRA_B39_Source_Registry.json
+          grep -q 'ONOCRA_GALLERY_HANDOFF_V2' src/pages/phones/reviews/models/index.astro || { echo 'Run ONOCRA - Connect Gallery to Step 4 first.'; exit 1; }
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1]) if len(sys.argv)>1 else Path(".")
+          page=root/"src/pages/phones/reviews/verdict/index.astro"
+          editorial=root/"src/lib/qualitativePhoneVerdict.ts"
+          marker="ONOCRA_B44_STEP5_V1"
+          s=page.read_text(encoding="utf-8")
+          q=editorial.read_text(encoding="utf-8")
+          if marker in s and marker in q:
+              print("B44 Step 5 integration already installed.")
+              raise SystemExit(0)
+          if (marker in s)!=(marker in q):
+              raise SystemExit("Partial integration detected. No files modified.")
+          def exact(src, old, new):
+              if src.count(old)!=1:
+                  raise SystemExit("Expected exactly one anchor; found "+str(src.count(old))+": "+old[:160]+". No files modified.")
+              return src.replace(old,new,1)
+          def between(src,start,end,new):
+              if src.count(start)!=1 or src.count(end)!=1:
+                  raise SystemExit("Expected unique anchors: "+start+" / "+end+". No files modified.")
+              a=src.index(start);b=src.index(end,a)
+              return src[:a]+new+src[b:]
+          # Shared conditional assessment, never a publication-approval shortcut.
+          s=exact(s,'  import { germanyPriceReference, germanyPriceText, compareGermanyPrices, euro, storageLabel } from "../../../../lib/germanyPhonePricing";',
+          '''  // ONOCRA_B44_STEP5_V1 — dated references use the same gate as the Gallery.
+            import { b44Today, b44TrackFor } from "../../../../lib/b44Pricing";
+            import { b44VerdictAssessment, b44VerdictStorage, b44VerdictPair,
+              b44StorageLabel, b44VerdictMoney } from "../../../../lib/b44VerdictPricing";''')
+          # Place selection after automaticPredecessor and all earlier function definitions
+          # but before the selected-phone price cards. Explicit gallery storage is never guessed.
+          s=exact(s,'  const b30Text=(en:string,de:string)=>', '''  const b44Query=new URLSearchParams(location.search);
+            const b44RawStorage=b44Query.get("storageGB");
+            const b44FromGallery=b44Query.get("from")==="gallery";
+            const b44RequestedStorage=b44RawStorage!==null
+              ? /^\\d{1,5}$/.test(b44RawStorage)&&Number(b44RawStorage)>0 ? Number(b44RawStorage) : null
+              : b44FromGallery ? null : undefined;
+            const b44AsOf=b44Today();
+            const b44Alternatives=selected.length>1?selected.slice(1):model&&automaticPredecessor(model)?[automaticPredecessor(model)]:[];
+            const b44StorageGB=model?b44VerdictStorage(model,b44Alternatives,state.region,b44RequestedStorage,b44AsOf):null;
+            const b44Assessment=(d:any)=>b44VerdictAssessment(d,state.region,b44StorageGB,b44Today());
+            const b44Pair=(a:any,b:any)=>b44VerdictPair(a,b,state.region,b44StorageGB,b44Today());
+          
+            const b30Text=(en:string,de:string)=>''')
+          s=between(s,'  const b30PriceLines=','  const modelCard =', '''  const b44KindText=(r:NonNullable<ReturnType<typeof b44Assessment>["reference"]>,lang:"en"|"de")=>
+              r.kind==="manufacturer-new" ? (lang==="en"?"Manufacturer · dated reference":"Hersteller · datierter Richtpreis")
+              : r.kind==="local-single-source" ? (lang==="en"?"Single seller · indicative":"Ein Anbieter · Richtpreis")
+              : (lang==="en"?"Overseas estimate · conditional":"Auslandsumrechnung · bedingt");
+            function b44PriceLine(d:any){
+              const assessment=b44Assessment(d),r=assessment.reference;
+              const track=b44TrackFor(Number(d.year),b44AsOf);
+              const enTrack=track==="new"?"New":"Refurbished",deTrack=track==="new"?"Neu":"Generalüberholt";
+              const storage=b44StorageGB===null?"":` · ${b44StorageLabel(b44StorageGB)}`;
+              if(!r){
+                const en=assessment.status==="expired"?"Awaiting refresh":"Price not verified";
+                const de=assessment.status==="expired"?"Aktualisierung ausstehend":"Preis nicht verifiziert";
+                return `<div class="b30-price-line">${b30Text(enTrack+storage+" · "+en,deTrack+storage+" · "+de)}</div>`;
+              }
+              const display=(lang:"en"|"de")=>`${lang==="en"?enTrack:deTrack}${storage} · ${b44VerdictMoney(r.amount,state.region,lang)} · ${b44KindText(r,lang)}`;
+              const evidence=r.kind==="overseas-converted"
+                ? b30Text("Overseas evidence (not local purchase offer)","Auslandsquelle (kein lokales Kaufangebot)")
+                : b30Text("Price source","Preisquelle");
+              const provenance=r.kind==="overseas-converted"
+                ? `<small>${b30Text("Source market "+r.sourceMarket+" · "+String(r.originalAmount)+" "+String(r.originalCurrency)+" · ECB "+r.fxDate,"Quellmarkt "+r.sourceMarket+" · "+String(r.originalAmount)+" "+String(r.originalCurrency)+" · EZB "+r.fxDate)} <a href="${esc(r.fxSource??"")}" target="_blank" rel="noopener noreferrer">FX ↗</a></small>` : "";
+              return `<div class="b30-price-line">${b30Text(display("en"),display("de"))}
+                <small>${esc(r.seller)} · ${esc(r.observedOn)} · ${b30Text("valid through "+r.validThrough,"gültig bis "+r.validThrough)}</small>
+                ${r.grade?`<small>${esc(r.grade)} · ${esc(r.warranty??"")} · ${esc(r.modelCode??"")}</small>`:""}
+                ${provenance}<small>${esc(r.taxBasis)}</small>
+                <a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">${evidence} ↗</a></div>`;
+            }
+            const b30PriceLines=(d:any)=>`<div class="s5-recorded b30-price-lines" data-no-translate>${b44PriceLine(d)}</div>`;
+            function b30ReferenceComparison(primary:any,other:any){
+              const p=b44Pair(primary,other),a=b44Assessment(primary),b=b44Assessment(other);
+              const diff=(lang:"en"|"de")=>p?(p.diff>0?"+":p.diff<0?"−":"")+b44VerdictMoney(Math.abs(p.diff),state.region,lang):"—";
+              const common=b44StorageGB===null
+                ? b30Text("No common selected storage; no price difference calculated.","Keine gemeinsame Speichergröße; keine Preisdifferenz berechnet.")
+                : p ? b30Text("Primary minus alternative: "+diff("en")+" · "+b44StorageLabel(p.a.storageGB)+" · conditional reference difference.","Hauptmodell minus Alternative: "+diff("de")+" · "+b44StorageLabel(p.a.storageGB)+" · bedingte Richtpreisdifferenz.")
+                : a.reference&&b.reference&&a.reference.track!==b.reference.track
+                  ? b30Text("New and refurbished are different purchase conditions; individual prices are shown, not a like-for-like premium.","Neu und generalüberholt sind unterschiedliche Kaufzustände; Einzelpreise, kein vergleichbarer Aufpreis.")
+                  : a.reference&&b.reference&&a.reference.grade!==b.reference.grade
+                    ? b30Text("Different refurbished grades; no like-for-like price difference.","Unterschiedliche Zustandsklassen; keine vergleichbare Preisdifferenz.")
+                    : b30Text("Two current qualifying same-storage references are required for a price difference.","Zwei aktuelle geeignete Richtpreise mit gleicher Speichergröße sind erforderlich.");
+              return `<section class="b30-reference-comparison" data-no-translate>
+                <h4>${b30Text("B44 · Dated price references","B44 · Datierte Richtpreise")} · ${safeText(region.label,65)}</h4>
+                <p>${b30Text(b44FromGallery?"Gallery storage selection":"Common published storage for comparison",b44FromGallery?"Speicherauswahl aus Galerie":"Gemeinsam veröffentlichte Speichergröße")}: ${b44StorageGB===null?"—":esc(b44StorageLabel(b44StorageGB))}</p>
+                <p><strong>${safeText(primary.name,80)}</strong></p>${b44PriceLine(primary)}
+                <p><strong>${safeText(other.name,80)}</strong></p>${b44PriceLine(other)}
+                <p>${common}</p>
+                <small>${b30Text("Dated references, not confirmed checkout offers. Overseas equivalents are not local prices; taxes, import costs, hardware and warranty may differ. Value assessment is conditional, not a numeric score or resale/trade-in estimate.","Datierte Richtpreise, keine bestätigten Kaufangebote. Auslandsumrechnungen sind keine lokalen Preise; Steuern, Importkosten, Hardware und Garantie können abweichen. Bedingte Bewertung, keine Zahlenwertung oder Wiederverkaufs-/Eintauschschätzung.")}</small>
+              </section>`;
+            }
+          ''')
+          s=exact(s,'${b30PriceLines(d.id)}','${b30PriceLines(d)}')
+          # Qualitative verdict uses the identical B44 pair, never the old Germany feed.
+          s=exact(s,"condition:state.priceCondition??'new',priorities:vmPriorityOrder,buying,budget:state.budget,field:glField});",
+           "condition:state.priceCondition??'new',priorities:vmPriorityOrder,buying,budget:state.budget,field:glField,referencePair:b44Pair(primary,other)});")
+          s=exact(s,'    const comparable = comparableRetailPrices(primary,other,state.region);','    const comparable = b44Pair(primary,other);')
+          s=exact(s,'The recorded like-for-like new-phone price difference is','The conditional same-storage reference-price difference is')
+          s=exact(s,'We do not yet have comparable, checked retail offers for both models in','We do not yet have comparable current B44 references for both models in')
+          s=exact(s,'We have comparable price evidence, but the benefits still need weighing.','We have conditional reference prices, not confirmed checkout offers; benefits still need weighing.')
+          s=exact(s,'Checked comparable prices are still missing.','Comparable dated price references are still missing.')
+          # Existing Step 5 shopping panel follows the same exact local-link gate.
+          s=between(s,'  function currentOffers(): string {','  function footer(): string {', '''  function currentOffers(): string {
+              const links:string[]=[];
+              selected.forEach((d:any)=>{
+                const assessment=b44Assessment(d),r=assessment.reference;
+                if(!r||!assessment.buyUrl)return;
+                links.push(`<a href="${esc(assessment.buyUrl)}" target="_blank" rel="noopener noreferrer">${safeText(d.name,70)} · ${esc(b44StorageLabel(r.storageGB))} · ${safeText(r.seller,90)} ↗</a>`);
+              });
+              return `<div class="s5-buy-options" id="s5-buy-options" hidden><h3>Where to buy in ${safeText(region.label,55)}</h3>
+                ${links.length?`<div class="s5-buy-links">${links.join("")}</div>`:"<p>No current qualifying local buying link for these exact models and storage. Overseas references are comparison only.</p>"}
+                <p class="s5-disclosure">ONOCRA does not sell devices or receive commissions from these links. Our guidance is independent and unbiased. Confirm actual model, storage, price, availability, condition, warranty, delivery and return terms directly with the seller.</p></div>`;
+            }
+          
+          ''')
+          # Keep reviewed technical VM areas independent; a conditional dataset can
+          # never qualify the price score or the overall numeric verdict.
+          s=exact(s,'  const vmCategory=(primary:any,other:any,area:VmArea):{earned:number;max:number}|null=>{',
+          '''  const vmCategory=(primary:any,other:any,area:VmArea):{earned:number;max:number}|null=>{
+              // B44 references are all conditional, not approved checkout/scoring evidence.
+              if(area.key==='price')return null;''')
+          s=between(s,'  const vmAmount=','  const vmSigned=', '''  const vmPricePair=(primary:any,other:any):{diff:number;main:number|null;alt:number|null;percent:number|null;found:boolean;conditional:boolean}=>{
+              const a=b44Assessment(primary).reference,b=b44Assessment(other).reference;
+              const pair=b44Pair(primary,other);
+              return {diff:pair?.diff??0,main:a?.amount??null,alt:b?.amount??null,
+                percent:pair?pair.diff/pair.b.amount*100:null,found:!!pair,conditional:true};
+            };
+          ''')
+          s=exact(s," new-phone price: ${vmSigned(price.diff,true)}", " reference price: ${vmSigned(price.diff,true)}")
+          s=exact(s,"impact=price.found?'Verified regional price comparison':'Use matching new condition, country and storage';","impact=price.found?'Conditional B44 reference comparison; not checkout':'Use matching condition, grade, country and storage';")
+          s=exact(s,"change=price.found?'Like-for-like offer pair':'Prices not comparable';","change=price.found?'Comparable dated reference pair':'Prices not comparable';")
+          s=exact(s,"subtitle:'The real extra cost for a matching new phone'","subtitle:'Conditional reference cost for a matching configuration'")
+          s=exact(s,"title:'Comparable new prices'","title:'Comparable dated prices'")
+          s=exact(s,"title:'Cash price premium'","title:'Reference price premium'")
+          s=exact(s,"impact=price.diff>0?'Additional cash required':price.diff<0?'Cash saving':'No cash premium';","impact=price.diff>0?'Higher reference price':price.diff<0?'Lower reference price':'Same reference price';")
+          s=exact(s,'if(!price.found || score===null || gl===null || !vmLeadPriorities.length ||','if(!price.found || price.conditional || score===null || gl===null || !vmLeadPriorities.length ||')
+          s=between(s,'  const vmOfficialMsrpMatches=','  const vmGauge=','')
+          s=exact(s,"const currentLabel=vmOfficialMsrpMatches(primary,price.main)?'Primary official MSRP (currently available)':'Primary current new-market price';",
+           "const currentLabel='Primary · dated reference price';")
+          s=exact(s,'on the comparable new-phone offer basis.','on the conditional, same-storage B44 reference basis (not confirmed local checkout).')
+          s=exact(s,'We need current, like-for-like new-phone prices for','We need current, matching B44 price references for')
+          s=exact(s,' · factory-sealed new prices',' · B44 conditional references')
+          s=exact(s,'Alternative ${i} · current new-market price','Alternative ${i} · dated reference price')
+          s=exact(s,'balanced against the verified extra cost.','balanced against the conditional dated reference cost.')
+          s=exact(s,'${state.region==="DE"?`<p class="flow-note" data-no-translate>${b30Text("The reference calculations above and the stricter checkout-based Value Matrix below are separate. The latter remains pending until matching retail and technical evidence is approved.","Die Richtpreisberechnungen oben und die strengere, kaufpreisbasierte Value Matrix unten sind getrennt. Letztere bleibt offen, bis passende Händler- und Technikbelege freigegeben sind.")}</p>`:""}',
+          '''`<p class="flow-note" data-no-translate>${b30Text("B44 references above are conditional. The numerical price score and full buying verdict remain pending until matching checkout and technical scoring evidence is approved.","B44-Richtpreise sind bedingt. Die numerische Preiswertung und vollständige Kaufempfehlung bleiben bis zur Freigabe vergleichbarer Kaufpreis- und Technikbelege offen.")}</p>`'''.join(["${","}"]))
+          # Keep cross-brand weighting/technical content, not its stale catalogue price
+          # figures. The common B44 reference section immediately above supplies pricing.
+          s=exact(s,'${crossBody({model:primary,other,region:state.region})}',
+           '${crossBody({model:{...primary,prices:{}},other:{...other,prices:{}},region:state.region})}')
+          s=exact(s,'if(other&&host)host.innerHTML=crossBody({model,other,region:state.region});',
+           'if(other&&host)host.innerHTML=b30ReferenceComparison(model,other)+crossBody({model:{...model,prices:{}},other:{...other,prices:{}},region:state.region});')
+          # Remove dead legacy retail-price calculations (other GL/VM code unchanged).
+          s=exact(s,'  import { comparableRetailPrices, pricingCaveat } from "../../../../lib/priceComparability";\n','')
+          s=exact(s,'    const retailPair=prev?comparableRetailPrices(model,prev,state.region):null;','    const retailPair=prev?b44Pair(model,prev):null;')
+          s=exact(s,'The difference between the recorded new-phone prices is','The conditional difference between the dated reference prices is')
+          # Prevent a tab left open through UTC expiry from continuing to show stale verdicts.
+          s=exact(s,'  // Folding the GL heading closes every nested comparison and detail row.',
+          '''  // Recompute the dated reference verdict if the UTC validity day changes.
+            const b44CheckDay=()=>{if(root.isConnected&&b44Today()!==b44AsOf)location.reload();};
+            const b44DayTimer=window.setInterval(()=>{if(!root.isConnected){window.clearInterval(b44DayTimer);return;}b44CheckDay();},60000);
+            window.addEventListener("pageshow",b44CheckDay);
+            document.addEventListener("visibilitychange",b44CheckDay);
+          
+            // Folding the GL heading closes every nested comparison and detail row.''')
+          # B32 receives a B44 pair explicitly from Step 5; old price feed not used by
+          # Step 5. Other existing callers without referencePair retain their old path.
+          q=exact(q,"import { compareGermanyPrices, euro, storageLabel, type PhonePriceCondition } from './germanyPhonePricing';",
+          '''import { compareGermanyPrices, storageLabel, type PhonePriceCondition } from './germanyPhonePricing';
+          import { b44VerdictMoney, type B44VerdictPair } from './b44VerdictPricing';
+          // ONOCRA_B44_STEP5_V1 — B44 conditional pair is supplied by Step 5.''')
+          q=exact(q,"priorities:string[]; buying:boolean; budget?:number|null; field:(model:Model,key:string)=>Field|null; now?:Date;",
+           "priorities:string[]; buying:boolean; budget?:number|null; field:(model:Model,key:string)=>Field|null; now?:Date; referencePair?:B44VerdictPair|null;")
+          q=exact(q,"  const price=compareGermanyPrices(a.id,b.id,region,condition,ctx.now);",
+          '''  // A present null means no comparable B44 pair: never fall back to a stale price.
+            const price=ctx.referencePair===undefined?compareGermanyPrices(a.id,b.id,region,condition,ctx.now):ctx.referencePair;
+            const format=(amount:number,lang:"en"|"de"="en")=>b44VerdictMoney(amount,region,lang);
+            const priceTrack=ctx.referencePair?.a.track??condition;
+            const overseas=ctx.referencePair?.overseas===true;''')
+          # Every prior euro() use is in the price-only block and now formats the selected currency.
+          if q.count('euro(')!=8:
+              raise SystemExit("Unexpected B32 currency references. No files modified.")
+          q=q.replace('euro(','format(')
+          q=q.replace("condition==='new'?", "priceTrack==='new'?")
+          q=exact(q,"  const sources=[a,b].map(model=>{",'''  if(overseas)priceText=t(priceText.en+" At least one figure is an overseas conversion, not a local offer; actual availability, taxes, warranty and purchase cost may differ.",
+              priceText.de+" Mindestens ein Preis ist eine Auslandsumrechnung, kein lokales Angebot; Verfügbarkeit, Steuern, Garantie und Kaufpreis können abweichen.");
+            const sources=[a,b].map(model=>{''')
+          q=exact(q,"${cheap.name} — the lower-cost starting point","${cheap.name} — the lower dated reference price")
+          q=exact(q,"${cheap.name} for savings; ${expensive.name} only for a needed feature","${cheap.name} has the lower reference; compare needed features")
+          q=exact(q,"  return {headline,advice,priceText,facts,sources,coverage:reviewed.length,",
+          '''  if(overseas) {
+              advice=t(advice.en+" This is conditional on the overseas estimate; do not treat it as a local selling price or confirmed saving.",
+                advice.de+" Diese Einschätzung gilt nur unter Vorbehalt der Auslandsumrechnung; kein lokaler Verkaufspreis oder bestätigter Preisvorteil.");
+            }
+            return {headline,advice,priceText,facts,sources,coverage:reviewed.length,''')
+          # Only write after every guard has passed.
+          page.write_text(s,encoding="utf-8")
+          editorial.write_text(q,encoding="utf-8")
+          print("Applied B44 to Step 5 price display, conditional VM and B32 editorial price guidance; GL and third-party scoring not changed.")
+          PYTHON
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.1
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build existing site
+        run: pnpm run build
+      - name: Commit only validated Step 5 patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          page=src/pages/phones/reviews/verdict/index.astro
+          module=src/lib/qualitativePhoneVerdict.ts
+          if git diff --quiet -- "$page" "$module"; then
+            echo "B44 Step 5 already installed; no commit needed."
+            exit 0
+          fi
+          expected=$(printf '%s\n' "$page" "$module" | sort)
+          actual=$(git diff --name-only -- "$page" "$module" | sort)
+          test "$actual" = "$expected"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$page" "$module"
+          test "$(git diff --cached --name-only | sort)" = "$expected"
+          git commit -m "ONOCRA: use shared B44 conditional prices in Step 5"
+          git push origin HEAD:main
