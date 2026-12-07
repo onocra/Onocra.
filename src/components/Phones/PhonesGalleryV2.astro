@@ -1,6 +1,7 @@
 ---
 // NEW: src/components/Phones/PhonesGalleryV2.astro
-// V4.3 — One gallery-specific header/sidebar, with a single vertical EN/DE and Back to Top rail.
+// V4.4 — Scope first, balanced seller tiles and readable expandable text.
+// Retains the single gallery-specific header, sidebar and vertical EN/DE rail.
 // Retains V3 catalogue, verified specification and B44 price gates.
 import Layout from "@/layouts/Layout.astro";
 import PhonesFooter from "@/components/Phones/Footer.astro";
@@ -426,6 +427,13 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
       </aside>
       <div class="pg-content">
         <nav class="pg-crumb" aria-label="Breadcrumb"><a href="/" data-pg-href-en="/" data-pg-href-de="/de/" data-astro-reload>Home</a><span>›</span><a href="/phones/" data-pg-href-en="/phones/" data-pg-href-de="/de/phones/" data-astro-reload>Phones &amp; Tablets</a><span>›</span><a href="/phones/#choose" data-pg-href-en="/phones/#choose" data-pg-href-de="/de/phones/#choose" data-astro-reload>Choose</a><span>›</span><strong>Phones Gallery</strong></nav>
+        <section class="pg-feature" id="focused-areas" aria-labelledby="focus-title">
+          <p class="pg-kicker">OUR SCOPE OF WORK</p><h2 id="focus-title">Our Scope of Work &amp; Focused Areas</h2>
+          <p>Our focus is six phone brands across three markets. We help visitors understand technology, compare independently and explore buying options. Apple and Samsung currently have integrated model catalogues; other focus brands will be added when validated data is ready.</p>
+          <div class="pg-scope-grid"><div><h3>Focused markets</h3><div class="pg-scope-markets">{markets.map(m=><button type="button" class="pg-scope-chip" data-scope-market={m.id}><img src={flagPaths[m.id]} width="38" height="25" alt="" loading="lazy" decoding="async"/><span>{m.label}</span></button>)}</div></div>
+          <div><h3>Focused brands</h3><div class="pg-scope-brands">{focusBrands.map(b=><button type="button" class="pg-scope-chip" data-jump-brand={b}><img src={brandLogo(b)} width="48" height="25" alt="" loading="lazy" decoding="async"/><span data-no-translate>{b}</span></button>)}</div></div></div>
+          <p class="pg-micro">Check each manufacturer's regional listing for configurations and local availability. Other brands and countries are not excluded on merit.</p>
+        </section>
         <section class="pg-motion" id="motion" aria-labelledby="motion-title">
           <header class="pg-section-heading"><div><h2 id="motion-title">Motion in Action</h2><p>Experience the technology in motion. Watch, explore, and feel the innovation.</p></div>
             <label class="pg-motion-select">Select brand <select data-motion-brand aria-label="Select brand">{brandMovies.map(m=><option value={m.brand} data-video={m.available?m.path:""} data-poster={m.poster||""} selected={m.brand===motionInitial.brand}>{m.brand}</option>)}</select></label>
@@ -581,13 +589,6 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
       </div>
       <details class="pg-reference-sources pg-fold"><summary><span>Qualified B44 refurbished reference sources</span><span>⌄</span></summary><div class="pg-reference-grid">{marketDirectory.map(({market:m,providers})=><div><strong>{m.label}</strong>{providers.map((p:any)=><div class="pg-reference-source"><a href={safeURL(p.catalogueUrl)} target="_blank" rel="noopener noreferrer">{p.name} ↗</a><small>{p.eligibility||"Individual quote check required"}</small>{Array.isArray(p.policyUrls)&&p.policyUrls.filter(safeURL).slice(0,2).map((u:string)=><a href={safeURL(u)} target="_blank" rel="noopener noreferrer">Seller policy ↗</a>)}</div>)}</div>)}</div></details>
     </section>
-    <section class="pg-feature" id="focused-areas" aria-labelledby="focus-title">
-      <p class="pg-kicker">OUR SCOPE OF WORK</p><h2 id="focus-title">Our Scope of Work &amp; Focused Areas</h2>
-      <p>Our focus is six phone brands across three markets. We help visitors understand technology, compare independently and explore buying options. Apple and Samsung currently have integrated model catalogues; other focus brands will be added when validated data is ready.</p>
-      <div class="pg-scope-grid"><div><h3>Focused markets</h3><div class="pg-scope-markets">{markets.map(m=><button type="button" class="pg-scope-chip" data-scope-market={m.id}><img src={flagPaths[m.id]} width="38" height="25" alt="" loading="lazy" decoding="async"/><span>{m.label}</span></button>)}</div></div>
-      <div><h3>Focused brands</h3><div class="pg-scope-brands">{focusBrands.map(b=><button type="button" class="pg-scope-chip" data-jump-brand={b}><img src={brandLogo(b)} width="48" height="25" alt="" loading="lazy" decoding="async"/><span data-no-translate>{b}</span></button>)}</div></div></div>
-      <p class="pg-micro">Check each manufacturer's regional listing for configurations and local availability. Other brands and countries are not excluded on merit.</p>
-    </section>
     <p class="pg-footer-note">ONOCRA · Compare independently. Choose with confidence. <a href="/phones/#choose-stores" data-astro-reload>Stores &amp; buying platforms →</a></p>
     </div></div>
 
@@ -720,9 +721,6 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
 
 /* V4.2 — compact regional directory & policy controls; side advertising space untouched. */
 .pg-directory-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.pg-inline-language{display:inline-flex;align-items:center;gap:3px;flex:none;border:1px solid var(--edge);border-radius:999px;padding:3px;background:var(--panel)}
-.pg .pg-inline-language button{font-family:inherit;font-size:11px;font-weight:800;line-height:1.2;border:1px solid var(--edge);border-radius:999px;padding:6px 10px;color:var(--ink);background:var(--rise);box-shadow:var(--bevel)}
-.pg .pg-inline-language button[aria-pressed=true]{background:var(--teal-rise);border-color:#0d5c63;color:var(--button)}
 .pg-region-directory{display:grid;gap:9px;margin:12px 0}
 .pg-region-card{--region-light:#eef5fa;--region-edge:#b9cfdf;--region-deep:#204e68;--region-shadow:#91a8b9;display:grid;grid-template-columns:minmax(112px,15%) minmax(0,1fr);gap:9px;border:1px solid var(--region-edge);border-radius:12px;background:var(--region-light);padding:10px;box-shadow:inset 0 1px 1px #fff8}
 .pg-region-card[data-directory-market="UK"]{--region-light:#f3eff8;--region-edge:#cec3df;--region-deep:#51446e;--region-shadow:#b6a5cc}
@@ -804,6 +802,78 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
 .pg .pg-utility{position:fixed;right:3px;left:auto;bottom:max(90px,env(safe-area-inset-bottom));margin:0;gap:5px;z-index:76;pointer-events:none}.pg .pg-utility>*{pointer-events:auto}.pg .pg-language{width:30px;gap:4px}.pg .pg-language button{width:30px;padding:5px 2px;font-size:10px;min-height:27px}.pg .pg-back-top{min-width:30px;width:30px;min-height:30px;padding:4px}.pg .pg-utility .pg-back-top span{display:none}}
 @media(max-width:420px){.pg{width:calc(100% - 10px)}.pg .pg-content{padding-right:31px}.pg .pg-header-logo{max-width:183px}.pg .pg-side-inner .pg-side-label{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.pg .pg-theme-nav a,.pg .pg-side-inner :is(a,button){transition:none!important}}
+
+
+/* V4.4 — formatting only: scope above Motion in Action, equal logo/name tile halves. */
+.pg #focused-areas{margin-top:0;margin-bottom:12px}
+.pg-selling-directory .pg-region-row .pg-directory-button{
+  display:grid;
+  grid-template-rows:minmax(0,1fr) minmax(0,1fr);
+  align-items:stretch;
+  justify-items:stretch;
+  gap:0;
+  padding:0;
+  min-height:0;
+  height:84px;
+  overflow:hidden;
+}
+.pg-selling-directory .pg-region-row .pg-brand-button{height:70px}
+.pg-selling-directory .pg-directory-button .pg-logo-plate{
+  width:100%;height:100%;max-width:none;
+  border-radius:0;padding:4px 8px;background:#fff;
+  box-sizing:border-box;
+}
+.pg-selling-directory .pg-logo-plate img{
+  display:block;width:100%;height:100%;max-width:100%;
+  min-width:0;min-height:0;object-fit:contain;
+}
+.pg-selling-directory .pg-directory-button > span[data-no-translate]{
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;min-width:0;box-sizing:border-box;
+  border-top:1px solid var(--region-edge,var(--edge));
+  padding:4px 13px;text-align:center;line-height:1.2;
+  overflow-wrap:anywhere;
+}
+.pg-selling-directory .pg-directory-button .pg-link-arrow{
+  top:calc(50% + 3px);right:4px;line-height:1;
+}
+
+/* Separate paragraphs with a fine rule, rather than underlining entire sentences. */
+.pg-selling-directory > p,
+.pg-policy-text p,
+.pg-decision-copy p,
+.pg [data-buy-dialog] > p:not(:empty){
+  margin:0 0 5px;
+  padding-block:8px;
+  line-height:1.55;
+  border-bottom:1px solid var(--edge);
+}
+.pg-policy-text p:last-child{margin-bottom:0}
+.pg-selling-directory .pg-micro a,
+.pg-policy-text a,
+.pg-reference-source a,
+.pg [data-buy-dialog] .pg-buy-disclosure a{
+  text-decoration:underline;text-underline-offset:2px;
+}
+.pg-reference-source small{
+  display:block;line-height:1.5;
+  padding-bottom:5px;border-bottom:1px solid var(--edge);
+}
+.pg-seller-dropdown :global(.pg-micro){
+  display:block;line-height:1.5;margin:0;
+  padding:5px 3px 7px;border-bottom:1px solid var(--edge);
+}
+.pg-buy-results :global(p.pg-micro){
+  padding-bottom:6px;border-bottom:1px solid var(--edge);
+}
+/* Keep the sole EN/DE selector on the existing vertical gallery rail. */
+.pg-selling-directory :global(.pg-inline-language){display:none!important}
+@media(max-width:650px){
+  .pg-selling-directory .pg-region-row .pg-directory-button{height:78px}
+  .pg-selling-directory .pg-region-row .pg-brand-button{height:66px}
+  .pg-selling-directory .pg-logo-plate{padding-inline:5px}
+  .pg-selling-directory .pg-directory-button > span[data-no-translate]{padding-inline:12px}
+}
 
 </style>
 
