@@ -1,8 +1,9 @@
-// ONOCRA.Tech private Review Administration V1.0
+// ONOCRA.Tech private Review Administration V1.1
 // CREATE functions/admin/reviews.js (repository root, NOT public or src).
 // Production only: https://onocra.com/admin/reviews
 // Requires REVIEW_DB, additive Admin D1 V1 migration, and encrypted
 // REVIEW_ADMIN_PASSWORD (random password, at least 24 characters).
+// V1.1: same-origin form submissions preserve Origin; cross-origin checks remain strict.
 // No public page change; no email delivery; no automatic award declaration.
 
 const ROUTE = '/admin/reviews';
@@ -25,9 +26,9 @@ const HEADERS = {
   'Cache-Control':'no-store, private, max-age=0',
   'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Frame-Options':'DENY', 'X-Content-Type-Options':'nosniff',
-  'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex, nofollow, noarchive',
+  'Referrer-Policy':'same-origin', 'X-Robots-Tag':'noindex, nofollow, noarchive',
   'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
-  'X-ONOCRA-Admin':'1.0'
+  'X-ONOCRA-Admin':'1.1'
 };
 const enc = new TextEncoder();
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -76,7 +77,7 @@ button,.button{font:inherit;font-weight:600;border:1px solid var(--green);paddin
 @media(max-width:600px){main{padding:16px 10px}section{padding:14px}h1{font-size:26px}.split{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}}
 `;
 function page(title,body,session) {
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+' | ONOCRA.Tech</title><style>'+css+'</style></head><body><header><div><div class="brand">ONOCRA.TECH</div><small>Private editorial administration · Beyond innovation. Towards inclusion.</small></div>'+(session?'<form method="post" action="'+ROUTE+'">'+hidden('action','logout')+hidden('csrf',session.csrf)+'<button>Sign out</button></form>':'')+'</header><main>'+body+'<footer>ONOCRA.Tech · Confidential operational workspace · Version 1.0</footer></main></body></html>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+' | ONOCRA.Tech</title><style>'+css+'</style></head><body><header><div><div class="brand">ONOCRA.TECH</div><small>Private editorial administration · Beyond innovation. Towards inclusion.</small></div>'+(session?'<form method="post" action="'+ROUTE+'">'+hidden('action','logout')+hidden('csrf',session.csrf)+'<button>Sign out</button></form>':'')+'</header><main>'+body+'<footer>ONOCRA.Tech · Confidential operational workspace · Version 1.1</footer></main></body></html>';
 }
 function login(message='',status=200) {
   return response(page('Administrator sign-in','<section class="login"><span class="badge">RESTRICTED ACCESS</span><h1>Reviews administration</h1><p>Sign in using the private ONOCRA administrator password.</p>'+(message?'<p class="notice">'+esc(message)+'</p>':'')+'<form method="post" action="'+ROUTE+'">'+hidden('action','login')+'<label for="password">Administrator password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required><button>Sign in</button></form><p class="muted">Authorised editorial personnel only.</p></section>'),status);
