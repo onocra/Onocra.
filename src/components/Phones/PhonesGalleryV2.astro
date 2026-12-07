@@ -1,9 +1,8 @@
 ---
 // NEW: src/components/Phones/PhonesGalleryV2.astro
-// V4.7 — Nothing in focus, fixed aligned header, gallery footer, live popularity adapter.
+// V4.8 — six brand shelves, one responsive row per condition, five header destinations.
 // Retains the single gallery-specific header, sidebar and vertical EN/DE rail.
 // Retains V3 catalogue, verified specification and B44 price gates.
-// V4.7 — Synchronised with Footer BP41
 import Layout from "@/layouts/Layout.astro";
 import PhonesFooter from "@/components/Phones/Footer.astro";
 import ComparisonIntro from "@/components/Phones/ComparisonIntro.astro";
@@ -21,7 +20,7 @@ import {
 import { existsSync } from "node:fs";
 import { resolve, sep } from "node:path";
 
-// Existing validated catalogue is deliberately unchanged; all six focus brands are navigable.
+// The existing film-brand list is unchanged; gallery shelves use all six focus brands.
 const brands = ["Apple", "Samsung"] as const;
 const focusBrands = ["Apple","Samsung","Google","Motorola","Nothing","Xiaomi"] as const;
 const brandLogo = (brand:string) => brand==="Nothing"?"/nothing-logo.png":"/"+brand.toLowerCase()+".onocra-optimized.webp";
@@ -31,11 +30,11 @@ const year = Number(today.slice(0, 4));
 const trackFor = (d: Device): Track => b44TrackFor(d.year, today);
 const seen = new Set<string>();
 const catalogue = devices.filter(d => {
-  if (d.category !== "phones" || !brands.some(b => b === d.brand) || !d.id || !d.name ||
+  if (d.category !== "phones" || !focusBrands.some(b => b === d.brand) || !d.id || !d.name ||
       !Number.isInteger(d.year) || d.year < 2000 || d.year > year ||
       /forecast|rumou?r|unreleased/i.test(d.catalogueRole ?? "") || seen.has(d.id)) return false;
   seen.add(d.id); return true;
-}).sort((a,b) => b.year - a.year || a.name.localeCompare(b.name, "en", {numeric:true}));
+}).sort((a,b) => b.year - a.year || b.name.localeCompare(a.name, "en", {numeric:true}));
 
 const safeURL = (s: unknown) => {
   if (typeof s !== "string") return undefined;
@@ -45,8 +44,11 @@ const safeURL = (s: unknown) => {
 function manufacturerURL(s: unknown, brand: string) {
   const url = safeURL(s); if (!url) return undefined;
   const host = new URL(url).hostname;
-  const domain = brand === "Apple" ? "apple.com" : brand === "Samsung" ? "samsung.com" : "";
-  return domain && (host === domain || host.endsWith("." + domain)) ? url : undefined;
+  const domains: Record<string, string[]> = {
+    Apple:["apple.com"], Samsung:["samsung.com"], Google:["google.com"],
+    Motorola:["motorola.com"], Nothing:["nothing.tech"], Xiaomi:["mi.com","xiaomi.com"],
+  };
+  return (domains[brand] || []).some(domain => host === domain || host.endsWith("." + domain)) ? url : undefined;
 }
 const priceSelection = (d: Device, market: Market) => ({
   modelId: d.id, brand: d.brand, releaseYear: d.year, market,
@@ -306,11 +308,15 @@ const sellerDisclosure=hasAffiliate?
 const brandMovies=brands.map(b=>({brand:b,path:"/phones/onocra-"+b.toLowerCase()+"-motion.mp4",poster:"/phones/onocra-"+b.toLowerCase()+"-motion-poster.webp"}))
   .map(m=>({...m,available:exists(m.path),poster:exists(m.poster)?m.poster:undefined}));
 const motionInitial=brandMovies.find(m=>m.available)??brandMovies[0];
-const shelves = brands.map(brand => ({brand, tracks: [
+const shelves = focusBrands.map(brand => ({brand, tracks: [
   {id:"new" as const,label:"New Mobiles",caption:"Current and previous calendar-year models · local manufacturer prices only"},
   {id:"refurbished" as const,label:"Refurbished",caption:"Older models · professionally refurbished reference pricing"},
 ].map(t => ({...t,items:catalogue.filter(d => d.brand === brand && trackFor(d) === t.id)}))}));
 const pgIcons: Record<string,string> = {
+  "home": "<path d=\"m3 10 9-7 9 7v10H3V10Zm6 10v-7h6v7\"/>",
+  "reviews": "<path d=\"M4 4h16v16H4zM8 8h8M8 12h8M8 16h5\"/>",
+  "parenting": "<path d=\"M12 21s-8-4.6-8-10.3A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 3.7C20 16.4 12 21 12 21Z\"/>",
+  "contact": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m3 6 9 7 9-7\"/>",
   "compare": "<path d=\"M12 3v17M5 20h14M4 7h16M5 7l-3 6h6L5 7Zm14 0-3 6h6l-3-6Z\"/><path d=\"M2 13c0 2 6 2 6 0m8 0c0 2 6 2 6 0\"/>",
   "choose": "<path d=\"M3 4h2l3 12h11l3-9H6\"/><circle cx=\"10\" cy=\"20\" r=\"1\"/><circle cx=\"18\" cy=\"20\" r=\"1\"/>",
   "motion": "<path d=\"m8 5 12 7-12 7V5Z\" fill=\"currentColor\" stroke=\"none\"/>",
@@ -327,14 +333,12 @@ const pgIcons: Record<string,string> = {
   "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01\"/>",
   "tablet": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M11 18h2\"/>"
 };
-const pgHeaderItems: {label:string;icon:string;href:string;compare?:boolean}[] = [
-  {label:"Compare & Reviews",icon:"compare",href:comparisonLink,compare:true},
-  {label:"Choose",icon:"choose",href:"#gallery-models"},
-  {label:"Motion in Action",icon:"motion",href:"#motion"},
-  {label:"Top 10",icon:"top",href:"#popular"},
-  {label:"Sellers",icon:"seller",href:"#seller-platforms"},
-  {label:"Our Policy",icon:"policy",href:"#gallery-policy"},
-  {label:"Focus Areas",icon:"scope",href:"#focused-areas"},
+const pgHeaderItems: {label:string;icon:string;href:string;de?:string;compare?:boolean}[] = [
+  {label:"Home",icon:"home",href:"/",de:"/de/"},
+  {label:"Phones & Tablets",icon:"tablet",href:"/phones/",de:"/de/phones/"},
+  {label:"Diagnostics & Guides",icon:"help",href:"/guides/"},
+  {label:"Reviews",icon:"reviews",href:"/phones/#reviews",de:"/de/phones/#reviews"},
+  {label:"Compare",icon:"compare",href:comparisonLink,compare:true},
 ];
 const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand?:string;track?:string}[] = [
   {label:"Explore Gallery",icon:"gallery",href:"#gallery-models",primary:true},
@@ -347,6 +351,9 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   {label:"Sellers Platforms",icon:"seller",href:"#seller-platforms"},
   {label:"ONOCRA Policy",icon:"policy",href:"#gallery-policy"},
   {label:"Our Focused Areas",icon:"scope",href:"#focused-areas"},
+  {label:"Digital Parenting",icon:"parenting",href:"/phones/#parenting-heading"},
+  {label:"Digital Security",icon:"policy",href:"/safety/"},
+  {label:"Contact",icon:"contact",href:"/contact/"},
 ];
 
 ---
@@ -384,7 +391,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
         <img class="pg-logo-dark" src="/Header/logonamehero-dark.onocra-optimized.webp" alt="ONOCRA — TechnoNavigation Made Easy" width="2172" height="724" loading="eager" decoding="async"/>
       </a>
       <nav class="pg-theme-nav" aria-label="Gallery thematic navigation">
-        {pgHeaderItems.map(item=><a class:list={[{"pg-theme-compare":item.compare,"pg-theme-choose":item.icon==="choose"}]} href={item.href} data-onocra-comparison-entry={item.compare?"":undefined} data-astro-reload={item.compare?true:undefined}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons[item.icon]}></svg><span>{item.label}</span></a>)}
+        {pgHeaderItems.map(item=><a class:list={[{"pg-theme-compare":item.compare,"pg-theme-choose":item.icon==="choose"}]} href={item.href} data-pg-href-en={item.de?item.href:undefined} data-pg-href-de={item.de} data-onocra-comparison-entry={item.compare?"":undefined} data-astro-reload><svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons[item.icon]}></svg><span>{item.label}</span></a>)}
       </nav>
       <div class="pg-header-tools">
         <details class="pg-site-search" data-pg-site-search>
@@ -416,7 +423,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
           </div>
         </div>
         <section class="pg-month-card" data-pg-rail-panel="month" aria-labelledby="pg-month-title">
-          <span class="pg-month-brand" data-no-translate>ONOCRA.Tech</span>
+          <span class="pg-month-brand" data-no-translate>ONOCRA<span class="pg-month-dot">.</span><sup>TECH</sup></span>
           <h2 id="pg-month-title">Model Phone of the Month</h2>
           <div class="pg-month-placeholder">
             <svg viewBox="0 0 48 68" width="35" height="50" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="9" y="4" width="30" height="60" rx="6"/><path d="M20 9h8M20 59h8"/><path d="m24 20 3.6 7.4 8.2 1.2-5.9 5.8 1.4 8.1-7.3-3.8-7.3 3.8 1.4-8.1-5.9-5.8 8.2-1.2z"/></svg>
@@ -447,7 +454,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
           </section>
           <section class="pg-feature" id="focused-areas" aria-labelledby="focus-title">
             <p class="pg-kicker">OUR SCOPE OF WORK</p><h2 id="focus-title">Our Scope of Work &amp; Focused Areas</h2>
-            <p>Our focus is six phone brands across three markets. We help visitors understand technology, compare independently and explore buying options. Apple and Samsung currently have integrated model catalogues; other focus brands will be added when validated data is ready.</p>
+            <p>Our focus is six phone brands across three markets. We help visitors understand technology, compare independently and explore buying options. Model records, specifications and prices are displayed only where supported by our integrated catalogue and source evidence.</p>
             <div class="pg-scope-grid"><div><h3>Focused markets</h3><div class="pg-scope-markets">{markets.map(m=><button type="button" class="pg-scope-chip" data-scope-market={m.id}><img src={flagPaths[m.id]} width="38" height="25" alt="" loading="lazy" decoding="async"/><span>{m.label}</span></button>)}</div></div>
             <div><h3>Focused brands</h3><div class="pg-scope-brands">{focusBrands.map(b=><button type="button" class="pg-scope-chip" data-jump-brand={b}><img src={brandLogo(b)} width="48" height="25" alt="" loading="lazy" decoding="async"/><span data-no-translate>{b}</span></button>)}</div></div></div>
             <p class="pg-micro">Check each manufacturer's regional listing for configurations and local availability. Other brands and countries are not excluded on merit.</p>
@@ -490,14 +497,14 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     <p class="pg-policy">New models use the manufacturer’s local cash-price reference. Refurbished references use qualifying local offers; single-source and converted overseas figures are explicitly labelled. Confirm regional model availability, final costs and configurations with the manufacturer or seller. <span>Price data: {B44_RELEASE} · checked {B44_LAST_CHECKED || "not verified"} · time-limited observations, not live inventory.</span></p>
 
 
-    {focusBrands.filter(b=>!brands.some(a=>a===b)).map(b=><div class="pg-brand-pending" data-pending-brand={b} hidden>
+    {focusBrands.filter(b=>!catalogue.some(d=>d.brand===b)).map(b=><div class="pg-brand-pending" data-pending-brand={b} hidden>
       <img src={brandLogo(b)} width="70" height="44" alt="" loading="lazy" decoding="async"/>
       <div><h3><span data-no-translate>{b}</span> · <span>Catalogue coming soon</span></h3><p>Model comparisons and prices will appear here when the validated catalogue is ready. Explore the official brand website meanwhile.</p></div>
       <a class="pg-directory-button" href={official[b].US} data-pending-site data-us={official[b].US} data-uk={official[b].UK} data-de={official[b].DE} target="_blank" rel="noopener noreferrer">Official website ↗</a>
     </div>)}
     {shelves.map(({brand,tracks}) => (
       <section class="pg-brand" data-brand-section={brand} aria-label={brand + " gallery"}>
-        <header class="pg-brand-head"><h2>{brand}</h2><span>{tracks.reduce((n,t)=>n+t.items.length,0)} models</span></header>
+        <header class="pg-brand-head"><div class="pg-brand-badge"><span class="pg-brand-logo"><img src={brandLogo(brand)} width="84" height="44" alt="" loading="lazy" decoding="async"/></span><h2 data-no-translate>{brand}</h2></div><span class="pg-brand-count">{tracks.reduce((n,t)=>n+t.items.length,0)} models</span></header>
         {tracks.map(shelf => (
           <section class="pg-shelf" data-shelf data-track={shelf.id} aria-label={brand+" "+shelf.label}>
             <header class="pg-shelf-head"><div><h3>{shelf.label}</h3><p>{shelf.caption}</p></div><span data-shelf-count>{shelf.items.length} models</span></header>
@@ -563,7 +570,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
                 </article>;
               })}
             </div>
-            <p class="pg-empty" data-shelf-empty hidden>No matching models in this shelf.</p>
+            <p class="pg-empty" data-shelf-empty hidden>{shelf.items.length===0?"No catalogue models available in this shelf yet.":"No matching models in this shelf."}</p>
             <div class="pg-more"><button type="button" data-more hidden={shelf.items.length<=4}>Show more {shelf.label.toLowerCase()} ↓</button></div>
           </section>
         ))}
@@ -1208,6 +1215,24 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
 .pg #advertising-footer{min-height:110px;margin:18px 0 12px}
 .pg .pg-home-language{z-index:151}
 
+
+/* V4.8: one visible shelf row at initial render; show more adds the next row. */
+.pg{--pg-row-size:4}
+@media(max-width:1050px){.pg{--pg-row-size:3}}
+@media(max-width:650px){.pg{--pg-row-size:2}}
+@media(max-width:370px){.pg{--pg-row-size:1}}
+.pg .pg-grid{grid-template-columns:repeat(var(--pg-row-size),minmax(0,1fr))}
+.pg .pg-brand-head{gap:12px;min-height:48px;padding:5px 0 8px}
+.pg .pg-brand-badge{display:inline-flex;align-items:center;gap:10px;min-width:0;padding:5px 15px 5px 7px;border:1px solid var(--gold);border-radius:11px;background:var(--rise);box-shadow:var(--bevel),0 3px 6px #0002}
+.pg .pg-brand-badge h2{margin:0;font:800 clamp(18px,2.15vw,27px)/1.1 Georgia,serif;color:var(--ink);letter-spacing:.025em;text-shadow:0 1px 0 #fff3}
+.pg .pg-brand-head .pg-brand-logo{display:grid;place-items:center;width:clamp(56px,6vw,84px);height:clamp(36px,4vw,44px);border:0;padding:0;border-radius:7px;flex:none;overflow:hidden;background:transparent;box-shadow:inset 0 1px 2px #0002}
+.pg .pg-brand-logo img{width:90%;height:90%;object-fit:contain;filter:drop-shadow(0 2px 2px #0003)}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-brand-logo{box-shadow:none;background:transparent}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-brand-logo img{filter:none}
+.pg .pg-month-card .pg-month-dot{color:var(--gold)}
+.pg .pg-month-card .pg-month-brand sup{font:800 .65em/1 system-ui,sans-serif;position:relative;top:-.47em;vertical-align:baseline;letter-spacing:.02em;color:var(--teal)}
+.pg .pg-theme-nav a{min-height:34px}
+
 </style>
 
 <script is:inline data-astro-rerun>
@@ -1225,8 +1250,19 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   }
   const region=$("[data-region]"), brand=$("[data-brand-filter]"), track=$("[data-track-filter]"), search=$("[data-search]");
   const shelves=all("[data-shelf]"), cards=all("[data-card]");
-  const markets=["US","UK","DE"], page=4, limits=new Map(shelves.map(s=>[s,page]));
-  const fields=Object.fromEntries(all("[data-filter]").map(el=>[el.dataset.filter,el]));
+  const markets=["US","UK","DE"];
+  const rowSize=()=>Number(getComputedStyle(root).getPropertyValue("--pg-row-size").trim())||4;
+  let page=rowSize();
+  const limits=new Map(shelves.map(s=>[s,1])); // values are visible row counts
+  const visibleLimit=shelf=>(limits.get(shelf)||1)*page;
+  // Restrict specification dropdown population to these exact controls.
+  // Brand values are never inferred from phone specs or battery capacity.
+  const allowedBrands=["Apple","Samsung","Google","Motorola","Nothing","Xiaomi"];
+  const initialBrand=brand.value;
+  brand.replaceChildren(new Option("All brands",""),...allowedBrands.map(b=>new Option(b,b)));
+  brand.value=allowedBrands.includes(initialBrand)?initialBrand:"";
+  const filterKeys=["price","year","ram","storage","screen","camera","battery","network"];
+  const fields=Object.fromEntries(filterKeys.map(key=>[key,$('select[data-filter="'+key+'"]')]));
   const filterNames={price:"Any price (unfiltered)",year:"Any year",ram:"Any RAM",storage:"Any ROM",screen:"Any size",camera:"Any camera",battery:"Any battery"};
   const specCache=new WeakMap(),buyCache=new WeakMap();
   const jsonData=(card,key,cache)=>{if(!cache.has(card)){let parsed={};try{parsed=JSON.parse(card.dataset[key]||"{}")}catch{}cache.set(card,parsed);}return cache.get(card);};
@@ -1362,12 +1398,12 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
       all("[data-card]",shelf).forEach(card=>{
         const ok=words.every(word=>card.dataset.match.includes(word))&&matchesFilters(card);
         if(ok)matches++;
-        const visible=ok&&matches<=limits.get(shelf);
+        const visible=ok&&matches<=visibleLimit(shelf);
         card.hidden=!visible;
         if(visible&&!shelf.hidden&&!parentHidden){shown++;loadPhoto(card);}
       });
       shelf.querySelector("[data-shelf-count]").textContent="Showing "+(shelf.hidden||parentHidden?0:shown)+" of "+matches;
-      shelf.querySelector("[data-more]").hidden=matches<=limits.get(shelf);
+      shelf.querySelector("[data-more]").hidden=matches<=visibleLimit(shelf);
       shelf.querySelector("[data-shelf-empty]").hidden=matches!==0;
     });
     prices();
@@ -1386,7 +1422,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
       if(u.href!==location.href)history.replaceState(history.state,"",u.href);
     }catch{}
   }
-  const reset=()=>{shelves.forEach(s=>limits.set(s,page));render();};
+  const reset=()=>{shelves.forEach(s=>limits.set(s,1));render();};
   const recorded=new Set();
   let popularityActive=false;
   function modelInterest(kind,card){
@@ -1549,7 +1585,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   search.addEventListener("input",reset);
   $("[data-apply-filters]").addEventListener("click",()=>{registerExactSearch();reset();});
   $("[data-reset-filters]").addEventListener("click",()=>{brand.value="";track.value="";search.value="";clearAdvanced();updateFilterOptions();reset();});
-  shelves.forEach(s=>s.querySelector("[data-more]").addEventListener("click",()=>{limits.set(s,limits.get(s)+page);render();}));
+  shelves.forEach(s=>s.querySelector("[data-more]").addEventListener("click",()=>{limits.set(s,(limits.get(s)||1)+1);render();}));
   all("[data-storage]").forEach(select=>select.addEventListener("change",prices));
   window.addEventListener("pageshow",()=>{if(!root.isConnected)return;prices();if(buyDialog.open)showOffers();});
   root.addEventListener("click",e=>{
@@ -1702,6 +1738,10 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   // Gallery-local EN/DE controls. Translate UI copy, not model names, seller names,
   // filenames, source quotations, or the underlying B44 data. Same ?lang= contract as Home.
   const german={
+    "Diagnostics & Guides":"Diagnose & Anleitungen","Reviews":"Tests","Compare":"Vergleichen",
+    "No catalogue models available in this shelf yet.":"In diesem Bereich sind noch keine Katalogmodelle verfügbar.",
+    "Digital Parenting":"Digitale Erziehung","Digital Security":"Digitale Sicherheit","Contact":"Kontakt",
+    "Our focus is six phone brands across three markets. We help visitors understand technology, compare independently and explore buying options. Model records, specifications and prices are displayed only where supported by our integrated catalogue and source evidence.":"Unser Fokus liegt auf sechs Smartphone-Marken in drei Märkten. Wir helfen Besuchern, Technologie zu verstehen, unabhängig zu vergleichen und Kaufoptionen zu erkunden. Modelldaten, technische Angaben und Preise werden nur angezeigt, soweit sie durch unseren integrierten Katalog und Quellen belegt sind.",
     "Phones Gallery":"Smartphone-Galerie","Phones & Tablets":"Smartphones & Tablets","Home":"Startseite","Choose":"Auswählen",
     "⚖ Compare & Reviews":"⚖ Vergleiche & Tests","▣ Choose":"▣ Auswählen","▶ Motion in Action":"▶ Technik in Bewegung","♜ Top 10":"♜ Top 10","▤ Sellers":"▤ Händler","♢ Our Policy":"♢ Unsere Richtlinien","❧ Focus Areas":"❧ Schwerpunkte","Methodology ▶":"Methodik ▶",
     "Explore Gallery":"Galerie entdecken","Motion in Action":"Technik in Bewegung","Advertising":"Werbung","New Mobiles":"Neue Smartphones","Refurbished":"Generalüberholt","Top 10":"Top 10","Popular Comparisons":"Beliebte Vergleiche","Sellers Platforms":"Händlerplattformen","ONOCRA Policy":"ONOCRA-Richtlinien","Our Focused Areas":"Unsere Schwerpunkte","▶ How comparison works":"▶ So funktioniert der Vergleich","Tablets Gallery":"Tablet-Galerie",
@@ -1875,6 +1915,8 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   }
   const railMutations=railContent?new MutationObserver(queueRailAlignment):null;
   railMutations?.observe(railContent,{subtree:true,attributes:true,attributeFilter:["hidden","open"]});
+  const onGalleryResize=()=>{const next=rowSize();if(next!==page){page=next;render();}};
+  window.addEventListener("resize",onGalleryResize,{passive:true});
   window.addEventListener("resize",queueRailAlignment,{passive:true});
   document.fonts?.ready.then(()=>{if(root.isConnected)queueRailAlignment();});
   queueRailAlignment();
@@ -1890,7 +1932,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   applyLanguage();
   refreshPopularity();
   observer=new MutationObserver(scheduleLanguage);observer.observe(root,{subtree:true,childList:true,characterData:true});
-  document.addEventListener("astro:before-swap",()=>{observer.disconnect();headerObserver?.disconnect();railObserver?.disconnect();railMutations?.disconnect();window.removeEventListener("resize",queueRailAlignment);if(railFrame)cancelAnimationFrame(railFrame);if(!headerObserver)window.removeEventListener("resize",syncHeaderHeight);if(translationFrame)cancelAnimationFrame(translationFrame);},{once:true});
+  document.addEventListener("astro:before-swap",()=>{observer.disconnect();headerObserver?.disconnect();railObserver?.disconnect();railMutations?.disconnect();window.removeEventListener("resize",queueRailAlignment);window.removeEventListener("resize",onGalleryResize);if(railFrame)cancelAnimationFrame(railFrame);if(!headerObserver)window.removeEventListener("resize",syncHeaderHeight);if(translationFrame)cancelAnimationFrame(translationFrame);},{once:true});
 
 })();
 </script>
