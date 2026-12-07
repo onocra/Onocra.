@@ -23,8 +23,8 @@ jobs:
       - name: Validate and apply targeted source edits
         shell: bash
         run: |
+          set -euo pipefail
           python3 - <<'B48_PYTHON'
-          #!/usr/bin/env python3
           """Guarded in-place integration; no Git commands. Use --check for preview."""
           from pathlib import Path
           import argparse, difflib, re, json, sys
@@ -65,40 +65,49 @@ jobs:
           a=re.findall(r'export const BRANDS\s*=\s*\[[^\]\n]+\]\s*as const;',new['flow'])
           if len(a)!=1:fail('Review-flow brand list not recognized.')
           exact('flow',a[0],'// '+marker+'\nexport const BRANDS = ["Apple", "Samsung", "Google", "Xiaomi", "Motorola", "Nothing"] as const;')
-          # Gallery: retain layout, photo rules and motion assets.
-          exact('gallery','const brands = ["Apple", "Samsung"] as const;','// '+marker+'\nconst brands = ["Apple", "Samsung", "Google", "Xiaomi", "Motorola", "Nothing"] as const;')
-          exact('gallery','const domain = brand === "Apple" ? "apple.com" : brand === "Samsung" ? "samsung.com" : "";\n  return domain && (host === domain || host.endsWith("." + domain)) ? url : undefined;',
-          '''const domains: Record<string,string[]> = {Apple:["apple.com"],Samsung:["samsung.com"],Google:["store.google.com","support.google.com"],Xiaomi:["mi.com"],Motorola:["motorola.com","motorolanews.com"],Nothing:["nothing.tech","nothing.community"]};
-            return domains[brand]?.some(domain => host === domain || host.endsWith("." + domain)) ? url : undefined;''')
-          exact('gallery','(?:apple|samsung)','(?:apple|samsung|google|xiaomi|motorola|nothing)')
-          exact('gallery','const official: Record<string, Record<Market,string>> = {','const official: Record<string, Partial<Record<Market,string>>> = {')
-          exact('gallery','Samsung: {US:"https://www.samsung.com/us/smartphones/",UK:"https://www.samsung.com/uk/smartphones/",DE:"https://www.samsung.com/de/smartphones/"},','''Samsung: {US:"https://www.samsung.com/us/smartphones/",UK:"https://www.samsung.com/uk/smartphones/",DE:"https://www.samsung.com/de/smartphones/"},
-            Google: {US:"https://store.google.com/us/category/phones",UK:"https://store.google.com/gb/category/phones",DE:"https://store.google.com/de/category/phones"},
-            Xiaomi: {UK:"https://www.mi.com/uk/",DE:"https://www.mi.com/de/"},
-            Motorola: {US:"https://www.motorola.com/us/",UK:"https://www.motorola.co.uk/",DE:"https://www.motorola.de/"},
-            Nothing: {US:"https://us.nothing.tech/",UK:"https://nothing.tech/",DE:"https://de.nothing.tech/"},''')
-          exact('gallery','brands.map(b=><a href={official[b][m.id]}','brands.filter(b=>!!official[b]?.[m.id]).map(b=><a href={official[b][m.id]}')
-          exact('gallery','const brandMovies=brands.map','const brandMovies=(["Apple","Samsung"] as const).map')
-          exact('gallery','Apple · Samsung<br/>Evidence-led filters','Apple · Samsung · Google · Xiaomi · Motorola · Nothing<br/>Evidence-led filters')
-          exact('gallery','We currently focus on Apple and Samsung phones','We currently focus on Apple, Samsung, Google, Xiaomi, Motorola and Nothing phones')
-          exact('gallery','["Apple","Samsung"].includes(url.searchParams.get("brand"))','["Apple","Samsung","Google","Xiaomi","Motorola","Nothing"].includes(url.searchParams.get("brand"))')
+          # Gallery V4.9 already has six brand shelves, official destinations,
+          # image paths and translations. Keep the Apple/Samsung-only film list.
+          expected_brands={"Apple","Samsung","Google","Xiaomi","Motorola","Nothing"}
+          focus=re.findall(r'const focusBrands\s*=\s*\[([^\]\n]+)\]\s*as const;',new['gallery'])
+          if len(focus)!=1 or set(re.findall(r'"([^"]+)"',focus[0]))!=expected_brands:
+           fail('Gallery V4.9 six-brand focus list not recognized.')
+          exact('gallery','const focusBrands =','// '+marker+'\nconst focusBrands =')
+          # Approved B48 specs also use these two first-party evidence domains.
+          exact('gallery','Motorola:["motorola.com"], Nothing:["nothing.tech"], Xiaomi:["mi.com","xiaomi.com"],',
+           'Motorola:["motorola.com","motorolanews.com"], Nothing:["nothing.tech","nothing.community"], Xiaomi:["mi.com","xiaomi.com"],')
+          # Storage-only display/comparison keeps the ambiguity gate.
+          # Exact-configuration buying uses validated local offers only.
           exact('gallery','b44Today, b44TrackFor, getB44PriceRows, getB44StorageOptions, isB44PriceFresh,','b44Today, b44TrackFor, getB44PriceRows, getB44ConfigurationRows, getB44StorageOptions, isB44PriceFresh,')
-          exact('gallery','...pricesFor(d,m.id).filter(r=>r.kind!==','...getB44ConfigurationRows(priceSelection(d,m.id),today).filter(r=>r.kind!==')
+          exact('gallery','...pricesFor(d,m.id).filter(r=>r.kind!=="overseas-converted"&&r.purchaseUrl&&fresh(r))',
+           '...getB44ConfigurationRows(priceSelection(d,m.id),today).filter(r=>r.kind!=="overseas-converted"&&r.purchaseUrl&&fresh(r))')
           exact('gallery','storageGB:r.storageGB,ramGB:null,kind:r.kind','storageGB:r.storageGB,ramGB:r.ramGB??null,kind:r.kind')
+          exact('gallery','storage(first.storageGB)+" · "+money(first.amount,first.currency)','storage(first.storageGB)+(first.ramGB?" / "+first.ramGB+" GB RAM":"")+" · "+money(first.amount,first.currency)')
           exact('gallery','storage(r.storageGB)+" · "+money(r.amount,r.currency)','storage(r.storageGB)+(r.ramGB?" / "+r.ramGB+" GB RAM":"")+" · "+money(r.amount,r.currency)')
           exact('gallery','{storage(r.storageGB)} · {money(r.amount,r.currency)}','{storage(r.storageGB)}{r.ramGB?" / "+r.ramGB+" GB RAM":""} · {money(r.amount,r.currency)}')
+          exact('gallery','money(o.amount,o.currency)+" · "+storageText(o.storageGB)','money(o.amount,o.currency)+" · "+storageText(o.storageGB)+(o.ramGB?" / "+o.ramGB+" GB RAM":"")')
+          # Update only visible release labels and their existing translations.
+          # Do not rename the shared B44 API, feed, or existing CSS/JS selectors.
+          for phrase in ['Qualified B44 refurbished reference sources','Qualifizierte B44-Referenzquellen','B44 currently has no validated local two-seller averages','qualifying B44 references','Refurbished · selected B44 research sources','ausgewählte B44-Quellen','B44 enthält derzeit keine','qualifizierte B44-Referenzen']:
+           if phrase not in new['gallery']:fail('Gallery release label not recognized: '+phrase)
+           new['gallery']=new['gallery'].replace(phrase,phrase.replace('B44','B48'))
           # Step 4: real catalogue, existing comparison and navigation retained.
           exact('step4','const targetBrands = ["Apple", "Samsung"];','// '+marker+'\nconst targetBrands: string[] = [...BRANDS];')
           exact('step4','d.category, year: d.year','d.category, year: d.year') # baseline sanity anchor
           exact('step4','amount:r.amount,currency:r.currency,storageGB:r.storageGB,track:r.track,','amount:r.amount,currency:r.currency,storageGB:r.storageGB,ramGB:r.ramGB,track:r.track,')
           exact('step4','storageGB:number;track:Track;kind:','storageGB:number;ramGB?:number;track:Track;kind:')
           exact('step4','${storageLabel(p.storageGB)} · ${priceKind(p)}','${storageLabel(p.storageGB)}${p.ramGB?" / "+p.ramGB+" GB RAM":""} · ${priceKind(p)}')
+          for phrase in ['eligible Apple and Samsung Gallery','Current B44 references only','conditional B44 references','B44 manufacturer-listed options','B44 storage options','No current B44 price references']:
+           if phrase not in new['step4']:fail('Step 4 release label not recognized: '+phrase)
+           new['step4']=new['step4'].replace(phrase,phrase.replace('Apple and Samsung','six-brand').replace('B44','B48'))
           # Already connected B44 Step 5 consumes shared API. Adjust its label, not verdict functions.
           if 'step5' in new:
            if 'ONOCRA_B44_STEP5_V1' not in new['step5']:fail('Install existing B44 Step 5 handoff first; no B48 source edits made.')
            exact('step5','B44 · Dated price references','B48 · Dated price references')
            exact('step5','B44 · Datierte Richtpreise','B48 · Datierte Richtpreise')
            exact('step5','${storage} · ${b44VerdictMoney(r.amount,state.region,lang)}','${storage}${r.ramGB?" / "+r.ramGB+" GB RAM":""} · ${b44VerdictMoney(r.amount,state.region,lang)}')
+           for phrase in ['current B44 references','Conditional B44 reference comparison','matching B44 price references','B44 references above','B44-Richtpreise sind bedingt']:
+            if phrase not in new['step5']:fail('Step 5 release label not recognized: '+phrase)
+            new['step5']=new['step5'].replace(phrase,phrase.replace('B44','B48'))
            exact('step5','// ONOCRA_B44_STEP5_V1','// '+marker+'\n  // ONOCRA_B44_STEP5_V1')
           for k in paths:
            print(''.join(difflib.unified_diff(old[k].splitlines(True),new[k].splitlines(True),fromfile='a/'+paths[k],tofile='b/'+paths[k])),end='')
