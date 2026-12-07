@@ -1,5 +1,6 @@
 // CREATE: functions/api/review-feedback.js
-// Cloudflare Pages Function for the flagship review page.
+// Cloudflare Pages Function V1.1 — explicit HTTP method dispatcher.
+// Replace the existing API file; no database or page changes are required.
 // Bind D1 as REVIEW_DB. Set REVIEW_FEEDBACK_ENABLED=true only after the
 // database migration, privacy notice and moderation workflow are ready.
 const ROUND = "opening-2026-12-a1-s1";
@@ -10,6 +11,7 @@ const headers = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
+  "X-ONOCRA-Review-API": "1.1",
 };
 function json(body, status = 200, cookie) {
   return new Response(JSON.stringify(body), {
@@ -45,15 +47,15 @@ async function safeRead(request) {
   for (const chunk of chunks) {bytes.set(chunk,offset);offset+=chunk.byteLength;}
   return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
 }
-export async function onRequestGet({env}) {
-  if (!enabled(env)) return json({ready:false},503);
+async function getReadiness({env}) {
+  if (!enabled(env)) return json({ready:false,version:"1.1"},503);
   try {
     await env.REVIEW_DB.prepare("SELECT id FROM review_feedback LIMIT 1").all();
     await env.REVIEW_DB.prepare("SELECT email FROM review_subscribers LIMIT 1").all();
-    return json({ready:true});
-  } catch { return json({ready:false},503); }
+    return json({ready:true,version:"1.1"});
+  } catch { return json({ready:false,version:"1.1"},503); }
 }
-export async function onRequestPost({request,env}) {
+async function submitFeedback({request,env}) {
   if (!enabled(env)) return fail("unavailable",503);
   // Require same-origin browser submissions. No cross-origin data collection.
   if (request.headers.get("Origin") !== new URL(request.url).origin) return fail("origin",403);
@@ -101,5 +103,24 @@ export async function onRequestPost({request,env}) {
   } catch {
     // Do not leak raw database errors or submitted data.
     return fail("storage-unavailable",503);
+  }
+}
+
+
+// A single method-agnostic Pages Function export makes HTTP dispatch explicit.
+// Do not export separate onRequestGet/onRequestPost handlers alongside this.
+export async function onRequest(context) {
+  switch (context.request.method.toUpperCase()) {
+    case "GET": return getReadiness(context);
+    case "POST": return submitFeedback(context);
+    case "HEAD": {
+      const result = await getReadiness(context);
+      return new Response(null, { status: result.status, headers: result.headers });
+    }
+    default:
+      return new Response(JSON.stringify({ok:false,code:"method-not-allowed"}), {
+        status: 405,
+        headers: {...headers, "Allow":"GET, HEAD, POST"},
+      });
   }
 }
