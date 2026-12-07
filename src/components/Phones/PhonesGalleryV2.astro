@@ -1,6 +1,6 @@
 ---
 // NEW: src/components/Phones/PhonesGalleryV2.astro
-// V4.8 — six brand shelves, one responsive row per condition, five header destinations.
+// V4.9 — caring guide, six-brand image readiness, direct flagship reviews link, refined brand badges.
 // Retains the single gallery-specific header, sidebar and vertical EN/DE rail.
 // Retains V3 catalogue, verified specification and B44 price gates.
 import Layout from "@/layouts/Layout.astro";
@@ -64,7 +64,7 @@ const country = (id: Market) => markets.find(m => m.id === id)?.label ?? id;
 const comparisonLink = "/phones/reviews/";
 
 const root = resolve(process.cwd(),"public");
-const isImage = (s: unknown): s is string => typeof s === "string" && /^\/phones\/(?:apple|samsung)\/[A-Za-z0-9_.%-]+\.(?:png|jpe?g|webp|avif)$/i.test(s);
+const isImage = (s: unknown): s is string => typeof s === "string" && /^\/phones\/(?:apple|samsung|google|motorola|nothing|xiaomi)\/[A-Za-z0-9_.%-]+\.(?:png|jpe?g|webp|avif)$/i.test(s);
 function exists(s: string) {
   try { const p=resolve(root,"."+decodeURIComponent(s)); return p.startsWith(root+sep) && existsSync(p); } catch { return false; }
 }
@@ -74,8 +74,17 @@ function imagePaths(d: Device) {
   const s = d.brand === "Samsung" ? samsungReference(d.id) : undefined;
   const explicit = [d.image, a?.image, s?.slug ? "/phones/samsung/" + s.slug + ".png" : undefined,
     a?.slug ? "/phones/apple/" + a.slug + ".png" : undefined].filter(isImage);
+  // For every approved brand, the stable catalogue ID doubles as the upload filename.
+  // Canonical model assets are discovered only if the exact file exists in public/.
+  const folder = focusBrands.find(b => b === d.brand)?.toLowerCase();
+  const canonical = folder && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(d.id) && !d.id.includes("..")
+    ? ["png","webp","jpg","jpeg","avif"].flatMap(ext => {
+        const path = "/phones/" + folder + "/" + d.id + "." + ext;
+        return [path + ".onocra-optimized.webp",path];
+      }).filter(p => isImage(p) && exists(p))
+    : [];
   const candidates: string[] = [];
-  for (const path of explicit) {
+  for (const path of [...explicit, ...canonical]) {
     const originalPath = path.replace(/\.onocra-optimized\.webp$/i, "");
     const base = originalPath.replace(/\.(png|jpe?g|webp|avif)$/i,"");
     for (const p of [originalPath + ".onocra-optimized.webp", base+".onocra-optimized.webp",path,
@@ -337,22 +346,21 @@ const pgHeaderItems: {label:string;icon:string;href:string;de?:string;compare?:b
   {label:"Home",icon:"home",href:"/",de:"/de/"},
   {label:"Phones & Tablets",icon:"tablet",href:"/phones/",de:"/de/phones/"},
   {label:"Diagnostics & Guides",icon:"help",href:"/guides/"},
-  {label:"Reviews",icon:"reviews",href:"/phones/#reviews",de:"/de/phones/#reviews"},
+  {label:"Reviews",icon:"reviews",href:"/phones/flagship-reviews/",de:"/phones/flagship-reviews/?lang=de"},
   {label:"Compare",icon:"compare",href:comparisonLink,compare:true},
 ];
 const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand?:string;track?:string}[] = [
   {label:"Explore Gallery",icon:"gallery",href:"#gallery-models",primary:true},
   {label:"Motion in Action",icon:"motion",href:"#motion"},
-  {label:"Advertising",icon:"advert",href:"#advertising"},
   {label:"New Mobiles",icon:"new",track:"new"},
   {label:"Refurbished",icon:"refurb",track:"refurbished"},
   {label:"Top 10",icon:"top",href:"#popular"},
-  {label:"Popular Comparisons",icon:"compare",href:"#popular-comparisons"},
   {label:"Sellers Platforms",icon:"seller",href:"#seller-platforms"},
   {label:"ONOCRA Policy",icon:"policy",href:"#gallery-policy"},
   {label:"Our Focused Areas",icon:"scope",href:"#focused-areas"},
   {label:"Digital Parenting",icon:"parenting",href:"/phones/#parenting-heading"},
   {label:"Digital Security",icon:"policy",href:"/safety/"},
+  {label:"Advertising",icon:"advert",href:"#advertising"},
   {label:"Contact",icon:"contact",href:"/contact/"},
 ];
 
@@ -463,6 +471,32 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
         <section id="advertising" class="pg-ad" aria-label="Advertising space">
           <span aria-hidden="true">⚑</span><strong>ADVERTISEMENT · RESERVED SPACE</strong><p>Brand campaigns &amp; selected advertising partners</p><a href="/contact/" data-astro-reload>Advertising enquiries ↗</a>
         </section>
+        <section id="caring-guide" class="pg-feature pg-caring-guide" aria-labelledby="pg-caring-title">
+          <p class="pg-kicker">TECHNOLOGY WITH CARE</p>
+          <h2 id="pg-caring-title">ONOCRA Caring Guide for Elderlies and Children</h2>
+          <div class="pg-caring-intro">
+            <p>Technology should fit the person, not the other way around.</p>
+            <p>For older loved ones, prioritise accessibility, easy communication and everyday confidence.</p>
+            <p>For children, balance learning and connection with age-appropriate safeguards and family guidance.</p>
+          </div>
+          <details class="pg-fold pg-caring-details">
+            <summary><span>Read our guidance for older people and children</span><span class="pg-caring-plus" aria-hidden="true">＋</span></summary>
+            <div class="pg-caring-text">
+              <h3>For older loved ones</h3>
+              <p>Choose a phone with clearly readable text, comfortable controls, adjustable sound and dependable battery life. A familiar interface, a simple home screen and well-placed contacts can matter more than additional features.</p>
+              <p>Check accessibility options, hearing or vision preferences, emergency calling and software support before purchasing. Involve the person in the choice and help them practise everyday tasks at their own pace; preserve their independence and privacy.</p>
+              <p>Discuss suspicious calls, messages and payment requests. Agree on a trusted way to ask for help without sharing passwords, verification codes or unnecessary personal information.</p>
+              <h3>For children and young people</h3>
+              <p>Choose according to age, maturity, actual communication and learning needs, not brand pressure. Consider a durable device, suitable software support and family-managed settings that can evolve as the child grows.</p>
+              <p>Set age-appropriate app permissions, purchase approvals, privacy and content controls together. Agree on healthy routines, discuss online contact and scams, and encourage children to seek help if something feels uncomfortable. Use controls as guidance, not a substitute for conversation.</p>
+              <p>Compare the total cost, accessibility, update support and relevant specifications across compatible devices. The right choice is one that serves the family's needs without paying for features they do not require.</p>
+              <nav class="pg-caring-links" aria-label="Further caring guidance">
+                <a href="/phones/#parenting-heading" data-astro-reload>Explore Digital Parenting →</a>
+                <a href={comparisonLink} data-onocra-comparison-entry data-astro-reload>Compare suitable phones →</a>
+              </nav>
+            </div>
+          </details>
+        </section>
         <section id="gallery-models" aria-label="Browse phone models">
           <header class="pg-section-heading pg-gallery-heading"><div><h1>Phones Gallery</h1><p>Compare independently. Choose with confidence.</p></div></header>
           <div class="pg-upper">
@@ -504,7 +538,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     </div>)}
     {shelves.map(({brand,tracks}) => (
       <section class="pg-brand" data-brand-section={brand} aria-label={brand + " gallery"}>
-        <header class="pg-brand-head"><div class="pg-brand-badge"><span class="pg-brand-logo"><img src={brandLogo(brand)} width="84" height="44" alt="" loading="lazy" decoding="async"/></span><h2 data-no-translate>{brand}</h2></div><span class="pg-brand-count">{tracks.reduce((n,t)=>n+t.items.length,0)} models</span></header>
+        <header class="pg-brand-head"><div class="pg-brand-badge"><span class="pg-brand-logo"><img src={brandLogo(brand)} width="114" height="60" alt="" loading="lazy" decoding="async"/></span><h2 data-no-translate>{brand}</h2></div><span class="pg-brand-count">{tracks.reduce((n,t)=>n+t.items.length,0)} models</span></header>
         {tracks.map(shelf => (
           <section class="pg-shelf" data-shelf data-track={shelf.id} aria-label={brand+" "+shelf.label}>
             <header class="pg-shelf-head"><div><h3>{shelf.label}</h3><p>{shelf.caption}</p></div><span data-shelf-count>{shelf.items.length} models</span></header>
@@ -1222,16 +1256,38 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
 @media(max-width:650px){.pg{--pg-row-size:2}}
 @media(max-width:370px){.pg{--pg-row-size:1}}
 .pg .pg-grid{grid-template-columns:repeat(var(--pg-row-size),minmax(0,1fr))}
-.pg .pg-brand-head{gap:12px;min-height:48px;padding:5px 0 8px}
+.pg .pg-brand-head{gap:12px;min-height:65px;padding:5px 0 8px;flex-wrap:wrap}
 .pg .pg-brand-badge{display:inline-flex;align-items:center;gap:10px;min-width:0;padding:5px 15px 5px 7px;border:1px solid var(--gold);border-radius:11px;background:var(--rise);box-shadow:var(--bevel),0 3px 6px #0002}
 .pg .pg-brand-badge h2{margin:0;font:800 clamp(18px,2.15vw,27px)/1.1 Georgia,serif;color:var(--ink);letter-spacing:.025em;text-shadow:0 1px 0 #fff3}
-.pg .pg-brand-head .pg-brand-logo{display:grid;place-items:center;width:clamp(56px,6vw,84px);height:clamp(36px,4vw,44px);border:0;padding:0;border-radius:7px;flex:none;overflow:hidden;background:transparent;box-shadow:inset 0 1px 2px #0002}
-.pg .pg-brand-logo img{width:90%;height:90%;object-fit:contain;filter:drop-shadow(0 2px 2px #0003)}
+.pg .pg-brand-head .pg-brand-logo{display:flex;align-items:center;justify-content:center;width:clamp(76px,8.1vw,114px);height:clamp(49px,5.4vw,60px);border:0;padding:3px;border-radius:7px;flex:none;overflow:visible;background:transparent;box-shadow:inset 0 1px 2px #0002;box-sizing:border-box}
+.pg .pg-brand-logo img{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 2px 2px #0003)}
 :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-brand-logo{box-shadow:none;background:transparent}
 :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .pg .pg-brand-logo img{filter:none}
 .pg .pg-month-card .pg-month-dot{color:var(--gold)}
 .pg .pg-month-card .pg-month-brand sup{font:800 .65em/1 system-ui,sans-serif;position:relative;top:-.47em;vertical-align:baseline;letter-spacing:.02em;color:var(--teal)}
 .pg .pg-theme-nav a{min-height:34px}
+
+
+/* V4.9 — gallery-only refinements. */
+@media(min-width:900px){.pg .pg-header-tools{padding-top:11px}}
+@media(max-width:899px){.pg .pg-header-tools{transform:translateY(3px)}}
+.pg .pg-brand-badge{max-width:100%;padding-block:7px;min-height:0}
+.pg .pg-brand-badge h2{white-space:normal;overflow-wrap:anywhere}
+.pg .pg-caring-guide{padding:12px 15px;margin:12px 0 16px;min-height:0;background:linear-gradient(120deg,var(--surface),var(--panel));border-color:var(--gold);box-shadow:var(--bevel)}
+.pg .pg-caring-guide h2{font-family:Georgia,serif;font-size:clamp(18px,2.2vw,24px);line-height:1.2;margin:2px 0 8px;color:var(--ink)}
+.pg .pg-caring-intro p{margin:0;padding:5px 0;font-size:12px;line-height:1.5;border-bottom:1px solid var(--edge)}
+.pg .pg-caring-intro p:last-child{border-bottom:0}
+.pg .pg-caring-details{margin-top:8px;background:var(--surface)}
+.pg .pg-caring-details summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;font-size:12px;font-weight:750;color:var(--teal);cursor:pointer}
+.pg .pg-caring-plus{font-size:16px;color:var(--gold);transition:transform .15s ease}
+.pg .pg-caring-details[open] .pg-caring-plus{transform:rotate(45deg)}
+.pg .pg-caring-text{padding:2px 11px 11px}
+.pg .pg-caring-text h3{font-size:14px;color:var(--teal);margin:12px 0 2px}
+.pg .pg-caring-text p{padding:7px 0;margin:0;border-bottom:1px solid var(--edge);font-size:12px;line-height:1.6}
+.pg .pg-caring-links{display:flex;gap:8px;flex-wrap:wrap;padding-top:10px}
+.pg .pg-caring-links a{display:inline-flex;font-size:11px;font-weight:750;padding:7px 10px;background:var(--rise);box-shadow:var(--bevel);border:1px solid var(--gold);border-radius:6px;color:var(--ink);text-decoration:none}
+.pg .pg-caring-links a:hover{border-color:var(--teal)}
+@media(max-width:650px){.pg .pg-caring-guide{padding:10px 9px}.pg .pg-brand-badge{gap:6px;padding-inline:5px 9px}}
 
 </style>
 
@@ -1738,6 +1794,23 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   // Gallery-local EN/DE controls. Translate UI copy, not model names, seller names,
   // filenames, source quotations, or the underlying B44 data. Same ?lang= contract as Home.
   const german={
+    "TECHNOLOGY WITH CARE":"TECHNOLOGIE MIT FÜRSORGE",
+    "ONOCRA Caring Guide for Elderlies and Children":"ONOCRA-Ratgeber für ältere Menschen und Kinder",
+    "Technology should fit the person, not the other way around.":"Technologie sollte zum Menschen passen, nicht umgekehrt.",
+    "For older loved ones, prioritise accessibility, easy communication and everyday confidence.":"Für ältere Angehörige stehen Barrierefreiheit, einfache Kommunikation und Sicherheit im Alltag an erster Stelle.",
+    "For children, balance learning and connection with age-appropriate safeguards and family guidance.":"Für Kinder sollten Lernen und Austausch mit altersgerechten Schutzmaßnahmen und familiärer Begleitung verbunden werden.",
+    "Read our guidance for older people and children":"Lesen Sie unseren Ratgeber für ältere Menschen und Kinder",
+    "For older loved ones":"Für ältere Angehörige",
+    "Choose a phone with clearly readable text, comfortable controls, adjustable sound and dependable battery life. A familiar interface, a simple home screen and well-placed contacts can matter more than additional features.":"Wählen Sie ein Smartphone mit gut lesbarer Schrift, bequemer Bedienung, einstellbarer Lautstärke und zuverlässiger Akkulaufzeit. Eine vertraute Oberfläche, ein einfacher Startbildschirm und leicht erreichbare Kontakte können wichtiger sein als zusätzliche Funktionen.",
+    "Check accessibility options, hearing or vision preferences, emergency calling and software support before purchasing. Involve the person in the choice and help them practise everyday tasks at their own pace; preserve their independence and privacy.":"Prüfen Sie vor dem Kauf Bedienungshilfen, Einstellungen für Hören und Sehen, Notruffunktionen und Softwareunterstützung. Beziehen Sie die Person in die Auswahl ein und üben Sie alltägliche Aufgaben in ihrem eigenen Tempo; achten Sie auf Selbstständigkeit und Privatsphäre.",
+    "Discuss suspicious calls, messages and payment requests. Agree on a trusted way to ask for help without sharing passwords, verification codes or unnecessary personal information.":"Besprechen Sie verdächtige Anrufe, Nachrichten und Zahlungsaufforderungen. Vereinbaren Sie einen vertrauenswürdigen Weg, Hilfe zu erhalten, ohne Passwörter, Bestätigungscodes oder unnötige persönliche Daten weiterzugeben.",
+    "For children and young people":"Für Kinder und Jugendliche",
+    "Choose according to age, maturity, actual communication and learning needs, not brand pressure. Consider a durable device, suitable software support and family-managed settings that can evolve as the child grows.":"Wählen Sie nach Alter, Reife und tatsächlichem Kommunikations- und Lernbedarf, nicht aufgrund von Markendruck. Achten Sie auf ein robustes Gerät, geeignete Softwareunterstützung und Familieneinstellungen, die mit dem Kind mitwachsen können.",
+    "Set age-appropriate app permissions, purchase approvals, privacy and content controls together. Agree on healthy routines, discuss online contact and scams, and encourage children to seek help if something feels uncomfortable. Use controls as guidance, not a substitute for conversation.":"Legen Sie altersgerechte App-Berechtigungen, Kaufgenehmigungen, Datenschutz- und Inhaltskontrollen gemeinsam fest. Vereinbaren Sie gesunde Routinen, sprechen Sie über Online-Kontakte und Betrug und ermutigen Sie Kinder, bei Unbehagen Hilfe zu suchen. Kontrollen dienen der Orientierung, ersetzen aber kein Gespräch.",
+    "Compare the total cost, accessibility, update support and relevant specifications across compatible devices. The right choice is one that serves the family's needs without paying for features they do not require.":"Vergleichen Sie Gesamtkosten, Barrierefreiheit, Update-Unterstützung und relevante technische Daten geeigneter Geräte. Die richtige Wahl erfüllt die Bedürfnisse der Familie, ohne für unnötige Funktionen zu bezahlen.",
+    "Further caring guidance":"Weitere Empfehlungen",
+    "Explore Digital Parenting →":"Digitale Erziehung entdecken →",
+    "Compare suitable phones →":"Geeignete Smartphones vergleichen →",
     "Diagnostics & Guides":"Diagnose & Anleitungen","Reviews":"Tests","Compare":"Vergleichen",
     "No catalogue models available in this shelf yet.":"In diesem Bereich sind noch keine Katalogmodelle verfügbar.",
     "Digital Parenting":"Digitale Erziehung","Digital Security":"Digitale Sicherheit","Contact":"Kontakt",
@@ -1884,7 +1957,8 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   function alignRail(){
     railFrame=0;
     if(!root.isConnected||!railSide||!railContent||!railMonth||!railModels||!railSellers)return;
-    const models=$('#gallery-models');
+    const models=$('#gallery-models'),caringGuide=$('#caring-guide');
+    const monthAnchor=caringGuide||models;
     if(!railDesktop.matches){
       // Same featured panel, not a duplicate; show above the filters on smaller screens.
       if(models&&railMonth.parentElement!==railContent)railContent.insertBefore(railMonth,models);
@@ -1897,21 +1971,21 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
       all('[data-shelf]:not([hidden]) [data-card]:not([hidden])',el).some(railVisible));
     const apple=modelSections.find(el=>el.dataset.brandSection==="Apple");
     const adAnchor=apple||modelSections[0];
-    const anchors={month:models,models:adAnchor,sellers:$('[data-directory-market="US"]')};
+    const anchors={month:monthAnchor,models:adAnchor,sellers:$('[data-directory-market="US"]')};
     for(const [key,panel] of Object.entries({month:railMonth,models:railModels,sellers:railSellers})){
       const anchor=anchors[key];
       const visible=railVisible(anchor);
       panel.hidden=!visible;
       if(visible)railSide.style.setProperty("--pg-rail-"+key+"-top",Math.max(0,Math.round(anchor.getBoundingClientRect().top-sideTop))+"px");
     }
-    if(railVisible(models))railSide.style.setProperty("--pg-rail-nav-height",Math.max(0,Math.round(models.getBoundingClientRect().top-sideTop-18))+"px");
+    if(railVisible(monthAnchor))railSide.style.setProperty("--pg-rail-nav-height",Math.max(0,Math.round(monthAnchor.getBoundingClientRect().top-sideTop-18))+"px");
     railSide.dataset.railReady="yes";
   }
   function queueRailAlignment(){if(!railFrame)railFrame=requestAnimationFrame(alignRail);}
   const railObserver=typeof ResizeObserver==="function"&&railContent?new ResizeObserver(queueRailAlignment):null;
   if(railObserver){
     railObserver.observe(railContent);
-    for(const el of all('#gallery-models,[data-brand-section],[data-directory-market],.pg-opening,.pg-shelf,.pg-filter-panel'))railObserver.observe(el);
+    for(const el of all('#caring-guide,#gallery-models,[data-brand-section],[data-directory-market],.pg-opening,.pg-shelf,.pg-filter-panel'))railObserver.observe(el);
   }
   const railMutations=railContent?new MutationObserver(queueRailAlignment):null;
   railMutations?.observe(railContent,{subtree:true,attributes:true,attributeFilter:["hidden","open"]});
