@@ -263,17 +263,12 @@ jobs:
           page=Path('src/pages/phones/reviews/verdict/index.astro')
           module=Path('src/lib/scoreAssessmentB52.ts')
           marker='ONOCRA_B52_SCORING_VALIDATION'
+          unified='ONOCRA_B52_VM_UNIFIED'
           candidate=Path(sys.argv[1]).read_text()
           def need(ok,msg):
               if not ok:raise SystemExit('B52 stopped; no source files modified. '+msg)
           need(page.is_file(),'Step 5 page missing.')
           old=page.read_text()
-          if marker in old:
-              need(old.count(marker)==1 and module.is_file() and module.read_text()==candidate and '[data-b52-score-status]' in old,'Incomplete B52 installation.')
-              print('B52 already active. No source edits required.')
-              raise SystemExit(0)
-          need(not module.exists(),'Unexpected partial B52 installation.')
-          need('ONOCRA_B51_VERDICT_VALIDATION' in old and 'ONOCRA_B50_INDEPENDENT_REVIEWS' in old and 'ONOCRA_B44_STEP5_V1' in old,'B51/B50/B44 prerequisite absent.')
           new=old
           def exact(a,b):
               global new
@@ -285,6 +280,32 @@ jobs:
               a=new.index(start);b=new.index(end,a)
               need(b>a,'Wrong function order: '+start)
               new=new[:a]+replacement.rstrip()+'\n'+new[b:]
+          def unify_vm():
+              # One agreed VM methodology and one renderer for all six brands.
+              # The original special Apple/Samsung branch bypassed the B52 card and
+              # used a legacy set of cross-brand weights. Keep the same four-area card.
+              matches=[line for line in new.splitlines() if '${matches.map((other:any,i:number)=>' in line and 'crossBody(' in line]
+              need(len(matches)==1 and 'Different-brand Value Matrix' in matches[0] and 'vmCard(primary,other,i+1,alternatives.length===0)' in matches[0],
+                   'Unexpected cross-brand VM selector; provide current Step 5 source.')
+              exact(matches[0], '        ${matches.map((other:any,i:number)=>vmCard(primary,other,i+1,alternatives.length===0)).join(\"\")}')
+              exact('  import { buildUpgradeMatrix, buildCrossBrandMatrix, crossBody } from "../../../../lib/valueMatrix";',
+                    '  // '+unified+' — all brand pairings use the B52 four-area Value Matrix.')
+              exact('    const matrixReport=buildUpgradeMatrix({model,prev,set:topSet,region:state.region});\n    const cross=selected.slice(1).filter((d:any)=>d.brand!==model.brand);\n    const matrixCross=cross.length?buildCrossBrandMatrix({model,others:cross,region:state.region}):\"\";',
+                    '    // No legacy matrix renderer: the pair-specific VM panels below use B52.')
+              exact('  root.addEventListener("change",(event:Event)=>{\n    const select=(event.target as HTMLElement).closest<HTMLSelectElement>("[data-vm-partner]");\n    if(!select || !model)return;\n    const other=byId(select.value);\n    const host=root.querySelector<HTMLElement>(".vm-cross-body");\n    if(other&&host)host.innerHTML=b30ReferenceComparison(model,other)+crossBody({model:{...model,prices:{}},other:{...other,prices:{}},region:state.region});\n  });', '  // Legacy VM partner handler removed: Step 4 remains the selection pathway.')
+              need('crossBody(' not in new and 'buildCrossBrandMatrix(' not in new and 'buildUpgradeMatrix(' not in new,'Legacy VM renderer remains reachable.')
+          if marker in old:
+              need(old.count(marker)==1 and module.is_file() and module.read_text()==candidate and '[data-b52-score-status]' in old,'Incomplete B52 installation.')
+              if unified in old:
+                  need(old.count(unified)==1 and 'crossBody(' not in old and 'matches.map((other:any,i:number)=>vmCard(' in old,'Incomplete corrected B52 installation.')
+                  print('Corrected B52 already active. No source edits required.')
+              else:
+                  unify_vm()
+                  page.write_text(new)
+                  print('B52 cross-brand renderer repaired. Existing score validators unchanged.')
+              raise SystemExit(0)
+          need(not module.exists(),'Unexpected partial B52 installation.')
+          need('ONOCRA_B51_VERDICT_VALIDATION' in old and 'ONOCRA_B50_INDEPENDENT_REVIEWS' in old and 'ONOCRA_B44_STEP5_V1' in old,'B51/B50/B44 prerequisite absent.')
           # Validate the existing locked categories, topic order and weights. No drift in the approved UI.
           gl=old[old.index('  const GL6 = ['):old.index('  const glNames:')]
           vm=old[old.index('  const VM4:VmArea[] = ['):old.index('  type VmRating =')]
@@ -360,12 +381,13 @@ jobs:
                     "Freigabestand der Zahlenbelege: GL "+GL6.filter(c=>!!glCheckedScore(primary,other,c)).length+"/6 · VM "+VM4.filter(c=>!!vmCategory(primary,other,c)).length+"/4 freigegebene Bereiche. Dies sind Belegzahlen, keine Wertungen. Bedingte Preise erlauben kein numerisches Kaufurteil.")}</p>''')
           exact('  #verdict .b32-verdict-evidence>[data-b51-priorities] { grid-column:1/-1; }',
                 '  #verdict .b32-verdict-evidence>[data-b51-priorities], #verdict .b32-verdict-evidence>[data-b52-score-status] { grid-column:1/-1; }')
+          unify_vm()
           # The original conditional guidance remains untouched; price and model selection remain untouched.
           for anchor in ('qualitativePhoneVerdictB51({','renderB51PriorityContext(editorial,b30Text)','const b44Pair=', 'percent:pair?pair.diff/pair.b.amount*100:null,found:!!pair,conditional:true','const ready=scores.total!==null && !!validatedValue;'):
               need(old.count(anchor)==new.count(anchor)==1,'Unexpected protected B51/B44 anchor: '+anchor)
           page.write_text(new)
           module.write_text(candidate)
-          print('B52 applied: two source files; GL/VM/composite evidence validation; existing catalogue, price and review data unchanged.')
+          print('Corrected B52 applied: all six brands use the same guarded VM card; existing catalogue, price and review data unchanged.')
           B52_PYTHON
           python3 "$RUNNER_TEMP/b52-audit/activate_b52.py" "$RUNNER_TEMP/b52-audit/scoreAssessmentB52.ts"
       - name: Validate numerical arithmetic and rejection safeguards
@@ -379,6 +401,7 @@ jobs:
           import path from 'node:path';
           import {pathToFileURL} from 'node:url';
           import fs from 'node:fs';
+          import {stripTypeScriptTypes} from 'node:module';
           const {B52_GL_SCHEMA:GL,B52_VM_SCHEMA:VM,B52_JOURNEY_WEIGHTS:W,b52ReviewedPair:review,b52CategoryScore:category,
            b52Total:total,b52PriorityEvidence:priority,b52ApprovedVerdict:approved,b52WeightedVerdict:weighted,b52CompositeScore:composite}
            =await import(pathToFileURL(path.resolve('src/lib/scoreAssessmentB52.ts')));
@@ -567,6 +590,28 @@ jobs:
            assert.equal(rows.length,51);assert.equal(models.length,51);
            for(const r of rows){assert.equal(r.publicationApproved,true);assert.equal(r.verdictApproved,false);assert.equal(r.score,null);assert.equal(total(r,ctx,'gl'),null);assert.equal(total(r,ctx,'vm',true),null);}
            for(const m of models){assert.ok(!m.id.startsWith('fixture'));assert.ok(!m.glAssessments&&!m.vmAssessments&&!m.comparisonScores);}
+          });
+          test('same guarded VM route for all 36 directed six-brand combinations, including automatic predecessor and two alternatives',()=>{
+           const page=fs.readFileSync('src/pages/phones/reviews/verdict/index.astro','utf8');
+           assert.ok(page.includes("ONOCRA_B52_VM_UNIFIED"));
+           assert.ok(!page.includes("crossBody(")&&!page.includes("buildCrossBrandMatrix(")&&!page.includes("buildUpgradeMatrix("));
+           const a=page.indexOf('  const vmReport='),b=page.indexOf('  if (!model) {',a);
+           assert.ok(a>=0&&b>a);
+           const renderSource=stripTypeScriptTypes(page.slice(a,b),{mode:"strip"});
+           const calls=[];
+           const vmCard=(primary,other,i,isReference)=>{calls.push([primary.id,other.id,i,isReference]);return '<article data-mock-vm></article>';};
+           const render=new Function('vmCard','b30ReferenceComparison','b30Text',renderSource+'\nreturn vmReport;')(vmCard,()=>'',(en,de)=>en);
+           const bs=['Apple','Samsung','Google','Xiaomi','Motorola','Nothing'];
+           for(const x of bs)for(const y of bs){
+             const primary={id:x+'-A',brand:x},other={id:y+'-B',brand:y};
+             calls.length=0;assert.match(render(primary,[other],null),/data-mock-vm/);
+             assert.deepEqual(calls,[[primary.id,other.id,1,false]]);
+           }
+           const primary={id:'google-a',brand:'Google'},apple={id:'apple-b',brand:'Apple'},samsung={id:'samsung-c',brand:'Samsung'};
+           calls.length=0;render(primary,[apple,samsung],null);
+           assert.deepEqual(calls,[[primary.id,apple.id,1,false],[primary.id,samsung.id,2,false]]);
+           calls.length=0;render(primary,[],apple);assert.deepEqual(calls,[[primary.id,apple.id,1,true]]);
+           calls.length=0;render(primary,[],null);assert.equal(calls.length,0);
           });
           console.log('PASS '+pass+' B52 unit-test groups. Synthetic arithmetic cases are not publication approvals.');
           B52_TEST
@@ -944,7 +989,13 @@ jobs:
                 assert(await decision.locator("[data-b51-priority]").count()===2,"Ranked priorities missing");
                 assert(await decision.locator("[data-b52-score-status]").count()===1,"B52 readiness evidence note absent");
                 assert((await decision.locator("[data-b52-score-status]").textContent()).includes("These are evidence counts, not scores"),"Evidence coverage confused with a rating");
-                assert(await page.locator(".vm16-gauge.vm16-unrated").count()===1,"Conditional B44 price unlocked a numeric VM");
+                assert(await page.locator("#s5-vm .vm16-pair").count()===1,"Full B52 Value Matrix card missing");
+                assert(await page.locator("#s5-vm .vm--cross, #s5-vm .vm-cross-body").count()===0,"Legacy cross-brand scoring renderer still active");
+                const vmGauges=page.locator("#s5-vm .vm16-gauge");
+                assert(await vmGauges.count()===1,"Expected one Value Matrix score gauge");
+                assert(await vmGauges.locator("b").textContent()==="—","Numerical VM displayed without approved evidence");
+                assert(await vmGauges.getAttribute("aria-label")==="Value Matrix score awaiting validation","Pending VM status incorrect");
+                assert(await page.locator("#s5-vm .vm16-gauge:not(.vm16-unrated)").count()===0,"Conditional B44 price unlocked a numeric VM");
 
                 assert(await page.locator(".s5-v16-orbit.is-unscored").count()===1,"Unvalidated verdict score promoted");
 
@@ -1052,6 +1103,18 @@ jobs:
                 await shot(page,"b52-two-alternatives");
                 return "GL/VM/combined all pending; pair-specific readiness; B51 guidance remains visible";
               });
+              await test("B52 unified VM for Apple and Samsung alternatives",async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match","US",{model:"google-pixel-10-pro",compare:"iphone17-pro,SAMSUNG-GALAXYS25ULTRA",prio:"camera,battery,storage"}),"[data-b52-score-status]");
+                const cards=page.locator("#s5-vm .vm16-pair");
+                assert(await cards.count()===2,"Expected two full guarded VM cards for Apple and Samsung alternatives");
+                assert(await page.locator("#s5-vm .vm--cross, #s5-vm .vm-cross-body").count()===0,"Legacy cross-brand renderer remains");
+                for(let i=0;i<2;i++){
+                  assert(await cards.nth(i).locator(".vm16-gauge.vm16-unrated").count()===1,"Unvalidated VM published");
+                  assert(await cards.nth(i).locator(".vm16-area-button").count()===4,"Four locked VM assessment areas missing");
+                  assert(await cards.nth(i).locator(".vm16-gauge b").textContent()==="—","Missing evidence treated as a score");
+                }
+                return "Both Apple/Samsung comparisons use the same 40/25/25/10 guarded VM methodology";
+              });
               const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
               for(const [name,route,ready] of [
                 ["gallery",gallery,"[data-card]"],
@@ -1131,7 +1194,7 @@ jobs:
           git add -N -- src/lib/scoreAssessmentB52.ts
           expected=$(printf '%s\n' "${files[@]}" | sort)
           actual=$(git diff --name-only | sort)
-          if [[ -n "$actual" ]]; then test "$actual" = "$expected"; fi
+          if [[ -n "$actual" && "$actual" != "$expected" ]]; then test "$actual" = "src/pages/phones/reviews/verdict/index.astro"; fi
           git diff -- "${files[@]}" > B52-source-changes.patch
       - uses: actions/upload-artifact@v4
         with:
@@ -1148,10 +1211,11 @@ jobs:
             exit 0
           fi
           expected=$(printf '%s\n' "${files[@]}" | sort)
-          test "$(git diff --name-only | sort)" = "$expected"
+          actual=$(git diff --name-only | sort)
+          if [[ "$actual" != "$expected" ]]; then test "$actual" = "src/pages/phones/reviews/verdict/index.astro"; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- "${files[@]}"
-          test "$(git diff --cached --name-only | sort)" = "$expected"
-          git commit -m "ONOCRA B52: validate GL VM and composite score evidence gates"
+          test "$(git diff --cached --name-only | sort)" = "$actual"
+          git commit -m "ONOCRA B52: unify Value Matrix and validate GL VM scoring evidence"
           git push origin HEAD:main
