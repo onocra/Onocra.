@@ -1,4 +1,4 @@
-/* DP07 progressive enhancement: nothing stored or tracked. */
+/* DP07 V2: page-only interaction. Only an explicitly saved calendar date is stored locally; no tracking. */
 (() => {
   const root = document.querySelector("[data-digital-parenting]");
   if (!root || root.dataset.dpReady) return;
@@ -14,29 +14,36 @@
   const support = dlg && typeof dlg.showModal === "function";
   function restore(focus = true) {
     if (!active) return;
-    const {details, content, trigger} = active;
+    const {details, content, origin} = active;
     active = null;
     details.appendChild(content);
     details.open = false;
-    if (focus && trigger?.isConnected) trigger.focus({preventScroll:true});
+    if (focus) {
+      if(origin.trigger?.isConnected) origin.trigger.focus({preventScroll:true});
+      const position = () => window.scrollTo({left:origin.x,top:origin.y,behavior:"instant"});
+      position();
+      requestAnimationFrame(()=>{if(!active)position();});
+    }
   }
   function close(focus = true) {
     if (dlg?.open) dlg.close();
     restore(focus);
   }
-  function openReading(details, trigger, target) {
+  function openReading(details, trigger, target, inheritedOrigin) {
     const summary = details?.querySelector(":scope > summary");
     const content = details?.querySelector(":scope > .dp-reading-content");
     if (!support || !summary || !content) return false;
+    const origin = inheritedOrigin || active?.origin || {trigger:trigger || summary,x:window.scrollX,y:window.scrollY};
     if (active) close(false);
     title.textContent = summary.textContent.trim();
-    active = {details, content, trigger:trigger || summary};
+    active = {details, content, origin};
+    root.querySelectorAll("video").forEach(video=>video.pause());
     details.open = true;
     body.replaceChildren(content);
     dlg.showModal();
     body.scrollTop = 0;
     if (target && target !== details) requestAnimationFrame(() => {
-      if (dlg.open && body.contains(target)) target.scrollIntoView({block:"start"});
+      if (dlg.open && body.contains(target)) target.scrollIntoView({block:"start",behavior:"instant"});
     });
     one("[data-dp-close]")?.focus({preventScroll:true});
     return true;
@@ -51,6 +58,7 @@
   const query = one("[data-dp-query]");
   const age = one("[data-dp-age]");
   const reset = one("[data-dp-reset]");
+  const searchSubmit = one("[data-dp-search-submit]");
   const topics = all("[data-dp-topic]");
   const questions = all("[data-dp-question]");
   const domains = all("[data-dp-domain-card]");
@@ -80,7 +88,8 @@
     topics.forEach(b=>b.setAttribute("aria-pressed",String(b===chosen)));
     status.textContent=count+" "+status.dataset.label;
   }
-  for(const element of [query,age,reset,...topics]) if(element) element.disabled=false;
+  for(const element of [query,age,reset,searchSubmit,...topics]) if(element) element.disabled=false;
+  on(one("[data-dp-knowledge-form]"),"submit",e=>{e.preventDefault();filterQuestions();});
   function resetFilters(){query.value="";age.value="";chosen=null;filterQuestions();}
   on(query,"input",filterQuestions);on(age,"change",filterQuestions);on(reset,"click",resetFilters);
   for(const b of topics)on(b,"click",()=>{chosen=chosen===b?null:b;filterQuestions();});
@@ -108,6 +117,7 @@
   function getTarget(hash){try{return document.getElementById(decodeURIComponent(hash.slice(1)));}catch{return null;}}
   function reveal(target, trigger, requestedDomain){
     if(!target||!root.contains(target))return false;
+    const inheritedOrigin=active?.origin;
     if(active)close(false);
     if(target.closest("[data-dp-question]")?.hidden||target.closest("[data-dp-domain-card]")?.hidden)resetFilters();
     if(target.closest("[data-policy-id]")){
@@ -120,7 +130,7 @@
     }
     for(let el=target.parentElement;el&&el!==root;el=el.parentElement)if(el.tagName==="DETAILS")el.open=true;
     const reading=target.closest("details[data-dp-reading]");
-    if(reading&&openReading(reading,trigger,target))return true;
+    if(reading&&openReading(reading,trigger,target,inheritedOrigin))return true;
     if(target.tagName==="DETAILS")target.open=true;
     target.scrollIntoView({block:"start"});
     return true;
@@ -145,5 +155,142 @@
   });
   on(window,"hashchange",()=>{if(location.hash)reveal(getTarget(location.hash));});
   if(location.hash)requestAnimationFrame(()=>reveal(getTarget(location.hash)));
-  on(document,"astro:before-swap",()=>{close(false);pause(root);abort.abort();});
+  // Header is frozen using the actual computed height, even when the German navigation wraps.
+  const header=one(".dp-header");
+  const updateHeader=()=>{if(header)root.style.setProperty("--header-height",Math.ceil(header.getBoundingClientRect().height)+"px");};
+  const headerObserver=typeof ResizeObserver==="function"&&header?new ResizeObserver(updateHeader):null;
+  if(headerObserver)headerObserver.observe(header);
+  updateHeader();on(window,"resize",updateHeader);
+  const headerSearch=one(".dp-header-search");
+  on(headerSearch,"toggle",()=>{if(headerSearch.open)one("#dp-site-search")?.focus({preventScroll:true});});
+  on(headerSearch,"keydown",event=>{if(event.key==="Escape"){headerSearch.open=false;headerSearch.querySelector("summary")?.focus();}});
+  on(root,"click",event=>{if(headerSearch?.open&&!headerSearch.contains(event.target))headerSearch.open=false;});
+
+  // Play the ONOCRA promotional clip once, muted; educational films are user-started.
+  const promo=one("[data-dp-promo-video]");
+  const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(promo&&!reducedMotion&&!navigator.connection?.saveData){
+    promo.muted=true;
+    promo.play()?.catch(()=>{}); // Browser autoplay policy can still require a visitor's Play gesture.
+  }
+  for(const video of all("video"))on(video,"play",()=>all("video").forEach(other=>{if(other!==video&&!other.paused)other.pause();}));
+
+  // Repair the existing shared signature with the tested, optimized asset, or a legible fallback.
+  const footer=document.querySelector("[data-dp-footer]");
+  const signature=footer?.querySelector("img.footer-signature");
+  if(signature){
+    const fallback=()=>{
+      const mark=document.createElement("span");
+      mark.className="dp-signature-fallback";
+      mark.textContent="O.";
+      mark.setAttribute("aria-hidden","true");
+      signature.replaceWith(mark);
+    };
+    const replacement=footer.dataset.dpSignatureSrc;
+    on(signature,"error",fallback);
+    if(replacement&&signature.getAttribute("src")!==replacement)signature.src=replacement;
+    else if(signature.complete&&signature.naturalWidth===0)fallback();
+  }
+
+  // Review dates come from DP03/DP04, not invented event announcements.
+  const calendar=one("[data-dp-calendar]");
+  if(calendar){
+    const german=root.dataset.dpLang==="de";
+    const tr=(en,de)=>german?de:en;
+    const locale=german?"de-DE":"en-GB";
+    const storageKey="onocra:dp:family-check-in:v1";
+    const reviewEntries=[...calendar.querySelectorAll("[data-dp-review-date]")].map(row=>({
+      date:row.dataset.dpReviewDate,
+      title:tr("ONOCRA editorial review","ONOCRA redaktionelle Prüfung"),
+      description:row.dataset.policyCount+" "+tr("policy records","Regeleinträge")+" · "+row.dataset.questionCount+" "+tr("guides","Ratgeber")
+    }));
+    const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||"")&&!Number.isNaN(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
+    const dateKey=(year,month,day)=>String(year).padStart(4,"0")+"-"+String(month+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+    const current=new Date();
+    const today=dateKey(current.getFullYear(),current.getMonth(),current.getDate());
+    let saved="";
+    try{const value=localStorage.getItem(storageKey);if(validDate(value)&&value>="1900-01-01"&&value<="2100-12-31")saved=value;}catch{}
+    const field=calendar.querySelector("[data-dp-family-date]");
+    const save=calendar.querySelector("[data-dp-family-save]");
+    const download=calendar.querySelector("[data-dp-family-download]");
+    const clear=calendar.querySelector("[data-dp-family-clear]");
+    const reviewDownload=calendar.querySelector("[data-dp-reviews-download]");
+    const status=calendar.querySelector("[data-dp-calendar-status]");
+    const monthBox=calendar.querySelector("[data-dp-calendar-month]");
+    const days=calendar.querySelector("[data-dp-cal-days]");
+    const monthTitle=calendar.querySelector("[data-dp-cal-title]");
+    const previous=calendar.querySelector("[data-dp-cal-prev]");
+    const next=calendar.querySelector("[data-dp-cal-next]");
+    const byDate=new Map(reviewEntries.filter(e=>validDate(e.date)).map(e=>[e.date,e]));
+    const firstDate=saved||today;
+    let year=Number(firstDate.slice(0,4)),month=Number(firstDate.slice(5,7))-1;
+    const announce=(en,de)=>{status.textContent=tr(en,de);};
+    function controls(){
+      field.disabled=false;save.disabled=!validDate(field.value);download.disabled=!validDate(field.value);
+      clear.disabled=!saved;reviewDownload.disabled=byDate.size===0;
+    }
+    function draw(){
+      const first=new Date(Date.UTC(year,month,1));
+      monthTitle.textContent=new Intl.DateTimeFormat(locale,{month:"long",year:"numeric",timeZone:"UTC"}).format(first);
+      days.replaceChildren();
+      for(let day=0;day<7;day++){
+        const label=document.createElement("span");label.className="dp-day-name";
+        label.textContent=new Intl.DateTimeFormat(locale,{weekday:"short",timeZone:"UTC"}).format(new Date(Date.UTC(2024,0,1+day)));days.append(label);
+      }
+      const empty=(first.getUTCDay()+6)%7;
+      for(let i=0;i<empty;i++){const blank=document.createElement("span");blank.setAttribute("aria-hidden","true");days.append(blank);}
+      const end=new Date(Date.UTC(year,month+1,0)).getUTCDate();
+      for(let day=1;day<=end;day++){
+        const key=dateKey(year,month,day),el=document.createElement("span"),review=byDate.get(key);
+        el.className="dp-cal-day";el.textContent=String(day);
+        let description=new Intl.DateTimeFormat(locale,{dateStyle:"long",timeZone:"UTC"}).format(new Date(key+"T00:00:00Z"));
+        if(review){el.classList.add("dp-cal-review");description+=" — "+review.title+": "+review.description;}
+        if(key===saved){el.classList.add("dp-cal-family");description+=" — "+tr("Saved family check-in","Gespeichertes Familiengespräch");}
+        if(key===today)el.classList.add("dp-cal-today");
+        el.title=description;el.setAttribute("aria-label",description);days.append(el);
+      }
+      previous.disabled=year<=1900&&month===0;next.disabled=year>=2100&&month===11;
+    }
+    function shift(delta){const date=new Date(Date.UTC(year,month+delta,1));year=date.getUTCFullYear();month=date.getUTCMonth();draw();}
+    const familyEvent=date=>({date,title:tr("Family digital check-in — ONOCRA","Digitales Familiengespräch — ONOCRA"),description:tr("Talk together about online experiences, safety, privacy and your family agreement. See ONOCRA Digital Parenting.","Gemeinsam über Online-Erfahrungen, Sicherheit, Privatsphäre und Familienvereinbarung sprechen.")});
+    const escapeICS=value=>String(value||"").replace(/\\/g,"\\\\").replace(/\r?\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
+    function foldICS(line){
+      const encoder=new TextEncoder();let result="",part="",bytes=0;
+      for(const char of line){const size=encoder.encode(char).length;if(bytes+size>75){result+=part+"\r\n";part=" ";bytes=1;}part+=char;bytes+=size;}
+      return result+part;
+    }
+    function exportICS(entries,fileName,prefix){
+      const stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+      const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//ONOCRA.TECH//Digital Parenting//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+      for(const event of entries.filter(e=>validDate(e.date))){
+        const nextDay=new Date(event.date+"T00:00:00Z");nextDay.setUTCDate(nextDay.getUTCDate()+1);
+        lines.push("BEGIN:VEVENT","UID:"+prefix+"-"+event.date+"@onocra.com","DTSTAMP:"+stamp,
+          "DTSTART;VALUE=DATE:"+event.date.replace(/-/g,""),"DTEND;VALUE=DATE:"+nextDay.toISOString().slice(0,10).replace(/-/g,""),
+          "SUMMARY:"+escapeICS(event.title),"DESCRIPTION:"+escapeICS(event.description),
+          "URL:"+(german?"https://onocra.com/de/digital-parenting/":"https://onocra.com/digital-parenting/"),"END:VEVENT");
+      }
+      lines.push("END:VCALENDAR");
+      const url=URL.createObjectURL(new Blob([lines.map(foldICS).join("\r\n")+"\r\n"],{type:"text/calendar;charset=utf-8"}));
+      const anchor=document.createElement("a");anchor.href=url;anchor.download=fileName;document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    }
+    field.min="1900-01-01";field.max="2100-12-31";field.value=saved;
+    const inRange=value=>validDate(value)&&value>=field.min&&value<=field.max;
+    function updateControls(){controls();save.disabled=download.disabled=!inRange(field.value);}
+    on(field,"input",updateControls);
+    on(previous,"click",()=>shift(-1));on(next,"click",()=>shift(1));
+    on(save,"click",()=>{
+      if(!inRange(field.value))return;
+      try{
+        localStorage.setItem(storageKey,field.value);saved=field.value;
+        year=Number(saved.slice(0,4));month=Number(saved.slice(5,7))-1;draw();updateControls();
+        announce("Date saved on this device: "+saved,"Datum auf diesem Gerät gespeichert: "+saved);
+      }catch{announce("This browser could not save the date. You can still download it.","Dieser Browser konnte das Datum nicht speichern. Sie können es trotzdem herunterladen.");}
+    });
+    on(download,"click",()=>{if(inRange(field.value))exportICS([familyEvent(field.value)],"onocra-family-check-in.ics","family-check-in");});
+    on(clear,"click",()=>{try{localStorage.removeItem(storageKey);saved="";field.value="";draw();updateControls();announce("Saved date cleared.","Gespeichertes Datum gelöscht.");}catch{announce("This browser could not clear the saved date.","Dieser Browser konnte das gespeicherte Datum nicht löschen.");}});
+    on(reviewDownload,"click",()=>exportICS([...byDate.values()],"onocra-editorial-review-calendar.ics","editorial-review"));
+    if(saved)announce("Saved on this device: "+saved,"Auf diesem Gerät gespeichert: "+saved);
+    monthBox.hidden=false;draw();updateControls();
+  }
+  on(document,"astro:before-swap",()=>{close(false);pause(root);headerObserver?.disconnect();abort.abort();});
 })();
