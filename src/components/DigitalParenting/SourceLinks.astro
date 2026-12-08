@@ -9,8 +9,10 @@ interface Source {
 interface Props {
   sources: Source[];
   label: string;
+  grouped?: boolean;
+  lang?: "en" | "de";
 }
-const { sources, label } = Astro.props;
+const { sources, label, grouped = false, lang = "en" } = Astro.props;
 const valid = sources.filter((s) => {
   try {
     const u = new URL(s.url);
@@ -19,20 +21,40 @@ const valid = sources.filter((s) => {
     return false;
   }
 });
+// The editorial directory groups by institution; inline citations preserve original order.
+const unique = [...new Map(valid.map(source => [source.url, source])).values()];
+const institutions = [...new Set(unique.map(source => source.institution))]
+  .sort((a,b) => a.localeCompare(b,lang));
 ---
 {valid.length > 0 && (
-  <div class="dp-source-links">
-    <strong>{label}</strong>
-    <ul>
-      {valid.map((source) => (
-        <li>
-          <a href={source.url} target="_blank" rel="noopener noreferrer">
-            {source.institution} — <span>{source.title}</span>
-            {source.published ? ` (${source.published})` : ""}
-            <span aria-hidden="true"> ↗</span>
-          </a>
-        </li>
-      ))}
-    </ul>
+  <div class:list={["dp-source-links",{"dp-sources-grouped":grouped}]}>
+    {grouped ? institutions.map(institution => (
+      <div class="dp-source-institution">
+        <h5>{institution}</h5>
+        <ul>
+          {unique.filter(source=>source.institution===institution).sort((a,b)=>a.title.localeCompare(b.title,lang)).map(source=>(
+            <li>
+              <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}<span aria-hidden="true"> ↗</span></a>
+              {(source.verifiedOn || source.published) && <small class="dp-source-date">{source.verifiedOn ? (lang==="de"?"Geprüft: ":"Verified: ")+source.verifiedOn : (lang==="de"?"Veröffentlicht: ":"Published: ")+source.published}</small>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )) : (
+      <>
+        <strong>{label}</strong>
+        <ul>
+          {valid.map((source) => (
+            <li>
+              <a href={source.url} target="_blank" rel="noopener noreferrer">
+                {source.institution} — <span>{source.title}</span>
+                {source.published ? ` (${source.published})` : ""}
+                <span aria-hidden="true"> ↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
   </div>
 )}
