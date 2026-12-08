@@ -216,16 +216,25 @@ jobs:
                   const href=new URL(await next.getAttribute("href"),origin);
                   assert(href.searchParams.get("model")===id,"Primary identity lost");
                   assert(href.searchParams.get("region")==="DE","Selected market lost");
+                  // The manual comparison selector is inside an initially collapsed
+                  // native details element. Open its actual summary like a visitor.
+                  const manualPanel=page.locator("#s4-comparison-controls details.s4-manual-compare");
+                  await manualPanel.waitFor({state:"attached",timeout:10000});
+                  const manualSummary=manualPanel.locator("summary");
+                  await manualSummary.waitFor({state:"visible",timeout:10000});
+                  if(await manualPanel.getAttribute("open")===null) await manualSummary.click();
                   const manual=page.locator("#s4-manual-model");
+                  await manual.waitFor({state:"visible",timeout:10000});
                   const choices=await vals(page,"#s4-manual-model");
                   if(choices.length && await manual.isEnabled()){
                     await manual.selectOption(choices[0]);
                     await page.locator("#s4-manual-add").click();
                     const handoff=new URL(await next.getAttribute("href"),origin);
                     assert((handoff.searchParams.get("compare")||"").split(",").includes(choices[0]),"Comparison identity lost");
-                  } else result("CHECK","Step 4 manual comparison selector","No enabled comparison choice for selected example");
+                    assert(handoff.searchParams.get("model")===id && handoff.searchParams.get("region")==="DE","Primary identity or market lost after adding comparison");
+                  } else throw Error("No enabled alternative in opened manual comparison selector");
                   await shot(page,"step4-selection");
-                  return id+" → "+href.pathname;
+                  return id+" + "+choices[0]+" → "+href.pathname;
                 });
               }
               // Three routes, six brand identities, all three currencies.
