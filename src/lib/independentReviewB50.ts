@@ -1,3 +1,4 @@
+// ONOCRA_B51_REVIEW_CONTEXT — qualitative context only; original data gate unchanged.
 // ONOCRA B50 — source-attributed narrative only. No review-derived score or verdict.
 import rawReviews from "../data/phones/otherPhoneReviewsB45.json";
 
@@ -66,7 +67,7 @@ export function renderB50IndependentReviews(models:readonly Model[],t:Localize):
   const dates:Record<Review["reviewDateType"],[string,string]>={published:["Published","Veröffentlicht"],updated:["Article updated","Artikel aktualisiert"],tested:["Test date","Testdatum"]};
   return `<section class="tp-synopsis" data-no-translate>
     <p class="tp-summary">${t("Independent editorial and test evidence · selected phones","Unabhängige redaktionelle Berichte und Tests · ausgewählte Smartphones")}</p>
-    <p class="tp-caution">${t("These are attributed observations from the reviewed variant at the documented date, not a regional availability promise or a direct comparison test. They do not determine the ONOCRA verdict or numerical scores.","Dies sind zugeordnete Beobachtungen zur getesteten Variante am dokumentierten Datum, keine Zusage regionaler Verfügbarkeit und kein direkter Vergleichstest. Sie bestimmen weder das ONOCRA-Urteil noch eine Zahlenwertung.")}</p>
+    <p class="tp-caution">${t("These are attributed observations from the reviewed variant at the documented date, not a regional availability promise or a direct comparison test. They inform qualitative guidance as attributed context only; they do not establish a head-to-head winner or approve numerical scores.","Dies sind zugeordnete Beobachtungen zur getesteten Variante am dokumentierten Datum, keine Zusage regionaler Verfügbarkeit und kein direkter Vergleichstest. Sie dienen nur als zugeordneter Kontext für qualitative Orientierung; sie belegen keinen direkten Sieger und geben keine Zahlenwertung frei.")}</p>
     ${targets.map(m=>{
       const r=b50ReviewFor(m);
       if(!r)return `<article class="tp-model"><h3>${esc(m.name)}</h3><p>${t("No approved independent summary is available for this model yet.","Für dieses Modell liegt noch keine freigegebene unabhängige Zusammenfassung vor.")}</p></article>`;

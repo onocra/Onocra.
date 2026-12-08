@@ -26,7 +26,9 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   import { b44Today, b44TrackFor } from "../../../../lib/b44Pricing";
   import { b44VerdictAssessment, b44VerdictStorage, b44VerdictPair,
     b44StorageLabel, b44VerdictMoney } from "../../../../lib/b44VerdictPricing";
-  import { qualitativePhoneVerdict } from "../../../../lib/qualitativePhoneVerdict";
+  // ONOCRA_B51_VERDICT_VALIDATION — qualitative guidance only.
+  import { reviewsForModel } from "../../../../lib/qualitativePhoneVerdict";
+  import { qualitativePhoneVerdictB51, b51ManufacturerField, renderB51ReviewContext, renderB51PriorityContext } from "../../../../lib/qualitativePhoneVerdictB51";
   import { buildThirdPartySynopsis } from "../../../../lib/thirdPartySynopsis";
   // ONOCRA_B50_INDEPENDENT_REVIEWS — independent narrative only; no verdict-score inputs.
   import { isB50ReviewModel, b50ReviewFor, renderB50IndependentReviews } from "../../../../lib/independentReviewB50";
@@ -402,8 +404,9 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       const validatedValue=vmVerifiedVerdict(primary,other,price,vmTotal(primary,other),glIndexScore(primary,other));
       const ready=scores.total!==null && !!validatedValue;
       const circle=ready?Math.max(0,Math.min(100,scores.total as number)):0;
-      const editorial=qualitativePhoneVerdict({primary,alternative:other,region:state.region,referencePair:b44Pair(primary,other),
-        condition:state.priceCondition??'new',priorities:vmPriorityOrder,buying,budget:state.budget,field:glField});
+      const editorial=qualitativePhoneVerdictB51({primary,alternative:other,region:state.region,referencePair:b44Pair(primary,other),
+        priorities:vmPriorityOrder,buying,budget:state.budget,field:glField,today:b44Today(),
+        reviewFor:b50ReviewFor,legacyFor:reviewsForModel});
       const buyerResult=ready
         ? buying ? safeText(validatedValue.verdict,190) : 'Reviewed comparison ready for your technical assessment'
         : b30Text(editorial.headline.en,editorial.headline.de);
@@ -411,7 +414,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
         ? buying ? safeText(validatedValue.takeaway,560)
           : `The reviewed evidence provides a technical and value comparison for ${safeText(primary.name,55)} and ${safeText(other.name,55)}. The detailed GL and VM reports explain the differences and price context.`
         : b30Text(editorial.advice.en,editorial.advice.de);
-      const evidenceSummary=`<div class="b32-verdict-evidence" data-no-translate>
+      const evidenceSummary=`<div class="b32-verdict-evidence" data-b51-verdict data-no-translate>
         <p class="b32-verdict-scope">${b30Text(editorial.scope.en,editorial.scope.de)}</p>
         <section><h4>${b30Text('GL · documented differences','GL · dokumentierte Unterschiede')}</h4>
           ${editorial.facts.length?editorial.facts.map(f=>`<div class="b32-gl-fact"><strong>${b30Text(f.label.en,f.label.de)}</strong>
@@ -420,10 +423,11 @@ import { appleRegionalData } from "@/data/appleRegionalData";
             <a href="${esc(f.a.source)}" target="_blank" rel="noopener noreferrer">${b30Text('Primary source','Quelle Hauptmodell')} ↗</a> · <a href="${esc(f.b.source)}" target="_blank" rel="noopener noreferrer">${b30Text('Alternative source','Quelle Alternative')} ↗</a></div>`).join(''):`<p>${b30Text('No distinct like-for-like specification is established in the available fields.','Keine eindeutigen Unterschiede in den verfügbaren vergleichbaren Angaben belegt.')}</p>`}
         </section>
         <section><h4>${b30Text('VM · price and value','VM · Preis und Nutzen')}</h4><p>${b30Text(editorial.priceText.en,editorial.priceText.de)}</p></section>
-        <section><h4>${b30Text('Independent reviews used in verdict · '+editorial.coverage+'/2 models','Im Urteil verwendete unabhängige Tests · '+editorial.coverage+'/2 Modelle')}</h4>
-          ${editorial.sources.map(r=>`<p><strong>${safeText(r.model.name,75)}:</strong> ${r.review&&r.finding?`${b30Text(r.finding.finding,r.finding.findingDe??r.finding.finding)} ${r.caveat?b30Text('Caution: '+r.caveat.finding,'Zu beachten: '+(r.caveat.findingDe??r.caveat.finding)):''} <a href="${esc(r.review.articleUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.review.publisher==='notebookcheck'?'Notebookcheck':r.review.publisher==='which'?'Which?':r.review.publisher==='pcmag'?'PCMag':'Consumer Reports')} ↗</a>` : (b50ReviewFor(r.model)?b30Text('Source-checked review available in section 6; not yet used in the verdict.','Quellengeprüfter Test in Abschnitt 6 verfügbar; noch nicht im Urteil verwendet.'):b30Text('No checked review in this source panel.','Kein geprüfter Test in dieser Quellengruppe.'))}</p>`).join('')}
+        <section><h4>${b30Text('Attributed review context · '+editorial.coverage+'/2 models','Zugeordneter Testkontext · '+editorial.coverage+'/2 Modelle')}</h4>
+          ${renderB51ReviewContext(editorial,b30Text)}
           <small>${b30Text('Separate review findings are not a head-to-head benchmark. Full source details in Independent reviews below.','Einzeltests sind kein direkter Vergleichstest. Vollständige Quellenangaben unten bei Unabhängige Tests.')}</small>
         </section>
+        ${renderB51PriorityContext(editorial,b30Text)}
       </div>`;
       const leading=vmLeadPriorities.length?vmPriorityStrip(true):`<a href="${esc(stepUrl('priorities',state))}">Choose your priorities →</a>`;
       return `<article class="s5-v16-board" aria-label="ONOCRA Verdict comparison with ${safeText(other.name,60)}">
@@ -527,10 +531,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       try{const u=new URL(evidence.source);if(u.protocol!=='https:'||!(u.hostname==='apple.com'||u.hostname.endsWith('.apple.com')))return null;}catch{return null;}
       return {...evidence,sourceType:'Apple manufacturer (published specification)'};
     }
-    const mapped:Record<string,string>={ram:'ram',storage:'storage',cameras:'cameras',battery:'battery',charging:'charging',display:'display'};
-    const item=device.specs?.[mapped[field]];
-    if(!item || item.kind==='unverified'||!item.value||!safeExternal(item.source))return null;
-    return {value:item.value,source:item.source,checkedAt:'Not recorded in current catalogue export',confidence:'not graded',sourceType:item.kind};
+    return b51ManufacturerField(device,field,state.region,b44Today());
   };
   const glNumber=(s:any,key:string):{n:number,unit:string}|null=>{
     // Research-only references may describe different screen panels, configurations or methods.
@@ -3003,6 +3004,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
 
 <style is:global>
   #verdict .b32-verdict-evidence { grid-column:1/-1; display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px; }
+  #verdict .b32-verdict-evidence>[data-b51-priorities] { grid-column:1/-1; }
   #verdict .b32-verdict-evidence>section { min-width:0;border:1px solid #a3bbae75;border-radius:9px;padding:10px;background:#ffffff85;color:#244b49;overflow-wrap:anywhere; }
   #verdict .b32-verdict-evidence h4 { font:700 13px/1.3 system-ui,sans-serif;margin:0 0 7px;color:inherit; }
   #verdict .b32-verdict-evidence p { font-size:12px;line-height:1.45;margin:0 0 8px;color:inherit; }
