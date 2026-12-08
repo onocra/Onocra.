@@ -1,0 +1,38 @@
+---
+interface Source {
+  institution: string;
+  title: string;
+  url: string;
+  published?: string;
+  verifiedOn?: string;
+}
+interface Props {
+  sources: Source[];
+  label: string;
+}
+const { sources, label } = Astro.props;
+const valid = sources.filter((s) => {
+  try {
+    const u = new URL(s.url);
+    return u.protocol === "https:" && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+});
+---
+{valid.length > 0 && (
+  <div class="dp-source-links">
+    <strong>{label}</strong>
+    <ul>
+      {valid.map((source) => (
+        <li>
+          <a href={source.url} target="_blank" rel="noopener noreferrer">
+            {source.institution} — <span>{source.title}</span>
+            {source.published ? ` (${source.published})` : ""}
+            <span aria-hidden="true"> ↗</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}
