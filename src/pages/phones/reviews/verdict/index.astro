@@ -28,6 +28,8 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     b44StorageLabel, b44VerdictMoney } from "../../../../lib/b44VerdictPricing";
   import { qualitativePhoneVerdict } from "../../../../lib/qualitativePhoneVerdict";
   import { buildThirdPartySynopsis } from "../../../../lib/thirdPartySynopsis";
+  // ONOCRA_B50_INDEPENDENT_REVIEWS — independent narrative only; no verdict-score inputs.
+  import { isB50ReviewModel, b50ReviewFor, renderB50IndependentReviews } from "../../../../lib/independentReviewB50";
   import { buildAppleGLFromEvidence, appleEvidenceSynopsis } from "../../../../lib/appleVerdictBridge";
   import { samsungPredecessor, samsungRelationship, samsungField, buildSamsungGLFromEvidence } from "../../../../lib/samsungEvidenceBridge";
 
@@ -418,8 +420,8 @@ import { appleRegionalData } from "@/data/appleRegionalData";
             <a href="${esc(f.a.source)}" target="_blank" rel="noopener noreferrer">${b30Text('Primary source','Quelle Hauptmodell')} ↗</a> · <a href="${esc(f.b.source)}" target="_blank" rel="noopener noreferrer">${b30Text('Alternative source','Quelle Alternative')} ↗</a></div>`).join(''):`<p>${b30Text('No distinct like-for-like specification is established in the available fields.','Keine eindeutigen Unterschiede in den verfügbaren vergleichbaren Angaben belegt.')}</p>`}
         </section>
         <section><h4>${b30Text('VM · price and value','VM · Preis und Nutzen')}</h4><p>${b30Text(editorial.priceText.en,editorial.priceText.de)}</p></section>
-        <section><h4>${b30Text('Independent reviews · '+editorial.coverage+'/2 models','Unabhängige Tests · '+editorial.coverage+'/2 Modelle')}</h4>
-          ${editorial.sources.map(r=>`<p><strong>${safeText(r.model.name,75)}:</strong> ${r.review&&r.finding?`${b30Text(r.finding.finding,r.finding.findingDe??r.finding.finding)} ${r.caveat?b30Text('Caution: '+r.caveat.finding,'Zu beachten: '+(r.caveat.findingDe??r.caveat.finding)):''} <a href="${esc(r.review.articleUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.review.publisher==='notebookcheck'?'Notebookcheck':r.review.publisher==='which'?'Which?':r.review.publisher==='pcmag'?'PCMag':'Consumer Reports')} ↗</a>` : b30Text('No checked review in this source panel.','Kein geprüfter Test in dieser Quellengruppe.')}</p>`).join('')}
+        <section><h4>${b30Text('Independent reviews used in verdict · '+editorial.coverage+'/2 models','Im Urteil verwendete unabhängige Tests · '+editorial.coverage+'/2 Modelle')}</h4>
+          ${editorial.sources.map(r=>`<p><strong>${safeText(r.model.name,75)}:</strong> ${r.review&&r.finding?`${b30Text(r.finding.finding,r.finding.findingDe??r.finding.finding)} ${r.caveat?b30Text('Caution: '+r.caveat.finding,'Zu beachten: '+(r.caveat.findingDe??r.caveat.finding)):''} <a href="${esc(r.review.articleUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.review.publisher==='notebookcheck'?'Notebookcheck':r.review.publisher==='which'?'Which?':r.review.publisher==='pcmag'?'PCMag':'Consumer Reports')} ↗</a>` : (b50ReviewFor(r.model)?b30Text('Source-checked review available in section 6; not yet used in the verdict.','Quellengeprüfter Test in Abschnitt 6 verfügbar; noch nicht im Urteil verwendet.'):b30Text('No checked review in this source panel.','Kein geprüfter Test in dieser Quellengruppe.'))}</p>`).join('')}
           <small>${b30Text('Separate review findings are not a head-to-head benchmark. Full source details in Independent reviews below.','Einzeltests sind kein direkter Vergleichstest. Vollständige Quellenangaben unten bei Unabhängige Tests.')}</small>
         </section>
       </div>`;
@@ -1216,6 +1218,8 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     const vmCrux=deltaDisplay
       ? `The conditional difference between the dated reference prices is ${deltaDisplay} in ${region.label}. What you would actually pay to change phones also depends on what you get for your old phone.`
       : `We do not have matching, checked prices for both phones in ${region.label}, so we cannot yet say whether paying more would be worthwhile.`;
+    const independentModels = selected.length>1?selected:prev?[model,prev]:[model];
+    const legacyReviewIds = independentModels.filter(d=>!isB50ReviewModel(d)).map(d=>d.id);
     root.innerHTML = `${guide()}
       <section class="s5-panel s5-selected"><header class="s5-section-title"><span class="s5-num">2</span><h2>Your selected phones</h2><small>Primary model and up to two alternatives</small></header><div class="s5-phone-grid">${selected.map(modelCard).join("")}</div></section>
       <details class="s5-panel s5-verdict-panel gl14-verdict-fold" id="s5-verdict">
@@ -1233,7 +1237,8 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       ${vmReport(model,selected.slice(1),prev)}
       <details class="s5-panel b32-independent" id="s5-independent">
         <summary class="s5-report-title"><span class="s5-num">6</span><h2 data-no-translate>${b30Text('Independent reviews','Unabhängige Tests')}</h2><span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span></summary>
-        ${buildThirdPartySynopsis({modelIds:selected.length>1?selected.map(d=>d.id):prev?[model.id,prev.id]:[model.id],devices:devs,region:state.region,route:buying?'choose':'explore'})}
+        ${legacyReviewIds.length?buildThirdPartySynopsis({modelIds:legacyReviewIds,devices:devs,region:state.region,route:buying?'choose':'explore'}):''}
+        ${renderB50IndependentReviews(independentModels,b30Text)}
       </details>
       ${footer()}`;
   }
