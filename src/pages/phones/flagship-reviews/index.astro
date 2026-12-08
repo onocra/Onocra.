@@ -1,7 +1,7 @@
 ---
 // REPLACE: src/pages/phones/flagship-reviews/index.astro
-// ONOCRA flagship review studio V4.1 — approved V4 with targeted hero, social and navigation polish.
-// Existing V1.1 feedback API and D1 remain unchanged; email integration is on hold.
+// ONOCRA flagship review studio V4.2 — V4.1 layout retained; bilingual email confirmation copy.
+// Compatible with V1.2 feedback API and D1. Email activation is controlled by the server.
 // German route continues to import this page. Feedback requires deployed D1 API.
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { existsSync, readFileSync } from "node:fs";
@@ -428,7 +428,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
           <form class="fr-feedback" method="post" action="/api/review-feedback" data-fr-form data-fr-kind="subscribe">
             <label for="fr-email">{t("Email address","E-Mail-Adresse")}</label>
             <input id="fr-email" type="email" name="email" maxlength="254" autocomplete="email" required placeholder={t("Your email address","Ihre E-Mail-Adresse")}/>
-            <label class="fr-consent"><input type="checkbox" name="consent" required/><span>{t("I am 18 or older and would like to request ONOCRA email updates. My address will be held separately pending email confirmation; no mailing starts until confirmation is available.","Ich bin mindestens 18 Jahre alt und möchte ONOCRA-Updates anfragen. Meine E-Mail-Adresse wird getrennt bis zur Bestätigung gespeichert; der Versand beginnt erst nach Bestätigung.")}</span></label>
+            <label class="fr-consent"><input type="checkbox" name="consent" required/><span>{t("I am 18 or older and request ONOCRA.TECH review and technology updates. My email address is stored separately. I will not receive updates until I confirm my email address, and I can unsubscribe at any time.","Ich bin mindestens 18 Jahre alt und möchte ONOCRA.TECH-Updates zu Reviews und Technik erhalten. Meine E-Mail-Adresse wird getrennt gespeichert. Ich erhalte Updates erst nach Bestätigung meiner E-Mail-Adresse und kann mich jederzeit abmelden.")}</span></label>
             <button type="submit" class="fr-btn fr-teal" data-fr-submit disabled>{t("Request subscription","Abonnement anfragen")} →</button>
             <p class="fr-note" data-fr-ready role="status">{t("Checking subscription service…","Abonnementdienst wird geprüft…")}</p>
             <output class="fr-output" aria-live="polite" hidden></output>
@@ -644,7 +644,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
           }
           form.reset();
           updateCounts();
-          show(form,kind==="subscribe"?msg("Subscription request recorded. Email delivery is not yet confirmed.","Abonnementanfrage gespeichert. Der E-Mail-Versand ist noch nicht bestätigt."):kind==="poll"?msg("Thank you — your vote has been saved pending validation.","Danke — Ihre Stimme wurde zur Prüfung gespeichert."):msg("Thank you — your feedback has been saved for moderation.","Danke — Ihr Feedback wurde zur Moderation gespeichert."));
+          show(form,kind==="subscribe"?(data.emailDelivery==="available"?msg("If eligible, check your inbox and spam folder for a confirmation email. No updates until you confirm. If necessary, retry after 15 minutes.","Falls möglich, prüfen Sie Ihren Posteingang und Spam-Ordner auf eine Bestätigungs-E-Mail. Updates erhalten Sie erst nach Bestätigung. Bei Bedarf versuchen Sie es nach 15 Minuten erneut."):msg("Subscription request recorded. Email confirmation is not yet available.","Abonnementanfrage gespeichert. Die E-Mail-Bestätigung ist noch nicht verfügbar.")):kind==="poll"?msg("Thank you — your vote has been saved pending validation.","Danke — Ihre Stimme wurde zur Prüfung gespeichert."):msg("Thank you — your feedback has been saved for moderation.","Danke — Ihr Feedback wurde zur Moderation gespeichert."));
         }catch{
           if(!signal.aborted)show(form,msg("We could not confirm that your submission was saved. Please try again later.","Die Speicherung konnte nicht bestätigt werden. Bitte versuchen Sie es später erneut."));
         }finally{if(!signal.aborted)submit.disabled=!ready;}
