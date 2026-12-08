@@ -1,0 +1,52 @@
+---
+import SourceLinks from "./SourceLinks.astro";
+type Language = "en" | "de";
+interface Bilingual { en: string; de: string; }
+interface Source { institution: string; title: string; url: string; published?: string; }
+interface Question {
+  id: string;
+  slug: string;
+  ageGroups: string[];
+  priority: string;
+  sourceIds: string[];
+  relatedPolicyIds: string[];
+  relatedStatisticsIds: string[];
+  helpPolicyIds: string[];
+  verifiedOn: string;
+  reviewDueOn: string;
+  copy: Record<Language, {question: string; shortAnswer: string; actions: string[]; importantNote: string}>;
+}
+interface Props {
+  q: Question;
+  lang: Language;
+  aliases: string[];
+  labels: Record<string, Bilingual>;
+  ageLabels: Record<string, Bilingual>;
+  sources: Record<string, Source>;
+  policyTitles: Record<string, string>;
+  statisticTitles: Record<string, string>;
+}
+const {q, lang, aliases, labels, ageLabels, sources, policyTitles, statisticTitles} = Astro.props;
+const t = (en: string, de: string) => lang === "de" ? de : en;
+const copy = q.copy[lang];
+const age = q.ageGroups.map((id) => ageLabels[id]?.[lang] ?? id).join(" · ");
+const refs = q.sourceIds.map((id) => sources[id]).filter(Boolean);
+---
+<details id={`qa-${q.slug}`} class="dp-question dp-reading" data-dp-reading data-dp-question data-question-id={q.id} data-ages={q.ageGroups.join(" ")} data-aliases={aliases.join(" ")} data-priority={q.priority}>
+  <summary>
+    <span>{copy.question}</span>
+    <span class="dp-chevron" aria-hidden="true">›</span>
+  </summary>
+  <div class="dp-reading-content">
+    <p class="dp-age-note">{age}</p>
+    <p>{copy.shortAnswer}</p>
+    <h3>{labels.actions[lang]}</h3>
+    <ol class="dp-actions">{copy.actions.map((item) => <li>{item}</li>)}</ol>
+    <div class="dp-important"><strong>{labels.importantNote[lang]}</strong><p>{copy.importantNote}</p></div>
+    {q.priority === "urgent" && <p><a href="#urgent-help">{labels.regionalHelp[lang]} →</a></p>}
+    {q.relatedPolicyIds.length > 0 && <section class="dp-reading-ref"><h3>{labels.regionalPolicy[lang]}</h3><ul>{q.relatedPolicyIds.map((id) => <li><a href={`#policy-${id.toLowerCase()}`}>{policyTitles[id]}</a></li>)}</ul></section>}
+    {q.relatedStatisticsIds.length > 0 && <section class="dp-reading-ref"><h3>{labels.relatedEvidence[lang]}</h3><ul>{q.relatedStatisticsIds.map((id) => <li><a href={`#stat-${id.toLowerCase()}`}>{statisticTitles[id]}</a></li>)}</ul></section>}
+    <SourceLinks sources={refs} label={labels.sources[lang]} />
+    <p class="dp-date">{t("Last checked", "Zuletzt geprüft")}: {q.verifiedOn} · {t("Review due", "Nächste Prüfung")}: {q.reviewDueOn}</p>
+  </div>
+</details>
