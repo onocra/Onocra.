@@ -1,0 +1,248 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import PhonesFooter from "@/components/Phones/Footer.astro";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import statistics from "@/data/ONOCRA_DP02_Regional_Parenting_Statistics_V1.json";
+import policies from "@/data/ONOCRA_DP03_Regional_Parenting_Policies_V1.json";
+import knowledge from "@/data/ONOCRA_DP04_Digital_Parenting_Knowledge_Base_V1.json";
+import seo from "@/data/ONOCRA_DP05_SEO_Regional_Discoverability_V1.json";
+import { DP07_REVIEW_APPROVED } from "@/data/ONOCRA_DP07_Release";
+import SourceLinks from "./SourceLinks.astro";
+import ParentingQuestion from "./ParentingQuestion.astro";
+import ParentingMotion from "./ParentingMotion.astro";
+import "./parenting.css";
+
+type Language = "en" | "de";
+type Domain = "phones" | "internet" | "computers" | "security";
+type Market = "GB" | "DE" | "US";
+type Source = { institution: string; title: string; url: string; published?: string; method?: string };
+interface Props { lang: Language }
+const { lang } = Astro.props;
+const t = (en: string, de: string) => lang === "de" ? de : en;
+const href = (path: string) => getRelativeLocaleUrl(lang,path.replace(/^\//,""));
+const page = seo.pages[lang];
+const canonical = new URL(href("digital-parenting/"),Astro.site ?? Astro.url).href;
+const ds = ["phones","internet","computers","security"] as const;
+const markets = ["GB","DE","US"] as const;
+const label = knowledge.display.labels;
+const ages = knowledge.display.ageLabels;
+const qs = knowledge.records;
+const ps = policies.records;
+const stats = statistics.records;
+const ss = statistics.sources as Record<string,Source>;
+const sp = policies.sources as Record<string,Source>;
+const sk = knowledge.sources as Record<string,Source>;
+const pTitles = Object.fromEntries(ps.map(r=>[r.id,r.copy[lang].title]));
+const sTitles = Object.fromEntries(stats.map(r=>[r.id,r.copy[lang]]));
+const sById = Object.fromEntries(stats.map(r=>[r.id,r]));
+const pById = Object.fromEntries(ps.map(r=>[r.id,r]));
+const tpById = Object.fromEntries(seo.topics.map(r=>[r.questionId,r]));
+const fromRefs = (ids:string[], sources:Record<string,Source>) => ids.map(id=>sources[id]).filter(Boolean);
+const publicAsset = (...paths:string[]) => {
+  for (const path of paths) {
+    const alternates = [path+".onocra-optimized.webp",path.replace(/\.(png|jpg|jpeg)$/i,".onocra-optimized.webp"),path];
+    for (const v of alternates) {
+      try { if(existsSync(resolve(process.cwd(),"public","."+decodeURIComponent(v)))) return v; } catch {}
+    }
+  }
+  return undefined;
+};
+const brandLight = publicAsset("/Header/logonamehero.onocra-optimized.webp","/Header/logonamehero.png");
+const brandDark = publicAsset("/Header/logonamehero-dark.onocra-optimized.webp","/Header/logonamehero-dark.png") ?? brandLight;
+const partnerImage = publicAsset("/seed%20and%20sapling.png");
+const hero = publicAsset("/digital-parenting/family-hero.webp","/seedsapling2.png");
+const growing = publicAsset("/digital-parenting/growing-together.webp","/seedsapling2.png");
+const domainImages: Record<Domain,string|undefined> = {
+ phones:publicAsset("/phones/phoneparenting.png"),
+ internet:publicAsset("/internet/internetdigitalparenting.png"),
+ computers:publicAsset("/computers/computers-digitalparenting.png"),
+ security:publicAsset("/safety/safetydigitalparenting.png"),
+};
+const flags:Record<Market,string|undefined> = {GB:publicAsset("/internet/flag-uk.png"),DE:publicAsset("/internet/flag-germany.png"),US:publicAsset("/internet/flag-us.png")};
+const flagText:Record<Market,string> = {GB:"🇬🇧",DE:"🇩🇪",US:"🇺🇸"};
+const flagName = (m:Market) => seo.regions[m].name[lang];
+const icon:Record<Domain,string> = {phones:"▯",internet:"⌁",computers:"▱",security:"◇"};
+const primaryQuestions:Record<Domain,string[]> = {phones:["PH01","PH02","PH03"],internet:["IN01","IN02","IN09"],computers:["CO07","CO05","CO09"],security:["SE03","SE09","SE04"]};
+const quickTopics = [
+  {id:"ai",en:"Children & AI",de:"Kinder & KI",ids:["CO07","CO08","SE07"]},
+  {id:"screen",en:"Screen Time",de:"Bildschirmzeit",ids:["PH02","CO10","IN09","IN06"]},
+  {id:"controls",en:"Parental Controls",de:"Kindersicherung",ids:["PH01","PH03","PH04","IN02","IN04","IN05","IN10","CO02"]},
+  {id:"social",en:"Social Media",de:"Soziale Medien",ids:["PH05","PH06","PH08","SE03","SE04","SE05","SE06","SE09","SE10"]}
+];
+const principles = [
+ {name:t("Understanding","Verstehen"),text:t("Start by asking what your child enjoys, learns and experiences online. Listen before deciding on rules.","Fragen Sie zuerst, was Ihr Kind online erlebt, lernt und gerne tut. Hören Sie zu, bevor Sie Regeln festlegen.")},
+ {name:t("Protection","Schutz"),text:t("Use age-appropriate device settings, privacy controls and clear reporting routes without relying on filters alone.","Nutzen Sie altersgerechte Geräteeinstellungen, Datenschutz und klare Meldewege. Verlassen Sie sich nicht allein auf Filter.")},
+ {name:t("Empowerment","Stärkung"),text:t("Build independent judgement through conversations, practice and gradually increasing responsibility.","Stärken Sie selbstständiges Urteilsvermögen durch Gespräche, Übung und schrittweise wachsende Verantwortung.")},
+ {name:t("Balance","Balance"),text:t("Make space for learning, play, sleep, movement and family relationships. Review shared agreements as children grow.","Schaffen Sie Raum für Lernen, Spielen, Schlaf, Bewegung und Beziehungen. Überprüfen Sie Vereinbarungen, wenn Kinder älter werden.")}
+];
+const nav = [
+ {id:"our-philosophy",name:t("Our Philosophy","Unsere Philosophie"),glyph:"❧"},
+ {id:"why-digital-parenting-matters",name:t("Why It Matters","Warum es wichtig ist"),glyph:"▥"},
+ {id:"motion-in-action",name:"Motion in Action",glyph:"▷"},
+ ...ds.map(d=>({id:seo.domains[d].anchor,name:knowledge.display.domainLabels[d][lang],glyph:icon[d]})),
+ {id:"age-wise-guidance",name:t("Age-wise Guidance","Nach Altersgruppe"),glyph:"◎"},
+ {id:"family-check-in",name:t("Family Digital Plan","Familien-Medienplan"),glyph:"▤"},
+ {id:"dg-pathways",name:t("Training & Peer Guidance","Lernen & Austausch"),glyph:"✦"},
+ {id:"regional-policies",name:t("Regional Policies","Regionale Regeln"),glyph:"⚑"},
+ {id:"sources-editorial",name:t("Trusted Resources","Verlässliche Quellen"),glyph:"▣"}
+];
+const mainNav = [{name:t("Home","Startseite"),path:"",glyph:"⌂"},...ds.map(d=>({name:knowledge.display.domainLabels[d][lang],path:d==="security"?"safety":d,glyph:icon[d]})),{name:t("Diagnostics & Guides","Diagnose & Ratgeber"),path:"guides",glyph:"✧"}];
+const heroStats = [
+ {id:"UK06",market:"GB" as Market,text:t("Children aged 8–17 had used an AI chatbot","8- bis 17-Jährige hatten einen KI-Chatbot genutzt"),source:t("Ofcom · 2026 · previous six months","Ofcom · 2026 · letzte sechs Monate")},
+ {id:"DE04",market:"DE" as Market,text:t("Caregivers of 6–13-year-olds using online services reported no safety settings on any of their child's devices","Haupterziehende von 6- bis 13-Jährigen mit Online-Nutzung hatten keine Sicherheitseinstellungen eingerichtet"),source:"mpfs · KIM 2024"},
+ {id:"US01",market:"US" as Market,text:t("Parents of 8–12-year-olds felt they could improve screen-time management","Eltern von 8- bis 12-Jährigen sahen Verbesserungsbedarf bei der Bildschirmzeit"),source:"Pew Research Center · 2025"}
+];
+const statValue = (r:typeof stats[number]) => r.unit === "percent-lower-adjusted-prevalence" ? `${r.value}% ${t("lower adjusted prevalence","geringere adjustierte Prävalenz")}` : `${r.value}%`;
+const policyGroups = [
+ {label:t("Current policies","Geltende Regeln"),values:["in_force","statutory_code","statutory_guidance"]},
+ {label:t("Upcoming developments — not yet in force","Künftige Entwicklungen – noch nicht in Kraft"),values:["upcoming_regulation","proposal","legislative_watch"]},
+ {label:t("Government initiatives & guidance","Staatliche Initiativen & Orientierung"),values:["guidance","initiative"]},
+ {label:t("Reporting, support & official resources","Meldewege, Hilfe & offizielle Angebote"),values:["reporting","support"]}
+];
+const schema = {"@context":"https://schema.org","@graph":[
+ {"@type":"CollectionPage","@id":canonical+"#page","url":canonical,"name":page.h1,"description":page.description,"inLanguage":lang},
+ {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":page.breadcrumbHome,"item":new URL(href(""),Astro.site??Astro.url).href},{"@type":"ListItem","position":2,"name":page.navigationLabel,"item":canonical}]}
+]};
+---
+<Layout title={page.title} description={page.description} canonicalURL={canonical} ogImage={hero ?? undefined}>
+  <Fragment slot="head">
+    <meta property="og:locale" content={page.ogLocale} />
+    {page.ogLocaleAlternates.map(locale=><meta property="og:locale:alternate" content={locale}/>)}
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g,"\\u003c")}></script>
+  </Fragment>
+  <div class="dp" data-digital-parenting data-dp-lang={lang} data-dp-release="DP07-V1">
+    <header class="dp-header">
+      <a class="dp-brand" href={href("")} data-astro-reload aria-label="ONOCRA.TECH — TechnoNavigation Made Easy">
+        {brandLight ? <><img class="dp-logo-light" src={brandLight} alt="ONOCRA.TECH — TechnoNavigation Made Easy" width="2048" height="682" decoding="async"/><img class="dp-logo-dark" src={brandDark} alt="" aria-hidden="true" width="2172" height="724" decoding="async"/></> : <span class="dp-brand-text"><strong>ONOCRA.<sup>TECH</sup></strong><em>TechnoNavigation Made Easy</em></span>}
+      </a>
+      <nav class="dp-top-nav" aria-label={t("Main navigation","Hauptnavigation")}>
+        {mainNav.map((item)=><a class:list={["dp-raised",{"dp-green":item.path===""}]} href={href(item.path)} data-astro-reload><span aria-hidden="true">{item.glyph}</span>{item.name}</a>)}
+      </nav>
+      <div class="dp-header-tools">
+        <button type="button" id="theme-btn" class="dp-raised dp-icon-button" title={t("Change appearance","Darstellung wechseln")} aria-label={t("Switch theme","Farbschema wechseln")}>☼</button>
+        <details class="dp-header-search"><summary class="dp-raised dp-icon-button" aria-label={t("Search ONOCRA","ONOCRA durchsuchen")}>⌕</summary><form action={href("search/")} method="get" data-astro-reload><label for="dp-site-search">{t("Search ONOCRA","ONOCRA durchsuchen")}</label><input id="dp-site-search" name="q" type="search" required/><button class="dp-raised dp-green" type="submit">{t("Search","Suchen")}</button></form></details>
+      </div>
+    </header>
+    <nav class="dp-language" aria-label={t("Select language","Sprache auswählen")}>
+      {(["en","de"] as const).map(l=><a href={getRelativeLocaleUrl(l,"digital-parenting/")} class:list={["dp-raised",{"dp-green":l===lang}]} data-astro-reload data-dp-locale={l} lang={l} aria-current={l===lang?"page":undefined} title={l==="en"?"English":"Deutsch"}>{l.toUpperCase()}</a>)}
+    </nav>
+    <div class="dp-layout">
+      <aside class="dp-sidebar">
+        <nav aria-label={t("Digital parenting sections","Bereiche der Medienerziehung")}>
+          {nav.map(item=><a class="dp-raised" href={"#"+item.id}><span aria-hidden="true" class="dp-nav-icon">{item.glyph}</span><span>{item.name}</span><b aria-hidden="true">›</b></a>)}
+          <a class="dp-raised" href={href("contact/")} data-astro-reload><span class="dp-nav-icon" aria-hidden="true">✉</span>{t("Contact","Kontakt")}<b aria-hidden="true">›</b></a>
+        </nav>
+        <aside class="dp-ad dp-ad-side" aria-label={t("Reserved advertisement","Reservierte Werbefläche")} data-dp-ad="sidebar">
+          <span aria-hidden="true">❧</span><strong>{t("ADVERTISEMENT","WERBUNG")}</strong><small>{t("Reserved space","Reservierte Fläche")}</small><a href={href("contact/")} data-astro-reload>{t("Advertising enquiries","Werbeanfragen")} ↗</a>
+        </aside>
+      </aside>
+      <main class="dp-main" id="main-content" data-layout="index">
+        <nav class="dp-breadcrumb" aria-label={t("Breadcrumb","Brotkrümelnavigation")}><a href={href("")}>{page.breadcrumbHome}</a><span aria-hidden="true">›</span><span aria-current="page">{page.navigationLabel}</span></nav>
+        {!DP07_REVIEW_APPROVED && <div class="dp-preview-note" role="note">{t("Editorial preview · DP08 and language review pending.","Redaktionelle Vorschau · DP08 und Sprachprüfung ausstehend.")}</div>}
+        <div class="dp-title-line" id="digital-parenting">
+          <div><h1>{page.h1}</h1><p>{t("A knowledge base for every family","Eine Wissensbasis für jede Familie")}</p></div>
+          <div class="dp-partner">{partnerImage && <img src={partnerImage} alt="Seed & Sapling" width="176" height="100" decoding="async"/>}<span><small>{t("In collaboration with","In Zusammenarbeit mit")}</small><strong>Seed &amp; Sapling</strong></span></div>
+        </div>
+        <details class="dp-urgent dp-reading" id="urgent-help">
+          <summary><span aria-hidden="true">◇</span><strong>{label.urgentTitle[lang]}</strong><span>{t("Find urgent help","Dringende Hilfe finden")} →</span></summary>
+          <div class="dp-reading-content">
+            <p>{knowledge.framework.urgentNotice[lang]}</p><ul>{qs.filter(q=>q.priority==="urgent").map(q=><li><a href={"#qa-"+q.slug}>{q.copy[lang].question}</a></li>)}</ul>
+            <div class="dp-help-grid">{markets.map(m=><section><h3>{flagText[m]} {flagName(m)}</h3>{knowledge.framework.helpByRegion[m].map(id=>{const r=pById[id];return <div class="dp-help-item"><strong>{r.copy[lang].title}</strong><p>{r.copy[lang].parentAction}</p><SourceLinks sources={fromRefs(r.sourceIds,sp)} label={label.sources[lang]}/></div>;})}</section>)}</div>
+          </div>
+        </details>
+        <section id="our-philosophy" class="dp-hero" aria-labelledby="dp-philosophy-title">
+          <div class="dp-hero-image" role={hero?undefined:"img"} aria-label={hero?undefined:page.heroAlt}>{hero?<img src={hero} alt={page.heroAlt} width="1000" height="650" fetchpriority="high" loading="eager" decoding="async"/>:<div class="dp-nature-fallback" aria-hidden="true"><span>❧</span><span>◎</span><span>❧</span></div>}</div>
+          <div class="dp-philosophy">
+            <h2 id="dp-philosophy-title">{t("Our Strategy & Philosophy","Unsere Strategie & Philosophie")}</h2>
+            <p class="dp-quote">{t("Technology is a tool to enrich childhood, not replace it.","Technik soll die Kindheit bereichern, nicht ersetzen.")}</p>
+            <p>{knowledge.framework.philosophy[lang]}</p>
+            <div class="dp-principles">{principles.map((p,i)=><details class="dp-reading" data-dp-reading id={"principle-"+i}><summary class="dp-raised">{p.name}<b aria-hidden="true">›</b></summary><div class="dp-reading-content"><p>{p.text}</p></div></details>)}</div>
+          </div>
+        </section>
+        <section class="dp-section" id="why-digital-parenting-matters" aria-labelledby="dp-stat-title">
+          <div class="dp-section-head"><h2 id="dp-stat-title">{statistics.display.sectionTitle[lang]}</h2><span class="dp-fine">{t("Different studies and populations — not a country ranking","Unterschiedliche Studien und Gruppen – kein Länderranking")}</span></div>
+          <div class="dp-stats-grid">
+            {heroStats.map(h=><a class="dp-stat-card" href={"#stat-"+h.id.toLowerCase()}><div class="dp-country">{flags[h.market]?<img src={flags[h.market]} width="38" height="24" alt="" loading="lazy"/>:<span aria-hidden="true">{flagText[h.market]}</span>}<strong>{flagName(h.market)}</strong></div><span class="dp-stat-value">{statValue(sById[h.id])}</span><p>{h.text}</p><small>{h.source}</small><span class="dp-card-link">{t("Evidence & source","Studie & Quelle")} →</span></a>)}
+          </div>
+          <details class="dp-reading dp-panel" id="all-evidence" data-dp-reading>
+            <summary class="dp-raised dp-green">{t("Explore all 21 statistics, evidence & sources","Alle 21 Statistiken, Belege & Quellen ansehen")} <span aria-hidden="true">›</span></summary>
+            <div class="dp-reading-content">
+              <p>{t("The figures describe different populations, studies and periods. They are not proof that parenting alone causes or prevents harm.","Die Zahlen beschreiben unterschiedliche Gruppen, Studien und Zeiträume. Sie beweisen nicht, dass Medienerziehung allein Schäden verursacht oder verhindert.")}</p>
+              {markets.map(m=><section class="dp-evidence-group"><h3>{flagText[m]} {flagName(m)}</h3>{seo.regions[m].statisticsIds.map(id=>{const r=sById[id];const source=ss[r.sourceId];return <article class="dp-record" id={"stat-"+r.id.toLowerCase()} data-stat-id={r.id}><h4>{statValue(r)} · {r.copy[lang]}</h4><dl><dt>{t("Geographic scope","Geografischer Umfang")}</dt><dd>{r.region==="England and Wales"?t("England and Wales","England und Wales"):flagName(m)}</dd><dt>{t("Population / period (source context)","Gruppe / Zeitraum (Originalangaben auf Englisch)")}</dt><dd lang="en">{r.population} · {r.referencePeriod}</dd><dt>{t("Limitation","Einschränkung · Englisch")}</dt><dd lang="en">{r.limitation}</dd><dt>{t("Method","Methode · Englisch")}</dt><dd lang="en">{source.method}</dd></dl><SourceLinks sources={[source]} label={label.sources[lang]}/><small class="dp-date">{t("Last checked","Zuletzt geprüft")}: {r.verifiedOn}</small></article>;})}</section>)}
+            </div>
+          </details>
+        </section>
+        <ParentingMotion lang={lang}/>
+        <section id="knowledge-base" class="dp-section dp-knowledge" aria-labelledby="dp-find-title">
+          <div class="dp-section-head"><h2 id="dp-find-title">{t("What Matters to Parents Today","Was Eltern heute bewegt")}</h2></div>
+          <div class="dp-topic-row">{quickTopics.map(topic=><button class="dp-raised" type="button" data-dp-topic={topic.id} data-question-ids={topic.ids.join(" ")} aria-pressed="false" disabled>{topic[lang]}</button>)}</div>
+          <div class="dp-filter-row" id="age-wise-guidance">
+            <label for="dp-knowledge-search">{label.search[lang]}</label><input id="dp-knowledge-search" type="search" placeholder={t("Search the knowledge base","Wissensbasis durchsuchen")} autocomplete="off" data-dp-query disabled/>
+            <label for="dp-age-filter">{t("Age group","Altersgruppe")}</label><select id="dp-age-filter" data-dp-age disabled><option value="">{label.allAges[lang]}</option>{Object.entries(ages).map(([id,v])=><option value={id}>{v[lang]}</option>)}</select>
+            <button type="button" class="dp-raised" data-dp-reset disabled>{t("Reset","Zurücksetzen")}</button>
+          </div>
+          <p class="dp-fine">{knowledge.scope.ageNote[lang]}</p>
+          <noscript><p>{t("Search filters require JavaScript; all questions are available below.","Suchfilter benötigen JavaScript; alle Fragen sind unten verfügbar.")}</p></noscript>
+          <p class="dp-match-status" data-dp-matches aria-live="polite" data-label={t("questions available","Fragen verfügbar")}>40 {t("questions available","Fragen verfügbar")}</p>
+          <div class="dp-section-head"><h2>{t("Explore Our Four Domains","Unsere vier Themenbereiche")}</h2></div>
+          <div class="dp-domain-grid">
+            {ds.map(d=>{
+              const rows=qs.filter(q=>q.domain===d);
+              const featured=primaryQuestions[d].map(id=>rows.find(q=>q.id===id)).filter((q):q is typeof qs[number]=>Boolean(q));
+              const rest=rows.filter(q=>!featured.some(f=>f.id===q.id));
+              const aliases=(id:string)=>lang==="de"?tpById[id]?.searchIntent.DE??[]:[...(tpById[id]?.searchIntent.GB??[]),...(tpById[id]?.searchIntent.US??[])];
+              return <article class="dp-domain-card" id={seo.domains[d].anchor} data-dp-domain-card={d}>
+                <h3 class="dp-domain-title"><span aria-hidden="true">{icon[d]}</span>{knowledge.display.domainLabels[d][lang]}</h3>
+                <p class="dp-domain-intro">{seo.domains[d].intro[lang]}</p>
+                <div class="dp-domain-body">
+                  <div class="dp-domain-photo">{domainImages[d]?<img src={domainImages[d]} alt="" loading="lazy" decoding="async" width="320" height="240"/>:<span aria-hidden="true">{icon[d]}</span>}</div>
+                  <div class="dp-domain-questions">
+                    {featured.map(q=><ParentingQuestion q={q} lang={lang} aliases={aliases(q.id)} labels={label} ageLabels={ages} sources={sk} policyTitles={pTitles} statisticTitles={sTitles}/>)}
+                    <details class="dp-all-questions" data-dp-more><summary>{t("View all","Alle")} {rows.length} {t("guides","Ratgeber")} <span aria-hidden="true">›</span></summary>
+                      {rest.map(q=><ParentingQuestion q={q} lang={lang} aliases={aliases(q.id)} labels={label} ageLabels={ages} sources={sk} policyTitles={pTitles} statisticTitles={sTitles}/>)}
+                    </details>
+                  </div>
+                </div>
+                <a class="dp-raised dp-policy-link" href="#regional-policies" data-dp-policy-domain={d}><span>{t("Government Policies & Initiatives","Staatliche Regeln & Initiativen")}</span><span aria-hidden="true">{flagText.GB} {flagText.DE} {flagText.US} ›</span></a>
+                <a class="dp-return-link" href={href(d==="security"?"safety/":d+"/")} data-astro-reload>↶ {t("Return to hub","Zurück zum Themenbereich")}</a>
+              </article>;
+            })}
+          </div>
+        </section>
+        <section class="dp-section" aria-labelledby="dp-regional-title">
+          <div class="dp-section-head"><h2 id="dp-regional-title">{t("Regional Knowledge Base","Regionale Wissensbasis")}</h2></div>
+          <details id="regional-policies" class="dp-reading dp-panel" data-dp-reading>
+            <summary class="dp-raised dp-green">{policies.display.sectionTitle[lang]} · {flagText.GB} {flagText.DE} {flagText.US} <span aria-hidden="true">›</span></summary>
+            <div class="dp-reading-content">
+              <p>{policies.scope.jurisdictionRule[lang]}</p><p>{policies.scope.limitations[lang]}</p>
+              <div class="dp-region-select"><label for="dp-region-filter">{t("Country","Land")}</label><select id="dp-region-filter" data-dp-region><option value="">{t("All three regions","Alle drei Regionen")}</option>{markets.map(m=><option value={m}>{flagName(m)}</option>)}</select>
+              <label for="dp-policy-domain">{t("Topic","Themenbereich")}</label><select id="dp-policy-domain" data-dp-policy-filter><option value="">{t("All domains","Alle Themenbereiche")}</option>{ds.map(d=><option value={d}>{knowledge.display.domainLabels[d][lang]}</option>)}</select></div>
+              {markets.map(m=><section id={"region-"+m.toLowerCase()} data-dp-region-panel={m} class="dp-region-panel"><h3>{flagText[m]} {flagName(m)}</h3><p>{seo.regions[m].intro[lang]}</p>{policyGroups.map(group=><section class="dp-policy-group"><h4>{group.label}</h4>{ps.filter(r=>r.region===m&&group.values.includes(r.status)).map(r=><article id={"policy-"+r.id.toLowerCase()} class="dp-record" data-policy-id={r.id} data-policy-domain={r.domain}><span class="dp-status">{policies.display.statusLabels[r.status as keyof typeof policies.display.statusLabels][lang]}</span><h5>{r.copy[lang].title}</h5><p>{r.copy[lang].summary}</p><div class="dp-important"><strong>{label.actions[lang]}</strong><p>{r.copy[lang].parentAction}</p></div><p>{r.copy[lang].scopeNote}</p><p class="dp-date">{t("Jurisdiction","Geltungsbereich")}: {r.jurisdiction} {r.announcedOrPublishedOn&&<span> · {t("Published/announced","Veröffentlicht/angekündigt")}: {r.announcedOrPublishedOn}</span>}{r.effectiveOn&&<span> · {t("Effective date (see status)","Wirksamkeitsdatum (siehe Status)")}: {r.effectiveOn}</span>}</p><SourceLinks sources={fromRefs(r.sourceIds,sp)} label={label.sources[lang]}/><p class="dp-date">{t("Last checked","Zuletzt geprüft")}: {r.verifiedOn} · {t("Review due","Nächste Prüfung")}: {r.reviewDueOn}</p></article>)}</section>)}</section>)}
+            </div>
+          </details>
+        </section>
+        <section class="dp-growing" id="family-check-in" aria-labelledby="dp-growing-title">
+          <div class="dp-growing-photo">{growing?<img src={growing} width="600" height="420" alt={t("Family learning together","Familie lernt gemeinsam")} loading="lazy" decoding="async"/>:<span aria-hidden="true">❧</span>}</div>
+          <div class="dp-growing-copy"><h2 id="dp-growing-title">{t("Growing Together","Gemeinsam wachsen")} — Seed &amp; Sapling</h2><p>{t("Practical guidance and family conversations to help children grow with confidence, trust and balance.","Praktische Orientierung und Familiengespräche für Vertrauen, Selbstständigkeit und Balance.")}</p><div class="dp-family-buttons"><details class="dp-reading" id="family-plan" data-dp-reading><summary class="dp-raised dp-green">{t("Family Digital Plan","Familien-Medienplan")} ›</summary><div class="dp-reading-content"><h3>{knowledge.framework.familyCheckIn.title[lang]}</h3><ol class="dp-actions">{knowledge.framework.familyCheckIn.items.map(q=><li>{q[lang]}</li>)}</ol><p>{knowledge.framework.familyCheckIn.useNote[lang]}</p><SourceLinks sources={fromRefs(knowledge.framework.familyCheckIn.sourceIds,sk)} label={label.sources[lang]}/><a class="dp-raised dp-green" href={href("guides/")+"?zone=read-learn"} data-astro-reload>{t("Explore D&G family resources","D&G-Familienressourcen entdecken")} →</a></div></details><a href="#age-wise-guidance" class="dp-raised">{t("Age-wise Guide","Nach Altersgruppe")} ›</a></div></div>
+        </section>
+        <section class="dp-section dp-dg" id="dg-pathways"><div class="dp-section-head"><h2>{t("Go further with Diagnostics & Guides","Weiter mit Diagnose & Ratgeber")}</h2></div><div class="dp-dg-grid">
+          <a class="dp-path-card" href={href("guides/")+"?zone=read-learn"} data-astro-reload><strong>{t("Family Digital Plan","Familien-Medienplan")}</strong><p>{t("Family agreements, practical learning and future digital resources.","Familienvereinbarungen, praktisches Lernen und künftige digitale Ressourcen.")}</p><span>{t("Read & Learn","Lesen & Lernen")} →</span></a>
+          <a class="dp-path-card" href={href("guides/")+"?zone=build-skills"} data-astro-reload><strong>{t("Training","Training")}</strong><p>{t("Build practical skills and explore available learning pathways.","Praktische Fähigkeiten aufbauen und Lernangebote entdecken.")}</p><span>{t("Build My Skills","Kompetenzen aufbauen")} →</span></a>
+          <a class="dp-path-card" href={href("guides/")+"?zone=peer-guidance"} data-astro-reload><strong>{t("Peer Guidance","Beratung & Austausch")}</strong><p>{t("Connect with the D&G guidance pathway. Future parent initiatives will be listed there when ready.","Zum D&G-Beratungsbereich. Künftige Elterninitiativen werden dort nach Veröffentlichung angeboten.")}</p><span>{t("Explore Peer Guidance","Beratung & Austausch")} →</span></a>
+          <div class="dp-path-card"><strong>{t("Family Digital Resources","Digitale Familienressourcen")}</strong><p>{t("Future optional planners, products and tools. No paid product or training offer is active here.","Künftige optionale Planer, Produkte und Werkzeuge. Hier ist noch kein kostenpflichtiges Angebot aktiv.")}</p><span class="dp-badge">{t("Future expansion","Künftige Erweiterung")}</span></div>
+        </div></section>
+        <section class="dp-section dp-trust" id="sources-editorial"><div class="dp-section-head"><h2>{page.editorialLabel}</h2><span class="dp-fine">DP02 · DP03 · DP04 · DP05</span></div><p>{page.editorialSummary}</p><p>{knowledge.scope.disclaimer[lang]}</p><p>{page.methodDisclosure}</p><details class="dp-reading" data-dp-reading><summary class="dp-raised">{t("View trusted sources and review dates","Quellen und Prüfdaten ansehen")} ›</summary><div class="dp-reading-content"><h3>{t("Evidence sources","Studienquellen")}</h3><SourceLinks sources={Object.values(ss)} label={label.sources[lang]}/><h3>{t("Policy sources","Quellen zu Regeln")}</h3><SourceLinks sources={Object.values(sp)} label={label.sources[lang]}/><h3>{t("Knowledge base sources","Ratgeberquellen")}</h3><SourceLinks sources={Object.values(sk)} label={label.sources[lang]}/><p class="dp-date">{t("Dataset verification","Datenprüfung")}: {knowledge.verifiedOn}</p></div></details></section>
+        <aside class="dp-ad dp-ad-footer" data-dp-ad="footer" aria-label={t("Reserved advertisement","Reservierte Werbefläche")}><strong>{t("ADVERTISEMENT · RESERVED SPACE","WERBUNG · RESERVIERTE FLÄCHE")}</strong><a href={href("contact/")} data-astro-reload>{t("Advertising enquiries","Werbeanfragen")} ↗</a></aside>
+      </main>
+    </div>
+    <dialog class="dp-dialog" data-dp-dialog aria-labelledby="dp-dialog-title">
+      <header><h2 id="dp-dialog-title" data-dp-dialog-title></h2><button type="button" class="dp-raised" data-dp-close aria-label={label.close[lang]}>×</button></header>
+      <div class="dp-dialog-scroll" data-dp-dialog-content></div>
+      <footer><button type="button" class="dp-raised dp-green" data-dp-close>{label.close[lang]}</button></footer>
+    </dialog>
+  </div>
+  <PhonesFooter compactSiteLinks />
+  <script is:inline data-astro-rerun src="/digital-parenting/dp07.js"></script>
+</Layout>
