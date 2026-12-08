@@ -1,6 +1,6 @@
 ---
 // REPLACE: src/pages/phones/flagship-reviews/index.astro
-// ONOCRA flagship review studio V4 — review-only cosmetic and participation improvements.
+// ONOCRA flagship review studio V4.1 — approved V4 with targeted hero, social and navigation polish.
 // Existing V1.1 feedback API and D1 remain unchanged; email integration is on hold.
 // German route continues to import this page. Feedback requires deployed D1 API.
 import { getRelativeLocaleUrl } from "astro:i18n";
@@ -178,15 +178,15 @@ const demographics = [
   {name:"gender",label:t("Gender","Geschlecht"),placeholder:t("Select gender","Geschlecht auswählen"),options:[["male",t("Male","Männlich")],["female",t("Female","Weiblich")],["prefer-not-to-say",t("Prefer not to say","Keine Angabe")]]},
   {name:"residency",label:t("Country of residence","Wohnsitzland"),placeholder:t("Select your residency","Wohnsitzland auswählen"),options:[["uk","UK"],["usa","USA"],["germany",t("Germany","Deutschland")],["others",t("Others","Andere")]]},
 ];
-// Reuse current literal homepage social URLs at build time; verified saved homepage links are fallbacks.
-// Do not present generic platform pages or share URLs as ONOCRA profiles.
+// Reuse current literal homepage social URLs; six tiles mirror the homepage.
+// Generic Instagram is explicitly labelled as a platform link; Pinterest uses the saved homepage short link.
 const knownSocial = [
   {name:"YouTube",image:"/homepage/youtube.png",host:"youtube.com",url:"https://www.youtube.com/@OnocraTech"},
   {name:"TikTok",image:"/homepage/tiktok.png",host:"tiktok.com",url:"https://www.tiktok.com/@onocratech"},
-  {name:"Instagram",image:"/homepage/instragram.png",host:"instagram.com",url:""},
+  {name:"Instagram",image:"/homepage/instragram.png",host:"instagram.com",url:"https://www.instagram.com/"},
   {name:"Facebook",image:"/homepage/facebook.png",host:"facebook.com",url:"https://www.facebook.com/profile.php?id=61597266112188"},
   {name:"X",image:"/homepage/x.png",host:"x.com",url:"https://x.com/onocratech"},
-  {name:"Pinterest",image:"/homepage/pinterest.png",host:"pinterest.com",url:""},
+  {name:"Pinterest",image:"/homepage/pinterest.png",host:"pinterest.com",url:"https://pin.it/3oKFzhhv8"},
 ];
 let homepageSource = "";
 try { homepageSource = readFileSync(resolve(process.cwd(),"src/pages/index.astro"),"utf8"); } catch {}
@@ -197,7 +197,9 @@ const homeSocialURLs = [...homepageSource.matchAll(/<a\b[^>]*>/gi)].filter(m=>/o
 function isProfileFor(raw:string, host:string) {
   try {
     const u=new URL(raw); const h=u.hostname.replace(/^www\./,"");
-    if (u.protocol!=="https:" || !(h===host || (host==="x.com" && h==="twitter.com"))) return false;
+    if (u.protocol!=="https:") return false;
+    if (host==="pinterest.com" && h==="pin.it") return /^\/[A-Za-z0-9_-]+\/?$/.test(u.pathname);
+    if (!(h===host || (host==="x.com" && h==="twitter.com"))) return false;
     if (u.pathname==="/profile.php" && host==="facebook.com") return !!u.searchParams.get("id");
     if (/^\/(share|intent|watch|search|results|login|signin|sharer|oauth|pin|p|reel|shorts)(\/|$)/i.test(u.pathname)) return false;
     const path=u.pathname.replace(/^\/+|\/+$/g,"");
@@ -207,28 +209,33 @@ function isProfileFor(raw:string, host:string) {
     return !path.includes("/") && !/^(explore|about|home|help|settings|accounts|business|privacy)$/i.test(path);
   } catch { return false; }
 }
-const socialProfiles = knownSocial.map(item=>({...item,url:homeSocialURLs.find(u=>isProfileFor(u,item.host)) || item.url})).filter(item=>!!item.url);
+const socialProfiles = knownSocial.map(item=>{
+  const url=homeSocialURLs.find(u=>isProfileFor(u,item.host)) || item.url;
+  return {...item,url,platformOnly:item.name==="Instagram" && new URL(url).pathname==="/"};
+});
+const advertisingPath = de && ["src/pages/de/advertising-disclosure/index.astro","src/pages/de/advertising-disclosure.astro"].some(file=>existsSync(resolve(process.cwd(),file)))
+  ? link("advertising-disclosure/") : "/advertising-disclosure/";
+const sideServices = [
+  [advertisingPath,t("Advertising","Werbung")],
+  [link("contact/"),t("Contact","Kontakt")],
+] as const;
 const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
 
 ---
 <Layout title={title} description={description}>
   <nav class="fr-side-nav" data-fr-sidebar aria-label={t("Flagship Reviews navigation","Navigation Smartphone-Tests")}>
     <p class="fr-side-title">{t("FLAGSHIP REVIEWS","SMARTPHONE-TESTS")}</p>
-    <a href={link("")}>{t("Home","Startseite")}</a>
-    <a href={link("phones/")+"#reviews"} data-astro-reload>{t("Reviews & Comparisons Hub","Tests & Vergleiche im Hub")}</a>
     {sectionNav.map(([id,label]) => <a data-fr-section href={"#"+id}>{label}</a>)}
-    <p class="fr-side-title">{t("EXPLORE","ENTDECKEN")}</p>
-    <a href={link("phones/gallery/")} data-astro-reload>{t("Gallery","Galerie")} ↗</a>
-    <a href={link("phones/reviews/")} data-astro-reload>{t("Comparisons","Vergleiche")} ↗</a>
+    <p class="fr-side-title">{t("ONOCRA SERVICES","ONOCRA-DIENSTE")}</p>
+    {sideServices.map(([href,label]) => <a href={href} data-astro-reload>{label} ↗</a>)}
   </nav>
   <PhonesHeader />
   <div class="fr-header-tools" data-fr-header>
     <div><p class="fr-kicker">ONOCRA.TECH · {t("Reviews","Tests")}</p><h1>{t("Flagship Reviews","Smartphone-Tests")}</h1><p class="fr-tagline">{t("Beyond innovation. Towards inclusion.","Über Innovation hinaus. Hin zur Teilhabe.")}</p></div>
     <nav class="fr-header-links" data-fr-header-links aria-label={t("Flagship review navigation","Navigation Smartphone-Tests")}>
       <a href={link("phones/")+"#reviews"} data-astro-reload>{t("Phones & Tablets","Smartphones & Tablets")}</a>
-      <a href="#award" data-fr-section>{t("Monthly Award","Monatsauszeichnung")}</a>
-      <a href="#nominees" data-fr-section>{t("Nominees","Nominierte")}</a>
-      <a href="#discussion" data-fr-section>{t("Your opinion","Ihre Meinung")}</a>
+      <a href={link("phones/")+"#parenting-heading"} data-astro-reload>{t("Digital Parenting","Digitale Erziehung")}</a>
+      <a href={link("phones/")+"#guides-heading"} data-astro-reload>{t("Diagnostics & Guides","Diagnose & Ratgeber")}</a>
       <a href={link("phones/gallery/")} data-astro-reload>{t("Gallery","Galerie")} ↗</a>
       <a href={link("phones/reviews/")} data-astro-reload>{t("Compare","Vergleichen")} ↗</a>
     </nav>
@@ -248,6 +255,16 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
         <h2 id="fr-award-title">{t("Latest “Model Phone of the Month” Award Winner","Aktuellster Gewinner: „Smartphone des Monats“")}</h2>
         <span class="fr-status fr-award-pending">{t("First award pending · no winner selected","Erste Auszeichnung ausstehend · noch kein Gewinner")}</span>
         <p>{t("An appreciation of the phone our community finds most meaningful. We consider validated votes, Gallery interest, comparisons and review engagement. The editorial assessment remains independent.","Eine Würdigung des Smartphones, das unsere Gemeinschaft besonders schätzt. Geprüfte Stimmen, Galerieinteresse, Vergleiche und Testbeteiligung zählen. Die redaktionelle Bewertung bleibt unabhängig.")}</p>
+        <div class="fr-award-reasons">
+          <h3>{t("What the award recognises","Was die Auszeichnung würdigt")}</h3>
+          <p>{t("Until the first winner is confirmed, these are the qualities we ask our community to consider:","Bis der erste Gewinner feststeht, bitten wir unsere Gemeinschaft, diese Eigenschaften zu berücksichtigen:")}</p>
+          <ul>
+            <li><strong>{t("Everyday usefulness","Alltagsnutzen")}</strong> — {t("Practical benefits for households, older adults and families with children.","Praktische Vorteile für Haushalte, ältere Menschen und Familien mit Kindern.")}</li>
+            <li><strong>{t("Meaningful innovation","Sinnvolle Innovation")}</strong> — {t("Advances people can understand and genuinely use.","Fortschritte, die Menschen verstehen und tatsächlich nutzen können.")}</li>
+            <li><strong>{t("Inclusion, trust and value","Teilhabe, Vertrauen und Nutzen")}</strong> — {t("Accessibility, safety and worthwhile long-term ownership.","Barrierefreiheit, Sicherheit und langfristiger Nutzen.")}</li>
+          </ul>
+        </div>
+        <p class="fr-nominee-label">{t("Community award evidence","Grundlagen der Publikumsauszeichnung")}</p>
         <div class="fr-award-weights">{awardWeights.map(([label,weight]) => <div><span>{label}</span><strong>{weight}%</strong></div>)}</div>
         <p class="fr-nominee-label">{t("Opening weekly nominees","Erste wöchentliche Nominierte")}</p>
         <div class="fr-mini-nominees">{pair.map(({candidate}) => <a href={"#nominee-"+candidate.key}><span class="fr-logo"><img src={brandLogo(candidate.brand)} alt="" loading="lazy"/></span><span><small>{candidate.brand}</small><strong>{candidate.name}</strong></span></a>)}</div>
@@ -418,8 +435,8 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
           </form>
         </div>
         <div class="fr-follow"><p class="fr-kicker">{t("FOLLOW ONOCRA","ONOCRA FOLGEN")}</p><h3>{t("Let's stay connected","In Verbindung bleiben")}</h3>
-          <nav class="fr-socials" aria-label={t("Official social profiles","Offizielle soziale Profile")}>
-            {socialProfiles.map(s => <a href={s.url} class:list={[ "fr-social-link", {"fr-social-youtube":s.name==="YouTube"} ]} target="_blank" rel="noopener noreferrer"><img src={s.image} alt="" loading="lazy"/><span>{s.name}</span></a>)}
+          <nav class="fr-socials" aria-label={t("Social channels","Soziale Kanäle")}>
+            {socialProfiles.map(s => <a href={s.url} class:list={[ "fr-social-link", {"fr-social-youtube":s.name==="YouTube"} ]} target="_blank" rel="noopener noreferrer" aria-label={s.platformOnly ? t("Open Instagram — platform homepage","Instagram öffnen — Plattform-Startseite") : s.name}><img src={s.image} alt="" loading="lazy"/><span class="fr-social-name">{s.name}{s.platformOnly && <small>{t("Platform link","Plattform-Link")}</small>}</span></a>)}
           </nav>
           <a class="fr-btn fr-rss" href={rssPath} data-astro-reload type="application/rss+xml">{t("Follow by RSS","Per RSS folgen")} ↗</a>
           <p class="fr-note">{t("Add the feed address to your RSS reader to follow new review updates. No email address needed.","Fügen Sie die Feed-Adresse in Ihren RSS-Reader ein, um neue Testbeiträge zu verfolgen. Keine E-Mail-Adresse erforderlich.")}</p>
@@ -486,9 +503,10 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
         mobileLinks=document.createElement("nav");
         mobileLinks.className="fr-review-mobile-menu";
         mobileLinks.setAttribute("aria-label",msg("Review sections","Testabschnitte"));
-        for(const source of [...headerLinks.querySelectorAll<HTMLAnchorElement>("a"),...document.querySelectorAll<HTMLAnchorElement>(".fr-mobile-nav a")]){
+        for(const source of [...header.querySelectorAll<HTMLAnchorElement>(".ph-header-home"),...headerLinks.querySelectorAll<HTMLAnchorElement>("a"),...document.querySelectorAll<HTMLAnchorElement>(".fr-mobile-nav a"),...(sidebar?.querySelectorAll<HTMLAnchorElement>("a") ?? [])]){
           if([...mobileLinks.querySelectorAll("a")].some(a=>a.getAttribute("href")===source.getAttribute("href")))continue;
           const a=source.cloneNode(true) as HTMLAnchorElement;
+          a.classList.remove("ph-header-home");
           mobileLinks.append(a);
         }
         menu.append(mobileLinks);
@@ -806,12 +824,25 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
     .fr-mobile-nav{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}
     .fr-mobile-nav a{flex-shrink:0;font-size:12px}
   }
-  /* Keep the artwork uncropped. Its own aspect ratio defines the frame instead
-     of stretching the frame to the text column and leaving large empty bands. */
-  .fr-award{align-items:center;grid-template-columns:minmax(0,7fr) minmax(0,3fr)}
+  /* V4.1: reduce the former 70% artwork column by 25% (70 x .75 = 52.5).
+     Give the text panel more width; both panels start at the same top edge. */
+  .fr-award{align-items:stretch;grid-template-columns:minmax(0,52.5fr) minmax(0,47.5fr)}
   .fr-award-image{min-height:0;position:relative;padding:0;aspect-ratio:auto;background:radial-gradient(ellipse at 50% 42%,#252a27 0%,#181c1a 49%,#0e1110 100%);border-color:#38463d;box-shadow:inset 0 0 20px #0005,0 5px 15px #0003}
   .fr-review .fr-award-image>img{position:static;inset:auto;display:block;width:100%;height:auto;max-width:100%;max-height:none;object-fit:contain!important;margin:0}
-  .fr-award-copy{align-self:stretch}
+  .fr-award-copy{align-self:stretch;min-width:0;justify-content:flex-start;gap:5px;padding:clamp(12px,1.3vw,20px)}
+  .fr-award-copy h2{font-size:clamp(21px,2.25vw,30px);white-space:normal;overflow-wrap:anywhere}
+  .fr-award-copy .fr-kicker{margin:0}
+  .fr-award-copy p:not(.fr-kicker){margin:3px 0;line-height:1.45}
+  .fr-award-reasons{border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);padding:7px 0;margin:2px 0}
+  .fr-award-reasons h3{font-size:clamp(15px,1.4vw,19px)}
+  .fr-award-reasons ul{list-style:none;padding:0;margin:5px 0 0;display:grid;gap:4px}
+  .fr-award-reasons li{border-left:2px solid var(--gold);padding-left:8px;font-size:12px;line-height:1.4;color:var(--muted)}
+  .fr-award-reasons li strong{color:var(--ink)}
+  .fr-award-weights{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0}
+  .fr-award-weights>div{min-width:0;font-size:11px}
+  .fr-award-weights>div>span{overflow-wrap:anywhere}
+  .fr-mini-nominees{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fr-award-copy .fr-btn{margin-top:3px}
   /* Same height, same safe 90% aperture, no cropping, zoom to 175%. */
   .fr-model-visual{height:clamp(255px,33vw,425px);padding:0;background:radial-gradient(ellipse at center,#f7f5ee,var(--panel) 90%)}
   :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-model-visual{background:radial-gradient(ellipse at center,#41584c,#24332b 90%)}
@@ -868,11 +899,16 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
   .fr-question-intro,.fr-question-note{font-size:15px;color:var(--ink);line-height:1.6;margin:8px 0}
   .fr-dialog .fr-statement legend{font-size:18px}
   .fr-dialog .fr-question-intro,.fr-dialog .fr-question-note{font-size:16px}
-  .fr-socials{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .fr-socials .fr-social-link{min-height:100px;padding:12px 6px;font-size:20px;font-weight:850;color:var(--ink);overflow-wrap:anywhere;text-align:center}
-  .fr-socials .fr-social-link img{width:48px;height:42px}
-  .fr-socials .fr-social-youtube{grid-column:1/-1}
-  .fr-socials .fr-social-youtube img{width:88px;height:76px;max-width:100%;object-fit:contain}
+  /* Six equally sized compact cards: two columns, three rows. */
+  .fr-loop-grid>div,.fr-follow{min-width:0}
+  .fr-review #fr-loop-title{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:100%;overflow-wrap:anywhere;word-break:normal;display:block;line-height:1.2;font-size:clamp(20px,2.2vw,29px)}
+  .fr-socials{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0;grid-auto-rows:1fr}
+  .fr-socials .fr-social-link{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:57px;padding:6px 9px;font-size:clamp(13px,1.3vw,17px);font-weight:800;color:var(--ink);overflow-wrap:anywhere;text-align:left;line-height:1.15}
+  .fr-socials .fr-social-link img{flex:0 0 35px;width:35px;height:35px;object-fit:contain}
+  .fr-socials .fr-social-youtube{grid-column:auto}
+  .fr-socials .fr-social-youtube img{flex-basis:48px;width:48px;height:43px;max-width:100%;object-fit:contain}
+  .fr-social-name{min-width:0;display:grid;gap:2px}
+  .fr-social-name small{font-size:10px;font-weight:500;color:var(--muted);line-height:1.1}
   .fr-socials .fr-social-link:hover{border-color:var(--gold);box-shadow:var(--bevel)}
   .fr-rss{font-size:14px}
   @media(max-width:760px){
@@ -884,7 +920,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
     .fr-answer-options{margin-left:0;gap:5px}
     .fr-answer{font-size:14px!important;padding:8px 4px;gap:4px}
   }
-  @media(max-width:410px){.fr-engraved-features{grid-template-columns:1fr}.fr-socials .fr-social-link{font-size:17px}.fr-dialog-close{padding:8px}}
+  @media(max-width:410px){.fr-engraved-features{grid-template-columns:1fr}.fr-socials .fr-social-link{font-size:12px;gap:5px;padding:5px}.fr-socials .fr-social-link img{width:27px;height:30px;flex-basis:27px}.fr-socials .fr-social-youtube img{width:36px;height:35px;flex-basis:36px}.fr-award-weights,.fr-mini-nominees{grid-template-columns:1fr}.fr-dialog-close{padding:8px}}
   @media(prefers-reduced-motion:reduce){.fr-engraved-features>div,.fr-phone-zoom>img{transition:none}}
 
 </style>
