@@ -1,3 +1,4 @@
+// Production email configuration refresh — 2026-12-08
 // CREATE: functions/api/review-feedback.js
 // Cloudflare Pages Function V1.2 — verified email confirmation + unsubscribe.
 // Replace the existing API file; requires the additive email D1 migration before enabling email delivery.
