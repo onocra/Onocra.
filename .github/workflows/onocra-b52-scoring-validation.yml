@@ -1,0 +1,1157 @@
+name: ONOCRA - B52 Numerical Scoring Validation
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish scoring safeguards after successful build, tests and browser audit (leave unchecked for validation)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: onocra-b52-scoring-validation
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Apply guarded B52 score validators
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/b52-audit/report"
+          cat > "$RUNNER_TEMP/b52-audit/scoreAssessmentB52.ts" <<'B52_MODULE'
+          // ONOCRA B52: validation and aggregation, NOT a phone rating database.
+          // Numerical judgements must be individually approved under a documented rubric.
+          // The existing B44 conditional references and B50/B51 editorial observations
+          // are deliberately not accepted as scoring evidence.
+          const GL = [
+            {key:"performance",weight:25,keys:["chipset","ram","storage","cpuTest","gpuTest"]},
+            {key:"camera",weight:20,keys:["cameras","zoom","cameraTest","videoTest"]},
+            {key:"battery",weight:15,keys:["battery","charging","enduranceTest","fullChargeTest"]},
+            {key:"display",weight:15,keys:["display","refresh","brightness"]},
+            {key:"software",weight:10,keys:["software","support","security"]},
+            {key:"design",weight:15,keys:["dimensions","connectivity","ipRating","sim","network"]},
+          ] as const;
+          const VM = [
+            {key:"price",weight:40,keys:["offers","premium","percentage","netCost"]},
+            {key:"performance",weight:25,keys:["processor","cpu","gpu","sustained"]},
+            {key:"features",weight:25,keys:["camera","screen","software","design"]},
+            {key:"battery",weight:10,keys:["endurance","fullCharge","charging"]},
+          ] as const;
+          export const B52_GL_SCHEMA=GL;
+          export const B52_VM_SCHEMA=VM;
+          export const B52_JOURNEY_WEIGHTS={
+            explore:{technical:45,value:30,fit:15,ownership:10},
+            buy:{technical:15,value:30,fit:45,ownership:10},
+          } as const;
+          type Kind="gl"|"vm"|"verdict";
+          type Journey=keyof typeof B52_JOURNEY_WEIGHTS;
+          type Track="new"|"refurbished";
+          export type B52Context={
+            primaryId:string;alternativeId:string;region:string;today:string;
+            primaryVariant?:string;alternativeVariant?:string;
+            storageGB?:number|null;track?:Track|null;
+            purchaseScenario?:"new-purchase"|"owner-upgrade"|"unspecified";
+            journey?:Journey;priorities?:readonly string[];budget?:number|null;
+          };
+          type Obj=Record<string,any>;
+          type Category={key:string;weight:number;keys:readonly string[]};
+          export type B52CategoryResult={earned:number;max:number;raw:number};
+          type Key="technical"|"value"|"fit"|"ownership";
+          type Parts=Record<Key,number|null>;
+          type Composite={parts:Parts;earned:Parts;total:number|null};
+          const keys:Key[]=["technical","value","fit","ownership"];
+          const weights=(kind:"gl"|"vm"):readonly Category[]=>kind==="gl"?GL:VM;
+          const currency:Record<string,string>={US:"USD",UK:"GBP",DE:"EUR"};
+          const validPriority=new Set(["price","battery","camera","ecosystem","display","longevity","storage","gaming"]);
+          const own=(o:Obj,k:string)=>Object.prototype.hasOwnProperty.call(o,k);
+          const obj=(v:unknown):v is Obj=>!!v&&typeof v==="object"&&!Array.isArray(v);
+          const text=(v:unknown):v is string=>typeof v==="string"&&!!v.trim()&&v.length<=4000;
+          const number=(v:unknown):v is number=>typeof v==="number"&&Number.isFinite(v);
+          const score=(v:unknown):v is number=>number(v)&&v>=0&&v<=100;
+          const date=(v:unknown):v is string=>{
+            if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+            const d=new Date(v+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;
+          };
+          const https=(v:unknown)=>{
+            if(!text(v))return false;
+            try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!!u.hostname;}
+            catch{return false;}
+          };
+          const r1=(v:number)=>Math.round((v+Number.EPSILON)*10)/10;
+          const exact=(a:unknown,b:readonly string[])=>Array.isArray(a)&&a.length===b.length&&b.every((v,i)=>a[i]===v);
+          const exactKeys=(a:unknown,b:readonly string[])=>obj(a)&&Object.keys(a).length===b.length&&b.every(k=>own(a,k));
+          const normalPriorities=(p:unknown):p is string[]=>Array.isArray(p)&&p.length>=1&&p.length<=5&&p.every(v=>typeof v==="string"&&validPriority.has(v))&&new Set(p).size===p.length;
+          const validContext=(ctx:B52Context)=>text(ctx.primaryId)&&text(ctx.alternativeId)&&ctx.primaryId!==ctx.alternativeId&&own(currency,ctx.region)&&date(ctx.today);
+          // "model-wide" requires explicit documented equivalence of all regional variants.
+          // Otherwise the record AND every evidence row must match the known regional variant.
+          const variants=(ctx:B52Context)=>[ctx.primaryVariant||"model-wide",ctx.alternativeVariant||"model-wide"];
+          export function b52ReviewedPair(record:unknown,ctx:B52Context,kind:Kind):Obj|null{
+            if(!validContext(ctx)||!obj(record)||record.validated!==true||record.schema!=="ONOCRA-B52"||record.kind!==kind||
+              record.primaryId!==ctx.primaryId||record.alternativeId!==ctx.alternativeId||record.region!==ctx.region||
+              record.primaryVariant!==variants(ctx)[0]||record.alternativeVariant!==variants(ctx)[1]||
+              !obj(record.approval)||record.approval.approved!==true||!text(record.approval.reviewer)||
+              !text(record.approval.rubricVersion)||!https(record.approval.rubricSource)||
+              !date(record.approval.approvedOn)||record.approval.approvedOn>ctx.today)return null;
+            if(variants(ctx).includes("model-wide")&&record.approval.modelWideEquivalent!==true)return null;
+            if(kind!=="gl"){
+              if(!Number.isInteger(ctx.storageGB)||!(ctx.storageGB!>0)||!["new","refurbished"].includes(ctx.track||"")||
+                record.storageGB!==ctx.storageGB||record.track!==ctx.track||
+                record.purchaseScenario!==(ctx.purchaseScenario||"unspecified"))return null;
+            }
+            if(kind!=="verdict"){
+              if(!obj(record.categories)||Object.keys(record.categories).some(k=>!weights(kind).some(c=>c.key===k)))return null;
+            }else{
+              if(!ctx.journey||!own(B52_JOURNEY_WEIGHTS,ctx.journey)||record.journey!==ctx.journey||
+                !normalPriorities(ctx.priorities)||!exact(record.priorityOrder,ctx.priorities)||
+                (ctx.budget!==undefined&&ctx.budget!==null&&(!number(ctx.budget)||ctx.budget<=0))||
+                record.budget!==(ctx.budget??null))return null;
+            }
+            return record;
+          }
+          // A model's own reference description or a single separate review is not a
+          // matched, approved comparison. Require a dated observation of each model,
+          // the exact intended variants and market, a checked comparable method and a
+          // named calibrated rubric. Source truth still requires editorial verification.
+          type Basis="documented-spec"|"matched-test"|"local-checkout";
+          function evidencePair(e:unknown,record:Obj,ctx:B52Context,basis:Basis):boolean{
+            if(!Array.isArray(e)||e.length!==2)return false;
+            const ids=[ctx.primaryId,ctx.alternativeId];
+            const v=variants(ctx);
+            const found=ids.map(id=>e.find(x=>obj(x)&&x.modelId===id));
+            if(found.some(x=>!obj(x)))return false;
+            const [a,b]=found as Obj[];
+            for(let i=0;i<2;i++){
+              const x=found[i] as Obj;
+              if(x.verified!==true||x.publicationApproved!==true||x.variantVerified!==true||
+                x.researchOnly!==false||x.conditional!==false||x.market!==ctx.region||x.variantId!==v[i]||
+                !https(x.sourceUrl)||!text(x.observation)||!text(x.methodId)||!date(x.observedOn)||
+                !date(x.checkedOn)||x.observedOn>x.checkedOn||x.checkedOn>record.approval.approvedOn||
+                !["manufacturer","independent","checkout"].includes(x.kind))return false;
+            }
+            if(a.methodId!==b.methodId)return false;
+            if(basis==="matched-test"){
+              return [a,b].every(x=>x.kind==="independent"&&number(x.measuredValue)&&text(x.unit)&&text(x.protocol))&&
+                a.unit===b.unit&&a.protocol===b.protocol;
+            }
+            if(basis==="local-checkout"){
+              return [a,b].every(x=>x.kind==="checkout"&&x.localCheckoutVerified===true&&x.sourceMarket===ctx.region&&
+                x.currency===currency[ctx.region]&&x.storageGB===ctx.storageGB&&x.track===ctx.track&&number(x.measuredValue)&&x.measuredValue>0&&
+                date(x.validThrough)&&x.checkedOn<=x.validThrough&&ctx.today<=x.validThrough)&&
+                Math.abs(Date.parse(a.observedOn)-Date.parse(b.observedOn))<=7*86400000&&
+                (ctx.track!=="refurbished"||(text(a.grade)&&a.grade===b.grade));
+            }
+            return [a,b].every(x=>x.kind==="manufacturer"||x.kind==="independent");
+          }
+          const GL_TEST=new Set(["cpuTest","gpuTest","cameraTest","videoTest","enduranceTest","fullChargeTest"]);
+          const VM_TEST=new Set(["cpu","gpu","sustained","endurance","fullCharge"]);
+          const basisFor=(kind:"gl"|"vm",category:string,key:string):Basis=>
+            kind==="vm"&&category==="price"?"local-checkout":(kind==="gl"?GL_TEST:VM_TEST).has(key)?"matched-test":"documented-spec";
+          function reviewedRow(row:unknown,record:Obj,ctx:B52Context,basis:Basis):row is Obj{
+            return obj(row)&&row.validated===true&&row.rubricVersion===record.approval.rubricVersion&&text(row.rubricItem)&&
+              text(row.impact)&&text(row.rationale)&&row.basis===basis&&evidencePair(row.evidence,record,ctx,basis);
+          }
+          export function b52CategoryScore(record:unknown,ctx:B52Context,kind:"gl"|"vm",category:string,checkoutApproved=false):B52CategoryResult|null{
+            const pair=b52ReviewedPair(record,ctx,kind),schema=weights(kind).find(c=>c.key===category);
+            if(!pair||!schema)return null;
+            // No B44 reference, conversion, or unverified checkout can open the price score.
+            if(kind==="vm"&&category==="price"&&(checkoutApproved!==true||!["new-purchase","owner-upgrade"].includes(ctx.purchaseScenario||"")))return null;
+            const cat=pair.categories[category];
+            if(!obj(cat)||cat.validated!==true||!exactKeys(cat.rows,schema.keys))return null;
+            let max=0,raw=0;
+            let priceSnapshot:string|null=null;
+            for(const key of schema.keys){
+              const row=cat.rows[key];
+              if(!obj(row))return null;
+              if(row.notApplicable===true){
+                // Reviewed new purchase may exclude resale ONLY. No other omission earns points.
+                if(kind!=="vm"||category!=="price"||key!=="netCost"||ctx.purchaseScenario!=="new-purchase"||
+                  row.validated!==true||row.weight!==0||row.earned!==0||
+                  row.rubricVersion!==pair.approval.rubricVersion||!text(row.rationale)||!text(row.impact))return null;
+                continue;
+              }
+              if(!reviewedRow(row,pair,ctx,basisFor(kind,category,key))||!number(row.weight)||row.weight<=0||
+                 !number(row.earned)||row.earned<0||row.earned>row.weight)return null;
+              if(kind==="vm"&&category==="price"){
+                const snapshot=JSON.stringify([...row.evidence].sort((a,b)=>a.modelId.localeCompare(b.modelId)).map(e=>[
+                  e.modelId,e.variantId,e.sourceUrl,e.measuredValue,e.observedOn,e.checkedOn,e.validThrough,e.currency,e.storageGB,e.track,e.grade??null
+                ]));
+                if(priceSnapshot!==null&&priceSnapshot!==snapshot)return null;
+                priceSnapshot=snapshot;
+              }
+              // An owner's net cost needs actual dated resale evidence, not just two retail prices.
+              if(kind==="vm"&&category==="price"&&key==="netCost"){
+                const resale=row.ownerResale;
+                if(ctx.purchaseScenario!=="owner-upgrade"||!obj(resale)||resale.verified!==true||
+                  resale.modelId!==ctx.alternativeId||resale.variantId!==variants(ctx)[1]||resale.market!==ctx.region||
+                  resale.currency!==currency[ctx.region]||!number(resale.amount)||resale.amount<0||!text(resale.grade)||
+                  !https(resale.sourceUrl)||!date(resale.checkedOn)||resale.checkedOn>pair.approval.approvedOn||
+                  !date(resale.validThrough)||resale.checkedOn>resale.validThrough||resale.validThrough<ctx.today)return null;
+              }
+              max+=row.weight;raw+=row.earned;
+            }
+            if(Math.abs(max-schema.weight)>1e-7||raw<0||raw>schema.weight+1e-7)return null;
+            return {earned:r1(raw),max:schema.weight,raw};
+          }
+          export function b52Total(record:unknown,ctx:B52Context,kind:"gl"|"vm",checkoutApproved=false):number|null{
+            const parts=weights(kind).map(c=>b52CategoryScore(record,ctx,kind,c.key,checkoutApproved));
+            if(parts.some(p=>p===null))return null;
+            // Round the true total once. Never sum individually rounded display values.
+            return Math.min(100,r1(parts.reduce((n,p)=>n+p!.raw,0)));
+          }
+          export function b52PriorityEvidence(record:unknown,ctx:B52Context,priority:string,checkoutApproved=false):Obj|null{
+            const pair=b52ReviewedPair(record,ctx,"vm");
+            const row=pair?.priorityEvidence?.[priority];
+            if(!pair||!validPriority.has(priority)||!obj(row)||row.validated!==true||
+               !["gain","little-change","drawback"].includes(row.outcome)||!text(row.explanation)||
+               row.rubricVersion!==pair.approval.rubricVersion||!text(row.rubricItem)||!text(row.rationale))return null;
+            const basis:Basis=priority==="price"?"local-checkout":(["battery","gaming","camera"].includes(priority)?"matched-test":"documented-spec");
+            if(priority==="price"&&checkoutApproved!==true)return null;
+            return row.basis===basis&&evidencePair(row.evidence,pair,ctx,basis)?row:null;
+          }
+          export function b52ApprovedVerdict(record:unknown,ctx:B52Context,gl:number|null,vm:number|null,checkoutApproved=false):Obj|null{
+            const pair=b52ReviewedPair(record,ctx,"vm");
+            if(checkoutApproved!==true||!score(gl)||!score(vm)||!pair||pair.verdictValidated!==true||pair.priceEvidenceValidated!==true||
+               !normalPriorities(ctx.priorities)||!exact(pair.priorityOrder,ctx.priorities)||pair.journey!==ctx.journey||
+               pair.budget!==(ctx.budget??null)||!text(pair.verdict)||!text(pair.takeaway)||
+               ctx.priorities.some(p=>!b52PriorityEvidence(pair,ctx,p,checkoutApproved))||
+               b52Total(pair,ctx,"vm",checkoutApproved)!==vm)return null;
+            // In a buying journey, an approved purchase verdict must not contradict the
+            // visitor's budget. The dated actual checkout value includes mandatory costs.
+            const primaryOffer=pair.categories.price.rows.offers.evidence.find((e:Obj)=>e.modelId===ctx.primaryId);
+            if(ctx.journey==="buy"&&number(ctx.budget)&&ctx.budget>0&&primaryOffer.measuredValue>ctx.budget)return null;
+            return pair;
+          }
+          const empty=():Composite=>({parts:{technical:null,value:null,fit:null,ownership:null},earned:{technical:null,value:null,fit:null,ownership:null},total:null});
+          // Isolated arithmetic: use the locked mix and reconcile visible tenths to the
+          // total using largest remainders; never let rounding manufacture an extra point.
+          export function b52WeightedVerdict(parts:Parts,journey:Journey):Composite{
+            if(!own(B52_JOURNEY_WEIGHTS,journey)||!keys.every(k=>score(parts[k])))return empty();
+            const mix=B52_JOURNEY_WEIGHTS[journey];
+            const fractions=keys.map((k,i)=>{const units=parts[k]!*mix[k]/10;return {k,i,units,floor:Math.floor(units+1e-10)};});
+            const totalUnits=Math.round(fractions.reduce((n,f)=>n+f.units,0)+1e-10);
+            let remaining=totalUnits-fractions.reduce((n,f)=>n+f.floor,0);
+            const sorted=[...fractions].sort((a,b)=>(b.units-b.floor)-(a.units-a.floor)||a.i-b.i);
+            const display=empty().earned;
+            for(const f of sorted){const canAdd=remaining>0&&f.floor<mix[f.k]*10;display[f.k]=(f.floor+(canAdd?1:0))/10;if(canAdd)remaining--;}
+            if(remaining!==0)return empty();
+            return {parts:{...parts},earned:display,total:totalUnits/10};
+          }
+          export function b52CompositeScore(record:unknown,ctx:B52Context,gl:number|null,vm:number|null,verdictApproved:boolean,checkoutApproved=false):Composite{
+            if(!verdictApproved||checkoutApproved!==true||!score(gl)||!score(vm))return empty();
+            const pair=b52ReviewedPair(record,ctx,"verdict");
+            if(!pair||pair.technical!==gl||pair.value!==vm||!score(pair.fit)||!score(pair.ownership)||
+               !obj(pair.components)||!reviewedRow(pair.components.fit,pair,ctx,"documented-spec")||
+               !reviewedRow(pair.components.ownership,pair,ctx,"documented-spec")||
+               pair.components.fit.score!==pair.fit||pair.components.ownership.score!==pair.ownership)return empty();
+            return b52WeightedVerdict({technical:gl,value:vm,fit:pair.fit,ownership:pair.ownership},ctx.journey!);
+          }
+          B52_MODULE
+          cat > "$RUNNER_TEMP/b52-audit/activate_b52.py" <<'B52_PYTHON'
+          """B52: replace score validators, preserving B51 guidance, B44 price gates and layout."""
+          from pathlib import Path
+          import json, re, sys
+          page=Path('src/pages/phones/reviews/verdict/index.astro')
+          module=Path('src/lib/scoreAssessmentB52.ts')
+          marker='ONOCRA_B52_SCORING_VALIDATION'
+          candidate=Path(sys.argv[1]).read_text()
+          def need(ok,msg):
+              if not ok:raise SystemExit('B52 stopped; no source files modified. '+msg)
+          need(page.is_file(),'Step 5 page missing.')
+          old=page.read_text()
+          if marker in old:
+              need(old.count(marker)==1 and module.is_file() and module.read_text()==candidate and '[data-b52-score-status]' in old,'Incomplete B52 installation.')
+              print('B52 already active. No source edits required.')
+              raise SystemExit(0)
+          need(not module.exists(),'Unexpected partial B52 installation.')
+          need('ONOCRA_B51_VERDICT_VALIDATION' in old and 'ONOCRA_B50_INDEPENDENT_REVIEWS' in old and 'ONOCRA_B44_STEP5_V1' in old,'B51/B50/B44 prerequisite absent.')
+          new=old
+          def exact(a,b):
+              global new
+              need(new.count(a)==1,'Expected one anchor '+repr(a[:140])+'; found '+str(new.count(a)))
+              new=new.replace(a,b,1)
+          def between(start,end,replacement):
+              global new
+              need(new.count(start)==1 and new.count(end)==1,'Unexpected Step 5 score contract: '+start)
+              a=new.index(start);b=new.index(end,a)
+              need(b>a,'Wrong function order: '+start)
+              new=new[:a]+replacement.rstrip()+'\n'+new[b:]
+          # Validate the existing locked categories, topic order and weights. No drift in the approved UI.
+          gl=old[old.index('  const GL6 = ['):old.index('  const glNames:')]
+          vm=old[old.index('  const VM4:VmArea[] = ['):old.index('  type VmRating =')]
+          gl_schema=[('performance',25,['chipset','ram','storage','cpuTest','gpuTest']),('camera',20,['cameras','zoom','cameraTest','videoTest']),('battery',15,['battery','charging','enduranceTest','fullChargeTest']),('display',15,['display','refresh','brightness']),('software',10,['software','support','security']),('design',15,['dimensions','connectivity','ipRating','sim','network'])]
+          vm_schema=[('price',40,['offers','premium','percentage','netCost']),('performance',25,['processor','cpu','gpu','sustained']),('features',25,['camera','screen','software','design']),('battery',10,['endurance','fullCharge','charging'])]
+          need(re.findall(r"\{key:'([^']+)'.*?weight:(\d+),.*?keys:\[([^]]+)\]",gl)==[(k,str(w),','.join("'"+v+"'" for v in ks)) for k,w,ks in gl_schema],'GL methodology differs.')
+          for (k,w,ks) in vm_schema:
+              m=re.search(r"\{key:'"+k+r"',[^\n]+weight:"+str(w)+r",[^\n]+topics:\[([\s\S]*?)\]\}",vm)
+              need(m is not None and re.findall(r"\{key:'([^']+)'",m[1])==ks,'VM methodology differs: '+k)
+          need('technical: 15, value: 30, fit: 45, ownership: 10' in old and 'technical: 45, value: 30, fit: 15, ownership: 10' in old,'Journey weights differ.')
+          need('percent:pair?pair.diff/pair.b.amount*100:null,found:!!pair,conditional:true' in old,'B44 conditional-price guard differs.')
+          exact('  // ONOCRA_B51_VERDICT_VALIDATION — qualitative guidance only.',
+                '  // '+marker+' — evidence ledger and scoring validation; no new ratings.\n  import { B52_JOURNEY_WEIGHTS, b52ReviewedPair, b52CategoryScore, b52Total, b52PriorityEvidence, b52ApprovedVerdict, b52CompositeScore, type B52Context } from "../../../../lib/scoreAssessmentB52";\n  // ONOCRA_B51_VERDICT_VALIDATION — qualitative guidance only.')
+          exact('''  const mix = buying
+              ? { technical: 15, value: 30, fit: 45, ownership: 10 }
+              : { technical: 45, value: 30, fit: 15, ownership: 10 };''',
+                '''  const mix = B52_JOURNEY_WEIGHTS[buying ? "buy" : "explore"];''')
+          # Context binds the score to the region, direction, known variant, storage and selected priorities.
+          # No owner-upgrade scenario is assumed from navigation alone.
+          anchor='  const pairReason = (primary:any, other:any) => {'
+          between('  // ONOCRA pair scoring contract.',anchor,'''  // B52: an approved composite requires the same validated GL/VM ledgers and the
+            // exact visitor context. A separate "validated" flag cannot publish a score.
+            const b52Context=(primary:any,other:any):B52Context=>{
+              const today=b44Today();
+              const a=Number.isInteger(primary.year)?b44TrackFor(primary.year,today):null;
+              const b=Number.isInteger(other.year)?b44TrackFor(other.year,today):null;
+              const modelVariant=(d:any)=>{
+                const v=d?.regionalVariants?.[state.region]?.modelNumber;
+                return typeof v==="string"&&v.trim()?v.trim():undefined;
+              };
+              return {primaryId:primary.id,alternativeId:other.id,region:state.region,today,
+                primaryVariant:modelVariant(primary),alternativeVariant:modelVariant(other),
+                storageGB:b44StorageGB,track:a===b?a:null,purchaseScenario:"unspecified",
+                journey:buying?"buy":"explore",priorities:vmPriorityOrder,budget:state.budget};
+            };
+            const b52GlRecord=(primary:any,other:any)=>primary?.glAssessments?.[other.id]?.[state.region];
+            const b52VmRecord=(primary:any,other:any)=>primary?.vmAssessments?.[other.id]?.[state.region];
+            const pairScores=(primary:any,other:any)=>{
+              const gl=glIndexScore(primary,other),vm=vmTotal(primary,other),price=vmPricePair(primary,other);
+              const validated=vmVerifiedVerdict(primary,other,price,vm,gl);
+              const record=primary?.comparisonScores?.[other.id]?.[buying?"buy":"explore"]?.[state.region];
+              return b52CompositeScore(record,b52Context(primary,other),gl,vm,!!validated,price.found&&!price.conditional);
+            };''')
+          # Use B52 for both the stat tiles and the index; no duplicate rounding path.
+          between('  const glRatings=(primary:any,other:any)', '  const glRatingForRow=', '''  const glRatings=(primary:any,other:any):Record<string,GlCategoryRating>|null=>{
+              const pair=b52ReviewedPair(b52GlRecord(primary,other),b52Context(primary,other),"gl");
+              return pair?pair.categories as Record<string,GlCategoryRating>:null;
+            };
+            const glCheckedScore=(primary:any,other:any,cat:any):{earned:number,max:number}|null=>
+              b52CategoryScore(b52GlRecord(primary,other),b52Context(primary,other),"gl",cat.key);
+            const glIndexScore=(primary:any,other:any):number|null=>
+              b52Total(b52GlRecord(primary,other),b52Context(primary,other),"gl");''')
+          between('  const vmReviewed=(primary:any,other:any)', '  const vmCheckedItem=', '''  const vmReviewed=(primary:any,other:any):any=>
+              b52ReviewedPair(b52VmRecord(primary,other),b52Context(primary,other),"vm");
+            // B44 is still reference-only; verified checkout is not an active scoring input.
+            const vmCategory=(primary:any,other:any,area:VmArea):{earned:number,max:number}|null=>
+              b52CategoryScore(b52VmRecord(primary,other),b52Context(primary,other),"vm",area.key,false);
+            const vmTotal=(primary:any,other:any):number|null=>
+              b52Total(b52VmRecord(primary,other),b52Context(primary,other),"vm",false);''')
+          between('  const vmPriorityEvidence=(primary:any,other:any,id:string)', '  const vmHeroPhone=', '''  const vmPriorityEvidence=(primary:any,other:any,id:string):VmPreferenceEvidence|null=>
+              b52PriorityEvidence(b52VmRecord(primary,other),b52Context(primary,other),id,false) as VmPreferenceEvidence|null;
+            const vmVerifiedVerdict=(primary:any,other:any,price:ReturnType<typeof vmPricePair>,score:number|null,gl:number|null):any|null=>
+              b52ApprovedVerdict(b52VmRecord(primary,other),b52Context(primary,other),gl,score,price.found&&!price.conditional);''')
+          # Remove unused legacy score reads: no HTML-derived fallback or stale leap-level score.
+          exact('''    const glScore=hasReviewedPair && topSet?.scoring?.validated===true ? asScore(topSet.scoring.score) : null;
+              const vmScore=existingMatrixScore(matrixReport);''',
+                '''    // B52: only the pair-specific ledger validators in the detailed panels can expose scores.''')
+          # Clear diagnostic for visitors, preserving the layout and B51 qualitative guidance.
+          exact('''        <p class="b32-verdict-scope">${b30Text(editorial.scope.en,editorial.scope.de)}</p>''',
+                '''        <p class="b32-verdict-scope">${b30Text(editorial.scope.en,editorial.scope.de)}</p>
+                  <p data-b52-score-status data-no-translate>${b30Text(
+                    "Numerical evidence readiness: GL "+GL6.filter(c=>!!glCheckedScore(primary,other,c)).length+"/6 · VM "+VM4.filter(c=>!!vmCategory(primary,other,c)).length+"/4 approved areas. These are evidence counts, not scores. Conditional prices cannot unlock a numerical buying verdict.",
+                    "Freigabestand der Zahlenbelege: GL "+GL6.filter(c=>!!glCheckedScore(primary,other,c)).length+"/6 · VM "+VM4.filter(c=>!!vmCategory(primary,other,c)).length+"/4 freigegebene Bereiche. Dies sind Belegzahlen, keine Wertungen. Bedingte Preise erlauben kein numerisches Kaufurteil.")}</p>''')
+          exact('  #verdict .b32-verdict-evidence>[data-b51-priorities] { grid-column:1/-1; }',
+                '  #verdict .b32-verdict-evidence>[data-b51-priorities], #verdict .b32-verdict-evidence>[data-b52-score-status] { grid-column:1/-1; }')
+          # The original conditional guidance remains untouched; price and model selection remain untouched.
+          for anchor in ('qualitativePhoneVerdictB51({','renderB51PriorityContext(editorial,b30Text)','const b44Pair=', 'percent:pair?pair.diff/pair.b.amount*100:null,found:!!pair,conditional:true','const ready=scores.total!==null && !!validatedValue;'):
+              need(old.count(anchor)==new.count(anchor)==1,'Unexpected protected B51/B44 anchor: '+anchor)
+          page.write_text(new)
+          module.write_text(candidate)
+          print('B52 applied: two source files; GL/VM/composite evidence validation; existing catalogue, price and review data unchanged.')
+          B52_PYTHON
+          python3 "$RUNNER_TEMP/b52-audit/activate_b52.py" "$RUNNER_TEMP/b52-audit/scoreAssessmentB52.ts"
+      - name: Validate numerical arithmetic and rejection safeguards
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/b52-audit/test_b52.mjs" <<'B52_TEST'
+          // All numerical test records below are explicitly synthetic; none is saved
+          // into a phone catalogue, publication ledger or live source registry.
+          import assert from 'node:assert/strict';
+          import path from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          import fs from 'node:fs';
+          const {B52_GL_SCHEMA:GL,B52_VM_SCHEMA:VM,B52_JOURNEY_WEIGHTS:W,b52ReviewedPair:review,b52CategoryScore:category,
+           b52Total:total,b52PriorityEvidence:priority,b52ApprovedVerdict:approved,b52WeightedVerdict:weighted,b52CompositeScore:composite}
+           =await import(pathToFileURL(path.resolve('src/lib/scoreAssessmentB52.ts')));
+          const ctx={primaryId:'fixture-primary',alternativeId:'fixture-alternative',primaryVariant:'fixture-A',alternativeVariant:'fixture-B',
+           region:'US',today:'2026-12-08',storageGB:256,track:'new',purchaseScenario:'new-purchase',journey:'buy',priorities:['price','battery','camera','gaming','storage'],budget:1000};
+          const clone=x=>structuredClone(x);
+          const contextFor=over=>({...ctx,...over});
+          const glTests=new Set(['cpuTest','gpuTest','cameraTest','videoTest','enduranceTest','fullChargeTest']);
+          const vmTests=new Set(['cpu','gpu','sustained','endurance','fullCharge']);
+          function evidence(basis,c=ctx){
+           return [c.primaryId,c.alternativeId].map((id,i)=>({
+            modelId:id,variantId:(i?c.alternativeVariant:c.primaryVariant)||'model-wide',variantVerified:true,
+            verified:true,publicationApproved:true,researchOnly:false,conditional:false,market:c.region,
+            kind:basis==='matched-test'?'independent':basis==='local-checkout'?'checkout':'manufacturer',
+            sourceUrl:'https://example.invalid/fixture/'+id,observation:'Synthetic test observation; not a phone rating',
+            methodId:'fixture-method-v1',protocol:'fixture-comparable-protocol',unit:'fixture-unit',measuredValue:i?70:80,
+            observedOn:'2026-12-06',checkedOn:'2026-12-07',validThrough:'2026-12-12',
+            localCheckoutVerified:true,sourceMarket:c.region,currency:({US:'USD',UK:'GBP',DE:'EUR'})[c.region],
+            storageGB:c.storageGB,track:c.track,grade:'A',
+           }));
+          }
+          const entry=(basis,weight,earned,c=ctx)=>({validated:true,weight,earned,rubricVersion:'fixture-rubric-v1',
+           rubricItem:'fixture-rubric-item',impact:'Synthetic result',rationale:'Synthetic test case only',
+           basis,evidence:evidence(basis,c)});
+          const envelope=(kind,c=ctx)=>({validated:true,schema:'ONOCRA-B52',kind,primaryId:c.primaryId,alternativeId:c.alternativeId,
+           primaryVariant:c.primaryVariant||'model-wide',alternativeVariant:c.alternativeVariant||'model-wide',region:c.region,
+           storageGB:c.storageGB,track:c.track,purchaseScenario:c.purchaseScenario,journey:c.journey,priorityOrder:[...(c.priorities||[])],budget:c.budget??null,
+           approval:{approved:true,reviewer:'Synthetic test reviewer',rubricVersion:'fixture-rubric-v1',rubricSource:'https://example.invalid/fixture/rubric',
+           approvedOn:'2026-12-07',modelWideEquivalent:true}});
+          const ledger=(kind,ratio=.5,c=ctx)=>{
+           const rec={...envelope(kind,c),categories:{}};
+           for(const a of (kind==='gl'?GL:VM)){
+            const rows={};const na=kind==='vm'&&a.key==='price'&&c.purchaseScenario==='new-purchase';
+            const weight=a.weight/(a.keys.length-(na?1:0));
+            for(const k of a.keys){
+             if(na&&k==='netCost'){rows[k]={validated:true,notApplicable:true,weight:0,earned:0,impact:'Not an owner upgrade',rationale:'Synthetic new purchase',rubricVersion:'fixture-rubric-v1'};continue;}
+             const basis=kind==='vm'&&a.key==='price'?'local-checkout':(kind==='gl'?glTests:vmTests).has(k)?'matched-test':'documented-spec';
+             rows[k]=entry(basis,weight,weight*ratio,c);
+             if(kind==='vm'&&a.key==='price'&&k==='netCost')rows[k].ownerResale={verified:true,modelId:c.alternativeId,variantId:c.alternativeVariant,market:c.region,
+               currency:({US:'USD',UK:'GBP',DE:'EUR'})[c.region],amount:200,grade:'A',sourceUrl:'https://example.invalid/fixture/resale',checkedOn:'2026-12-07',validThrough:'2026-12-12'};
+            }
+            rec.categories[a.key]={validated:true,rows};
+           }
+           return rec;
+          };
+          const gl=ledger('gl',.72),vm=ledger('vm',.68);
+          let pass=0;
+          const test=(name,fn)=>{fn();pass++;console.log('PASS '+name)};
+          test('locked six GL areas, four VM areas and both journey weights',()=>{
+           assert.deepEqual(GL.map(c=>c.weight),[25,20,15,15,10,15]);
+           assert.deepEqual(VM.map(c=>c.weight),[40,25,25,10]);
+           assert.deepEqual(W.explore,{technical:45,value:30,fit:15,ownership:10});
+           assert.deepEqual(W.buy,{technical:15,value:30,fit:45,ownership:10});
+           assert.equal(GL.reduce((n,x)=>n+x.weight,0),100);assert.equal(VM.reduce((n,x)=>n+x.weight,0),100);
+          });
+          test('fully reviewed synthetic GL: 0, 50 neutral, 100, 72 and correct rounding',()=>{
+           for(const [r,s] of [[0,0],[.5,50],[1,100],[.72,72],[.3333,33.3]])assert.equal(total(ledger('gl',r),ctx,'gl'),s);
+           assert.equal(category(gl,ctx,'gl','performance').earned,18);
+           const testLedger=ledger('gl',.506);
+           assert.equal(total(testLedger,ctx,'gl'),50.6);
+           assert.equal(total(ledger('gl',.99999),ctx,'gl'),100);
+          });
+          test('no ledger, old validated flag, wrong pair/region/variant, unsafe rubric and future approval blocked',()=>{
+           for(const x of [null,{}, {validated:true,categories:gl.categories}, {...gl,primaryId:ctx.alternativeId},
+           {...gl,region:'UK'},{...gl,alternativeVariant:'wrong-variant'}, {...gl,approval:{...gl.approval,approvedOn:'2026-12-09'}},
+           {...gl,approval:{...gl.approval,rubricSource:'http://example.invalid'}},{...gl,approval:{...gl.approval,reviewer:''}}])assert.equal(total(x,ctx,'gl'),null);
+           assert.equal(total(gl,{...ctx,region:'FR'},'gl'),null);
+           assert.equal(total(gl,{...ctx,region:'toString'},'gl'),null);
+           const c=contextFor({primaryVariant:undefined});
+           const r=ledger('gl',.5,c);assert.equal(total(r,c,'gl'),50);
+           r.approval.modelWideEquivalent=false;assert.equal(total(r,c,'gl'),null);
+          });
+          test('incomplete areas, extra categories, extra/missing rows and N/A misuse rejected',()=>{
+           const r=clone(gl);delete r.categories.performance;
+           assert.equal(total(r,ctx,'gl'),null);assert.ok(category(r,ctx,'gl','camera'));
+           for(const mutation of [x=>delete x.categories.performance.rows.ram,x=>x.categories.performance.rows.extra={},
+           x=>x.categories.extra={},x=>x.categories.performance.rows.ram.notApplicable=true,
+           x=>x.categories.performance.validated=false]){
+            const t=clone(gl);mutation(t);assert.equal(total(t,ctx,'gl'),null);
+           }
+          });
+          test('invalid weights and scores, missing rationale and unapproved rubric item blocked',()=>{
+           for(const mutation of [r=>r.weight+=1,r=>r.weight=0,r=>r.earned=-1,r=>r.earned=r.weight+1,r=>r.earned=NaN,
+           r=>r.earned=Infinity,r=>r.earned='1',r=>r.validated=false,r=>r.rationale='',r=>r.rubricVersion='wrong',r=>r.rubricItem='']){
+            const t=clone(gl);mutation(t.categories.performance.rows.ram);assert.equal(total(t,ctx,'gl'),null);
+           }
+          });
+          test('matched-test requirements: both exact variants, verified evidence, dated comparable protocol and units',()=>{
+           for(const mutation of [r=>r.evidence.pop(),r=>r.evidence[0].kind='manufacturer',r=>r.evidence[0].modelId=ctx.alternativeId,
+           r=>r.evidence[0].variantId='other',r=>r.evidence[0].variantVerified=false,r=>r.evidence[0].publicationApproved=false,
+           r=>r.evidence[0].conditional=true,r=>r.evidence[0].researchOnly=true,r=>r.evidence[0].market='DE',
+           r=>r.evidence[0].sourceUrl='https://name:password@example.invalid',r=>r.evidence[0].checkedOn='2026-02-30',
+           r=>r.evidence[0].checkedOn='2026-12-08',r=>r.evidence[0].observedOn='2026-12-08',
+           r=>r.evidence[0].methodId='different',r=>r.evidence[0].protocol='different',r=>r.evidence[0].unit='other',
+           r=>r.evidence[0].measuredValue=null,r=>r.basis='documented-spec']){
+            const t=clone(gl);mutation(t.categories.performance.rows.cpuTest);assert.equal(total(t,ctx,'gl'),null);
+           }
+          });
+          test('VM price category and total stay pending without verified checkout; supported synthetic path works',()=>{
+           assert.equal(total(vm,ctx,'vm'),null);assert.equal(category(vm,ctx,'vm','price'),null);
+           assert.equal(category(vm,ctx,'vm','performance').earned,17);
+           assert.equal(total(vm,ctx,'vm',true),68);
+           assert.equal(total(ledger('vm',0),ctx,'vm',true),0);
+           assert.equal(total(ledger('vm',1),ctx,'vm',true),100);
+           for(const [region,currency] of [['UK','GBP'],['DE','EUR']]){
+            const c=contextFor({region}),r=ledger('vm',.6,c);
+            assert.equal(total(r,c,'vm',true),60);assert.equal(r.categories.price.rows.offers.evidence[0].currency,currency);
+           }
+           assert.equal(total(vm,{...ctx,storageGB:512},'vm',true),null);
+           assert.equal(total(vm,{...ctx,track:'refurbished'},'vm',true),null);
+          });
+          test('conditional/overseas, wrong currency/storage/condition, expired and old checkout rejected',()=>{
+           for(const mutation of [r=>r.evidence[0].conditional=true,r=>r.evidence[0].localCheckoutVerified=false,r=>r.evidence[0].sourceMarket='DE',
+           r=>r.evidence[0].currency='GBP',r=>r.evidence[0].storageGB=512,r=>r.evidence[0].track='refurbished',
+           r=>r.evidence[0].validThrough='2026-12-07',r=>r.evidence[0].observedOn='2026-11-20',
+           r=>r.evidence[0].measuredValue=0]){
+            const t=clone(vm);mutation(t.categories.price.rows.offers);assert.equal(total(t,ctx,'vm',true),null);
+           }
+           const c=contextFor({track:'refurbished'}),r=ledger('vm',.5,c);
+           assert.equal(total(r,c,'vm',true),50);
+           r.categories.price.rows.offers.evidence[0].grade='B';assert.equal(total(r,c,'vm',true),null);
+          });
+          test('price premium and percentage must use the same checked local snapshots',()=>{
+           const t=clone(vm);t.categories.price.rows.premium.evidence[0].measuredValue=81;
+           assert.equal(total(t,ctx,'vm',true),null);
+          });
+          test('new purchase only may exclude resale; owner upgrade needs actual checked resale evidence',()=>{
+           assert.equal(total(vm,ctx,'vm',true),68);
+           const t=clone(vm);t.categories.price.rows.netCost.weight=1;assert.equal(total(t,ctx,'vm',true),null);
+           const owner=contextFor({purchaseScenario:'owner-upgrade'}),r=ledger('vm',.5,owner);
+           assert.equal(total(r,owner,'vm',true),50);
+           delete r.categories.price.rows.netCost.ownerResale;assert.equal(total(r,owner,'vm',true),null);
+           const unspecified=contextFor({purchaseScenario:'unspecified'});
+           assert.equal(total(ledger('vm',.5,unspecified),unspecified,'vm',true),null);
+          });
+          function verdictRecord(c=ctx){
+           const r=ledger('vm',.68,c);
+           r.verdictValidated=true;r.priceEvidenceValidated=true;r.verdict='Synthetic verdict only';r.takeaway='Synthetic test takeaway';r.priorityEvidence={};
+           for(const p of c.priorities){const basis=p==='price'?'local-checkout':['battery','gaming','camera'].includes(p)?'matched-test':'documented-spec';
+            r.priorityEvidence[p]={...entry(basis,1,.5,c),outcome:'gain',explanation:'Synthetic evidence'};}
+           return r;
+          }
+          test('qualitative priorities cannot serve as numerical evidence; exact ordered five assessed priorities',()=>{
+           const r=verdictRecord();
+           assert.equal(approved(r,ctx,72,68,false),null);
+           assert.ok(approved(r,ctx,72,68,true));
+           assert.ok(priority(r,ctx,'price',true));assert.equal(priority(r,ctx,'price',false),null);
+           assert.equal(approved(r,{...ctx,priorities:[...ctx.priorities].reverse()},72,68,true),null);
+           assert.equal(approved(r,{...ctx,budget:999},72,68,true),null);
+           assert.equal(approved(r,{...ctx,journey:'explore'},72,68,true),null);
+           assert.equal(approved(r,ctx,null,68,true),null);
+           assert.equal(approved(r,ctx,72,69,true),null);
+           const low=contextFor({budget:1}),lowRecord=verdictRecord(low);
+           assert.equal(approved(lowRecord,low,72,68,true),null);
+           delete r.priorityEvidence.storage;assert.equal(approved(r,ctx,72,68,true),null);
+          });
+          test('composite arithmetic uses locked weights, reconciled tenths and all four parts',()=>{
+           const parts={technical:80,value:70,fit:60,ownership:90};
+           assert.equal(weighted(parts,'explore').total,75);
+           assert.equal(weighted(parts,'buy').total,69);
+           const cases=[0,0.1,0.3,1.1,33.33,50,66.666,99.95,100];
+           for(const journey of ['explore','buy'])for(const a of cases)for(const b of cases)for(const c of cases)for(const d of cases){
+            const p={technical:a,value:b,fit:c,ownership:d},s=weighted(p,journey);
+            const intended=Object.keys(p).reduce((n,k)=>n+p[k]*W[journey][k]/100,0);
+            assert.ok(s.total>=0&&s.total<=100);
+            assert.ok(Math.abs(s.total-Math.round((intended+1e-10)*10)/10)<1e-8);
+            assert.ok(Math.abs(Object.values(s.earned).reduce((n,x)=>n+x,0)-s.total)<1e-8);
+            assert.ok(Object.keys(p).every(k=>s.earned[k]>=0&&s.earned[k]<=W[journey][k]));
+           }
+           assert.equal(weighted({...parts,fit:null},'buy').total,null);
+           assert.equal(weighted({...parts,fit:101},'explore').total,null);
+          });
+          test('combined verdict cannot bypass GL/VM evidence, score integrity or personal fit/ownership',()=>{
+           const r={...envelope('verdict'),technical:72,value:68,fit:81,ownership:90,components:{
+           fit:{...entry('documented-spec',1,0),score:81},ownership:{...entry('documented-spec',1,0),score:90}}};
+           assert.equal(composite(r,ctx,72,68,true,true).total,76.7);
+           assert.equal(composite(r,ctx,72,68,true,false).total,null);
+           assert.equal(composite(r,ctx,72,68,false,true).total,null);
+           assert.equal(composite(r,ctx,71,68,true,true).total,null);
+           const t=clone(r);delete t.components.ownership.evidence;assert.equal(composite(t,ctx,72,68,true,true).total,null);
+           assert.equal(composite(r,{...ctx,priorities:['battery']},72,68,true,true).total,null);
+          });
+          test('existing B50/B51 records remain narrative-only; 51 real models checked; no synthetic source data written',()=>{
+           const rows=JSON.parse(fs.readFileSync('src/data/phones/otherPhoneReviewsB45.json','utf8'));
+           const models=JSON.parse(fs.readFileSync('src/data/phones/otherPhonesB45.json','utf8'));
+           assert.equal(rows.length,51);assert.equal(models.length,51);
+           for(const r of rows){assert.equal(r.publicationApproved,true);assert.equal(r.verdictApproved,false);assert.equal(r.score,null);assert.equal(total(r,ctx,'gl'),null);assert.equal(total(r,ctx,'vm',true),null);}
+           for(const m of models){assert.ok(!m.id.startsWith('fixture'));assert.ok(!m.glAssessments&&!m.vmAssessments&&!m.comparisonScores);}
+          });
+          console.log('PASS '+pass+' B52 unit-test groups. Synthetic arithmetic cases are not publication approvals.');
+          B52_TEST
+          cat > "$RUNNER_TEMP/b52-audit/test_b51.mjs" <<'B51_REGRESSION'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          const root=process.cwd();
+          const {qualitativePhoneVerdictB51:verdict,b51ReviewTopics,b51ManufacturerField,renderB51ReviewContext,renderB51PriorityContext}=await import(pathToFileURL(path.join(root,'src/lib/qualitativePhoneVerdictB51.ts')));
+          const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
+          const rows=read('src/data/phones/otherPhoneReviewsB45.json');
+          const catalogue=read('src/data/phones/otherPhonesB45.json');
+          const day=new Date().toISOString().slice(0,10);
+          const today='2026-12-08';
+          const reviewMap=new Map(rows.map(r=>[r.modelId,r]));
+          const primary=catalogue.find(m=>m.id==='google-pixel-11-pro');
+          const alternative=catalogue.find(m=>m.id==='nothing-phone-3');
+          const labels=['price','battery','camera','ecosystem','display','longevity','storage','gaming'];
+          const en=(a,b)=>a;
+          let passes=0;
+          function test(name,fn){fn();passes++;console.log('PASS '+name);}
+          const base={primary,alternative,region:'US',priorities:['price','battery','camera','gaming','longevity'],buying:true,budget:800,field:()=>null,today,referencePair:null,reviewFor:m=>reviewMap.get(m.id),legacyFor:()=>[]};
+          const row=(amount,extra={})=>({market:'US',currency:'USD',sourceMarket:'US',track:'new',kind:'manufacturer-new',storageGB:256,amount,observedOn:'2026-12-07',checkedOn:'2026-12-07',validThrough:'2026-12-14',...extra});
+          const pair=(a,b,overseas=false)=>({a,b,diff:a.amount-b.amount,conditional:true,overseas});
+          test('all 51 B50 identities, unchanged approval and topic annotation coverage',()=>{
+           assert.equal(rows.length,51);assert.equal(catalogue.length,51);
+           assert.equal(new Set(rows.map(r=>r.modelId)).size,51);
+           for(const r of rows){
+             assert.ok(catalogue.some(m=>m.id===r.modelId&&m.brand===r.brand));
+             assert.equal(r.publicationApproved,true);assert.equal(r.verdictApproved,false);assert.equal(r.score,null);
+             const topics=b51ReviewTopics(r);
+             assert.ok(topics.positive.length+topics.limitation.length>0,r.modelId);
+             assert.ok([...topics.positive,...topics.limitation].every(p=>labels.includes(p)));
+             assert.deepEqual(b51ReviewTopics({...r,limitation:r.limitation+' changed'}),{positive:[],limitation:[]});
+             const out=verdict({...base,primary:catalogue.find(m=>m.id===r.modelId),today:day});
+             assert.ok(out.sources[0].evidence,r.modelId);
+             assert.ok(renderB51ReviewContext(out,en).includes(r.sourceUrl.replace(/&/g,'&amp;')),r.modelId);
+           }
+          });
+          test('both models have attributed review context; all five priorities in order',()=>{
+           const v=verdict(base);assert.equal(v.coverage,2);
+           assert.deepEqual(v.order,base.priorities);
+           const html=renderB51PriorityContext(v,en);
+           assert.equal((html.match(/data-b51-priority=/g)||[]).length,5);
+           assert.match(html,/not validated priority ratings/);
+           assert.match(v.priceText.en,/No current same-storage/);
+           assert.match(v.advice.en,/Obtain comparable local/);
+           assert.equal(v.score,undefined);assert.equal(v.winner,undefined);
+          });
+          test('missing or unapproved review not treated as a negative rating',()=>{
+           const v=verdict({...base,reviewFor:m=>m.id===primary.id?{...reviewMap.get(m.id),publicationApproved:false}:reviewMap.get(m.id)});
+           assert.equal(v.coverage,1);assert.equal(v.sources[0].evidence,null);
+           assert.match(renderB51PriorityContext(v,en),/no classified review finding/);
+           assert.doesNotMatch(v.headline.en,/winner|best phone/i);
+          });
+          test('Apple and Samsung verified legacy observations retained without score',()=>{
+           const apple={id:'apple-test',brand:'Apple',name:'Apple test phone'};
+           const samsung={id:'samsung-test',brand:'Samsung',name:'Samsung test phone'};
+           const legacy={publisher:'pcmag',articleUrl:'https://www.pcmag.com/reviews/test',publishedOn:'2026-12-01',checkedOn:'2026-12-07',findings:[{finding:'Reported camera strength',direction:'positive',priorities:['camera']},{finding:'Reported battery limitation',direction:'negative',priorities:['battery']}]};
+           const v=verdict({...base,primary:apple,alternative:samsung,legacyFor:()=>[legacy]});
+           assert.equal(v.coverage,2);
+           assert.match(renderB51ReviewContext(v,en),/PCMag/);
+           assert.match(renderB51PriorityContext(v,en),/related reported strength/);
+           assert.equal(v.score,undefined);
+          });
+          test('local price: lower reference, one within budget, both over budget, equal',()=>{
+           const v=verdict({...base,referencePair:pair(row(750),row(1199))});
+           assert.match(v.headline.en,/conditional budget starting point/);
+           assert.match(v.priceText.en,/Dated local references only/);
+           assert.match(v.priceText.en,/256 GB/);
+           assert.match(verdict({...base,budget:600,referencePair:pair(row(750),row(1199))}).headline.en,/Both dated local references exceed/);
+           assert.match(verdict({...base,budget:1500,referencePair:pair(row(750),row(1199))}).headline.en,/lower dated local reference/);
+           assert.doesNotMatch(verdict({...base,budget:1500,referencePair:pair(row(750),row(750))}).headline.en,/lower/);
+          });
+          test('overseas and non-local references never create budget or saving claims',()=>{
+           for(const p of [pair(row(300,{kind:'overseas-converted',sourceMarket:'DE'}),row(500),true),pair(row(300,{sourceMarket:'DE'}),row(500))]){
+             const v=verdict({...base,referencePair:p,budget:400});
+             assert.match(v.priceText.en,/comparison context only/);
+             assert.doesNotMatch(v.headline.en,/budget|lower|saving/i);
+             assert.match(v.advice.en,/Obtain comparable local/);
+           }
+          });
+          test('expired, future, incompatible storage, currency, track, grade, date rejected',()=>{
+           for(const p of [
+             pair(row(700,{validThrough:'2026-12-07'}),row(750)),
+             pair(row(700,{checkedOn:'2026-12-09'}),row(750)),
+             pair(row(700,{storageGB:512}),row(750)),
+             pair(row(700,{market:'DE'}),row(750)),
+             pair(row(700,{currency:'EUR'}),row(750)),
+             pair(row(700,{track:'refurbished'}),row(750)),
+             pair(row(700,{track:'refurbished',grade:'A'}),row(750,{track:'refurbished',grade:'B'})),
+             pair(row(700,{observedOn:'2026-11-29'}),row(750)),
+             pair(row(0),row(750)),
+             pair(row(700,{checkedOn:'2026-02-30'}),row(750)),
+           ]){
+             const v=verdict({...base,referencePair:p});
+             assert.match(v.priceText.en,/No current same-storage/);
+             assert.doesNotMatch(v.headline.en,/budget|lower/);
+           }
+          });
+          test('all three currencies and research-only journey',()=>{
+           for(const [region,currency] of [['US','USD'],['UK','GBP'],['DE','EUR']]){
+            const p=pair(row(400,{market:region,currency,sourceMarket:region}),row(500,{market:region,currency,sourceMarket:region}));
+            const v=verdict({...base,region,buying:false,budget:1,referencePair:p});
+            assert.match(v.headline.en,/Explore/);assert.match(v.advice.en,/newer model/);
+            assert.doesNotMatch(v.headline.en,/budget/);assert.match(v.priceText.en,/400/);
+           }
+          });
+          test('manufacturer fields: checked scope, chipset, refresh, invalid source or approval',()=>{
+           for(const m of catalogue){
+             for(const [k,v] of Object.entries(m.specs)){
+               if(!v.publicationApproved||v.value===null||!v.sourceUrl)continue;
+               const key=k==='processor'?'chipset':k;
+               if(!['display','battery','cameras','refresh','ram','storage','charging','chipset'].includes(key))continue;
+               const value=Array.isArray(v.value)?v.value.join(' / '):String(v.value);
+               const item={value,kind:v.kind,publicationApproved:v.publicationApproved,source:v.sourceUrl,sourceScope:v.sourceScope,checkedAt:v.checkedAt};
+               const source={...m,specs:{[key]:item}};
+               const out=b51ManufacturerField(source,key,'US',day);
+               assert.ok(out,m.id+' '+key+' '+JSON.stringify(item));
+               assert.equal(out.researchOnly,true);assert.equal(out.checkedAt,v.checkedAt);
+               assert.equal(b51ManufacturerField({...source,specs:{[key]:{...item,source:'https://bad.example.com/fake'}}},key,'US',day),null);
+               assert.equal(b51ManufacturerField({...source,specs:{[key]:{...item,publicationApproved:false}}},key,'US',day),null);
+             }
+           }
+          });
+          test('documented refresh, processor and storage differences remain reference-only',()=>{
+           const fields={refresh:'120 Hz',chipset:'Chip A',storage:'256 GB'};
+           const v=verdict({...base,priorities:['gaming','storage'],field:(m,k)=>fields[k]?{value:m===primary?fields[k]:fields[k]+' different',source:'https://store.google.com/test',researchOnly:true}:null});
+           assert.ok(v.facts.some(f=>f.key==='chipset'));assert.ok(v.facts.some(f=>f.key==='refresh'));
+           assert.ok(v.facts.every(f=>f.referenceOnly));assert.equal(v.score,undefined);
+          });
+          test('no priorities or evidence; unsupported values and duplicate priorities rejected',()=>{
+           const v=verdict({...base,priorities:[],reviewFor:()=>undefined});
+           assert.equal(v.coverage,0);assert.match(v.advice.en,/Choose your priorities/);
+           assert.match(renderB51PriorityContext(v,en),/No priorities selected/);
+           assert.deepEqual(verdict({...base,priorities:['battery','battery','bogus','price']}).order,['battery','price']);
+          });
+          console.log('PASS '+passes+' B51 unit-test groups, including every approved B50 review and manufacturer field.');
+          B51_REGRESSION
+          node --experimental-strip-types "$RUNNER_TEMP/b52-audit/test_b52.mjs" | tee "$RUNNER_TEMP/b52-audit/report/b52-unit-tests.txt"
+          node --experimental-strip-types "$RUNNER_TEMP/b52-audit/test_b51.mjs" | tee "$RUNNER_TEMP/b52-audit/report/b51-regression-tests.txt"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.1
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build existing website
+        run: pnpm run build
+      - name: Install isolated Chromium audit tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm --prefix "$RUNNER_TEMP/b52-audit" install --no-save --package-lock=false playwright@1.51.1
+          node "$RUNNER_TEMP/b52-audit/node_modules/playwright/cli.js" install --with-deps chromium
+          cat > "$RUNNER_TEMP/b52-audit/audit.cjs" <<'B52_AUDIT'
+          // Read-only browser smoke test. No account access, seller clicks, purchases,
+          // form submissions or changes to the deployed website. Ordinary page-view tracking may occur.
+          const { chromium } = require("playwright");
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const origin = process.argv[2].replace(/\/$/, "");
+          const label = process.argv[3];
+          const candidate = label === "candidate";
+          const out = process.argv[4];
+          fs.mkdirSync(out, { recursive: true });
+          const brands = ["Apple","Samsung","Google","Xiaomi","Motorola","Nothing"];
+          const markets = ["US","UK","DE"];
+          const currencies = {US:"USD",UK:"GBP",DE:"EUR"};
+          const rows = [];
+          const result = (status, name, detail = "") => {
+            rows.push({status,name,detail:String(detail)});
+            console.log(status + " " + name + ": " + detail);
+          };
+          const assert = (condition, message) => { if (!condition) throw Error(message); };
+          const test = async (name, fn) => {
+            try { result("PASS", name, await fn() ?? "OK"); }
+            catch(e) { result("FAIL", name, e.message); }
+          };
+          const exact = (actual, expected) => JSON.stringify([...actual].sort())===JSON.stringify([...expected].sort());
+          const shot = async (page,name) => {
+            try { await page.screenshot({path:path.join(out,label+"-"+name+".png"),timeout:15000}); } catch(e) { result("CHECK",name+" screenshot",e.message); }
+          };
+          const vals = (page, selector) => page.locator(selector).locator("option").evaluateAll(opts=>opts.map(o=>o.value).filter(Boolean));
+          const journey = (mode,region,extra={}) => new URLSearchParams({mode,who:"adult",intent:mode==="match"?"buying":"researching",prio:"price,battery",region,...extra}).toString();
+          // Dismiss the same first-entry methodology offer a real visitor can dismiss.
+          // Never force a click through the overlay or change production dialog state.
+          async function dismissMethodology(page, waitMs = 3500) {
+            const dialog = page.locator('dialog[data-onocra-method-dialog][open]');
+            if (waitMs > 0) {
+              try { await dialog.first().waitFor({state:"visible", timeout:waitMs}); }
+              catch (e) { if (e.name !== "TimeoutError") throw e; }
+            }
+            if (!await dialog.count()) return false;
+            const current = dialog.first();
+            // Native cancel is a normal and accessible modal exit.
+            await page.keyboard.press("Escape");
+            try { await current.waitFor({state:"hidden",timeout:1200}); return true; }
+            catch (e) { if (e.name !== "TimeoutError") throw e; }
+            // Some dialogs deliberately prevent native Escape. In that case use their
+            // own visible close, skip or continue-without-video button.
+            const exit = current.getByRole("button",{name:/^(?:[×✕✖]|close\b|skip\b|dismiss\b|not now\b|later\b|continue(?: without| to|$)|proceed\b|schließen\b|überspringen\b|weiter\b)/i}).first();
+            if (await exit.count() && await exit.isVisible() && await exit.isEnabled()) {
+              await exit.click({timeout:5000});
+            }
+            try { await current.waitFor({state:"hidden",timeout:5000}); return true; }
+            catch (e) {
+              const labels = await current.locator("button").evaluateAll(bs=>bs.map(b=>b.getAttribute("aria-label")||b.textContent?.trim()||"(unlabelled)"));
+              throw Error("Methodology dialog could not be dismissed by a normal visitor action. Buttons: "+labels.join(" | "));
+            }
+          }
+
+          async function open(page, route, ready) {
+            const res=await page.goto(origin+route,{waitUntil:"domcontentloaded",timeout:30000});
+            assert(res && res.ok(), "HTTP "+(res?.status()??"no response")+" for "+route);
+            await page.locator(ready).first().waitFor({state:"attached",timeout:20000});
+            return res.status();
+          }
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try {
+              const page=await browser.newPage({viewport:{width:1440,height:900}});
+              const errors=[];page.on("pageerror",e=>errors.push(String(e.message)));
+              const gallery="/phones/gallery/";
+              let galleryOK=false;
+              let priceSample=null;
+              await test("Gallery loads and exposes the six agreed brands and three markets",async()=>{
+                await open(page,gallery,"[data-card]");
+                assert(exact(await vals(page,"select[data-brand-filter]"),brands),"Unexpected gallery brand list");
+                assert(exact(await vals(page,"select[data-region]"),markets),"Unexpected gallery market list");
+                const counts=await page.locator("[data-card]").evaluateAll(cs=>{
+                  const map={};for(const c of cs)map[c.dataset.brand]=(map[c.dataset.brand]||0)+1;return map;
+                });
+                assert(exact(Object.keys(counts),brands),"One or more brands have no model cards");
+                priceSample=await page.evaluate(()=>{
+                  const day=new Date().toISOString().slice(0,10);
+                  const ids=["google-pixel-11-pro","iphone18-pro"];
+                  const samples=ids.map(id=>{
+                    const card=document.querySelector('[data-card][data-model="'+id+'"]');
+                    const row=[...(card?.querySelectorAll('[data-market="US"] [data-price-row]')||[])].find(
+                      r=>r.dataset.storageGb==="256" && r.dataset.referenceKind==="manufacturer-new" &&
+                         r.dataset.observed<=day && day<=r.dataset.expires && Number(r.dataset.amount)>0);
+                    return row?{id,amount:Number(row.dataset.amount)}:null;
+                  });
+                  return samples.every(Boolean)?samples:null;
+                });
+                galleryOK=true;await shot(page,"gallery-desktop");return JSON.stringify(counts);
+              });
+              if(galleryOK){
+                for(const market of markets){
+                  await test("Gallery region "+market+" and fresh local-price filter",async()=>{
+                    await page.locator("select[data-region]").selectOption(market);
+                    const price=page.locator('select[data-filter="price"]');
+                    const options=await vals(page,'select[data-filter="price"]');
+                    const qualifying=await page.locator('[data-card]').evaluateAll((cs,market)=>{
+                      const day=new Date().toISOString().slice(0,10);
+                      return cs.flatMap(c=>[...c.querySelectorAll('[data-market="'+market+'"] [data-price-row]')])
+                        .filter(r=>r.dataset.observed<=day && day<=r.dataset.expires && r.dataset.referenceKind!=="overseas-converted").length;
+                    },market);
+                    if(qualifying){assert(options.length>0,"Fresh local evidence exists but price filter has no ranges");assert(await price.isEnabled(),"Price selector is disabled");}
+                    return options.length+" budget ranges; "+qualifying+" dated local-reference rows";
+                  });
+                }
+                await test("Gallery German/English language buttons",async()=>{
+                  const de=page.locator('[data-gallery-lang="de"]'),en=page.locator('[data-gallery-lang="en"]');
+                  await de.click();assert(await de.getAttribute("aria-pressed")==="true","German did not activate");
+                  await shot(page,"gallery-de");
+                  await en.click();assert(await en.getAttribute("aria-pressed")==="true","English did not reactivate");
+                });
+                await test("Gallery individual brand cards and comparison path",async()=>{
+                  const details={};
+                  for(const brand of brands){
+                    await page.locator("select[data-brand-filter]").selectOption(brand);
+                    await page.locator("[data-apply-filters]").click();
+                    const card=page.locator('[data-card][data-brand="'+brand+'"]:visible').first();
+                    await card.waitFor({state:"visible",timeout:15000});
+                    await card.scrollIntoViewIfNeeded();
+                    const href=await card.locator("a[data-compare]").getAttribute("href");
+                    assert(href && new URL(href,origin).pathname.startsWith("/phones/reviews"),"Missing comparison entry for "+brand);
+                    details[brand]=await card.getAttribute("data-model");
+                    // Missing real images are reported, not substituted with incorrect photos.
+                    if(!await card.locator("[data-gallery-photo]").count())result("CHECK",brand+" sample image",details[brand]+" has no mapped photo");
+                    else {
+                      const img=card.locator("[data-gallery-photo]").first();
+                      try { await img.evaluate(i=>Promise.race([i.decode(),new Promise(resolve=>setTimeout(resolve,5000))])); } catch {}
+                      if(await img.evaluate(i=>i.complete&&!i.naturalWidth))result("CHECK",brand+" sample photo","No loaded photograph for "+details[brand]);
+                    }
+                  }
+                  return JSON.stringify(details);
+                });
+              }
+              await test("Step 1 comparison entry",async()=>{
+                await open(page,"/phones/reviews/","body");
+                const body=await page.locator("body").innerText();
+                assert(body.trim().length>100,"Blank review entry");
+                await shot(page,"step1");
+                return "Review entry loaded";
+              });
+              let step4OK=false;
+              await test("Step 4 catalogue and native filters",async()=>{
+                await open(page,"/phones/reviews/models/?"+journey("match","US"),"#s4-brand");
+                await page.locator("#s4-popular-list [data-expand]").first().waitFor({state:"attached",timeout:20000});
+                if (await dismissMethodology(page,5000)) result("PASS","Step 4 methodology introduction","Dismissed through ordinary visitor controls");
+                assert(exact(await vals(page,"#s4-brand"),brands),"Unexpected Step 4 brand choices");
+                assert(exact(await vals(page,"#s4-region"),markets),"Unexpected Step 4 regions");
+                const numeric={};
+                for(const key of ["price","ram","storage","battery","screen","camera","year"]){
+                  numeric[key]=(await vals(page,"#s4-"+key)).filter(v=>Number(v)>0).length;
+                  assert(numeric[key]>0,"Empty numeric filter: "+key);
+                }
+                if(candidate)assert((await page.locator("#s4-price option[value=verified]").innerText()).includes("local"),"Buying budget does not identify local-only references");
+                step4OK=true;await shot(page,"step4-desktop");return JSON.stringify(numeric);
+              });
+              if(step4OK){
+                for(const market of markets)await test("Step 4 region/currency "+market,async()=>{
+                  await page.locator("#s4-region").selectOption(market);
+                  assert((await page.locator("#s4-currency").innerText()).includes(currencies[market]),"Currency did not change");
+                  const options=await vals(page,"#s4-price");
+                  assert(options.some(x=>Number(x)>0),"No price ceilings for "+market);
+                  return options.join(", ");
+                });
+                for(const brand of brands)await test("Step 4 filtered discovery "+brand,async()=>{
+                  await page.locator("#s4-brand").selectOption(brand);
+                  await dismissMethodology(page,0);
+                  await page.locator("#s4-run-filter").click();
+                  const matches=page.locator("#s4-filtered-list [data-expand]");
+                  assert(await matches.count()>0,"No matching phones");
+                  return (await page.locator("#s4-filtered-title").innerText());
+                });
+                await test("Step 4 selected phone and comparison handoff",async()=>{
+                  await page.locator("#s4-brand").selectOption("Google");
+                  await dismissMethodology(page,0);
+                  await page.locator("#s4-run-filter").click();
+                  const model=page.locator("#s4-filtered-list [data-expand]").first();
+                  const id=await model.getAttribute("data-expand");
+                  await model.click();
+                  await page.locator('#s4-filtered-list [data-primary="'+id+'"]').click();
+                  const next=page.locator("#models-next");
+                  const href=new URL(await next.getAttribute("href"),origin);
+                  assert(href.searchParams.get("model")===id,"Primary identity lost");
+                  assert(href.searchParams.get("region")==="DE","Selected market lost");
+                  // The manual comparison selector is inside an initially collapsed
+                  // native details element. Open its actual summary like a visitor.
+                  const manualPanel=page.locator("#s4-comparison-controls details.s4-manual-compare");
+                  await manualPanel.waitFor({state:"attached",timeout:10000});
+                  const manualSummary=manualPanel.locator("summary");
+                  await manualSummary.waitFor({state:"visible",timeout:10000});
+                  if(await manualPanel.getAttribute("open")===null) await manualSummary.click();
+                  const manual=page.locator("#s4-manual-model");
+                  await manual.waitFor({state:"visible",timeout:10000});
+                  const choices=await vals(page,"#s4-manual-model");
+                  if(choices.length && await manual.isEnabled()){
+                    await manual.selectOption(choices[0]);
+                    await page.locator("#s4-manual-add").click();
+                    const handoff=new URL(await next.getAttribute("href"),origin);
+                    assert((handoff.searchParams.get("compare")||"").split(",").includes(choices[0]),"Comparison identity lost");
+                    assert(handoff.searchParams.get("model")===id && handoff.searchParams.get("region")==="DE","Primary identity or market lost after adding comparison");
+                  } else throw Error("No enabled alternative in opened manual comparison selector");
+                  await shot(page,"step4-selection");
+                  return id+" + "+choices[0]+" → "+href.pathname;
+                });
+              }
+              // Three routes, six brand identities, all three currencies.
+              for(const [market,model,compare] of [
+                ["US","google-pixel-10-pro","iphone17-pro"],
+                ["UK","xiaomi-17","SAMSUNG-GALAXYS25ULTRA"],
+                ["DE","nothing-phone-3","motorola-edge-2026"]
+              ])await test("Step 5 "+market+" "+model+" / "+compare,async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match",market,{model,compare}),"#s5-independent");
+                assert(await page.locator("#s5-verdict").count()===1,"Verdict not rendered");
+                assert(await page.locator("#s5-vm").count()===1,"Value Matrix not rendered");
+                const decision=page.locator("[data-b51-verdict]");
+                assert(await decision.count()===1,"B51 decision panel missing");
+                assert(await decision.locator("[data-b51-review-model] a[href^='https://']").count()>0,"New-brand review evidence missing in decision panel");
+                assert(await decision.locator("[data-b51-priority]").count()===2,"Ranked priorities missing");
+                assert(await decision.locator("[data-b52-score-status]").count()===1,"B52 readiness evidence note absent");
+                assert((await decision.locator("[data-b52-score-status]").textContent()).includes("These are evidence counts, not scores"),"Evidence coverage confused with a rating");
+                assert(await page.locator(".vm16-gauge.vm16-unrated").count()===1,"Conditional B44 price unlocked a numeric VM");
+
+                assert(await page.locator(".s5-v16-orbit.is-unscored").count()===1,"Unvalidated verdict score promoted");
+
+                await page.locator("#s5-independent > summary").click();
+                if(candidate){
+                  const review=page.locator("#s5-independent .tp-synopsis").filter({hasText:"Independent editorial and test evidence"}).last();
+                  assert(await review.count()>0,"B50 review section absent");
+                  const entries=review.locator(".tp-article");
+                  assert(await entries.count()>0,"Approved source review absent");
+                  const links=await entries.locator("a").evaluateAll(as=>as.map(a=>a.href));
+                  assert(links.length>0&&links.every(x=>x.startsWith("https://")),"Missing HTTPS review source");
+                }
+                await shot(page,"step5-"+market);return (await page.locator(".s5-selected").innerText()).slice(0,250).replace(/\s+/g," ");
+              });
+              if(priceSample) await test("Step 5 fresh same-storage local price handoff",async()=>{
+                const [a,b]=priceSample;
+                await open(page,"/phones/reviews/verdict/?"+journey("match","US",{model:a.id,compare:b.id,storageGB:"256"}),"#s5-independent");
+                const lines=page.locator(".s5-selected .b30-price-line");
+                assert(await lines.count()===2,"Expected two selected phone price lines");
+                for(let i=0;i<2;i++){
+                  const expected=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(priceSample[i].amount);
+                  const line=lines.nth(i);
+                  const text=await line.innerText();
+                  assert(text.includes("256 GB") && text.includes(expected),"Gallery price not carried to Step 5: "+expected+"; observed "+text);
+                  assert(await line.locator("a[href^='https://']").count()>0,"Missing price evidence link");
+                }
+                await shot(page,"step5-local-price");
+                return priceSample.map(x=>x.id+" USD "+x.amount).join(" vs ")+"; dated references only";
+              }); else result("CHECK","Step 5 fresh local price handoff","Sample pair has no current 256 GB local references; no false price assertion");
+              // B51: deliberately unsupported storage ensures no stale, converted or mismatched budget claim.
+              await test("B51 two alternatives, five ordered priorities, evidence and pending scores",async()=>{
+                const model="google-pixel-11-pro", compare="nothing-phone-3,motorola-edge-2026";
+                const priorityOrder=["price","battery","camera","gaming","longevity"];
+                await open(page,"/phones/reviews/verdict/?"+journey("match","US",{model,compare,prio:priorityOrder.join(","),budget:"1",storageGB:"99999"}),"[data-b51-verdict]");
+                const panels=page.locator("[data-b51-verdict]");
+                assert(await panels.count()===2,"Two independent comparison panels expected");
+                for(let i=0;i<2;i++){
+                  const panel=panels.nth(i);
+                  const exactOrder=await panel.locator("[data-b51-priority]").evaluateAll(es=>es.map(e=>e.dataset.b51Priority));
+                  assert(JSON.stringify(exactOrder)===JSON.stringify(priorityOrder),"Priority order or coverage lost");
+                  assert(await panel.locator("[data-b51-review-model]").count()===2,"Missing model review context");
+                  assert(await panel.locator("[data-b51-review-model] a[href^='https://']").count()>=2,"Missing attributed source links");
+                  assert(await panel.locator("[data-b30-lang='en']").count()>0&&await panel.locator("[data-b30-lang='de']").count()>0,"Bilingual language spans missing");
+                  assert((await panel.textContent()).includes("No current same-storage comparable price pair"),"Unsupported storage produced a comparative price");
+                  assert(!(await panel.textContent()).includes("<span data-b30-lang"),"Language spans rendered as literal HTML");
+                }
+                assert(await page.locator(".s5-v16-orbit.is-unscored").count()===2,"Unvalidated verdict score promoted");
+                assert(await page.locator(".gl13-score-orbit.is-validated").count()===0,"Unvalidated GL score promoted");
+                const heads=await page.locator(".s5-v16-recommendation-text h3").allTextContents();
+                assert(heads.every(h=>!/lower dated local reference|both dated local references exceed|conditional budget starting point/i.test(h)),"Unsupported price produced a local budget conclusion");
+                const summary=page.locator("#s5-verdict > summary");
+                if(await summary.count()&&!(await page.locator("#s5-verdict").getAttribute("open")!==null))await summary.click();
+                await shot(page,"b51-five-priorities");
+                return "Two alternative panels; all five priorities ordered; source links and EN/DE spans; no fabricated price or score.";
+              });
+              await test("B51 Explore & Compare does not issue buying-budget guidance",async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("brands","DE",{model:"nothing-phone-3",compare:"motorola-edge-2026",prio:"camera,display",budget:"1"}),"[data-b51-verdict]");
+                const heading=await page.locator(".s5-v16-recommendation-text h3").first().textContent();
+                assert(heading.includes("Explore the documented differences"),"Research route used a buying recommendation");
+                assert(await page.locator("[data-b51-priority]").count()===2,"Research priorities lost");
+                return "Research-only conditional advice";
+              });
+              await test("B52 catalogue numerical-evidence inventory (all six brands)",async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match","US",{model:"google-pixel-11-pro",compare:"nothing-phone-3",prio:"camera,battery"}),"[data-b52-score-status]");
+                const data=JSON.parse(await page.locator("script#data").textContent());
+                const devices=data.devices.filter(d=>d.category==="phones"&&brands.includes(d.brand));
+                const byId=new Map(devices.map(d=>[d.id,d]));
+                assert(devices.length>0&&byId.size===devices.length,"Empty or duplicated phone identities in Step 5 catalogue");
+                const counts=Object.fromEntries(brands.map(b=>[b,{models:0,glRecords:0,vmRecords:0,glReady:0,legacyRecords:0,compositeRecords:0}]));
+                const scorer=await import(require("node:url").pathToFileURL(path.join(process.cwd(),"src/lib/scoreAssessmentB52.ts")));
+                const day=new Date().toISOString().slice(0,10);
+                const variant=(d,region)=>typeof d.regionalVariants?.[region]?.modelNumber==="string"?d.regionalVariants[region].modelNumber.trim()||undefined:undefined;
+                for(const d of devices){
+                  const x=counts[d.brand];x.models++;
+                  for(const [kind,field] of [["gl","glAssessments"],["vm","vmAssessments"]]){
+                    for(const [id,m] of Object.entries(d[field]||{})){
+                      for(const [region,record] of Object.entries(m||{})){
+                        x[kind+"Records"]++;
+                        if(record?.schema!=="ONOCRA-B52")x.legacyRecords++;
+                        const alt=byId.get(id);
+                        if(!alt||!markets.includes(region))continue;
+                        const ctx={primaryId:d.id,alternativeId:alt.id,region,today:day,primaryVariant:variant(d,region),alternativeVariant:variant(alt,region),
+                          storageGB:record?.storageGB,track:record?.track,purchaseScenario:"unspecified"};
+                        if(kind==="gl"&&scorer.b52Total(record,ctx,"gl")!==null)x.glReady++;
+                        if(kind==="vm")assert(scorer.b52Total(record,ctx,"vm",false)===null,"Conditional price bypassed score guard");
+                      }
+                    }
+                  }
+                  for(const v of Object.values(d.comparisonScores||{}))
+                    for(const m of Object.values(v||{}))x.compositeRecords+=Object.keys(m||{}).length;
+                }
+                assert(brands.every(b=>counts[b].models>0),"Missing agreed brand in verdict data");
+                const inventory={asOf:day,modelCount:devices.length,brands:counts,interpretation:"Inventory of stored ledgers and structurally admissible GL records, not new fact-checks or ratings. VM/combined scores are blocked for B44 conditional references. Missing ledger is not a zero score."};
+                fs.writeFileSync(path.join(out,"B52-evidence-inventory.json"),JSON.stringify(inventory,null,2));
+                return JSON.stringify(inventory);
+              });
+              await test("B52 score guards apply separately to both alternatives",async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match","DE",{model:"google-pixel-11-pro",compare:"nothing-phone-3,motorola-edge-2026",prio:"price,battery,camera,gaming,display",storageGB:"99999"}),"[data-b52-score-status]");
+                assert(await page.locator("[data-b52-score-status]").count()===2,"One readiness note per comparison required");
+                assert(await page.locator(".gl13-score-orbit.is-pending").count()===2,"Unvalidated GL published");
+                assert(await page.locator(".vm16-gauge.vm16-unrated").count()===2,"Unvalidated VM published");
+                assert(await page.locator(".s5-v16-orbit.is-unscored").count()===2,"Unvalidated overall score published");
+                const notes=await page.locator("[data-b52-score-status] [data-b30-lang='en']").allTextContents();
+                assert(notes.every(x=>x.includes("GL 0/6")&&x.includes("VM 0/4")),"Current unscored comparison incorrectly indicates approved scoring areas");
+                await shot(page,"b52-two-alternatives");
+                return "GL/VM/combined all pending; pair-specific readiness; B51 guidance remains visible";
+              });
+              const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+              for(const [name,route,ready] of [
+                ["gallery",gallery,"[data-card]"],
+                ["step4","/phones/reviews/models/?"+journey("match","US"),"#s4-brand"],
+                ["step5","/phones/reviews/verdict/?"+journey("match","DE",{model:"nothing-phone-3",compare:"motorola-edge-2026"}),"#s5-independent"]
+              ])await test("Mobile "+name,async()=>{
+                await open(mobile,route,ready);
+                if(name==="step4"){
+                  await mobile.locator("#s4-popular-list [data-expand]").first().waitFor({state:"attached",timeout:20000});
+                  await dismissMethodology(mobile,5000);
+                }
+                await shot(mobile,name+"-mobile");
+                const size=await mobile.evaluate(()=>({view:innerWidth,doc:document.documentElement.scrollWidth}));
+                if(size.doc>size.view+6)result("CHECK","Mobile "+name+" horizontal overflow",JSON.stringify(size));
+                return JSON.stringify(size);
+              });
+              if(errors.length)result("CHECK","Browser runtime errors",[...new Set(errors)].slice(0,15).join(" | "));
+            }finally{await browser.close();}
+          })().catch(e=>result("FAIL","Browser audit",e.stack||e.message)).finally(()=>{
+            const fail=rows.filter(r=>r.status==="FAIL").length;
+            const check=rows.filter(r=>r.status==="CHECK").length;
+            const md=["# "+label+" website audit","",origin,"",`PASS ${rows.length-fail-check} · FAIL ${fail} · CHECK ${check}`,"",...rows.map(r=>"- **"+r.status+"** "+r.name+": "+r.detail.replace(/\n/g," ")),""].join("\n");
+            fs.writeFileSync(path.join(out,label+".json"),JSON.stringify(rows,null,2));
+            fs.writeFileSync(path.join(out,label+".md"),md);
+            // A baseline problem is diagnostic. The candidate must pass smoke tests
+            // before it can be published. Photo and visual CHECKs require human review.
+            if(candidate&&fail)process.exitCode=1;
+          });
+          B52_AUDIT
+          node --check "$RUNNER_TEMP/b52-audit/audit.cjs"
+      - name: Test actual built website in Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          static=""
+          for dir in dist dist/client; do
+            if test -f "$dir/phones/gallery/index.html" && test -f "$dir/phones/reviews/models/index.html"; then
+              static="$dir"; break
+            fi
+          done
+          if test -n "$static"; then
+            python3 -m http.server 4173 --bind 127.0.0.1 --directory "$static" > "$RUNNER_TEMP/b52-preview.log" 2>&1 &
+          else
+            pnpm exec astro preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/b52-preview.log" 2>&1 &
+          fi
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for try in $(seq 1 45); do
+            if curl -fs http://127.0.0.1:4173/phones/gallery/ -o /dev/null; then break; fi
+            sleep 2
+          done
+          if ! curl -fsS http://127.0.0.1:4173/phones/gallery/ -o /dev/null; then
+            cat "$RUNNER_TEMP/b52-preview.log"
+            echo "Cannot serve the built website; no publish."
+            exit 1
+          fi
+          node --experimental-strip-types "$RUNNER_TEMP/b52-audit/audit.cjs" http://127.0.0.1:4173 candidate "$RUNNER_TEMP/b52-audit/report"
+      - name: Show B52 validation summary
+        if: always()
+        shell: bash
+        run: |
+          for report in b52-unit-tests.txt b51-regression-tests.txt candidate.md; do
+            file="$RUNNER_TEMP/b52-audit/report/$report"
+            if test -f "$file"; then cat "$file" >> "$GITHUB_STEP_SUMMARY"; else echo "$report did not finish" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B52-validation-report
+          path: ${{ runner.temp }}/b52-audit/report
+          if-no-files-found: warn
+      - name: Prepare guarded source changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(src/lib/scoreAssessmentB52.ts src/pages/phones/reviews/verdict/index.astro)
+          git add -N -- src/lib/scoreAssessmentB52.ts
+          expected=$(printf '%s\n' "${files[@]}" | sort)
+          actual=$(git diff --name-only | sort)
+          if [[ -n "$actual" ]]; then test "$actual" = "$expected"; fi
+          git diff -- "${files[@]}" > B52-source-changes.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B52-source-changes
+          path: B52-source-changes.patch
+      - name: Commit only validated B52 changes
+        if: inputs.publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(src/lib/scoreAssessmentB52.ts src/pages/phones/reviews/verdict/index.astro)
+          if git diff --quiet -- "${files[@]}"; then
+            echo "B52 already active."
+            exit 0
+          fi
+          expected=$(printf '%s\n' "${files[@]}" | sort)
+          test "$(git diff --name-only | sort)" = "$expected"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${files[@]}"
+          test "$(git diff --cached --name-only | sort)" = "$expected"
+          git commit -m "ONOCRA B52: validate GL VM and composite score evidence gates"
+          git push origin HEAD:main
