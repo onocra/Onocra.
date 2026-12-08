@@ -1,0 +1,1139 @@
+name: ONOCRA - B53 Independent Measurement Evidence
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Commit B53 evidence after successful build, unit tests and browser audit (leave unchecked for validation)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: onocra-b53-evidence
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Apply guarded B53 measurement assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/b53-audit/report"
+          cat > "$RUNNER_TEMP/b53-audit/phoneBenchmarkEvidenceB53.json" <<'B53_LEDGER'
+          {"schema": "ONOCRA-B53-MEASUREMENTS", "checkedOn": "2026-12-08", "sourcePublisher": "Notebookcheck", "scope": "Independent lab observations only. Exact installed test-build, local SKU and editorial scoring approval are not established. Test family labels are transcribed from the source tables. Do not calculate GL, VM, combined scores or local availability from these records.",
+          "models":[
+          {"modelId":"SAMSUNG-GALAXYA565G","brand":"Samsung","catalogueName":"Galaxy A56 5G","measurements":{"single":{"value":1380,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"Samsung Exynos 1580, Xclipse 540, 8 GB RAM"},"multi":{"value":3890,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"Samsung Exynos 1580, Xclipse 540, 8 GB RAM"},"wifi":{"value":20,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"5000 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"SAMSUNG-GALAXYS24ULTRA","brand":"Samsung","catalogueName":"Galaxy S24 Ultra","measurements":{"single":{"value":2287,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-S24-Ultra-review-The-ultimate-smartphone-becomes-an-AI-smartphone.809187.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Gen 3 for Galaxy, Adreno 750, 12 GB RAM"},"multi":{"value":7102,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-S24-Ultra-review-The-ultimate-smartphone-becomes-an-AI-smartphone.809187.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Gen 3 for Galaxy, Adreno 750, 12 GB RAM"}}},
+          {"modelId":"SAMSUNG-GALAXYS25PLUS","brand":"Samsung","catalogueName":"Galaxy S25+","measurements":{"single":{"value":3136,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Elite for Galaxy, Adreno 830, 12 GB RAM"},"multi":{"value":10029,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Elite for Galaxy, Adreno 830, 12 GB RAM"},"gpu":{"value":6885,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"Adreno 830, SD 8 Elite f. Galaxy, 256 GB UFS 4.0 Flash"},"wifi":{"value":19.8,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"4900 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"SAMSUNG-GALAXYS25ULTRA","brand":"Samsung","catalogueName":"Galaxy S25 Ultra","measurements":{"single":{"value":3200,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Elite for Galaxy, Adreno 830, 12 GB RAM"},"multi":{"value":10020,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Elite for Galaxy, Adreno 830, 12 GB RAM"},"gpu":{"value":6907,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"Adreno 830, SD 8 Elite f. Galaxy, 256 GB UFS 4.0 Flash"},"wifi":{"value":22.2,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"5000 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"SAMSUNG-GALAXYS26PLUS","brand":"Samsung","catalogueName":"Galaxy S26+","measurements":{"single":{"value":3209,"sourceUrl":"https://www.notebookcheck.net/Ranking-Best-smartphones-reviewed-by-Notebookcheck.101858.0.html","testedConfiguration":"Xclipse 960, Exynos 2600, 256 GB UFS 4.0 Flash"},"multi":{"value":11034,"sourceUrl":"https://www.notebookcheck.net/Ranking-Best-smartphones-reviewed-by-Notebookcheck.101858.0.html","testedConfiguration":"Xclipse 960, Exynos 2600, 256 GB UFS 4.0 Flash"}}},
+          {"modelId":"SAMSUNG-GALAXYS26ULTRA","brand":"Samsung","catalogueName":"Galaxy S26 Ultra","measurements":{"single":{"value":3759,"sourceUrl":"https://www.notebookcheck.net/Ranking-Best-smartphones-reviewed-by-Notebookcheck.101858.0.html","testedConfiguration":"Adreno 840, SD 8 Elite Gen 5 f. Galaxy, 256 GB UFS 4.0 Flash"},"multi":{"value":11337,"sourceUrl":"https://www.notebookcheck.net/Ranking-Best-smartphones-reviewed-by-Notebookcheck.101858.0.html","testedConfiguration":"Adreno 840, SD 8 Elite Gen 5 f. Galaxy, 256 GB UFS 4.0 Flash"},"wifi":{"value":17.9,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-18-Pro-review-Compact-powerhouse-with-an-unresolved-weakness.1420103.0.html","testedConfiguration":"5000 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"galaxy-a35-5g","brand":"Samsung","catalogueName":"Galaxy A35 5G","measurements":{"single":{"value":1017,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"Samsung Exynos 1380, Mali-G68 MP5, 6 GB RAM"},"multi":{"value":2906,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"Samsung Exynos 1380, Mali-G68 MP5, 6 GB RAM"},"gpu":{"value":796,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"Mali-G68 MP5, Exynos 1380, 128 GB UFS 2.2 Flash"},"wifi":{"value":15,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"5000 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"galaxy-a57-5g","brand":"Samsung","catalogueName":"Galaxy A57 5G","measurements":{"single":{"value":1378,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-A57-5G-Review-The-new-mid-range-favorite.1340192.0.html","testedConfiguration":"Samsung Exynos 1680, Xclipse 550, 8 GB RAM"},"multi":{"value":4509,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-A57-5G-Review-The-new-mid-range-favorite.1340192.0.html","testedConfiguration":"Samsung Exynos 1680, Xclipse 550, 8 GB RAM"},"wifi":{"value":14.9,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"5000 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"galaxy-s24","brand":"Samsung","catalogueName":"Galaxy S24","measurements":{"single":{"value":2045,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"Samsung Exynos 2400, Xclipse 940, 8 GB RAM"},"multi":{"value":6456,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"Samsung Exynos 2400, Xclipse 940, 8 GB RAM"},"wifi":{"value":14.7,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"4000 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"galaxy-s25-fe","brand":"Samsung","catalogueName":"Galaxy S25 FE","measurements":{"single":{"value":2118,"sourceUrl":"https://www.notebookcheck.net/Hidden-gem-with-outstanding-design-Nothing-Phone-4a-Pro-review.1291726.0.html","testedConfiguration":"Samsung Exynos 2400, Xclipse 940, 8 GB RAM"},"multi":{"value":6839,"sourceUrl":"https://www.notebookcheck.net/Hidden-gem-with-outstanding-design-Nothing-Phone-4a-Pro-review.1291726.0.html","testedConfiguration":"Samsung Exynos 2400, Xclipse 940, 8 GB RAM"}}},
+          {"modelId":"galaxy-z-flip7","brand":"Samsung","catalogueName":"Galaxy Z Flip7","measurements":{"single":{"value":2478,"sourceUrl":"https://www.notebookcheck.net/This-foldable-attracts-everyone-s-attention-Motorola-Razr-2026-Razr-70-smartphone-review.1308599.0.html","testedConfiguration":"Samsung Exynos 2500, Xclipse 950, 12 GB RAM"},"multi":{"value":8098,"sourceUrl":"https://www.notebookcheck.net/This-foldable-attracts-everyone-s-attention-Motorola-Razr-2026-Razr-70-smartphone-review.1308599.0.html","testedConfiguration":"Samsung Exynos 2500, Xclipse 950, 12 GB RAM"},"gpu":{"value":5151,"sourceUrl":"https://www.notebookcheck.net/This-foldable-attracts-everyone-s-attention-Motorola-Razr-2026-Razr-70-smartphone-review.1308599.0.html","testedConfiguration":"Samsung Exynos 2500, Xclipse 950, 12 GB RAM"}}},
+          {"modelId":"galaxy-z-flip8","brand":"Samsung","catalogueName":"Galaxy Z Flip8","measurements":{"single":{"value":3076,"sourceUrl":"https://www.notebookcheck.net/Ultra-lightweight-smartphone-powerhouse-with-a-6-9-inch-OLED-screen-Samsung-Galaxy-Z-Flip-8-review.1398173.0.html","testedConfiguration":"Samsung Exynos 2600, Xclipse 960, 12 GB RAM"},"multi":{"value":10487,"sourceUrl":"https://www.notebookcheck.net/Ultra-lightweight-smartphone-powerhouse-with-a-6-9-inch-OLED-screen-Samsung-Galaxy-Z-Flip-8-review.1398173.0.html","testedConfiguration":"Samsung Exynos 2600, Xclipse 960, 12 GB RAM"}}},
+          {"modelId":"galaxy-z-fold8","brand":"Samsung","catalogueName":"Galaxy Z Fold8","measurements":{"single":{"value":3615,"sourceUrl":"https://www.notebookcheck.net/Shooting-to-the-top-with-a-new-form-factor-Samsung-Galaxy-Z-Fold8-review.1394389.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Elite Gen 5 for Galaxy, Adreno 840, 12 GB RAM"},"multi":{"value":11112,"sourceUrl":"https://www.notebookcheck.net/Shooting-to-the-top-with-a-new-form-factor-Samsung-Galaxy-Z-Fold8-review.1394389.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Elite Gen 5 for Galaxy, Adreno 840, 12 GB RAM"}}},
+          {"modelId":"google-pixel-10-pro","brand":"Google","catalogueName":"Pixel 10 Pro","measurements":{"single":{"value":2308,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"Google Tensor G5, DXT-48-1536, 16 GB RAM"},"multi":{"value":6314,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"Google Tensor G5, DXT-48-1536, 16 GB RAM"},"gpu":{"value":3232,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"DXT-48-1536, Tensor G5, 256 GB UFS 4.0 Flash"},"wifi":{"value":21.1,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"4870 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"google-pixel-10a","brand":"Google","catalogueName":"Pixel 10a","measurements":{"single":{"value":1682,"sourceUrl":"https://www.notebookcheck.net/Google-Pixel-10a-review-The-best-mid-range-smartphone-of-2026.1328484.0.html","testedConfiguration":"Google Tensor G4, Mali-G715 MP7, 8 GB RAM"},"multi":{"value":4309,"sourceUrl":"https://www.notebookcheck.net/Google-Pixel-10a-review-The-best-mid-range-smartphone-of-2026.1328484.0.html","testedConfiguration":"Google Tensor G4, Mali-G715 MP7, 8 GB RAM"}}},
+          {"modelId":"google-pixel-8-pro","brand":"Google","catalogueName":"Pixel 8 Pro","measurements":{"single":{"value":1769,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-S24-Ultra-review-The-ultimate-smartphone-becomes-an-AI-smartphone.809187.0.html","testedConfiguration":"Google Tensor G3, Mali-G715 MP7, 12 GB RAM"},"multi":{"value":4538,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-S24-Ultra-review-The-ultimate-smartphone-becomes-an-AI-smartphone.809187.0.html","testedConfiguration":"Google Tensor G3, Mali-G715 MP7, 12 GB RAM"}}},
+          {"modelId":"google-pixel-8a","brand":"Google","catalogueName":"Pixel 8a","measurements":{"single":{"value":1699,"sourceUrl":"https://www.notebookcheck.net/Motorola-Edge-50-Neo-smartphone-review-Compact-or-a-big-display-This-phone-can-do-both.901299.0.html","testedConfiguration":"Google Tensor G3, Mali-G715 MP7, 8 GB RAM"},"multi":{"value":4408,"sourceUrl":"https://www.notebookcheck.net/Motorola-Edge-50-Neo-smartphone-review-Compact-or-a-big-display-This-phone-can-do-both.901299.0.html","testedConfiguration":"Google Tensor G3, Mali-G715 MP7, 8 GB RAM"},"gpu":{"value":2353,"sourceUrl":"https://www.notebookcheck.net/Motorola-Edge-50-Neo-smartphone-review-Compact-or-a-big-display-This-phone-can-do-both.901299.0.html","testedConfiguration":"Google Tensor G3, Mali-G715 MP7, 8 GB RAM"},"wifi":{"value":13.3,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"4492 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"google-pixel-9a","brand":"Google","catalogueName":"Pixel 9a","measurements":{"single":{"value":1702,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"Google Tensor G4, Mali-G715 MP7, 8 GB RAM"},"multi":{"value":4453,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"Google Tensor G4, Mali-G715 MP7, 8 GB RAM"},"wifi":{"value":21.2,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"5100 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"iphone15-pro","brand":"Apple","catalogueName":"iPhone 15 Pro","measurements":{"single":{"value":2900,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"Apple A17 Pro, A17 Pro GPU, 8 GB RAM"},"multi":{"value":7200,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"Apple A17 Pro, A17 Pro GPU, 8 GB RAM"},"wifi":{"value":13.9,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"3274 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"iphone15-promax","brand":"Apple","catalogueName":"iPhone 15 Pro Max","measurements":{"single":{"value":2930,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-S24-Ultra-review-The-ultimate-smartphone-becomes-an-AI-smartphone.809187.0.html","testedConfiguration":"Apple A17 Pro, A17 Pro GPU, 8 GB RAM"},"multi":{"value":7244,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-S24-Ultra-review-The-ultimate-smartphone-becomes-an-AI-smartphone.809187.0.html","testedConfiguration":"Apple A17 Pro, A17 Pro GPU, 8 GB RAM"}}},
+          {"modelId":"iphone16-e","brand":"Apple","catalogueName":"iPhone 16e","measurements":{"single":{"value":3338,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"Apple A18, A18 GPU, 8 GB RAM"},"multi":{"value":8044,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"Apple A18, A18 GPU, 8 GB RAM"},"wifi":{"value":23.2,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"4005 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"iphone16-plus","brand":"Apple","catalogueName":"iPhone 16 Plus","measurements":{"single":{"value":3149,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"Apple A18, A18 GPU, 8 GB RAM"},"multi":{"value":7663,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"Apple A18, A18 GPU, 8 GB RAM"},"wifi":{"value":19.1,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"4674 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"iphone16-pro","brand":"Apple","catalogueName":"iPhone 16 Pro","measurements":{"single":{"value":3443,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"Apple A18 Pro, A18 Pro GPU, 8 GB RAM"},"multi":{"value":8524,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"Apple A18 Pro, A18 Pro GPU, 8 GB RAM"},"gpu":{"value":3987,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"A18 Pro GPU, A18 Pro, 128 GB NVMe"},"wifi":{"value":16.4,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-16-Pro-smartphone-review-The-small-Pro-phone-with-the-big-display.899301.0.html","testedConfiguration":"3582 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"iphone16-promax","brand":"Apple","catalogueName":"iPhone 16 Pro Max","measurements":{"single":{"value":3479,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-S25-Ultra-review-The-AI-phone-relies-fully-on-artificial-intelligence-and-small-hardware-upgrades.968346.0.html","testedConfiguration":"Apple A18 Pro, A18 Pro GPU, 8 GB RAM"},"multi":{"value":8568,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-S25-Ultra-review-The-AI-phone-relies-fully-on-artificial-intelligence-and-small-hardware-upgrades.968346.0.html","testedConfiguration":"Apple A18 Pro, A18 Pro GPU, 8 GB RAM"},"gpu":{"value":4739,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-S25-Ultra-review-The-AI-phone-relies-fully-on-artificial-intelligence-and-small-hardware-upgrades.968346.0.html","testedConfiguration":"A18 Pro GPU, A18 Pro, 256 GB NVMe"}}},
+          {"modelId":"iphone16-standard","brand":"Apple","catalogueName":"iPhone 16","measurements":{"single":{"value":3377,"sourceUrl":"https://www.notebookcheck.net/Xiaomi-15-smartphone-review-Xiaomi-s-flagship-phone-sets-new-benchmarks-for-performance-and-battery-life.931175.0.html","testedConfiguration":"Apple A18, A18 GPU, 8 GB RAM"},"multi":{"value":8362,"sourceUrl":"https://www.notebookcheck.net/Xiaomi-15-smartphone-review-Xiaomi-s-flagship-phone-sets-new-benchmarks-for-performance-and-battery-life.931175.0.html","testedConfiguration":"Apple A18, A18 GPU, 8 GB RAM"},"wifi":{"value":18.3,"sourceUrl":"https://www.notebookcheck.net/Xiaomi-15-smartphone-review-Xiaomi-s-flagship-phone-sets-new-benchmarks-for-performance-and-battery-life.931175.0.html","testedConfiguration":"3561 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"iphone17-pro","brand":"Apple","catalogueName":"iPhone 17 Pro","measurements":{"single":{"value":3803,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"Apple A19 Pro, A19 Pro 6-Core GPU, 12 GB RAM"},"multi":{"value":10097,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"Apple A19 Pro, A19 Pro 6-Core GPU, 12 GB RAM"},"gpu":{"value":5928,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"A19 Pro 6-Core GPU, A19 Pro, Apple 512GB NVMe"},"wifi":{"value":24.2,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"3988 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"iphone17-promax","brand":"Apple","catalogueName":"iPhone 17 Pro Max","measurements":{"single":{"value":3883,"sourceUrl":"https://www.notebookcheck.net/Setting-new-battery-life-records-Apple-iPhone-17-Pro-Max-smartphone-review.1148795.0.html","testedConfiguration":"Apple A19 Pro, A19 Pro 6-Core GPU, 12 GB RAM"},"multi":{"value":10017,"sourceUrl":"https://www.notebookcheck.net/Setting-new-battery-life-records-Apple-iPhone-17-Pro-Max-smartphone-review.1148795.0.html","testedConfiguration":"Apple A19 Pro, A19 Pro 6-Core GPU, 12 GB RAM"}}},
+          {"modelId":"iphone18-pro","brand":"Apple","catalogueName":"iPhone 18 Pro","measurements":{"single":{"value":4733,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-18-Pro-review-Compact-powerhouse-with-an-unresolved-weakness.1420103.0.html","testedConfiguration":"Apple A20 Pro, A20 Pro 7-core GPU, 12 GB RAM"},"multi":{"value":12854,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-18-Pro-review-Compact-powerhouse-with-an-unresolved-weakness.1420103.0.html","testedConfiguration":"Apple A20 Pro, A20 Pro 7-core GPU, 12 GB RAM"},"wifi":{"value":19.8,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-18-Pro-review-Compact-powerhouse-with-an-unresolved-weakness.1420103.0.html","testedConfiguration":"4056 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"motorola-edge-50-neo","brand":"Motorola","catalogueName":"edge 50 neo","measurements":{"single":{"value":1051,"sourceUrl":"https://www.notebookcheck.net/Motorola-Edge-50-Neo-smartphone-review-Compact-or-a-big-display-This-phone-can-do-both.901299.0.html","testedConfiguration":"MediaTek Dimensity 7300, Mali-G615 MP2, 12 GB RAM"},"multi":{"value":2977,"sourceUrl":"https://www.notebookcheck.net/Motorola-Edge-50-Neo-smartphone-review-Compact-or-a-big-display-This-phone-can-do-both.901299.0.html","testedConfiguration":"MediaTek Dimensity 7300, Mali-G615 MP2, 12 GB RAM"},"gpu":{"value":854,"sourceUrl":"https://www.notebookcheck.net/Motorola-Edge-50-Neo-smartphone-review-Compact-or-a-big-display-This-phone-can-do-both.901299.0.html","testedConfiguration":"MediaTek Dimensity 7300, Mali-G615 MP2, 12 GB RAM"},"wifi_unspecified":{"value":13.7,"sourceUrl":"https://www.notebookcheck.net/Motorola-Edge-50-Neo-smartphone-review-Compact-or-a-big-display-This-phone-can-do-both.901299.0.html","testedConfiguration":"4310 mAh test-unit battery; browser / protocol revision not confirmed"}}},
+          {"modelId":"motorola-razr-2026","brand":"Motorola","catalogueName":"razr (2026)","measurements":{"single":{"value":1108,"sourceUrl":"https://www.notebookcheck.net/This-foldable-attracts-everyone-s-attention-Motorola-Razr-2026-Razr-70-smartphone-review.1308599.0.html","testedConfiguration":"MediaTek Dimensity 7450X, Mali-G615 MP2, 8 GB RAM"},"multi":{"value":3343,"sourceUrl":"https://www.notebookcheck.net/This-foldable-attracts-everyone-s-attention-Motorola-Razr-2026-Razr-70-smartphone-review.1308599.0.html","testedConfiguration":"MediaTek Dimensity 7450X, Mali-G615 MP2, 8 GB RAM"},"gpu":{"value":982,"sourceUrl":"https://www.notebookcheck.net/This-foldable-attracts-everyone-s-attention-Motorola-Razr-2026-Razr-70-smartphone-review.1308599.0.html","testedConfiguration":"MediaTek Dimensity 7450X, Mali-G615 MP2, 8 GB RAM"},"wifi_unspecified":{"value":14.3,"sourceUrl":"https://www.notebookcheck.net/This-foldable-attracts-everyone-s-attention-Motorola-Razr-2026-Razr-70-smartphone-review.1308599.0.html","testedConfiguration":"4800 mAh test-unit battery; browser / protocol revision not confirmed"}}},
+          {"modelId":"nothing-phone-2","brand":"Nothing","catalogueName":"Nothing Phone (2)","measurements":{"single":{"value":1719,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"Qualcomm Snapdragon 8+ Gen 1, Adreno 730, 12 GB RAM"},"multi":{"value":4584,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"Qualcomm Snapdragon 8+ Gen 1, Adreno 730, 12 GB RAM"},"gpu":{"value":2538,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"Adreno 730, SD 8+ Gen 1, 256 GB UFS 3.1 Flash"},"wifi":{"value":15.2,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"4700 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"nothing-phone-2a","brand":"Nothing","catalogueName":"Nothing Phone (2a)","measurements":{"single":{"value":1128,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"MediaTek Dimensity 7200, Mali-G610 MP4, 12 GB RAM"},"multi":{"value":2592,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"MediaTek Dimensity 7200, Mali-G610 MP4, 12 GB RAM"},"gpu":{"value":1156,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"Mali-G610 MP4, Dimensity 7200, 256 GB UFS 3.1 Flash"},"wifi":{"value":16.9,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"5000 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"nothing-phone-3","brand":"Nothing","catalogueName":"Nothing Phone (3)","measurements":{"single":{"value":2212,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"Qualcomm Snapdragon 8s Gen 4 SM8735, Adreno 825, 16 GB RAM"},"multi":{"value":7161,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"Qualcomm Snapdragon 8s Gen 4 SM8735, Adreno 825, 16 GB RAM"},"gpu":{"value":4490,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"Adreno 825, SD 8s Gen 4, 512 GB UFS 4.0 Flash"},"wifi":{"value":18.4,"sourceUrl":"https://www.notebookcheck.net/Nothing-Phone-3-smartphone-review-Top-class-hardware-combined-with-unrivaled-design-and-secondary-display.1096614.0.html","testedConfiguration":"5150 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"nothing-phone-3a","brand":"Nothing","catalogueName":"Nothing Phone (3a)","measurements":{"single":{"value":1171,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"Qualcomm Snapdragon 7s Gen 3, Adreno 810, 12 GB RAM"},"multi":{"value":3250,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"Qualcomm Snapdragon 7s Gen 3, Adreno 810, 12 GB RAM"},"gpu":{"value":1063,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"Adreno 810, SD 7s Gen 3, 256 GB UFS 3.1 Flash"},"wifi":{"value":20.6,"sourceUrl":"https://www.notebookcheck.net/The-elegant-all-rounder-presses-all-the-right-buttons-Nothing-Phone-3a-review.994680.0.html","testedConfiguration":"5000 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"nothing-phone-3a-pro","brand":"Nothing","catalogueName":"Nothing Phone (3a) Pro","measurements":{"single":{"value":1179,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"Qualcomm Snapdragon 7s Gen 3, Adreno 810, 12 GB RAM"},"multi":{"value":3298,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"Qualcomm Snapdragon 7s Gen 3, Adreno 810, 12 GB RAM"},"wifi":{"value":19.8,"sourceUrl":"https://www.notebookcheck.net/Great-battery-life-and-a-handy-size-Google-Pixel-9a-review.1039364.0.html","testedConfiguration":"5000 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"nothing-phone-4a","brand":"Nothing","catalogueName":"Nothing Phone (4a)","measurements":{"single":{"value":1259,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-A57-5G-Review-The-new-mid-range-favorite.1340192.0.html","testedConfiguration":"Qualcomm Snapdragon 7s Gen 4, Adreno 810, 12 GB RAM"},"multi":{"value":3393,"sourceUrl":"https://www.notebookcheck.net/Samsung-Galaxy-A57-5G-Review-The-new-mid-range-favorite.1340192.0.html","testedConfiguration":"Qualcomm Snapdragon 7s Gen 4, Adreno 810, 12 GB RAM"},"wifi":{"value":18,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"5080 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"nothing-phone-4a-pro","brand":"Nothing","catalogueName":"Nothing Phone (4a) Pro","measurements":{"single":{"value":1320,"sourceUrl":"https://www.notebookcheck.net/Google-Pixel-10a-review-The-best-mid-range-smartphone-of-2026.1328484.0.html","testedConfiguration":"Qualcomm Snapdragon 7 Gen 4 SM7750-AB, Adreno 722, 12 GB RAM"},"multi":{"value":4188,"sourceUrl":"https://www.notebookcheck.net/Google-Pixel-10a-review-The-best-mid-range-smartphone-of-2026.1328484.0.html","testedConfiguration":"Qualcomm Snapdragon 7 Gen 4 SM7750-AB, Adreno 722, 12 GB RAM"}}},
+          {"modelId":"xiaomi-14","brand":"Xiaomi","catalogueName":"Xiaomi 14","measurements":{"single":{"value":2144,"sourceUrl":"https://www.notebookcheck.net/Xiaomi-15-smartphone-review-Xiaomi-s-flagship-phone-sets-new-benchmarks-for-performance-and-battery-life.931175.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Gen 3, Adreno 750, 12 GB RAM"},"multi":{"value":6914,"sourceUrl":"https://www.notebookcheck.net/Xiaomi-15-smartphone-review-Xiaomi-s-flagship-phone-sets-new-benchmarks-for-performance-and-battery-life.931175.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Gen 3, Adreno 750, 12 GB RAM"},"wifi":{"value":18.2,"sourceUrl":"https://www.notebookcheck.net/Xiaomi-15-smartphone-review-Xiaomi-s-flagship-phone-sets-new-benchmarks-for-performance-and-battery-life.931175.0.html","testedConfiguration":"4610 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"xiaomi-15","brand":"Xiaomi","catalogueName":"Xiaomi 15","measurements":{"single":{"value":3001,"sourceUrl":"https://www.notebookcheck.net/Xiaomi-15-smartphone-review-Xiaomi-s-flagship-phone-sets-new-benchmarks-for-performance-and-battery-life.931175.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Elite, Adreno 830, 12 GB RAM"},"multi":{"value":9202,"sourceUrl":"https://www.notebookcheck.net/Xiaomi-15-smartphone-review-Xiaomi-s-flagship-phone-sets-new-benchmarks-for-performance-and-battery-life.931175.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Elite, Adreno 830, 12 GB RAM"},"gpu":{"value":5845,"sourceUrl":"https://www.notebookcheck.net/Apple-iPhone-17-Pro-review-Faster-longer-further-Is-that-enough.1140998.0.html","testedConfiguration":"Adreno 830, SD 8 Elite, 512 GB UFS 4.0 Flash"},"wifi":{"value":22.8,"sourceUrl":"https://www.notebookcheck.net/Xiaomi-15-smartphone-review-Xiaomi-s-flagship-phone-sets-new-benchmarks-for-performance-and-battery-life.931175.0.html","testedConfiguration":"5400 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"xiaomi-17","brand":"Xiaomi","catalogueName":"Xiaomi 17","measurements":{"single":{"value":3662,"sourceUrl":"https://www.notebookcheck.net/Ranking-Best-smartphones-reviewed-by-Notebookcheck.101858.0.html","testedConfiguration":"Adreno 840, SD 8 Elite Gen 5, 512 GB UFS 4.1 Flash"},"multi":{"value":10842,"sourceUrl":"https://www.notebookcheck.net/Ranking-Best-smartphones-reviewed-by-Notebookcheck.101858.0.html","testedConfiguration":"Adreno 840, SD 8 Elite Gen 5, 512 GB UFS 4.1 Flash"}}},
+          {"modelId":"xiaomi-17-ultra","brand":"Xiaomi","catalogueName":"Xiaomi 17 Ultra","measurements":{"single":{"value":3722,"sourceUrl":"https://www.notebookcheck.net/Ranking-Best-smartphones-reviewed-by-Notebookcheck.101858.0.html","testedConfiguration":"Adreno 840, SD 8 Elite Gen 5, 512 GB UFS 4.1 Flash"},"multi":{"value":11411,"sourceUrl":"https://www.notebookcheck.net/Ranking-Best-smartphones-reviewed-by-Notebookcheck.101858.0.html","testedConfiguration":"Adreno 840, SD 8 Elite Gen 5, 512 GB UFS 4.1 Flash"}}},
+          {"modelId":"xiaomi-poco-f8-pro","brand":"Xiaomi","catalogueName":"POCO F8 Pro","measurements":{"single":{"value":3029,"sourceUrl":"https://www.notebookcheck.net/The-smartphone-with-a-giant-8-500-mAh-battery-and-a-light-show-Xiaomi-Poco-X8-Pro-Max-review.1316214.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Elite, Adreno 830, 12 GB RAM"},"multi":{"value":9530,"sourceUrl":"https://www.notebookcheck.net/The-smartphone-with-a-giant-8-500-mAh-battery-and-a-light-show-Xiaomi-Poco-X8-Pro-Max-review.1316214.0.html","testedConfiguration":"Qualcomm Snapdragon 8 Elite, Adreno 830, 12 GB RAM"}}},
+          {"modelId":"xiaomi-poco-f9-ultra","brand":"Xiaomi","catalogueName":"POCO F9 Ultra","measurements":{"single":{"value":3602,"sourceUrl":"https://www.notebookcheck.net/Ranking-Best-smartphones-reviewed-by-Notebookcheck.101858.0.html","testedConfiguration":"Adreno 840, SD 8 Elite Gen 5, 1 TB UFS 4.1 Flash"},"multi":{"value":10922,"sourceUrl":"https://www.notebookcheck.net/Ranking-Best-smartphones-reviewed-by-Notebookcheck.101858.0.html","testedConfiguration":"Adreno 840, SD 8 Elite Gen 5, 1 TB UFS 4.1 Flash"}}},
+          {"modelId":"xiaomi-poco-x8-pro","brand":"Xiaomi","catalogueName":"POCO X8 Pro","measurements":{"single":{"value":1564,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"MediaTek Dimensity 8500, Mali-G720 MP8, 12 GB RAM"},"multi":{"value":6478,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"MediaTek Dimensity 8500, Mali-G720 MP8, 12 GB RAM"},"wifi":{"value":19.4,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"6500 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"xiaomi-poco-x8-pro-max","brand":"Xiaomi","catalogueName":"POCO X8 Pro Max","measurements":{"single":{"value":2673,"sourceUrl":"https://www.notebookcheck.net/Google-Pixel-10a-review-The-best-mid-range-smartphone-of-2026.1328484.0.html","testedConfiguration":"Mediatek Dimensity 9500s, Immortalis-G925 MC11, 12 GB RAM"},"multi":{"value":8419,"sourceUrl":"https://www.notebookcheck.net/Google-Pixel-10a-review-The-best-mid-range-smartphone-of-2026.1328484.0.html","testedConfiguration":"Mediatek Dimensity 9500s, Immortalis-G925 MC11, 12 GB RAM"}}},
+          {"modelId":"xiaomi-redmi-note-15-pro-5g","brand":"Xiaomi","catalogueName":"REDMI Note 15 Pro 5G","measurements":{"single":{"value":1050,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"MediaTek Dimensity 7400-Ultra, Mali-G615 MP2, 8 GB RAM"},"multi":{"value":2939,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"MediaTek Dimensity 7400-Ultra, Mali-G615 MP2, 8 GB RAM"},"wifi":{"value":30.5,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"6580 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"xiaomi-redmi-note-17-pro-5g","brand":"Xiaomi","catalogueName":"REDMI Note 17 Pro 5G","measurements":{"single":{"value":1012,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"Qualcomm Snapdragon 6s Gen 4, Adreno 710, 6 GB RAM"},"multi":{"value":2898,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"Qualcomm Snapdragon 6s Gen 4, Adreno 710, 6 GB RAM"},"wifi":{"value":29.2,"sourceUrl":"https://www.notebookcheck.net/Brilliant-battery-life-incredible-camera-Redmi-Note-17-Pro-5G-smartphone-review.1415600.0.html","testedConfiguration":"8340 mAh test-unit battery; browser / OS may differ"}}},
+          {"modelId":"xiaomi-redmi-note-17-pro-max-5g","brand":"Xiaomi","catalogueName":"REDMI Note 17 Pro Max 5G","measurements":{"single":{"value":1038,"sourceUrl":"https://www.notebookcheck.net/A-competitively-priced-battery-powerhouse-without-an-astronomical-MSRP-Xiaomi-Redmi-Note-17-Pro-Max-5G-review.1442015.0.html","testedConfiguration":"Qualcomm Snapdragon 6 Gen 5, Adreno 812, 8 GB RAM"},"multi":{"value":3202,"sourceUrl":"https://www.notebookcheck.net/A-competitively-priced-battery-powerhouse-without-an-astronomical-MSRP-Xiaomi-Redmi-Note-17-Pro-Max-5G-review.1442015.0.html","testedConfiguration":"Qualcomm Snapdragon 6 Gen 5, Adreno 812, 8 GB RAM"}}}
+          ]}
+          B53_LEDGER
+          cat > "$RUNNER_TEMP/b53-audit/phoneBenchmarkEvidenceB53.ts" <<'B53_MODULE'
+          // Independent measured results, not ONOCRA ratings or approved B52 evidence.
+          export const B53_METHODS = {
+            single:{en:'Geekbench 6.7 · single-core (published table)',de:'Geekbench 6.7 · Einzelkern (Quelltabelle)',unit:'pts'},
+            multi:{en:'Geekbench 6.7 · multi-core (published table)',de:'Geekbench 6.7 · Mehrkern (Quelltabelle)',unit:'pts'},
+            gpu:{en:'3DMark Wild Life Extreme Unlimited',de:'3DMark Wild Life Extreme Unlimited',unit:'pts'},
+            wifi:{en:'Wi-Fi browsing · v1.3 (rounded hours)',de:'WLAN-Surfen · v1.3 (gerundete Stunden)',unit:'h'},
+            wifi_unspecified:{en:'Wi-Fi browsing · revision unconfirmed',de:'WLAN-Surfen · Testversion nicht bestätigt',unit:'h'},
+          } as const;
+          type Metric=keyof typeof B53_METHODS;
+          type Observation={value:number;sourceUrl:string;testedConfiguration:string};
+          type Model={modelId:string;brand:string;catalogueName:string;measurements:Partial<Record<Metric,Observation>>};
+          type Ledger={schema:string;checkedOn:string;sourcePublisher:string;scope:string;models:Model[]};
+          type DeviceLike={id:string;brand:string;name:string};
+          type Translate=(en:string,de:string)=>string;
+          const brands=['Apple','Samsung','Google','Xiaomi','Motorola','Nothing'];
+          const h=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+          const nonempty=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0&&s.length<=220;
+          export const b53Source=(v:unknown):boolean=>{
+            if(typeof v!=='string')return false;
+            try{const u=new URL(v);return u.protocol==='https:'&&u.hostname==='www.notebookcheck.net'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&/^\/[A-Za-z0-9._-]+\.\d+\.0\.html$/.test(u.pathname);}catch{return false;}
+          };
+          const metricKeys=Object.keys(B53_METHODS) as Metric[];
+          export function b53Validate(raw:unknown):raw is Ledger{
+            if(!raw||typeof raw!=='object')return false;
+            const d=raw as Ledger;
+            if(d.schema!=='ONOCRA-B53-MEASUREMENTS'||d.sourcePublisher!=='Notebookcheck'||!/^\d{4}-\d{2}-\d{2}$/.test(d.checkedOn)||!Number.isFinite(Date.parse(d.checkedOn))||!Array.isArray(d.models)||!d.models.length)return false;
+            const ids=new Set<string>();
+            for(const m of d.models){
+              if(!m||!nonempty(m.modelId)||ids.has(m.modelId)||!brands.includes(m.brand)||!nonempty(m.catalogueName)||!m.measurements||typeof m.measurements!=='object')return false;
+              ids.add(m.modelId);
+              if(!m.measurements.single||!m.measurements.multi||m.measurements.wifi&&m.measurements.wifi_unspecified)return false;
+              for(const [k,o] of Object.entries(m.measurements)){
+                if(!metricKeys.includes(k as Metric)||!o||!Number.isFinite(o.value)||o.value<=0||!b53Source(o.sourceUrl)||!nonempty(o.testedConfiguration))return false;
+                if(k.startsWith('wifi')?o.value>200:(!Number.isInteger(o.value)||o.value>100000))return false;
+                if(Object.keys(o).sort().join(',')!=='sourceUrl,testedConfiguration,value')return false;
+              }
+            }
+            return true;
+          }
+          export function b53Index(raw:unknown):Map<string,Model>{
+            return b53Validate(raw)?new Map(raw.models.map(m=>[m.modelId,m])):new Map();
+          }
+          export function b53For(index:Map<string,Model>,d:DeviceLike):Model|undefined{
+            const m=index.get(d.id);
+            return m?.brand===d.brand?m:undefined;
+          }
+          export function b53Inventory(raw:unknown,devices:DeviceLike[]){
+            const index=b53Index(raw);
+            const byBrand=Object.fromEntries(brands.map(b=>[b,{catalogue:0,measured:0,observations:0}]));
+            let count=0,observations=0;
+            for(const d of devices){
+              if(!byBrand[d.brand])continue;
+              byBrand[d.brand].catalogue++;
+              const m=b53For(index,d);
+              if(!m)continue;
+              count++;byBrand[d.brand].measured++;
+              const n=Object.keys(m.measurements).length;observations+=n;byBrand[d.brand].observations+=n;
+            }
+            return {models:count,observations,byBrand,unmatched:[...index.keys()].filter(id=>!devices.some(d=>d.id===id&&b53For(index,d)))};
+          }
+          export function renderB53Measurements(index:Map<string,Model>,a:DeviceLike,b:DeviceLike,region:string,t:Translate,checkedOn:string):string{
+            const aa=b53For(index,a),bb=b53For(index,b);
+            const value=(d:DeviceLike,m:Model|undefined,k:Metric)=>{
+              const o=m?.measurements[k];
+              if(!o)return '<div class="b53-observation" data-b53-model="'+h(d.id)+'"><b>'+h(d.name)+'</b><small>'+t('No checked result','Kein geprüfter Messwert')+'</small></div>';
+              const rendered=B53_METHODS[k].unit==='h'?o.value.toFixed(1):String(o.value);
+              return '<div class="b53-observation" data-b53-model="'+h(d.id)+'" data-b53-value="'+h(o.value)+'"><b>'+h(d.name)+' · '+h(rendered)+' '+h(B53_METHODS[k].unit)+'</b><small>'+h(o.testedConfiguration)+'</small><a href="'+h(o.sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+t('Notebookcheck test table','Notebookcheck-Testtabelle')+' ↗</a></div>';
+            };
+            const rows=metricKeys.filter(k=>aa?.measurements[k]||bb?.measurements[k]);
+            return '<details class="b53-panel" data-b53-measurements data-no-translate data-b53-primary="'+h(a.id)+'" data-b53-alternative="'+h(b.id)+'"><summary>'+t('Independent lab measurements · B53','Unabhängige Labormesswerte · B53')+'</summary><p>'+t('Source tables checked '+checkedOn+'. Results describe the tested hardware only; '+region+' retail variant and exact benchmark app builds are not confirmed.','Quelltabellen geprüft am '+checkedOn+'. Ergebnisse gelten nur für die getestete Hardware; '+region+'-Handelsvariante und genaue Benchmark-App-Versionen sind nicht bestätigt.')+'</p>'+
+              (rows.length?rows.map(k=>'<section class="b53-metric" data-b53-metric="'+k+'"><strong>'+t(B53_METHODS[k].en,B53_METHODS[k].de)+'</strong><div class="b53-pair">'+value(a,aa,k)+value(b,bb,k)+'</div></section>').join(''):'<p>'+t('No B53 measurements collected for these models yet.','Für diese Modelle liegen noch keine B53-Messwerte vor.')+'</p>')+
+              '<p>'+t('Raw test observations, not ONOCRA points. Browser, OS, cooling and test configuration may differ. No cross-version delta, local-SKU assertion or GL/VM/combined score is approved by this evidence.','Rohmesswerte, keine ONOCRA-Punkte. Browser, Betriebssystem, Kühlung und Testkonfiguration können abweichen. Diese Daten bestätigen weder versionsübergreifende Differenzen noch lokale Varianten oder GL-/VM-/Gesamtwertungen.')+'</p></details>';
+          }
+          B53_MODULE
+          cat > "$RUNNER_TEMP/b53-audit/activate_b53.py" <<'B53_PYTHON'
+          from pathlib import Path
+          import sys, difflib
+          root=Path.cwd()
+          source=Path(sys.argv[1])
+          page=root/'src/pages/phones/reviews/verdict/index.astro'
+          ledger=root/'src/data/phones/phoneBenchmarkEvidenceB53.json'
+          module=root/'src/lib/phoneBenchmarkEvidenceB53.ts'
+          if not (root/'src/lib/scoreAssessmentB52.ts').is_file():sys.exit('B53 requires published B52.')
+          old=page.read_text()
+          if 'ONOCRA_B52_SCORING_VALIDATION' not in old or 'ONOCRA_B52_VM_UNIFIED' not in old:sys.exit('B53 requires the corrected B52 Step 5.')
+          assets={ledger:(source/ledger.name).read_text(),module:(source/module.name).read_text()}
+          stamp='// ONOCRA_B53_MEASUREMENTS'
+          if stamp in old:
+           if any(not p.is_file() or p.read_text()!=t for p,t in assets.items()) or old.count('renderB53Measurements(b53Evidence,primary,other,state.region,b30Text,b53Ledger.checkedOn)')!=1:sys.exit('B53 already marked but files differ; no changes made.')
+           print('B53 already active.');sys.exit(0)
+          if any(p.exists() for p in assets):sys.exit('Unexpected existing B53 asset; no changes made.')
+          def once(s,needle,replacement):
+           if s.count(needle)!=1:sys.exit('B53 stopped with no source edits; expected one anchor: '+repr(needle))
+           return s.replace(needle,replacement,1)
+          new=once(old,'  // ONOCRA_B51_VERDICT_VALIDATION', '''  // ONOCRA_B53_MEASUREMENTS — research observations, not score inputs.
+            import b53Ledger from "../../../../data/phones/phoneBenchmarkEvidenceB53.json";
+            import { b53Index, renderB53Measurements } from "../../../../lib/phoneBenchmarkEvidenceB53";
+            const b53Evidence=b53Index(b53Ledger);
+            // ONOCRA_B51_VERDICT_VALIDATION''')
+          new=once(new,'          ${gl11Key()}','''          ${renderB53Measurements(b53Evidence,primary,other,state.region,b30Text,b53Ledger.checkedOn)}
+                    ${gl11Key()}''')
+          # Scoped CSS keeps original layout, including full-width mobile safety. Last style block
+          # may be scoped to Astro markup, so use a separate explicitly global style block.
+          new+= '''
+          <style is:global>
+            /* ONOCRA B53 only: independent measurement details within the existing GL panel. */
+            .b53-panel { margin:0.75rem 0; padding:0.75rem; border:1px solid rgba(128,128,128,.36); border-radius:10px; min-width:0; }
+            .b53-panel>summary { cursor:pointer; font-weight:700; overflow-wrap:anywhere; }
+            .b53-panel>p { font-size:.82rem; line-height:1.5; margin:.65rem 0; overflow-wrap:anywhere; }
+            .b53-metric { border-top:1px solid rgba(128,128,128,.26); padding:.65rem 0; min-width:0; overflow-wrap:anywhere; }
+            .b53-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin-top:.35rem; }
+            .b53-observation { display:flex; flex-direction:column; gap:.2rem; min-width:0; font-size:.82rem; }
+            .b53-observation small { opacity:.8; overflow-wrap:anywhere; }
+            .b53-observation a { text-decoration:underline; overflow-wrap:anywhere; }
+            @media(max-width:540px) { .b53-pair { grid-template-columns:minmax(0,1fr); } }
+          </style>
+          '''
+          print('B53 validated exact anchors; two evidence assets and one Step 5 source edit.')
+          for p,t in assets.items():p.parent.mkdir(parents=True,exist_ok=True);p.write_text(t)
+          page.write_text(new)
+          B53_PYTHON
+          python3 "$RUNNER_TEMP/b53-audit/activate_b53.py" "$RUNNER_TEMP/b53-audit"
+      - name: Validate B53 ledger and existing scoring safeguards
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/b53-audit/test_b53.mjs" <<'B53_TEST'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          const {b53Validate,b53Index,b53For,b53Inventory,renderB53Measurements,b53Source}=await import(pathToFileURL(path.resolve('src/lib/phoneBenchmarkEvidenceB53.ts')));
+          const ledger=JSON.parse(fs.readFileSync('src/data/phones/phoneBenchmarkEvidenceB53.json','utf8'));
+          assert(b53Validate(ledger),'Invalid B53 source ledger');
+          const idx=b53Index(ledger);
+          assert.equal(idx.size,48);
+          const devices=ledger.models.map(m=>({id:m.modelId,brand:m.brand,name:m.catalogueName}));
+          const report=b53Inventory(ledger,devices);
+          assert.equal(report.observations,142);
+          assert.equal(report.models,48);
+          assert.equal(report.unmatched.length,0);
+          assert(Object.values(report.byBrand).every(b=>b.measured>0));
+          const dev=(id)=>devices.find(x=>x.id===id);
+          assert.equal(idx.get('galaxy-s24').measurements.single.value,2045);
+          assert(!idx.has('SAMSUNG-GALAXYS24PLUS'),'S24 and S24+ must remain distinct');
+          assert.equal(idx.get('iphone18-pro').measurements.multi.value,12854);
+          assert.equal(idx.get('xiaomi-redmi-note-15-pro-5g').measurements.wifi.value,30.5);
+          assert(!idx.has('xiaomi-redmi-note-15-pro-plus-5g'),'Plus variant must not inherit results');
+          assert.equal(idx.get('nothing-phone-3').measurements.gpu.value,4490);
+          assert.equal(idx.get('motorola-razr-2026').measurements.gpu.value,982);
+          assert(!b53For(idx,{...dev('iphone17-pro'),brand:'Samsung'}),'Brand mismatch allowed');
+          const bad=(mutate)=>{const d=structuredClone(ledger);mutate(d);assert.equal(b53Validate(d),false);assert.equal(b53Index(d).size,0);};
+          bad(d=>d.models.push(d.models[0]));
+          bad(d=>d.models[0].measurements.single.value=0);
+          bad(d=>d.models[0].measurements.single.value=Infinity);
+          bad(d=>d.models[0].measurements.single.sourceUrl='https://www.notebookcheck.net.evil.invalid/test.12.0.html');
+          bad(d=>d.models[0].measurements.single.publicationApproved=true);
+          bad(d=>d.models[0].measurements.unapproved=d.models[0].measurements.single);
+          assert(!b53Source('https://name@www.notebookcheck.net/test.1.0.html'));
+          const render=(a,b,region='US')=>renderB53Measurements(idx,a,b,region,(en,de)=>en+' / '+de,ledger.checkedOn);
+          const p=render(dev('google-pixel-10-pro'),dev('iphone17-pro'));
+          assert(p.includes('2308 pts')&&p.includes('3803 pts')&&p.includes('21.1 h')&&p.includes('24.2 h'));
+          assert(p.includes('US retail variant')&&p.includes('not ONOCRA points')&&p.includes('rel="noopener noreferrer"'));
+          const q=render(dev('motorola-razr-2026'),dev('nothing-phone-3'),'DE');
+          assert(q.includes('data-b53-metric="wifi_unspecified"')&&q.includes('data-b53-metric="wifi"')&&q.includes('No checked result'));
+          const missing={id:'unknown',brand:'Google',name:'<script>'};
+          assert(render(missing,missing).includes('No B53 measurements collected'));
+          assert(!render(dev('iphone17-pro'),missing).includes('<script>'));
+          assert(!p.includes('glAssessments')&&!p.includes('vmAssessments'));
+          console.log('PASS B53: 48 exact catalogue identities; 142 observations; six brands; source/configuration validation, version distinctions and missing-data guards.');
+          console.log(JSON.stringify(report,null,2));
+          B53_TEST
+          cat > "$RUNNER_TEMP/b53-audit/test_b52.mjs" <<'B52_TEST'
+          // All numerical test records below are explicitly synthetic; none is saved
+          // into a phone catalogue, publication ledger or live source registry.
+          import assert from 'node:assert/strict';
+          import path from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          import fs from 'node:fs';
+          import {stripTypeScriptTypes} from 'node:module';
+          const {B52_GL_SCHEMA:GL,B52_VM_SCHEMA:VM,B52_JOURNEY_WEIGHTS:W,b52ReviewedPair:review,b52CategoryScore:category,
+           b52Total:total,b52PriorityEvidence:priority,b52ApprovedVerdict:approved,b52WeightedVerdict:weighted,b52CompositeScore:composite}
+           =await import(pathToFileURL(path.resolve('src/lib/scoreAssessmentB52.ts')));
+          const ctx={primaryId:'fixture-primary',alternativeId:'fixture-alternative',primaryVariant:'fixture-A',alternativeVariant:'fixture-B',
+           region:'US',today:'2026-12-08',storageGB:256,track:'new',purchaseScenario:'new-purchase',journey:'buy',priorities:['price','battery','camera','gaming','storage'],budget:1000};
+          const clone=x=>structuredClone(x);
+          const contextFor=over=>({...ctx,...over});
+          const glTests=new Set(['cpuTest','gpuTest','cameraTest','videoTest','enduranceTest','fullChargeTest']);
+          const vmTests=new Set(['cpu','gpu','sustained','endurance','fullCharge']);
+          function evidence(basis,c=ctx){
+           return [c.primaryId,c.alternativeId].map((id,i)=>({
+            modelId:id,variantId:(i?c.alternativeVariant:c.primaryVariant)||'model-wide',variantVerified:true,
+            verified:true,publicationApproved:true,researchOnly:false,conditional:false,market:c.region,
+            kind:basis==='matched-test'?'independent':basis==='local-checkout'?'checkout':'manufacturer',
+            sourceUrl:'https://example.invalid/fixture/'+id,observation:'Synthetic test observation; not a phone rating',
+            methodId:'fixture-method-v1',protocol:'fixture-comparable-protocol',unit:'fixture-unit',measuredValue:i?70:80,
+            observedOn:'2026-12-06',checkedOn:'2026-12-07',validThrough:'2026-12-12',
+            localCheckoutVerified:true,sourceMarket:c.region,currency:({US:'USD',UK:'GBP',DE:'EUR'})[c.region],
+            storageGB:c.storageGB,track:c.track,grade:'A',
+           }));
+          }
+          const entry=(basis,weight,earned,c=ctx)=>({validated:true,weight,earned,rubricVersion:'fixture-rubric-v1',
+           rubricItem:'fixture-rubric-item',impact:'Synthetic result',rationale:'Synthetic test case only',
+           basis,evidence:evidence(basis,c)});
+          const envelope=(kind,c=ctx)=>({validated:true,schema:'ONOCRA-B52',kind,primaryId:c.primaryId,alternativeId:c.alternativeId,
+           primaryVariant:c.primaryVariant||'model-wide',alternativeVariant:c.alternativeVariant||'model-wide',region:c.region,
+           storageGB:c.storageGB,track:c.track,purchaseScenario:c.purchaseScenario,journey:c.journey,priorityOrder:[...(c.priorities||[])],budget:c.budget??null,
+           approval:{approved:true,reviewer:'Synthetic test reviewer',rubricVersion:'fixture-rubric-v1',rubricSource:'https://example.invalid/fixture/rubric',
+           approvedOn:'2026-12-07',modelWideEquivalent:true}});
+          const ledger=(kind,ratio=.5,c=ctx)=>{
+           const rec={...envelope(kind,c),categories:{}};
+           for(const a of (kind==='gl'?GL:VM)){
+            const rows={};const na=kind==='vm'&&a.key==='price'&&c.purchaseScenario==='new-purchase';
+            const weight=a.weight/(a.keys.length-(na?1:0));
+            for(const k of a.keys){
+             if(na&&k==='netCost'){rows[k]={validated:true,notApplicable:true,weight:0,earned:0,impact:'Not an owner upgrade',rationale:'Synthetic new purchase',rubricVersion:'fixture-rubric-v1'};continue;}
+             const basis=kind==='vm'&&a.key==='price'?'local-checkout':(kind==='gl'?glTests:vmTests).has(k)?'matched-test':'documented-spec';
+             rows[k]=entry(basis,weight,weight*ratio,c);
+             if(kind==='vm'&&a.key==='price'&&k==='netCost')rows[k].ownerResale={verified:true,modelId:c.alternativeId,variantId:c.alternativeVariant,market:c.region,
+               currency:({US:'USD',UK:'GBP',DE:'EUR'})[c.region],amount:200,grade:'A',sourceUrl:'https://example.invalid/fixture/resale',checkedOn:'2026-12-07',validThrough:'2026-12-12'};
+            }
+            rec.categories[a.key]={validated:true,rows};
+           }
+           return rec;
+          };
+          const gl=ledger('gl',.72),vm=ledger('vm',.68);
+          let pass=0;
+          const test=(name,fn)=>{fn();pass++;console.log('PASS '+name)};
+          test('locked six GL areas, four VM areas and both journey weights',()=>{
+           assert.deepEqual(GL.map(c=>c.weight),[25,20,15,15,10,15]);
+           assert.deepEqual(VM.map(c=>c.weight),[40,25,25,10]);
+           assert.deepEqual(W.explore,{technical:45,value:30,fit:15,ownership:10});
+           assert.deepEqual(W.buy,{technical:15,value:30,fit:45,ownership:10});
+           assert.equal(GL.reduce((n,x)=>n+x.weight,0),100);assert.equal(VM.reduce((n,x)=>n+x.weight,0),100);
+          });
+          test('fully reviewed synthetic GL: 0, 50 neutral, 100, 72 and correct rounding',()=>{
+           for(const [r,s] of [[0,0],[.5,50],[1,100],[.72,72],[.3333,33.3]])assert.equal(total(ledger('gl',r),ctx,'gl'),s);
+           assert.equal(category(gl,ctx,'gl','performance').earned,18);
+           const testLedger=ledger('gl',.506);
+           assert.equal(total(testLedger,ctx,'gl'),50.6);
+           assert.equal(total(ledger('gl',.99999),ctx,'gl'),100);
+          });
+          test('no ledger, old validated flag, wrong pair/region/variant, unsafe rubric and future approval blocked',()=>{
+           for(const x of [null,{}, {validated:true,categories:gl.categories}, {...gl,primaryId:ctx.alternativeId},
+           {...gl,region:'UK'},{...gl,alternativeVariant:'wrong-variant'}, {...gl,approval:{...gl.approval,approvedOn:'2026-12-09'}},
+           {...gl,approval:{...gl.approval,rubricSource:'http://example.invalid'}},{...gl,approval:{...gl.approval,reviewer:''}}])assert.equal(total(x,ctx,'gl'),null);
+           assert.equal(total(gl,{...ctx,region:'FR'},'gl'),null);
+           assert.equal(total(gl,{...ctx,region:'toString'},'gl'),null);
+           const c=contextFor({primaryVariant:undefined});
+           const r=ledger('gl',.5,c);assert.equal(total(r,c,'gl'),50);
+           r.approval.modelWideEquivalent=false;assert.equal(total(r,c,'gl'),null);
+          });
+          test('incomplete areas, extra categories, extra/missing rows and N/A misuse rejected',()=>{
+           const r=clone(gl);delete r.categories.performance;
+           assert.equal(total(r,ctx,'gl'),null);assert.ok(category(r,ctx,'gl','camera'));
+           for(const mutation of [x=>delete x.categories.performance.rows.ram,x=>x.categories.performance.rows.extra={},
+           x=>x.categories.extra={},x=>x.categories.performance.rows.ram.notApplicable=true,
+           x=>x.categories.performance.validated=false]){
+            const t=clone(gl);mutation(t);assert.equal(total(t,ctx,'gl'),null);
+           }
+          });
+          test('invalid weights and scores, missing rationale and unapproved rubric item blocked',()=>{
+           for(const mutation of [r=>r.weight+=1,r=>r.weight=0,r=>r.earned=-1,r=>r.earned=r.weight+1,r=>r.earned=NaN,
+           r=>r.earned=Infinity,r=>r.earned='1',r=>r.validated=false,r=>r.rationale='',r=>r.rubricVersion='wrong',r=>r.rubricItem='']){
+            const t=clone(gl);mutation(t.categories.performance.rows.ram);assert.equal(total(t,ctx,'gl'),null);
+           }
+          });
+          test('matched-test requirements: both exact variants, verified evidence, dated comparable protocol and units',()=>{
+           for(const mutation of [r=>r.evidence.pop(),r=>r.evidence[0].kind='manufacturer',r=>r.evidence[0].modelId=ctx.alternativeId,
+           r=>r.evidence[0].variantId='other',r=>r.evidence[0].variantVerified=false,r=>r.evidence[0].publicationApproved=false,
+           r=>r.evidence[0].conditional=true,r=>r.evidence[0].researchOnly=true,r=>r.evidence[0].market='DE',
+           r=>r.evidence[0].sourceUrl='https://name:password@example.invalid',r=>r.evidence[0].checkedOn='2026-02-30',
+           r=>r.evidence[0].checkedOn='2026-12-08',r=>r.evidence[0].observedOn='2026-12-08',
+           r=>r.evidence[0].methodId='different',r=>r.evidence[0].protocol='different',r=>r.evidence[0].unit='other',
+           r=>r.evidence[0].measuredValue=null,r=>r.basis='documented-spec']){
+            const t=clone(gl);mutation(t.categories.performance.rows.cpuTest);assert.equal(total(t,ctx,'gl'),null);
+           }
+          });
+          test('VM price category and total stay pending without verified checkout; supported synthetic path works',()=>{
+           assert.equal(total(vm,ctx,'vm'),null);assert.equal(category(vm,ctx,'vm','price'),null);
+           assert.equal(category(vm,ctx,'vm','performance').earned,17);
+           assert.equal(total(vm,ctx,'vm',true),68);
+           assert.equal(total(ledger('vm',0),ctx,'vm',true),0);
+           assert.equal(total(ledger('vm',1),ctx,'vm',true),100);
+           for(const [region,currency] of [['UK','GBP'],['DE','EUR']]){
+            const c=contextFor({region}),r=ledger('vm',.6,c);
+            assert.equal(total(r,c,'vm',true),60);assert.equal(r.categories.price.rows.offers.evidence[0].currency,currency);
+           }
+           assert.equal(total(vm,{...ctx,storageGB:512},'vm',true),null);
+           assert.equal(total(vm,{...ctx,track:'refurbished'},'vm',true),null);
+          });
+          test('conditional/overseas, wrong currency/storage/condition, expired and old checkout rejected',()=>{
+           for(const mutation of [r=>r.evidence[0].conditional=true,r=>r.evidence[0].localCheckoutVerified=false,r=>r.evidence[0].sourceMarket='DE',
+           r=>r.evidence[0].currency='GBP',r=>r.evidence[0].storageGB=512,r=>r.evidence[0].track='refurbished',
+           r=>r.evidence[0].validThrough='2026-12-07',r=>r.evidence[0].observedOn='2026-11-20',
+           r=>r.evidence[0].measuredValue=0]){
+            const t=clone(vm);mutation(t.categories.price.rows.offers);assert.equal(total(t,ctx,'vm',true),null);
+           }
+           const c=contextFor({track:'refurbished'}),r=ledger('vm',.5,c);
+           assert.equal(total(r,c,'vm',true),50);
+           r.categories.price.rows.offers.evidence[0].grade='B';assert.equal(total(r,c,'vm',true),null);
+          });
+          test('price premium and percentage must use the same checked local snapshots',()=>{
+           const t=clone(vm);t.categories.price.rows.premium.evidence[0].measuredValue=81;
+           assert.equal(total(t,ctx,'vm',true),null);
+          });
+          test('new purchase only may exclude resale; owner upgrade needs actual checked resale evidence',()=>{
+           assert.equal(total(vm,ctx,'vm',true),68);
+           const t=clone(vm);t.categories.price.rows.netCost.weight=1;assert.equal(total(t,ctx,'vm',true),null);
+           const owner=contextFor({purchaseScenario:'owner-upgrade'}),r=ledger('vm',.5,owner);
+           assert.equal(total(r,owner,'vm',true),50);
+           delete r.categories.price.rows.netCost.ownerResale;assert.equal(total(r,owner,'vm',true),null);
+           const unspecified=contextFor({purchaseScenario:'unspecified'});
+           assert.equal(total(ledger('vm',.5,unspecified),unspecified,'vm',true),null);
+          });
+          function verdictRecord(c=ctx){
+           const r=ledger('vm',.68,c);
+           r.verdictValidated=true;r.priceEvidenceValidated=true;r.verdict='Synthetic verdict only';r.takeaway='Synthetic test takeaway';r.priorityEvidence={};
+           for(const p of c.priorities){const basis=p==='price'?'local-checkout':['battery','gaming','camera'].includes(p)?'matched-test':'documented-spec';
+            r.priorityEvidence[p]={...entry(basis,1,.5,c),outcome:'gain',explanation:'Synthetic evidence'};}
+           return r;
+          }
+          test('qualitative priorities cannot serve as numerical evidence; exact ordered five assessed priorities',()=>{
+           const r=verdictRecord();
+           assert.equal(approved(r,ctx,72,68,false),null);
+           assert.ok(approved(r,ctx,72,68,true));
+           assert.ok(priority(r,ctx,'price',true));assert.equal(priority(r,ctx,'price',false),null);
+           assert.equal(approved(r,{...ctx,priorities:[...ctx.priorities].reverse()},72,68,true),null);
+           assert.equal(approved(r,{...ctx,budget:999},72,68,true),null);
+           assert.equal(approved(r,{...ctx,journey:'explore'},72,68,true),null);
+           assert.equal(approved(r,ctx,null,68,true),null);
+           assert.equal(approved(r,ctx,72,69,true),null);
+           const low=contextFor({budget:1}),lowRecord=verdictRecord(low);
+           assert.equal(approved(lowRecord,low,72,68,true),null);
+           delete r.priorityEvidence.storage;assert.equal(approved(r,ctx,72,68,true),null);
+          });
+          test('composite arithmetic uses locked weights, reconciled tenths and all four parts',()=>{
+           const parts={technical:80,value:70,fit:60,ownership:90};
+           assert.equal(weighted(parts,'explore').total,75);
+           assert.equal(weighted(parts,'buy').total,69);
+           const cases=[0,0.1,0.3,1.1,33.33,50,66.666,99.95,100];
+           for(const journey of ['explore','buy'])for(const a of cases)for(const b of cases)for(const c of cases)for(const d of cases){
+            const p={technical:a,value:b,fit:c,ownership:d},s=weighted(p,journey);
+            const intended=Object.keys(p).reduce((n,k)=>n+p[k]*W[journey][k]/100,0);
+            assert.ok(s.total>=0&&s.total<=100);
+            assert.ok(Math.abs(s.total-Math.round((intended+1e-10)*10)/10)<1e-8);
+            assert.ok(Math.abs(Object.values(s.earned).reduce((n,x)=>n+x,0)-s.total)<1e-8);
+            assert.ok(Object.keys(p).every(k=>s.earned[k]>=0&&s.earned[k]<=W[journey][k]));
+           }
+           assert.equal(weighted({...parts,fit:null},'buy').total,null);
+           assert.equal(weighted({...parts,fit:101},'explore').total,null);
+          });
+          test('combined verdict cannot bypass GL/VM evidence, score integrity or personal fit/ownership',()=>{
+           const r={...envelope('verdict'),technical:72,value:68,fit:81,ownership:90,components:{
+           fit:{...entry('documented-spec',1,0),score:81},ownership:{...entry('documented-spec',1,0),score:90}}};
+           assert.equal(composite(r,ctx,72,68,true,true).total,76.7);
+           assert.equal(composite(r,ctx,72,68,true,false).total,null);
+           assert.equal(composite(r,ctx,72,68,false,true).total,null);
+           assert.equal(composite(r,ctx,71,68,true,true).total,null);
+           const t=clone(r);delete t.components.ownership.evidence;assert.equal(composite(t,ctx,72,68,true,true).total,null);
+           assert.equal(composite(r,{...ctx,priorities:['battery']},72,68,true,true).total,null);
+          });
+          test('existing B50/B51 records remain narrative-only; 51 real models checked; no synthetic source data written',()=>{
+           const rows=JSON.parse(fs.readFileSync('src/data/phones/otherPhoneReviewsB45.json','utf8'));
+           const models=JSON.parse(fs.readFileSync('src/data/phones/otherPhonesB45.json','utf8'));
+           assert.equal(rows.length,51);assert.equal(models.length,51);
+           for(const r of rows){assert.equal(r.publicationApproved,true);assert.equal(r.verdictApproved,false);assert.equal(r.score,null);assert.equal(total(r,ctx,'gl'),null);assert.equal(total(r,ctx,'vm',true),null);}
+           for(const m of models){assert.ok(!m.id.startsWith('fixture'));assert.ok(!m.glAssessments&&!m.vmAssessments&&!m.comparisonScores);}
+          });
+          test('same guarded VM route for all 36 directed six-brand combinations, including automatic predecessor and two alternatives',()=>{
+           const page=fs.readFileSync('src/pages/phones/reviews/verdict/index.astro','utf8');
+           assert.ok(page.includes("ONOCRA_B52_VM_UNIFIED"));
+           assert.ok(!page.includes("crossBody(")&&!page.includes("buildCrossBrandMatrix(")&&!page.includes("buildUpgradeMatrix("));
+           const a=page.indexOf('  const vmReport='),b=page.indexOf('  if (!model) {',a);
+           assert.ok(a>=0&&b>a);
+           const renderSource=stripTypeScriptTypes(page.slice(a,b),{mode:"strip"});
+           const calls=[];
+           const vmCard=(primary,other,i,isReference)=>{calls.push([primary.id,other.id,i,isReference]);return '<article data-mock-vm></article>';};
+           const render=new Function('vmCard','b30ReferenceComparison','b30Text',renderSource+'\nreturn vmReport;')(vmCard,()=>'',(en,de)=>en);
+           const bs=['Apple','Samsung','Google','Xiaomi','Motorola','Nothing'];
+           for(const x of bs)for(const y of bs){
+             const primary={id:x+'-A',brand:x},other={id:y+'-B',brand:y};
+             calls.length=0;assert.match(render(primary,[other],null),/data-mock-vm/);
+             assert.deepEqual(calls,[[primary.id,other.id,1,false]]);
+           }
+           const primary={id:'google-a',brand:'Google'},apple={id:'apple-b',brand:'Apple'},samsung={id:'samsung-c',brand:'Samsung'};
+           calls.length=0;render(primary,[apple,samsung],null);
+           assert.deepEqual(calls,[[primary.id,apple.id,1,false],[primary.id,samsung.id,2,false]]);
+           calls.length=0;render(primary,[],apple);assert.deepEqual(calls,[[primary.id,apple.id,1,true]]);
+           calls.length=0;render(primary,[],null);assert.equal(calls.length,0);
+          });
+          console.log('PASS '+pass+' B52 unit-test groups. Synthetic arithmetic cases are not publication approvals.');
+          B52_TEST
+          cat > "$RUNNER_TEMP/b53-audit/test_b51.mjs" <<'B51_TEST'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          const root=process.cwd();
+          const {qualitativePhoneVerdictB51:verdict,b51ReviewTopics,b51ManufacturerField,renderB51ReviewContext,renderB51PriorityContext}=await import(pathToFileURL(path.join(root,'src/lib/qualitativePhoneVerdictB51.ts')));
+          const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
+          const rows=read('src/data/phones/otherPhoneReviewsB45.json');
+          const catalogue=read('src/data/phones/otherPhonesB45.json');
+          const day=new Date().toISOString().slice(0,10);
+          const today='2026-12-08';
+          const reviewMap=new Map(rows.map(r=>[r.modelId,r]));
+          const primary=catalogue.find(m=>m.id==='google-pixel-11-pro');
+          const alternative=catalogue.find(m=>m.id==='nothing-phone-3');
+          const labels=['price','battery','camera','ecosystem','display','longevity','storage','gaming'];
+          const en=(a,b)=>a;
+          let passes=0;
+          function test(name,fn){fn();passes++;console.log('PASS '+name);}
+          const base={primary,alternative,region:'US',priorities:['price','battery','camera','gaming','longevity'],buying:true,budget:800,field:()=>null,today,referencePair:null,reviewFor:m=>reviewMap.get(m.id),legacyFor:()=>[]};
+          const row=(amount,extra={})=>({market:'US',currency:'USD',sourceMarket:'US',track:'new',kind:'manufacturer-new',storageGB:256,amount,observedOn:'2026-12-07',checkedOn:'2026-12-07',validThrough:'2026-12-14',...extra});
+          const pair=(a,b,overseas=false)=>({a,b,diff:a.amount-b.amount,conditional:true,overseas});
+          test('all 51 B50 identities, unchanged approval and topic annotation coverage',()=>{
+           assert.equal(rows.length,51);assert.equal(catalogue.length,51);
+           assert.equal(new Set(rows.map(r=>r.modelId)).size,51);
+           for(const r of rows){
+             assert.ok(catalogue.some(m=>m.id===r.modelId&&m.brand===r.brand));
+             assert.equal(r.publicationApproved,true);assert.equal(r.verdictApproved,false);assert.equal(r.score,null);
+             const topics=b51ReviewTopics(r);
+             assert.ok(topics.positive.length+topics.limitation.length>0,r.modelId);
+             assert.ok([...topics.positive,...topics.limitation].every(p=>labels.includes(p)));
+             assert.deepEqual(b51ReviewTopics({...r,limitation:r.limitation+' changed'}),{positive:[],limitation:[]});
+             const out=verdict({...base,primary:catalogue.find(m=>m.id===r.modelId),today:day});
+             assert.ok(out.sources[0].evidence,r.modelId);
+             assert.ok(renderB51ReviewContext(out,en).includes(r.sourceUrl.replace(/&/g,'&amp;')),r.modelId);
+           }
+          });
+          test('both models have attributed review context; all five priorities in order',()=>{
+           const v=verdict(base);assert.equal(v.coverage,2);
+           assert.deepEqual(v.order,base.priorities);
+           const html=renderB51PriorityContext(v,en);
+           assert.equal((html.match(/data-b51-priority=/g)||[]).length,5);
+           assert.match(html,/not validated priority ratings/);
+           assert.match(v.priceText.en,/No current same-storage/);
+           assert.match(v.advice.en,/Obtain comparable local/);
+           assert.equal(v.score,undefined);assert.equal(v.winner,undefined);
+          });
+          test('missing or unapproved review not treated as a negative rating',()=>{
+           const v=verdict({...base,reviewFor:m=>m.id===primary.id?{...reviewMap.get(m.id),publicationApproved:false}:reviewMap.get(m.id)});
+           assert.equal(v.coverage,1);assert.equal(v.sources[0].evidence,null);
+           assert.match(renderB51PriorityContext(v,en),/no classified review finding/);
+           assert.doesNotMatch(v.headline.en,/winner|best phone/i);
+          });
+          test('Apple and Samsung verified legacy observations retained without score',()=>{
+           const apple={id:'apple-test',brand:'Apple',name:'Apple test phone'};
+           const samsung={id:'samsung-test',brand:'Samsung',name:'Samsung test phone'};
+           const legacy={publisher:'pcmag',articleUrl:'https://www.pcmag.com/reviews/test',publishedOn:'2026-12-01',checkedOn:'2026-12-07',findings:[{finding:'Reported camera strength',direction:'positive',priorities:['camera']},{finding:'Reported battery limitation',direction:'negative',priorities:['battery']}]};
+           const v=verdict({...base,primary:apple,alternative:samsung,legacyFor:()=>[legacy]});
+           assert.equal(v.coverage,2);
+           assert.match(renderB51ReviewContext(v,en),/PCMag/);
+           assert.match(renderB51PriorityContext(v,en),/related reported strength/);
+           assert.equal(v.score,undefined);
+          });
+          test('local price: lower reference, one within budget, both over budget, equal',()=>{
+           const v=verdict({...base,referencePair:pair(row(750),row(1199))});
+           assert.match(v.headline.en,/conditional budget starting point/);
+           assert.match(v.priceText.en,/Dated local references only/);
+           assert.match(v.priceText.en,/256 GB/);
+           assert.match(verdict({...base,budget:600,referencePair:pair(row(750),row(1199))}).headline.en,/Both dated local references exceed/);
+           assert.match(verdict({...base,budget:1500,referencePair:pair(row(750),row(1199))}).headline.en,/lower dated local reference/);
+           assert.doesNotMatch(verdict({...base,budget:1500,referencePair:pair(row(750),row(750))}).headline.en,/lower/);
+          });
+          test('overseas and non-local references never create budget or saving claims',()=>{
+           for(const p of [pair(row(300,{kind:'overseas-converted',sourceMarket:'DE'}),row(500),true),pair(row(300,{sourceMarket:'DE'}),row(500))]){
+             const v=verdict({...base,referencePair:p,budget:400});
+             assert.match(v.priceText.en,/comparison context only/);
+             assert.doesNotMatch(v.headline.en,/budget|lower|saving/i);
+             assert.match(v.advice.en,/Obtain comparable local/);
+           }
+          });
+          test('expired, future, incompatible storage, currency, track, grade, date rejected',()=>{
+           for(const p of [
+             pair(row(700,{validThrough:'2026-12-07'}),row(750)),
+             pair(row(700,{checkedOn:'2026-12-09'}),row(750)),
+             pair(row(700,{storageGB:512}),row(750)),
+             pair(row(700,{market:'DE'}),row(750)),
+             pair(row(700,{currency:'EUR'}),row(750)),
+             pair(row(700,{track:'refurbished'}),row(750)),
+             pair(row(700,{track:'refurbished',grade:'A'}),row(750,{track:'refurbished',grade:'B'})),
+             pair(row(700,{observedOn:'2026-11-29'}),row(750)),
+             pair(row(0),row(750)),
+             pair(row(700,{checkedOn:'2026-02-30'}),row(750)),
+           ]){
+             const v=verdict({...base,referencePair:p});
+             assert.match(v.priceText.en,/No current same-storage/);
+             assert.doesNotMatch(v.headline.en,/budget|lower/);
+           }
+          });
+          test('all three currencies and research-only journey',()=>{
+           for(const [region,currency] of [['US','USD'],['UK','GBP'],['DE','EUR']]){
+            const p=pair(row(400,{market:region,currency,sourceMarket:region}),row(500,{market:region,currency,sourceMarket:region}));
+            const v=verdict({...base,region,buying:false,budget:1,referencePair:p});
+            assert.match(v.headline.en,/Explore/);assert.match(v.advice.en,/newer model/);
+            assert.doesNotMatch(v.headline.en,/budget/);assert.match(v.priceText.en,/400/);
+           }
+          });
+          test('manufacturer fields: checked scope, chipset, refresh, invalid source or approval',()=>{
+           for(const m of catalogue){
+             for(const [k,v] of Object.entries(m.specs)){
+               if(!v.publicationApproved||v.value===null||!v.sourceUrl)continue;
+               const key=k==='processor'?'chipset':k;
+               if(!['display','battery','cameras','refresh','ram','storage','charging','chipset'].includes(key))continue;
+               const value=Array.isArray(v.value)?v.value.join(' / '):String(v.value);
+               const item={value,kind:v.kind,publicationApproved:v.publicationApproved,source:v.sourceUrl,sourceScope:v.sourceScope,checkedAt:v.checkedAt};
+               const source={...m,specs:{[key]:item}};
+               const out=b51ManufacturerField(source,key,'US',day);
+               assert.ok(out,m.id+' '+key+' '+JSON.stringify(item));
+               assert.equal(out.researchOnly,true);assert.equal(out.checkedAt,v.checkedAt);
+               assert.equal(b51ManufacturerField({...source,specs:{[key]:{...item,source:'https://bad.example.com/fake'}}},key,'US',day),null);
+               assert.equal(b51ManufacturerField({...source,specs:{[key]:{...item,publicationApproved:false}}},key,'US',day),null);
+             }
+           }
+          });
+          test('documented refresh, processor and storage differences remain reference-only',()=>{
+           const fields={refresh:'120 Hz',chipset:'Chip A',storage:'256 GB'};
+           const v=verdict({...base,priorities:['gaming','storage'],field:(m,k)=>fields[k]?{value:m===primary?fields[k]:fields[k]+' different',source:'https://store.google.com/test',researchOnly:true}:null});
+           assert.ok(v.facts.some(f=>f.key==='chipset'));assert.ok(v.facts.some(f=>f.key==='refresh'));
+           assert.ok(v.facts.every(f=>f.referenceOnly));assert.equal(v.score,undefined);
+          });
+          test('no priorities or evidence; unsupported values and duplicate priorities rejected',()=>{
+           const v=verdict({...base,priorities:[],reviewFor:()=>undefined});
+           assert.equal(v.coverage,0);assert.match(v.advice.en,/Choose your priorities/);
+           assert.match(renderB51PriorityContext(v,en),/No priorities selected/);
+           assert.deepEqual(verdict({...base,priorities:['battery','battery','bogus','price']}).order,['battery','price']);
+          });
+          console.log('PASS '+passes+' B51 unit-test groups, including every approved B50 review and manufacturer field.');
+          B51_TEST
+          node --experimental-strip-types "$RUNNER_TEMP/b53-audit/test_b53.mjs" | tee "$RUNNER_TEMP/b53-audit/report/b53-unit-tests.txt"
+          node --experimental-strip-types "$RUNNER_TEMP/b53-audit/test_b52.mjs" | tee "$RUNNER_TEMP/b53-audit/report/b52-unit-tests.txt"
+          node --experimental-strip-types "$RUNNER_TEMP/b53-audit/test_b51.mjs" | tee "$RUNNER_TEMP/b53-audit/report/b51-unit-tests.txt"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.1
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build existing website
+        run: pnpm run build
+      - name: Install isolated Chromium audit tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm --prefix "$RUNNER_TEMP/b53-audit" install --no-save --package-lock=false playwright@1.51.1
+          node "$RUNNER_TEMP/b53-audit/node_modules/playwright/cli.js" install --with-deps chromium
+          cat > "$RUNNER_TEMP/b53-audit/audit.cjs" <<'B53_BROWSER'
+          // Read-only browser smoke test. No account access, seller clicks, purchases,
+          // form submissions or changes to the deployed website. Ordinary page-view tracking may occur.
+          const { chromium } = require("playwright");
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const origin = process.argv[2].replace(/\/$/, "");
+          const label = process.argv[3];
+          const candidate = label === "candidate";
+          const out = process.argv[4];
+          fs.mkdirSync(out, { recursive: true });
+          const brands = ["Apple","Samsung","Google","Xiaomi","Motorola","Nothing"];
+          const markets = ["US","UK","DE"];
+          const currencies = {US:"USD",UK:"GBP",DE:"EUR"};
+          const rows = [];
+          const result = (status, name, detail = "") => {
+            rows.push({status,name,detail:String(detail)});
+            console.log(status + " " + name + ": " + detail);
+          };
+          const assert = (condition, message) => { if (!condition) throw Error(message); };
+          const test = async (name, fn) => {
+            try { result("PASS", name, await fn() ?? "OK"); }
+            catch(e) { result("FAIL", name, e.message); }
+          };
+          const exact = (actual, expected) => JSON.stringify([...actual].sort())===JSON.stringify([...expected].sort());
+          const shot = async (page,name) => {
+            try { await page.screenshot({path:path.join(out,label+"-"+name+".png"),timeout:15000}); } catch(e) { result("CHECK",name+" screenshot",e.message); }
+          };
+          const vals = (page, selector) => page.locator(selector).locator("option").evaluateAll(opts=>opts.map(o=>o.value).filter(Boolean));
+          const journey = (mode,region,extra={}) => new URLSearchParams({mode,who:"adult",intent:mode==="match"?"buying":"researching",prio:"price,battery",region,...extra}).toString();
+          // Dismiss the same first-entry methodology offer a real visitor can dismiss.
+          // Never force a click through the overlay or change production dialog state.
+          async function dismissMethodology(page, waitMs = 3500) {
+            const dialog = page.locator('dialog[data-onocra-method-dialog][open]');
+            if (waitMs > 0) {
+              try { await dialog.first().waitFor({state:"visible", timeout:waitMs}); }
+              catch (e) { if (e.name !== "TimeoutError") throw e; }
+            }
+            if (!await dialog.count()) return false;
+            const current = dialog.first();
+            // Native cancel is a normal and accessible modal exit.
+            await page.keyboard.press("Escape");
+            try { await current.waitFor({state:"hidden",timeout:1200}); return true; }
+            catch (e) { if (e.name !== "TimeoutError") throw e; }
+            // Some dialogs deliberately prevent native Escape. In that case use their
+            // own visible close, skip or continue-without-video button.
+            const exit = current.getByRole("button",{name:/^(?:[×✕✖]|close\b|skip\b|dismiss\b|not now\b|later\b|continue(?: without| to|$)|proceed\b|schließen\b|überspringen\b|weiter\b)/i}).first();
+            if (await exit.count() && await exit.isVisible() && await exit.isEnabled()) {
+              await exit.click({timeout:5000});
+            }
+            try { await current.waitFor({state:"hidden",timeout:5000}); return true; }
+            catch (e) {
+              const labels = await current.locator("button").evaluateAll(bs=>bs.map(b=>b.getAttribute("aria-label")||b.textContent?.trim()||"(unlabelled)"));
+              throw Error("Methodology dialog could not be dismissed by a normal visitor action. Buttons: "+labels.join(" | "));
+            }
+          }
+
+          async function open(page, route, ready) {
+            const res=await page.goto(origin+route,{waitUntil:"domcontentloaded",timeout:30000});
+            assert(res && res.ok(), "HTTP "+(res?.status()??"no response")+" for "+route);
+            await page.locator(ready).first().waitFor({state:"attached",timeout:20000});
+            return res.status();
+          }
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try {
+              const page=await browser.newPage({viewport:{width:1440,height:900}});
+              const errors=[];page.on("pageerror",e=>errors.push(String(e.message)));
+              const gallery="/phones/gallery/";
+              let galleryOK=false;
+              let priceSample=null;
+              await test("Gallery loads and exposes the six agreed brands and three markets",async()=>{
+                await open(page,gallery,"[data-card]");
+                assert(exact(await vals(page,"select[data-brand-filter]"),brands),"Unexpected gallery brand list");
+                assert(exact(await vals(page,"select[data-region]"),markets),"Unexpected gallery market list");
+                const counts=await page.locator("[data-card]").evaluateAll(cs=>{
+                  const map={};for(const c of cs)map[c.dataset.brand]=(map[c.dataset.brand]||0)+1;return map;
+                });
+                assert(exact(Object.keys(counts),brands),"One or more brands have no model cards");
+                priceSample=await page.evaluate(()=>{
+                  const day=new Date().toISOString().slice(0,10);
+                  const ids=["google-pixel-11-pro","iphone18-pro"];
+                  const samples=ids.map(id=>{
+                    const card=document.querySelector('[data-card][data-model="'+id+'"]');
+                    const row=[...(card?.querySelectorAll('[data-market="US"] [data-price-row]')||[])].find(
+                      r=>r.dataset.storageGb==="256" && r.dataset.referenceKind==="manufacturer-new" &&
+                         r.dataset.observed<=day && day<=r.dataset.expires && Number(r.dataset.amount)>0);
+                    return row?{id,amount:Number(row.dataset.amount)}:null;
+                  });
+                  return samples.every(Boolean)?samples:null;
+                });
+                galleryOK=true;await shot(page,"gallery-desktop");return JSON.stringify(counts);
+              });
+              if(galleryOK){
+                for(const market of markets){
+                  await test("Gallery region "+market+" and fresh local-price filter",async()=>{
+                    await page.locator("select[data-region]").selectOption(market);
+                    const price=page.locator('select[data-filter="price"]');
+                    const options=await vals(page,'select[data-filter="price"]');
+                    const qualifying=await page.locator('[data-card]').evaluateAll((cs,market)=>{
+                      const day=new Date().toISOString().slice(0,10);
+                      return cs.flatMap(c=>[...c.querySelectorAll('[data-market="'+market+'"] [data-price-row]')])
+                        .filter(r=>r.dataset.observed<=day && day<=r.dataset.expires && r.dataset.referenceKind!=="overseas-converted").length;
+                    },market);
+                    if(qualifying){assert(options.length>0,"Fresh local evidence exists but price filter has no ranges");assert(await price.isEnabled(),"Price selector is disabled");}
+                    return options.length+" budget ranges; "+qualifying+" dated local-reference rows";
+                  });
+                }
+                await test("Gallery German/English language buttons",async()=>{
+                  const de=page.locator('[data-gallery-lang="de"]'),en=page.locator('[data-gallery-lang="en"]');
+                  await de.click();assert(await de.getAttribute("aria-pressed")==="true","German did not activate");
+                  await shot(page,"gallery-de");
+                  await en.click();assert(await en.getAttribute("aria-pressed")==="true","English did not reactivate");
+                });
+                await test("Gallery individual brand cards and comparison path",async()=>{
+                  const details={};
+                  for(const brand of brands){
+                    await page.locator("select[data-brand-filter]").selectOption(brand);
+                    await page.locator("[data-apply-filters]").click();
+                    const card=page.locator('[data-card][data-brand="'+brand+'"]:visible').first();
+                    await card.waitFor({state:"visible",timeout:15000});
+                    await card.scrollIntoViewIfNeeded();
+                    const href=await card.locator("a[data-compare]").getAttribute("href");
+                    assert(href && new URL(href,origin).pathname.startsWith("/phones/reviews"),"Missing comparison entry for "+brand);
+                    details[brand]=await card.getAttribute("data-model");
+                    // Missing real images are reported, not substituted with incorrect photos.
+                    if(!await card.locator("[data-gallery-photo]").count())result("CHECK",brand+" sample image",details[brand]+" has no mapped photo");
+                    else {
+                      const img=card.locator("[data-gallery-photo]").first();
+                      try { await img.evaluate(i=>Promise.race([i.decode(),new Promise(resolve=>setTimeout(resolve,5000))])); } catch {}
+                      if(await img.evaluate(i=>i.complete&&!i.naturalWidth))result("CHECK",brand+" sample photo","No loaded photograph for "+details[brand]);
+                    }
+                  }
+                  return JSON.stringify(details);
+                });
+              }
+              await test("Step 1 comparison entry",async()=>{
+                await open(page,"/phones/reviews/","body");
+                const body=await page.locator("body").innerText();
+                assert(body.trim().length>100,"Blank review entry");
+                await shot(page,"step1");
+                return "Review entry loaded";
+              });
+              let step4OK=false;
+              await test("Step 4 catalogue and native filters",async()=>{
+                await open(page,"/phones/reviews/models/?"+journey("match","US"),"#s4-brand");
+                await page.locator("#s4-popular-list [data-expand]").first().waitFor({state:"attached",timeout:20000});
+                if (await dismissMethodology(page,5000)) result("PASS","Step 4 methodology introduction","Dismissed through ordinary visitor controls");
+                assert(exact(await vals(page,"#s4-brand"),brands),"Unexpected Step 4 brand choices");
+                assert(exact(await vals(page,"#s4-region"),markets),"Unexpected Step 4 regions");
+                const numeric={};
+                for(const key of ["price","ram","storage","battery","screen","camera","year"]){
+                  numeric[key]=(await vals(page,"#s4-"+key)).filter(v=>Number(v)>0).length;
+                  assert(numeric[key]>0,"Empty numeric filter: "+key);
+                }
+                if(candidate)assert((await page.locator("#s4-price option[value=verified]").innerText()).includes("local"),"Buying budget does not identify local-only references");
+                step4OK=true;await shot(page,"step4-desktop");return JSON.stringify(numeric);
+              });
+              if(step4OK){
+                for(const market of markets)await test("Step 4 region/currency "+market,async()=>{
+                  await page.locator("#s4-region").selectOption(market);
+                  assert((await page.locator("#s4-currency").innerText()).includes(currencies[market]),"Currency did not change");
+                  const options=await vals(page,"#s4-price");
+                  assert(options.some(x=>Number(x)>0),"No price ceilings for "+market);
+                  return options.join(", ");
+                });
+                for(const brand of brands)await test("Step 4 filtered discovery "+brand,async()=>{
+                  await page.locator("#s4-brand").selectOption(brand);
+                  await dismissMethodology(page,0);
+                  await page.locator("#s4-run-filter").click();
+                  const matches=page.locator("#s4-filtered-list [data-expand]");
+                  assert(await matches.count()>0,"No matching phones");
+                  return (await page.locator("#s4-filtered-title").innerText());
+                });
+                await test("Step 4 selected phone and comparison handoff",async()=>{
+                  await page.locator("#s4-brand").selectOption("Google");
+                  await dismissMethodology(page,0);
+                  await page.locator("#s4-run-filter").click();
+                  const model=page.locator("#s4-filtered-list [data-expand]").first();
+                  const id=await model.getAttribute("data-expand");
+                  await model.click();
+                  await page.locator('#s4-filtered-list [data-primary="'+id+'"]').click();
+                  const next=page.locator("#models-next");
+                  const href=new URL(await next.getAttribute("href"),origin);
+                  assert(href.searchParams.get("model")===id,"Primary identity lost");
+                  assert(href.searchParams.get("region")==="DE","Selected market lost");
+                  // The manual comparison selector is inside an initially collapsed
+                  // native details element. Open its actual summary like a visitor.
+                  const manualPanel=page.locator("#s4-comparison-controls details.s4-manual-compare");
+                  await manualPanel.waitFor({state:"attached",timeout:10000});
+                  const manualSummary=manualPanel.locator("summary");
+                  await manualSummary.waitFor({state:"visible",timeout:10000});
+                  if(await manualPanel.getAttribute("open")===null) await manualSummary.click();
+                  const manual=page.locator("#s4-manual-model");
+                  await manual.waitFor({state:"visible",timeout:10000});
+                  const choices=await vals(page,"#s4-manual-model");
+                  if(choices.length && await manual.isEnabled()){
+                    await manual.selectOption(choices[0]);
+                    await page.locator("#s4-manual-add").click();
+                    const handoff=new URL(await next.getAttribute("href"),origin);
+                    assert((handoff.searchParams.get("compare")||"").split(",").includes(choices[0]),"Comparison identity lost");
+                    assert(handoff.searchParams.get("model")===id && handoff.searchParams.get("region")==="DE","Primary identity or market lost after adding comparison");
+                  } else throw Error("No enabled alternative in opened manual comparison selector");
+                  await shot(page,"step4-selection");
+                  return id+" + "+choices[0]+" → "+href.pathname;
+                });
+              }
+              // Three routes, six brand identities, all three currencies.
+              for(const [market,model,compare] of [
+                ["US","google-pixel-10-pro","iphone17-pro"],
+                ["UK","xiaomi-17","SAMSUNG-GALAXYS25ULTRA"],
+                ["DE","nothing-phone-3","motorola-edge-2026"]
+              ])await test("Step 5 "+market+" "+model+" / "+compare,async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match",market,{model,compare}),"#s5-independent");
+                assert(await page.locator("#s5-verdict").count()===1,"Verdict not rendered");
+                assert(await page.locator("#s5-vm").count()===1,"Value Matrix not rendered");
+                const decision=page.locator("[data-b51-verdict]");
+                assert(await decision.count()===1,"B51 decision panel missing");
+                assert(await decision.locator("[data-b51-review-model] a[href^='https://']").count()>0,"New-brand review evidence missing in decision panel");
+                assert(await decision.locator("[data-b51-priority]").count()===2,"Ranked priorities missing");
+                assert(await decision.locator("[data-b52-score-status]").count()===1,"B52 readiness evidence note absent");
+                assert((await decision.locator("[data-b52-score-status]").textContent()).includes("These are evidence counts, not scores"),"Evidence coverage confused with a rating");
+                assert(await page.locator("#s5-vm .vm16-pair").count()===1,"Full B52 Value Matrix card missing");
+                assert(await page.locator("#s5-vm .vm--cross, #s5-vm .vm-cross-body").count()===0,"Legacy cross-brand scoring renderer still active");
+                const vmGauges=page.locator("#s5-vm .vm16-gauge");
+                assert(await vmGauges.count()===1,"Expected one Value Matrix score gauge");
+                assert(await vmGauges.locator("b").textContent()==="—","Numerical VM displayed without approved evidence");
+                assert(await vmGauges.getAttribute("aria-label")==="Value Matrix score awaiting validation","Pending VM status incorrect");
+                assert(await page.locator("#s5-vm .vm16-gauge:not(.vm16-unrated)").count()===0,"Conditional B44 price unlocked a numeric VM");
+
+                assert(await page.locator(".s5-v16-orbit.is-unscored").count()===1,"Unvalidated verdict score promoted");
+
+                await page.locator("#s5-independent > summary").click();
+                if(candidate){
+                  const review=page.locator("#s5-independent .tp-synopsis").filter({hasText:"Independent editorial and test evidence"}).last();
+                  assert(await review.count()>0,"B50 review section absent");
+                  const entries=review.locator(".tp-article");
+                  assert(await entries.count()>0,"Approved source review absent");
+                  const links=await entries.locator("a").evaluateAll(as=>as.map(a=>a.href));
+                  assert(links.length>0&&links.every(x=>x.startsWith("https://")),"Missing HTTPS review source");
+                }
+                await shot(page,"step5-"+market);return (await page.locator(".s5-selected").innerText()).slice(0,250).replace(/\s+/g," ");
+              });
+              if(priceSample) await test("Step 5 fresh same-storage local price handoff",async()=>{
+                const [a,b]=priceSample;
+                await open(page,"/phones/reviews/verdict/?"+journey("match","US",{model:a.id,compare:b.id,storageGB:"256"}),"#s5-independent");
+                const lines=page.locator(".s5-selected .b30-price-line");
+                assert(await lines.count()===2,"Expected two selected phone price lines");
+                for(let i=0;i<2;i++){
+                  const expected=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(priceSample[i].amount);
+                  const line=lines.nth(i);
+                  const text=await line.innerText();
+                  assert(text.includes("256 GB") && text.includes(expected),"Gallery price not carried to Step 5: "+expected+"; observed "+text);
+                  assert(await line.locator("a[href^='https://']").count()>0,"Missing price evidence link");
+                }
+                await shot(page,"step5-local-price");
+                return priceSample.map(x=>x.id+" USD "+x.amount).join(" vs ")+"; dated references only";
+              }); else result("CHECK","Step 5 fresh local price handoff","Sample pair has no current 256 GB local references; no false price assertion");
+              // B51: deliberately unsupported storage ensures no stale, converted or mismatched budget claim.
+              await test("B51 two alternatives, five ordered priorities, evidence and pending scores",async()=>{
+                const model="google-pixel-11-pro", compare="nothing-phone-3,motorola-edge-2026";
+                const priorityOrder=["price","battery","camera","gaming","longevity"];
+                await open(page,"/phones/reviews/verdict/?"+journey("match","US",{model,compare,prio:priorityOrder.join(","),budget:"1",storageGB:"99999"}),"[data-b51-verdict]");
+                const panels=page.locator("[data-b51-verdict]");
+                assert(await panels.count()===2,"Two independent comparison panels expected");
+                for(let i=0;i<2;i++){
+                  const panel=panels.nth(i);
+                  const exactOrder=await panel.locator("[data-b51-priority]").evaluateAll(es=>es.map(e=>e.dataset.b51Priority));
+                  assert(JSON.stringify(exactOrder)===JSON.stringify(priorityOrder),"Priority order or coverage lost");
+                  assert(await panel.locator("[data-b51-review-model]").count()===2,"Missing model review context");
+                  assert(await panel.locator("[data-b51-review-model] a[href^='https://']").count()>=2,"Missing attributed source links");
+                  assert(await panel.locator("[data-b30-lang='en']").count()>0&&await panel.locator("[data-b30-lang='de']").count()>0,"Bilingual language spans missing");
+                  assert((await panel.textContent()).includes("No current same-storage comparable price pair"),"Unsupported storage produced a comparative price");
+                  assert(!(await panel.textContent()).includes("<span data-b30-lang"),"Language spans rendered as literal HTML");
+                }
+                assert(await page.locator(".s5-v16-orbit.is-unscored").count()===2,"Unvalidated verdict score promoted");
+                assert(await page.locator(".gl13-score-orbit.is-validated").count()===0,"Unvalidated GL score promoted");
+                const heads=await page.locator(".s5-v16-recommendation-text h3").allTextContents();
+                assert(heads.every(h=>!/lower dated local reference|both dated local references exceed|conditional budget starting point/i.test(h)),"Unsupported price produced a local budget conclusion");
+                const summary=page.locator("#s5-verdict > summary");
+                if(await summary.count()&&!(await page.locator("#s5-verdict").getAttribute("open")!==null))await summary.click();
+                await shot(page,"b51-five-priorities");
+                return "Two alternative panels; all five priorities ordered; source links and EN/DE spans; no fabricated price or score.";
+              });
+              await test("B51 Explore & Compare does not issue buying-budget guidance",async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("brands","DE",{model:"nothing-phone-3",compare:"motorola-edge-2026",prio:"camera,display",budget:"1"}),"[data-b51-verdict]");
+                const heading=await page.locator(".s5-v16-recommendation-text h3").first().textContent();
+                assert(heading.includes("Explore the documented differences"),"Research route used a buying recommendation");
+                assert(await page.locator("[data-b51-priority]").count()===2,"Research priorities lost");
+                return "Research-only conditional advice";
+              });
+              await test("B52 catalogue numerical-evidence inventory (all six brands)",async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match","US",{model:"google-pixel-11-pro",compare:"nothing-phone-3",prio:"camera,battery"}),"[data-b52-score-status]");
+                const data=JSON.parse(await page.locator("script#data").textContent());
+                const devices=data.devices.filter(d=>d.category==="phones"&&brands.includes(d.brand));
+                const byId=new Map(devices.map(d=>[d.id,d]));
+                assert(devices.length>0&&byId.size===devices.length,"Empty or duplicated phone identities in Step 5 catalogue");
+                const counts=Object.fromEntries(brands.map(b=>[b,{models:0,glRecords:0,vmRecords:0,glReady:0,legacyRecords:0,compositeRecords:0}]));
+                const scorer=await import(require("node:url").pathToFileURL(path.join(process.cwd(),"src/lib/scoreAssessmentB52.ts")));
+                const day=new Date().toISOString().slice(0,10);
+                const variant=(d,region)=>typeof d.regionalVariants?.[region]?.modelNumber==="string"?d.regionalVariants[region].modelNumber.trim()||undefined:undefined;
+                for(const d of devices){
+                  const x=counts[d.brand];x.models++;
+                  for(const [kind,field] of [["gl","glAssessments"],["vm","vmAssessments"]]){
+                    for(const [id,m] of Object.entries(d[field]||{})){
+                      for(const [region,record] of Object.entries(m||{})){
+                        x[kind+"Records"]++;
+                        if(record?.schema!=="ONOCRA-B52")x.legacyRecords++;
+                        const alt=byId.get(id);
+                        if(!alt||!markets.includes(region))continue;
+                        const ctx={primaryId:d.id,alternativeId:alt.id,region,today:day,primaryVariant:variant(d,region),alternativeVariant:variant(alt,region),
+                          storageGB:record?.storageGB,track:record?.track,purchaseScenario:"unspecified"};
+                        if(kind==="gl"&&scorer.b52Total(record,ctx,"gl")!==null)x.glReady++;
+                        if(kind==="vm")assert(scorer.b52Total(record,ctx,"vm",false)===null,"Conditional price bypassed score guard");
+                      }
+                    }
+                  }
+                  for(const v of Object.values(d.comparisonScores||{}))
+                    for(const m of Object.values(v||{}))x.compositeRecords+=Object.keys(m||{}).length;
+                }
+                assert(brands.every(b=>counts[b].models>0),"Missing agreed brand in verdict data");
+                const inventory={asOf:day,modelCount:devices.length,brands:counts,interpretation:"Inventory of stored ledgers and structurally admissible GL records, not new fact-checks or ratings. VM/combined scores are blocked for B44 conditional references. Missing ledger is not a zero score."};
+                fs.writeFileSync(path.join(out,"B52-evidence-inventory.json"),JSON.stringify(inventory,null,2));
+                return JSON.stringify(inventory);
+              });
+              await test("B52 score guards apply separately to both alternatives",async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match","DE",{model:"google-pixel-11-pro",compare:"nothing-phone-3,motorola-edge-2026",prio:"price,battery,camera,gaming,display",storageGB:"99999"}),"[data-b52-score-status]");
+                assert(await page.locator("[data-b52-score-status]").count()===2,"One readiness note per comparison required");
+                assert(await page.locator(".gl13-score-orbit.is-pending").count()===2,"Unvalidated GL published");
+                assert(await page.locator(".vm16-gauge.vm16-unrated").count()===2,"Unvalidated VM published");
+                assert(await page.locator(".s5-v16-orbit.is-unscored").count()===2,"Unvalidated overall score published");
+                const notes=await page.locator("[data-b52-score-status] [data-b30-lang='en']").allTextContents();
+                assert(notes.every(x=>x.includes("GL 0/6")&&x.includes("VM 0/4")),"Current unscored comparison incorrectly indicates approved scoring areas");
+                await shot(page,"b52-two-alternatives");
+                return "GL/VM/combined all pending; pair-specific readiness; B51 guidance remains visible";
+              });
+              await test("B52 unified VM for Apple and Samsung alternatives",async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match","US",{model:"google-pixel-10-pro",compare:"iphone17-pro,SAMSUNG-GALAXYS25ULTRA",prio:"camera,battery,storage"}),"[data-b52-score-status]");
+                const cards=page.locator("#s5-vm .vm16-pair");
+                assert(await cards.count()===2,"Expected two full guarded VM cards for Apple and Samsung alternatives");
+                assert(await page.locator("#s5-vm .vm--cross, #s5-vm .vm-cross-body").count()===0,"Legacy cross-brand renderer remains");
+                for(let i=0;i<2;i++){
+                  assert(await cards.nth(i).locator(".vm16-gauge.vm16-unrated").count()===1,"Unvalidated VM published");
+                  assert(await cards.nth(i).locator(".vm16-area-button").count()===4,"Four locked VM assessment areas missing");
+                  assert(await cards.nth(i).locator(".vm16-gauge b").textContent()==="—","Missing evidence treated as a score");
+                }
+                return "Both Apple/Samsung comparisons use the same 40/25/25/10 guarded VM methodology";
+              });
+              await test("B53 exact model identities and six-brand measurement inventory",async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match","US",{model:"google-pixel-10-pro",compare:"iphone17-pro,SAMSUNG-GALAXYS25ULTRA"}),"[data-b53-measurements]");
+                const data=JSON.parse(await page.locator("script#data").textContent());
+                const devices=data.devices.filter(d=>d.category==="phones"&&brands.includes(d.brand));
+                const ledger=JSON.parse(fs.readFileSync("src/data/phones/phoneBenchmarkEvidenceB53.json","utf8"));
+                const mod=await import(require("node:url").pathToFileURL(path.join(process.cwd(),"src/lib/phoneBenchmarkEvidenceB53.ts")));
+                assert(mod.b53Validate(ledger),"Invalid B53 measurement ledger");
+                const inventory=mod.b53Inventory(ledger,devices);
+                assert(inventory.models===48&&inventory.observations===142&&inventory.unmatched.length===0,"Unmatched catalogue identity or measurement count: "+JSON.stringify(inventory));
+                assert(brands.every(b=>inventory.byBrand[b].measured>0),"A focus brand lacks measurements");
+                fs.writeFileSync(path.join(out,"B53-measurement-inventory.json"),JSON.stringify({checkedOn:ledger.checkedOn,...inventory},null,2));
+                return JSON.stringify(inventory);
+              });
+              for(const market of markets)await test("B53 measured evidence for two alternatives in "+market,async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("match",market,{model:"google-pixel-10-pro",compare:"iphone17-pro,SAMSUNG-GALAXYS25ULTRA",prio:"gaming,battery,price"}),"[data-b53-measurements]");
+                const a=page.locator('[data-b53-measurements][data-b53-alternative="iphone17-pro"]');
+                const b=page.locator('[data-b53-measurements][data-b53-alternative="SAMSUNG-GALAXYS25ULTRA"]');
+                assert(await page.locator("[data-b53-measurements]").count()===2,"One measurement panel per alternative required");
+                for(const [p,model,value] of [[a,"iphone17-pro","3803"],[b,"SAMSUNG-GALAXYS25ULTRA","3200"]]){
+                  const row=p.locator('[data-b53-metric="single"]');
+                  assert(await row.locator('[data-b53-model="google-pixel-10-pro"][data-b53-value="2308"]').count()===1,"Primary value changed");
+                  assert(await row.locator('[data-b53-model="'+model+'"][data-b53-value="'+value+'"]').count()===1,"Alternative measurement missing");
+                  assert(await row.locator('a[href^="https://www.notebookcheck.net/"]').count()===2,"Individual source links missing");
+                  assert((await p.textContent()).includes(market+" retail variant"),"Selected market scope missing");
+                  assert((await p.textContent()).includes("not ONOCRA points"),"Research scope disclosure missing");
+                  assert(await p.locator('[data-b30-lang="de"]').count()>0,"German labels missing");
+                }
+                assert(await page.locator(".gl13-score-orbit.is-pending").count()===2,"Lab results promoted to GL rating");
+                assert(await page.locator(".vm16-gauge.vm16-unrated").count()===2,"Lab results promoted to VM rating");
+                assert(await page.locator(".s5-v16-orbit.is-unscored").count()===2,"Lab results promoted to overall rating");
+                return "Two pair-specific panels, measured values and sources; numerical verdicts remain pending";
+              });
+              await test("B53 unknown and unmatched test revision stay explicitly unverified",async()=>{
+                await open(page,"/phones/reviews/verdict/?"+journey("generations","DE",{model:"motorola-razr-2026",compare:"nothing-phone-3,google-pixel-11-pro"}),"[data-b53-measurements]");
+                const p=page.locator('[data-b53-alternative="nothing-phone-3"]');
+                assert(await p.locator('[data-b53-metric="wifi_unspecified"] [data-b53-model="motorola-razr-2026"][data-b53-value="14.3"]').count()===1,"Motorola test version label lost");
+                assert(await p.locator('[data-b53-metric="wifi"] [data-b53-model="nothing-phone-3"][data-b53-value="18.4"]').count()===1,"Wi-Fi v1.3 data missing");
+                assert(await p.locator('[data-b53-metric="wifi"] [data-b53-model="motorola-razr-2026"][data-b53-value]').count()===0,"Unconfirmed Wi-Fi revision was combined with v1.3");
+                const q=page.locator('[data-b53-alternative="google-pixel-11-pro"]');
+                assert(await q.locator('[data-b53-model="google-pixel-11-pro"][data-b53-value]').count()===0,"An unresearched device inherited data");
+                assert((await q.textContent()).includes("No checked result"),"Missing result is not clearly marked");
+                return "Separate protocol rows, no copied measurements, no estimated values";
+              });
+              const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+              for(const [name,route,ready] of [
+                ["gallery",gallery,"[data-card]"],
+                ["step4","/phones/reviews/models/?"+journey("match","US"),"#s4-brand"],
+                ["step5","/phones/reviews/verdict/?"+journey("match","DE",{model:"nothing-phone-3",compare:"motorola-edge-2026"}),"#s5-independent"]
+              ])await test("Mobile "+name,async()=>{
+                await open(mobile,route,ready);
+                if(name==="step4"){
+                  await mobile.locator("#s4-popular-list [data-expand]").first().waitFor({state:"attached",timeout:20000});
+                  await dismissMethodology(mobile,5000);
+                }
+                await shot(mobile,name+"-mobile");
+                const size=await mobile.evaluate(()=>({view:innerWidth,doc:document.documentElement.scrollWidth}));
+                if(size.doc>size.view+6)result("CHECK","Mobile "+name+" horizontal overflow",JSON.stringify(size));
+                return JSON.stringify(size);
+              });
+              await test("B53 mobile expanded lab evidence",async()=>{
+                await open(mobile,"/phones/reviews/verdict/?"+journey("match","DE",{model:"nothing-phone-3",compare:"motorola-edge-50-neo"}),"[data-b53-measurements]");
+                // Open nested native details using their ordinary summary controls.
+                const top=mobile.locator("#s5-gl");
+                if(!(await top.getAttribute("open")!==null))await top.locator(":scope > summary").click();
+                const detailed=top.locator(".gl7-research").first();
+                if(await detailed.getAttribute("open")===null)await detailed.locator(":scope > summary").click();
+                const p=detailed.locator("[data-b53-measurements]");
+                await p.locator(":scope > summary").click();
+                assert(await p.getAttribute("open")!==null,"Lab measurements cannot be opened");
+                const size=await mobile.evaluate(()=>({view:innerWidth,doc:document.documentElement.scrollWidth}));
+                assert(size.doc<=size.view+6,"Expanded evidence overflows mobile: "+JSON.stringify(size));
+                await shot(mobile,"b53-mobile-measurements");
+                return JSON.stringify(size);
+              });
+              if(errors.length)result("CHECK","Browser runtime errors",[...new Set(errors)].slice(0,15).join(" | "));
+            }finally{await browser.close();}
+          })().catch(e=>result("FAIL","Browser audit",e.stack||e.message)).finally(()=>{
+            const fail=rows.filter(r=>r.status==="FAIL").length;
+            const check=rows.filter(r=>r.status==="CHECK").length;
+            const md=["# "+label+" website audit","",origin,"",`PASS ${rows.length-fail-check} · FAIL ${fail} · CHECK ${check}`,"",...rows.map(r=>"- **"+r.status+"** "+r.name+": "+r.detail.replace(/\n/g," ")),""].join("\n");
+            fs.writeFileSync(path.join(out,label+".json"),JSON.stringify(rows,null,2));
+            fs.writeFileSync(path.join(out,label+".md"),md);
+            // A baseline problem is diagnostic. The candidate must pass smoke tests
+            // before it can be published. Photo and visual CHECKs require human review.
+            if(candidate&&fail)process.exitCode=1;
+          });
+          B53_BROWSER
+          node --check "$RUNNER_TEMP/b53-audit/audit.cjs"
+      - name: Test actual built website in Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          static=""
+          for dir in dist dist/client; do
+            if test -f "$dir/phones/gallery/index.html" && test -f "$dir/phones/reviews/models/index.html"; then
+              static="$dir"; break
+            fi
+          done
+          if test -n "$static"; then
+            python3 -m http.server 4173 --bind 127.0.0.1 --directory "$static" > "$RUNNER_TEMP/b53-preview.log" 2>&1 &
+          else
+            pnpm exec astro preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/b53-preview.log" 2>&1 &
+          fi
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for try in $(seq 1 45); do
+            if curl -fs http://127.0.0.1:4173/phones/gallery/ -o /dev/null; then break; fi
+            sleep 2
+          done
+          if ! curl -fsS http://127.0.0.1:4173/phones/gallery/ -o /dev/null; then
+            cat "$RUNNER_TEMP/b53-preview.log"
+            echo "Cannot serve the built website; no publish."
+            exit 1
+          fi
+          node --experimental-strip-types "$RUNNER_TEMP/b53-audit/audit.cjs" http://127.0.0.1:4173 candidate "$RUNNER_TEMP/b53-audit/report"
+      - name: Show B53 validation summary
+        if: always()
+        shell: bash
+        run: |
+          for report in b53-unit-tests.txt b52-unit-tests.txt b51-unit-tests.txt candidate.md; do
+            file="$RUNNER_TEMP/b53-audit/report/$report"
+            if test -f "$file"; then cat "$file" >> "$GITHUB_STEP_SUMMARY"; else echo "$report did not finish" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B53-validation-report
+          path: ${{ runner.temp }}/b53-audit/report
+          if-no-files-found: warn
+      - name: Prepare guarded source changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(src/data/phones/phoneBenchmarkEvidenceB53.json src/lib/phoneBenchmarkEvidenceB53.ts src/pages/phones/reviews/verdict/index.astro)
+          git add -N -- "${files[@]}"
+          expected=$(printf '%s\n' "${files[@]}" | sort)
+          actual=$(git diff --name-only | sort)
+          if [[ -n "$actual" ]]; then test "$actual" = "$expected"; fi
+          git diff -- "${files[@]}" > B53-source-changes.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B53-source-changes
+          path: B53-source-changes.patch
+      - name: Commit only validated B53 changes
+        if: inputs.publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(src/data/phones/phoneBenchmarkEvidenceB53.json src/lib/phoneBenchmarkEvidenceB53.ts src/pages/phones/reviews/verdict/index.astro)
+          if git diff --quiet -- "${files[@]}"; then
+            echo "B53 already active."
+            exit 0
+          fi
+          expected=$(printf '%s\n' "${files[@]}" | sort)
+          test "$(git diff --name-only | sort)" = "$expected"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${files[@]}"
+          test "$(git diff --cached --name-only | sort)" = "$expected"
+          git commit -m "ONOCRA B53: add independently measured phone evidence without promoting scores"
+          git push origin HEAD:main
