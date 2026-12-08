@@ -171,7 +171,16 @@ jobs:
           stamp='// ONOCRA_B53_MEASUREMENTS'
           if stamp in old:
            if any(not p.is_file() or p.read_text()!=t for p,t in assets.items()) or old.count('renderB53Measurements(b53Evidence,primary,other,state.region,b30Text,b53Ledger.checkedOn)')!=1:sys.exit('B53 already marked but files differ; no changes made.')
-           print('B53 already active.');sys.exit(0)
+           panel='${renderB53Measurements(b53Evidence,primary,other,state.region,b30Text,b53Ledger.checkedOn)}'
+           glance='      ${gl7Glance(primary,other)}'
+           current=glance+'\n      '+panel
+           previous='          '+panel+'\n          ${gl11Key()}'
+           if current in old and previous not in old:
+            print('B53 corrected placement already active.');sys.exit(0)
+           if old.count(previous)!=1 or old.count(glance)!=1:sys.exit('B53 placement cannot be reconciled; no changes made.')
+           corrected=old.replace(previous,'          ${gl11Key()}',1).replace(glance,current,1)
+           page.write_text(corrected)
+           print('B53 corrected placement on existing Step 5; evidence assets unchanged.');sys.exit(0)
           if any(p.exists() for p in assets):sys.exit('Unexpected existing B53 asset; no changes made.')
           def once(s,needle,replacement):
            if s.count(needle)!=1:sys.exit('B53 stopped with no source edits; expected one anchor: '+repr(needle))
@@ -181,8 +190,8 @@ jobs:
             import { b53Index, renderB53Measurements } from "../../../../lib/phoneBenchmarkEvidenceB53";
             const b53Evidence=b53Index(b53Ledger);
             // ONOCRA_B51_VERDICT_VALIDATION''')
-          new=once(new,'          ${gl11Key()}','''          ${renderB53Measurements(b53Evidence,primary,other,state.region,b30Text,b53Ledger.checkedOn)}
-                    ${gl11Key()}''')
+          new=once(new,'      ${gl7Glance(primary,other)}','''      ${gl7Glance(primary,other)}
+                ${renderB53Measurements(b53Evidence,primary,other,state.region,b30Text,b53Ledger.checkedOn)}''')
           # Scoped CSS keeps original layout, including full-width mobile safety. Last style block
           # may be scoped to Astro markup, so use a separate explicitly global style block.
           new+= '''
@@ -1037,14 +1046,24 @@ jobs:
               });
               await test("B53 mobile expanded lab evidence",async()=>{
                 await open(mobile,"/phones/reviews/verdict/?"+journey("match","DE",{model:"nothing-phone-3",compare:"motorola-edge-50-neo"}),"[data-b53-measurements]");
-                // Open nested native details using their ordinary summary controls.
+                // Open the actual visible GL report, then the independent B53 panel
+                // directly within its matching comparison card; never force hidden UI.
                 const top=mobile.locator("#s5-gl");
-                if(!(await top.getAttribute("open")!==null))await top.locator(":scope > summary").click();
-                const detailed=top.locator(".gl7-research").first();
-                if(await detailed.getAttribute("open")===null)await detailed.locator(":scope > summary").click();
-                const p=detailed.locator("[data-b53-measurements]");
-                await p.locator(":scope > summary").click();
+                const topSummary=top.locator(":scope > summary");
+                await topSummary.waitFor({state:"visible",timeout:10000});
+                if(await top.getAttribute("open")===null)await topSummary.click({timeout:10000});
+                const p=top.locator('[data-b53-measurements][data-b53-alternative="motorola-edge-50-neo"]');
+                assert(await p.count()===1,"Expected the selected alternative's measurement panel");
+                assert(await p.locator("xpath=ancestor::*[contains(concat(' ',normalize-space(@class),' '),' gl7-research ')]").count()===0,"B53 panel is still inside hidden legacy research");
+                const summary=p.locator(":scope > summary");
+                await summary.waitFor({state:"visible",timeout:10000});
+                if(await p.getAttribute("open")===null)await summary.click({timeout:10000});
+                const resultRow=p.locator('[data-b53-metric="single"]');
+                await resultRow.waitFor({state:"visible",timeout:10000});
                 assert(await p.getAttribute("open")!==null,"Lab measurements cannot be opened");
+                assert(await resultRow.locator('[data-b53-model="nothing-phone-3"][data-b53-value="2212"]').isVisible(),"Primary measured value is not visible");
+                assert(await resultRow.locator('[data-b53-model="motorola-edge-50-neo"][data-b53-value="1051"]').isVisible(),"Alternative measured value is not visible");
+                assert(await resultRow.locator('a[href^="https://www.notebookcheck.net/"]').count()===2,"Source links missing");
                 const size=await mobile.evaluate(()=>({view:innerWidth,doc:document.documentElement.scrollWidth}));
                 assert(size.doc<=size.view+6,"Expanded evidence overflows mobile: "+JSON.stringify(size));
                 await shot(mobile,"b53-mobile-measurements");
@@ -1113,7 +1132,7 @@ jobs:
           git add -N -- "${files[@]}"
           expected=$(printf '%s\n' "${files[@]}" | sort)
           actual=$(git diff --name-only | sort)
-          if [[ -n "$actual" ]]; then test "$actual" = "$expected"; fi
+          if [[ -n "$actual" && "$actual" != "$expected" ]]; then test "$actual" = "src/pages/phones/reviews/verdict/index.astro"; fi
           git diff -- "${files[@]}" > B53-source-changes.patch
       - uses: actions/upload-artifact@v4
         with:
@@ -1130,10 +1149,11 @@ jobs:
             exit 0
           fi
           expected=$(printf '%s\n' "${files[@]}" | sort)
-          test "$(git diff --name-only | sort)" = "$expected"
+          actual=$(git diff --name-only | sort)
+          if [[ "$actual" != "$expected" ]]; then test "$actual" = "src/pages/phones/reviews/verdict/index.astro"; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- "${files[@]}"
-          test "$(git diff --cached --name-only | sort)" = "$expected"
+          test "$(git diff --cached --name-only | sort)" = "$actual"
           git commit -m "ONOCRA B53: add independently measured phone evidence without promoting scores"
           git push origin HEAD:main
