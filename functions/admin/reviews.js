@@ -1,10 +1,10 @@
-// ONOCRA.Tech private Review Administration V1.1
+// ONOCRA.Tech private Review Administration V1.2
 // CREATE functions/admin/reviews.js (repository root, NOT public or src).
 // Production only: https://onocra.com/admin/reviews
 // Requires REVIEW_DB, additive Admin D1 V1 migration, and encrypted
 // REVIEW_ADMIN_PASSWORD (random password, at least 24 characters).
 // V1.1: same-origin form submissions preserve Origin; cross-origin checks remain strict.
-// No public page change; no email delivery; no automatic award declaration.
+// V1.2: subscription configuration and aggregate delivery monitoring. No email sending from admin; no automatic award declaration.
 
 const ROUTE = '/admin/reviews';
 const HOST = 'onocra.com';
@@ -157,7 +157,7 @@ const tile=(label,n)=>'<div class="tile"><span class="muted">'+esc(label)+'</spa
 function maskEmail(s){const [local,domain]=String(s).split('@');return local.slice(0,1)+'•••@'+(domain||'').slice(0,1)+'•••';}
 const roundLink=(round,extra='')=>ROUTE+'?round='+encodeURIComponent(round)+extra;
 const messages={saved:'Change saved and audited.',stale:'No change was made. The record may have changed; refresh and try again.'};
-async function dashboard(db,url,session) {
+async function dashboard(db,url,session,env) {
   const rounds=await all(db,'SELECT DISTINCT round_id FROM review_feedback ORDER BY round_id DESC LIMIT 100');
   const available=new Set([ROUND,...rounds.map(r=>r.round_id)]);
   const round=available.has(url.searchParams.get('round'))?url.searchParams.get('round'):ROUND;
@@ -172,6 +172,14 @@ async function dashboard(db,url,session) {
   const subs=await all(db,'SELECT s.rowid AS ref,s.email,s.locale,s.status,s.created_at,CASE WHEN '+subActive+' THEN 0 ELSE 1 END AS excluded FROM review_subscribers s ORDER BY s.created_at DESC,s.rowid DESC LIMIT ? OFFSET ?',LIMIT+1,subPage*LIMIT);
   const subCounts=await all(db,'SELECT s.status,COUNT(*) AS n FROM review_subscribers s WHERE '+subActive+' GROUP BY s.status');
   const subExcluded=await one(db,'SELECT COUNT(*) AS n FROM review_subscribers s WHERE NOT ('+subActive+')');
+  let mailCounts=[],mailTables=false;
+  try {
+    mailCounts=await all(db,'SELECT d.delivery_state,COUNT(*) AS n FROM review_subscription_delivery d JOIN review_subscribers s ON d.email=s.email WHERE '+subActive+' GROUP BY d.delivery_state');
+    await all(db,'SELECT bucket FROM review_subscription_rate LIMIT 1');
+    mailTables=true;
+  }catch{}
+  const mailEnabled=mailTables&&env.REVIEW_EMAIL_ENABLED==='true'&&typeof env.REVIEW_EMAIL_API_KEY==='string'&&env.REVIEW_EMAIL_API_KEY.length>15&&typeof env.REVIEW_EMAIL_TOKEN_SECRET==='string'&&env.REVIEW_EMAIL_TOKEN_SECRET.length>=32;
+  const mailNotice=mailEnabled?'Email confirmation is configured. Provider acceptance is not proof of inbox delivery. Only a deliberate confirmation click activates a subscription.':mailTables?'Email delivery is not enabled or the required secrets are missing. Requests remain pending.':'Email delivery migration is not connected. Requests remain pending.';
   const audit=await all(db,'SELECT target_type,action,previous_status,new_status,created_at FROM review_admin_audit ORDER BY created_at DESC,id DESC LIMIT 20');
   const choiceName=k=>round===ROUND?(MODELS[k]||k):k;
   const pending=stat(a,'comment','pending')+stat(a,'poll','pending');
@@ -209,7 +217,7 @@ async function dashboard(db,url,session) {
     '<p class="notice">Selected review round: '+esc(approved)+' approved ballots, '+esc(undecided)+' unsure. These are descriptive figures, not monthly award ballots. No weighted score is calculated here.</p>'+
     '<h3>Proposed pilot qualification gates (awaiting final approval)</h3>'+simpleTable(['Gate','Required','Readiness'],[['Common award window','Equal observation period for all eligible nominees','Not connected'],['Adult qualifying ballots','100 across USA, UK and Germany; at least 30 per region','Not measured in award window'],['Eligible unique exposure','At least 50 per nominee per region','Not connected'],['Eligible cohort','At least two nominees','Monthly cohort not locked'],['Integrity and completeness','All inputs validated; no unresolved material irregularity','Pending']])+
     '<h3>Separate ONOCRA editorial assessment · 100 points</h3>'+simpleTable(['Criterion','Weight'],CRITERIA.map(([k,n])=>[k,n+'%']))+'<p>Households, older adults and children jointly carry 25%. Evidence-backed ratings remain on hold; editorial scores are separate from the community award.</p></section>'+
-    '<section id="subscriptions"><h2>Subscription requests</h2><div class="grid">'+tile('Pending email confirmation',count(subCounts,'status','pending_confirmation'))+tile('Confirmed',count(subCounts,'status','confirmed'))+tile('Unsubscribed',count(subCounts,'status','unsubscribed'))+tile('Test requests excluded',Number(subExcluded?.n||0))+'</div><p class="notice">Email delivery and double opt-in are not connected yet. No mailing list activation, email export or manual confirmation is permitted here. Future mail delivery must exclude all QA-marked addresses.</p><p>Addresses are masked; use creation time to identify your known trial request. The status is unchanged when excluding a test.</p>'+
+    '<section id="subscriptions"><h2>Subscription requests</h2><div class="grid">'+tile('Pending email confirmation',count(subCounts,'status','pending_confirmation'))+tile('Confirmed',count(subCounts,'status','confirmed'))+tile('Unsubscribed',count(subCounts,'status','unsubscribed'))+tile('Test requests excluded',Number(subExcluded?.n||0))+'</div><p class="notice">'+esc(mailNotice)+' No newsletter sending, email export or manual confirmation is permitted here. QA-marked addresses remain excluded.</p>'+(mailTables?'<div class="grid">'+tile('Pending provider acceptance',count(mailCounts,'delivery_state','queued'))+tile('Provider accepted (pending)',count(mailCounts,'delivery_state','accepted'))+tile('Failed / uncertain',count(mailCounts,'delivery_state','failed'))+'</div>':'')+'<p>Addresses are masked; use creation time to identify your known trial request. The status is unchanged when excluding a test.</p>'+
     (subRows.length?table(['Masked email','Created (UTC)','Language','Status','Action'],subRows):'<p class="muted">No subscription requests found.</p>')+pageLinks('subpage',subPage,subs.length>LIMIT,'subscriptions')+'</section>'+
     '<section id="audit"><h2>Recent administrative changes</h2>'+simpleTable(['UTC time','Record type','Action','Previous','New'],audit.map(r=>[r.created_at,r.target_type,r.action,r.previous_status,r.new_status]))+'<p class="muted">The private audit trail records state transitions, not respondent content.</p></section>';
   return response(page('Reviews administration',body,session));
@@ -252,7 +260,7 @@ export async function onRequest({request,env}) {
   try {
     if(request.method==='GET'||request.method==='HEAD'){
       const session=await sessionFor(request,db,password);
-      const result=session?await dashboard(db,url,session):(url.searchParams.has('export')?response('Authentication required',401):login());
+      const result=session?await dashboard(db,url,session,env):(url.searchParams.has('export')?response('Authentication required',401):login());
       return request.method==='HEAD'?new Response(null,{status:result.status,headers:result.headers}):result;
     }
     if(request.method!=='POST')return response('Method not allowed',405,{Allow:'GET, HEAD, POST'});
