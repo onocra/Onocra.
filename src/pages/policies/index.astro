@@ -535,11 +535,13 @@ const siteGroups = [
   let opReaderController: AbortController | undefined;
   let opReaderRoot: HTMLElement | null = null;
   function initPolicyReaders() {
-    const root = document.querySelector<HTMLElement>("[data-op-reader-root]");
-    if (root === opReaderRoot) return;
+    const candidate = document.querySelector<HTMLElement>("[data-op-reader-root]");
+    if (candidate === opReaderRoot) return;
     opReaderController?.abort();
-    opReaderRoot = root;
-    if (!root || typeof HTMLDialogElement === "undefined" || typeof HTMLDialogElement.prototype.showModal !== "function") return;
+    opReaderRoot = candidate;
+    if (!candidate || typeof HTMLDialogElement === "undefined" || typeof HTMLDialogElement.prototype.showModal !== "function") return;
+    // Capture a definitively non-null element for nested reader functions.
+    const root: HTMLElement = candidate;
     const controller = new AbortController();
     opReaderController = controller;
     const { signal } = controller;
