@@ -385,10 +385,6 @@ html:has([data-digital-parenting]) .onocra-site-shell > .onocra-site-content{ove
 .dp-review-list li time{font-weight:700;color:var(--ink)}
 .dp-review-list li span{color:var(--muted);font-size:13px}
 /* Restore shared footer signature only on this page; do not modify the shared component. */
-.dp-footer-shell .footer-brand{display:inline-flex!important;visibility:visible!important;opacity:1!important;flex:0 0 auto}
-.dp-footer-shell .footer-signature{display:block!important;visibility:visible!important;opacity:1!important;width:69px!important;height:69px!important;max-width:none!important;object-fit:contain!important}
-html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .dp-footer-shell .footer-signature{filter:brightness(1.6)!important}
-.dp-footer-shell .dp-signature-fallback{display:inline-grid;place-items:center;width:69px;height:69px;color:inherit;font:700 italic 45px/1 Georgia,serif}
 @media(max-width:1100px){
   .dp-header{grid-template-columns:minmax(190px,30vw) minmax(0,1fr);gap:7px 10px}
   .dp-brand img{max-height:95px}
@@ -417,7 +413,6 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .dp-footer-
   .dp-calendar-grid{grid-template-columns:1fr}
   .dp-calendar-days>span{min-height:30px}
   .dp-domain-overview{grid-template-columns:minmax(90px,32%) 1fr}
-  .dp-footer-shell .footer-signature,.dp-footer-shell .dp-signature-fallback{width:57px!important;height:57px!important}
 }
 
 @media(min-width:741px) and (max-width:1100px){.dp-header-search form{width:min(340px,calc(100vw - 415px))}}
@@ -440,15 +435,6 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .dp-footer-
  .dp-ad-side.dp-ad-extra{margin-top:clamp(280px,26vh,400px);min-height:245px}
 }
 .dp-ad-extra strong,.dp-ad-side strong{overflow-wrap:anywhere;letter-spacing:.045em}
-.dp-footer-shell{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;max-width:1720px;margin:0 auto;padding:0 43px 0 12px}
-.dp-footer-shared{min-width:0}
-.dp-footer-signature-slot{display:grid;place-items:center;min-width:65px;min-height:65px;color:#153c34}
-.dp-footer-signature-slot img{width:69px;height:69px;object-fit:contain;display:block}
-.dp-footer-signature-slot [hidden]{display:none!important}
-.dp-footer-letter{font:700 italic 45px/1 Georgia,serif;letter-spacing:-.06em}
-.dp-footer-shared :is(img.footer-signature,.dp-signature-fallback){display:none!important}
-html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .dp-footer-signature-slot{color:#e8f2e6}
-html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .dp-footer-signature-slot img{filter:brightness(1.45)}
 /* Native, page-local scrollbars; preserve keyboard, wheel and touch scrolling. */
 html:has([data-digital-parenting]){scrollbar-color:#5c7969 #e5ebe2;scrollbar-width:auto}
 html:has([data-digital-parenting]) :is(.dp-dialog-scroll,.dp-top-nav,.dp-sidebar nav){scrollbar-color:#5c7969 #e5ebe2;scrollbar-width:auto}
@@ -479,20 +465,28 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has([data-d
  .dp-ad-side,.dp-ad-extra{display:none}
  .dp-source-controls{grid-template-columns:1fr}
  .dp-source-category{padding:12px}
- .dp-footer-shell{padding:0 37px 0 6px;gap:4px}
- .dp-footer-signature-slot{min-width:48px;min-height:48px}
- .dp-footer-signature-slot img{width:48px;height:48px}
- .dp-footer-letter{font-size:35px}
 }
-.dp-footer-shell[data-dp-mark-attached="yes"]{display:block}
-.dp-footer-shared .footer-brand .dp-footer-signature-slot{min-width:0}
 
+/* DP08 V1A: the Parenting page removes the shared sidebar, so the native
+   footer must not retain its normal negative sidebar offset. */
+.dp-footer-shell{display:block;max-width:1720px;margin:0 auto;padding:0 43px 0 12px;min-width:0}
+html:root body .dp-footer-shell :is(footer.phones-footer,footer.onocra-brand-footer){width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}
+html:root body .dp-footer-shell .footer-identity{margin-left:0!important;min-width:0}
+html:root body .dp-footer-shell .footer-brand{display:inline-flex!important;visibility:visible!important;opacity:1!important;flex:0 0 auto;align-items:center;position:relative;z-index:2}
+html:root body .dp-footer-shell .footer-brand :is(img,.dp-native-footer-letter){display:block!important;visibility:visible!important;opacity:1!important;width:69px;height:69px;max-width:none!important;object-fit:contain}
+.dp-native-footer-letter{font:700 italic 45px/69px Georgia,serif;text-align:center;color:inherit}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .dp-footer-shell .footer-brand img{filter:brightness(1.45)}
+@media(max-width:740px){
+  .dp-footer-shell{padding:0 37px 0 6px}
+  html:root body .dp-footer-shell .footer-brand :is(img,.dp-native-footer-letter){width:48px;height:48px}
+  .dp-native-footer-letter{font-size:35px;line-height:48px}
+}
     </style>
     <meta property="og:locale" content={page.ogLocale} />
     {page.ogLocaleAlternates.map(locale=><meta property="og:locale:alternate" content={locale}/>)}
     <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g,"\\u003c")}></script>
   </Fragment>
-  <div class="dp" data-digital-parenting data-dp-lang={lang} data-dp-release="DP08-V1">
+  <div class="dp" data-digital-parenting data-dp-lang={lang} data-dp-release="DP08-V1A">
     <header class="dp-header">
       <a class="dp-brand" href={href("")} data-astro-reload aria-label="ONOCRA.TECH — TechnoNavigation Made Easy">
         {brandLight ? <><img class="dp-logo-light" src={brandLight} alt="ONOCRA.TECH — TechnoNavigation Made Easy" width="2048" height="682" decoding="async"/><img class="dp-logo-dark" src={brandDark} alt="" aria-hidden="true" width="2172" height="724" decoding="async"/></> : <span class="dp-brand-text"><strong>ONOCRA.<sup>TECH</sup></strong><em>TechnoNavigation Made Easy</em></span>}
@@ -686,12 +680,54 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has([data-d
       <footer><button type="button" class="dp-raised dp-green" data-dp-close>{label.close[lang]}</button></footer>
     </dialog>
   </div>
-  <div class="dp-footer-shell" data-dp-footer>
-    <div class="dp-footer-signature-slot" aria-label="ONOCRA">
-      {footerSignature ? <img src={footerSignature} width="69" height="69" alt="O." decoding="async" data-dp-signature-img/> : null}
-      <span class="dp-footer-letter" data-dp-signature-letter hidden={Boolean(footerSignature)} aria-hidden="true">O.</span>
-    </div>
-    <div class="dp-footer-shared"><PhonesFooter compactSiteLinks /></div>
+  <div class="dp-footer-shell" data-dp-native-footer data-dp-signature-src={footerSignature} data-dp-home={href("")}>
+    <PhonesFooter compactSiteLinks />
   </div>
+  <script is:inline data-astro-rerun>
+    (() => {
+      const shell = document.querySelector("[data-dp-native-footer]");
+      if (!shell || shell.dataset.dpSignatureReady) return;
+      shell.dataset.dpSignatureReady = "yes";
+      let brand = shell.querySelector(".footer-brand");
+      if (!brand) {
+        brand = document.createElement("a");
+        brand.className = "footer-brand";
+        brand.href = shell.dataset.dpHome || "/";
+        brand.setAttribute("aria-label", "ONOCRA");
+        (shell.querySelector(".footer-identity") || shell.querySelector(".phones-footer-inner") || shell).prepend(brand);
+      }
+      let image = brand.querySelector("img.footer-signature") || brand.querySelector("img");
+      const fallback = () => {
+        const letter = document.createElement("span");
+        letter.className = "dp-native-footer-letter";
+        letter.textContent = "O.";
+        if (image) image.replaceWith(letter);
+        else brand.append(letter);
+      };
+      const alternative = shell.dataset.dpSignatureSrc;
+      if (!image) {
+        if (!alternative) { fallback(); return; }
+        image = document.createElement("img");
+        image.className = "footer-signature";
+        image.alt = "ONOCRA O. signature";
+        image.width = 69;
+        image.height = 69;
+        image.addEventListener("error", fallback, { once: true });
+        image.src = alternative;
+        brand.append(image);
+        return;
+      }
+      let triedAlternative = false;
+      const recover = () => {
+        if (!triedAlternative && alternative && image.getAttribute("src") !== alternative) {
+          triedAlternative = true;
+          image.removeAttribute("srcset");
+          image.src = alternative;
+        } else { image.removeEventListener("error", recover); fallback(); }
+      };
+      image.addEventListener("error", recover);
+      if (image.complete && image.naturalWidth === 0) recover();
+    })();
+  </script>
   <script is:inline data-astro-rerun src="/digital-parenting/dp07.js?v=3"></script>
 </Layout>
