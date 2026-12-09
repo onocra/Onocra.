@@ -688,9 +688,26 @@ const siteGroups = [
     });
     return true;
   }
+  function cleanPolicyNavigation() {
+    if (!root()) return;
+    const duplicateRoutes = new Set(["/", "/policies", "/contact", "/sitemap"]);
+    const duplicateAnchors = new Set(["home", "policy", "policies", "sitemap", "contact", "contacts", "op-navigation"]);
+    document.querySelectorAll("header nav a[href], .hubbar nav a[href]").forEach(link => {
+      let duplicate = false;
+      try {
+        const url = new URL(link.href, location.href);
+        const route = url.pathname.replace(/^\/(?:en|de)(?=\/|$)/, "").replace(/\/+$/, "") || "/";
+        const anchor = url.hash.slice(1).toLowerCase();
+        duplicate = url.origin === location.origin && duplicateRoutes.has(route) && (!anchor || duplicateAnchors.has(anchor));
+      } catch { /* Keep links whose destination cannot be parsed. */ }
+      const brand = link.querySelector("img") || /logo|brand/i.test(link.className || "");
+      link.classList.toggle("op-duplicate-navigation", duplicate && !brand);
+    });
+  }
   function sync() {
     if (active && !active.isConnected) { active = null; origin = null; }
     if (!root()) return;
+    cleanPolicyNavigation();
     const target = reader(hashId());
     if (target) openReader(target);
     else if (active) closeReader(false);
@@ -907,8 +924,8 @@ html:has(main.op-reader-page) .op-policy-sidebar a:hover{border-color:#a87c2d;fi
 html:has(main.op-reader-page) .op-policy-sidebar a:focus-visible{outline:3px solid #c9a256;outline-offset:2px}
 @media(min-width:900px){
   html:has(main.op-reader-page){--onocra-sidebar-width:172px!important}
-  html:has(main.op-reader-page) .onocra-site-shell>.onocra-sidebar{display:none!important}
-  html:has(main.op-reader-page) .onocra-site-shell>.onocra-site-content{padding-left:0!important}
+  html:has(main.op-reader-page) .onocra-site-shell:has(.hubbar)>.onocra-sidebar{display:block!important;visibility:visible!important;opacity:1!important;width:var(--onocra-sidebar-width)!important}
+  html:has(main.op-reader-page) .onocra-site-shell:has(.hubbar)>.onocra-site-content{padding-left:var(--onocra-sidebar-width)!important}
   html:has(main.op-reader-page) .onocra-sidebar-inner{overflow-y:auto!important;padding:7px 5px!important}
 }
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main.op-reader-page) .onocra-sidebar{background:#1c302a!important;border-color:#496158!important}
@@ -1076,10 +1093,23 @@ html:has(#main-content.op-reader-page :is(.op-reader:target,#editorial:target)){
 }
 </style>
 
-<style is:global>
-/* V3.5 — no duplicate Home, Policies, Sitemap or Contact navigation on this page.
-   Preserve the brand logo, topic navigation, footer, sitemap directory and policy cards. */
-html:has(main.op-reader-page) .onocra-sidebar {display:none!important}
-@media(min-width:900px){html:has(main.op-reader-page) .onocra-site-shell>.onocra-site-content{padding-left:0!important;margin-left:0!important}}
-html:has(main.op-reader-page) :is(header,.hubbar) nav a:is([href="/"],[href="/de"],[href="/de/"],[href="/en"],[href="/en/"],[href="/policies"],[href="/policies/"],[href="/de/policies"],[href="/de/policies/"],[href="/en/policies"],[href="/en/policies/"],[href="/contact"],[href="/contact/"],[href="/de/contact"],[href="/de/contact/"],[href="/en/contact"],[href="/en/contact/"],[href="/sitemap"],[href="/sitemap/"],[href="/de/sitemap"],[href="/de/sitemap/"],[href="#sitemap"],[href="#op-navigation"],[href="#contact"],[href="#contacts"],[href="#policy"],[href="#policies"],[href="#home"],[href="/#sitemap"],[href="/#contact"],[href="/#contacts"],[href="/#policy"],[href="/#policies"],[href="/#home"],[href="/#op-navigation"],[href="/de/#sitemap"],[href="/de/#contact"],[href="/de/#contacts"],[href="/de/#policy"],[href="/de/#policies"],[href="/de/#home"],[href="/de/#op-navigation"],[href="/en/#sitemap"],[href="/en/#contact"],[href="/en/#contacts"],[href="/en/#policy"],[href="/en/#policies"],[href="/en/#home"],[href="/en/#op-navigation"],[href="/policies/#sitemap"],[href="/policies/#contact"],[href="/policies/#contacts"],[href="/policies/#policy"],[href="/policies/#policies"],[href="/policies/#home"],[href="/policies/#op-navigation"],[href="/de/policies/#sitemap"],[href="/de/policies/#contact"],[href="/de/policies/#contacts"],[href="/de/policies/#policy"],[href="/de/policies/#policies"],[href="/de/policies/#home"],[href="/de/policies/#op-navigation"]):not(:has(img)):not([class*="logo"]):not([class*="brand"]) {display:none!important}
+
+
+<style is:inline>
+/* V3.6: policy-only navigation. This is native CSS, not a Tailwind stylesheet. */
+html:has(main.op-reader-page) .onocra-sidebar,
+html:has(main.op-reader-page) .onocra-site-shell:has(.hubbar) > .onocra-sidebar {
+  display: none !important;
+}
+html:has(main.op-reader-page) header .op-duplicate-navigation,
+html:has(main.op-reader-page) .hubbar .op-duplicate-navigation {
+  display: none !important;
+}
+@media (min-width: 900px) {
+  html:has(main.op-reader-page) .onocra-site-shell > .onocra-site-content,
+  html:has(main.op-reader-page) .onocra-site-shell:has(.hubbar) > .onocra-site-content {
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+  }
+}
 </style>
