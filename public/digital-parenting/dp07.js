@@ -1,4 +1,4 @@
-/* DP07 V2: page-only interaction. Only an explicitly saved calendar date is stored locally; no tracking. */
+/* DP07 V3: page-only interaction. Only an explicitly saved calendar date is stored locally; no tracking. */
 (() => {
   const root = document.querySelector("[data-digital-parenting]");
   if (!root || root.dataset.dpReady) return;
@@ -155,12 +155,54 @@
   });
   on(window,"hashchange",()=>{if(location.hash)reveal(getTarget(location.hash));});
   if(location.hash)requestAnimationFrame(()=>reveal(getTarget(location.hash)));
-  // Header is frozen using the actual computed height, even when the German navigation wraps.
+  // Fixed header, with a measured spacer; no dependency on sticky ancestor overflow.
   const header=one(".dp-header");
-  const updateHeader=()=>{if(header)root.style.setProperty("--header-height",Math.ceil(header.getBoundingClientRect().height)+"px");};
+  const updateHeader=()=>{
+    if(!header)return;
+    const box=root.getBoundingClientRect(),style=getComputedStyle(root);
+    const left=box.left+parseFloat(style.paddingLeft),width=box.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+    const set=(key,value)=>{const px=Math.round(value)+"px";if(root.style.getPropertyValue(key)!==px)root.style.setProperty(key,px);};
+    set("--dp-header-left",left);set("--dp-header-width",width);
+    root.dataset.dpFixed="yes";
+    set("--header-height",Math.ceil(header.getBoundingClientRect().height));
+  };
   const headerObserver=typeof ResizeObserver==="function"&&header?new ResizeObserver(updateHeader):null;
-  if(headerObserver)headerObserver.observe(header);
+  if(headerObserver){headerObserver.observe(header);headerObserver.observe(root);}
   updateHeader();on(window,"resize",updateHeader);
+  // Dated research directory. Keep source content accessible with JS disabled.
+  const archive=one("[data-dp-archive]");
+  if(archive){
+    const category=archive.querySelector("[data-dp-source-category-filter]");
+    const kind=archive.querySelector("[data-dp-source-kind-filter]");
+    const order=archive.querySelector("[data-dp-source-order]");
+    const dated=archive.querySelector("[data-dp-source-dated]");
+    const search=archive.querySelector("[data-dp-source-search]");
+    const count=archive.querySelector("[data-dp-source-count]");
+    const groups=[...archive.querySelectorAll("[data-dp-source-category]")];
+    const apply=()=>{
+      let visible=0;
+      for(const g of groups){
+        const list=g.querySelector("ul"), rows=[...list.querySelectorAll(":scope > li")];
+        rows.sort((a,b)=>{
+          const ad=a.dataset.date,bd=b.dataset.date;
+          if(!ad||!bd){if(ad!==bd)return ad?-1:1;}
+          const diff=order.value==="oldest"?ad.localeCompare(bd):bd.localeCompare(ad);
+          return diff||a.dataset.title.localeCompare(b.dataset.title);
+        });
+        let n=0;
+        for(const row of rows){
+          row.hidden=Boolean((category.value&&category.value!==g.dataset.dpSourceCategory)||(kind.value&&kind.value!==row.dataset.kind)||(dated.value==="dated"&&!row.dataset.date)||(dated.value==="undated"&&row.dataset.date)||!norm(row.textContent).includes(norm(search.value.trim())));
+          if(!row.hidden){n++;visible++;}
+          list.append(row);
+        }
+        g.hidden=n===0;
+        g.querySelector("[data-dp-category-count]").textContent=String(n);
+      }
+      count.textContent=visible+" "+count.dataset.label;
+    };
+    for(const el of [category,kind,order,dated,search]){el.disabled=false;on(el,el===search?"input":"change",apply);}
+    apply();
+  }
   const headerSearch=one(".dp-header-search");
   on(headerSearch,"toggle",()=>{if(headerSearch.open)one("#dp-site-search")?.focus({preventScroll:true});});
   on(headerSearch,"keydown",event=>{if(event.key==="Escape"){headerSearch.open=false;headerSearch.querySelector("summary")?.focus();}});
@@ -175,21 +217,17 @@
   }
   for(const video of all("video"))on(video,"play",()=>all("video").forEach(other=>{if(other!==video&&!other.paused)other.pause();}));
 
-  // Repair the existing shared signature with the tested, optimized asset, or a legible fallback.
+  // Page-local footer mark; text fallback also works if the asset cannot load.
   const footer=document.querySelector("[data-dp-footer]");
-  const signature=footer?.querySelector("img.footer-signature");
-  if(signature){
-    const fallback=()=>{
-      const mark=document.createElement("span");
-      mark.className="dp-signature-fallback";
-      mark.textContent="O.";
-      mark.setAttribute("aria-hidden","true");
-      signature.replaceWith(mark);
-    };
-    const replacement=footer.dataset.dpSignatureSrc;
+  const slot=footer?.querySelector(".dp-footer-signature-slot");
+  const existingBrand=footer?.querySelector(".dp-footer-shared .footer-brand");
+  if(slot&&existingBrand){existingBrand.append(slot);footer.dataset.dpMarkAttached="yes";}
+  const signature=footer?.querySelector("[data-dp-signature-img]");
+  const letter=footer?.querySelector("[data-dp-signature-letter]");
+  if(signature&&letter){
+    const fallback=()=>{signature.hidden=true;letter.hidden=false;};
     on(signature,"error",fallback);
-    if(replacement&&signature.getAttribute("src")!==replacement)signature.src=replacement;
-    else if(signature.complete&&signature.naturalWidth===0)fallback();
+    if(signature.complete&&signature.naturalWidth===0)fallback();
   }
 
   // Review dates come from DP03/DP04, not invented event announcements.
