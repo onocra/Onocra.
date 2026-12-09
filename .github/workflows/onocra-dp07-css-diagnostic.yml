@@ -1,0 +1,78 @@
+# GitHub path: .github/workflows/onocra-dp07-css-diagnostic.yml
+name: ONOCRA - DP07 CSS Diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.1
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Identify exact failing Tailwind CSS input
+        shell: bash
+        run: |
+          set -euo pipefail
+          config=""
+          for candidate in astro.config.mjs astro.config.ts astro.config.js astro.config.mts astro.config.cjs astro.config.cts; do
+            if [[ -f "$candidate" ]]; then config="$candidate"; break; fi
+          done
+          if [[ -z "$config" ]]; then echo 'No Astro config found'; exit 1; fi
+          echo "Using original config: $config"
+          printf 'import original from "./%s";\n' "$config" > astro.dp-css-diagnostic.config.mjs
+          cat >> astro.dp-css-diagnostic.config.mjs <<'JS'
+          async function wrap(option) {
+            const p = await option;
+            if (Array.isArray(p)) return Promise.all(p.map(wrap));
+            if (!p || !p.name || !/tailwind/i.test(p.name) || !p.transform) return p;
+            const hook = p.transform;
+            const handler = typeof hook === 'function' ? hook : hook.handler;
+            if (typeof handler !== 'function') return p;
+            console.log('[DP-CSS] Instrumenting plugin:', p.name);
+            const wrapped = async function (...args) {
+              try {
+                return await handler.apply(this, args);
+              } catch (error) {
+                console.error('\n[DP-CSS-FAIL] Plugin:', p.name);
+                console.error('[DP-CSS-FAIL] Exact input:', args[1]);
+                console.error('[DP-CSS-FAIL] Error:', error?.message ?? String(error));
+                const lines = String(args[0] ?? '').split('\n');
+                for (let i = 0; i < lines.length; i++) {
+                  if (/--[\w-]+\s*:\s*(?:;|}|$)/.test(lines[i])) {
+                    console.error('[DP-CSS-CANDIDATE] Input line', i + 1, lines[i].slice(0, 400));
+                  }
+                }
+                throw error;
+              }
+            };
+            return { ...p, transform: typeof hook === 'function' ? wrapped : { ...hook, handler: wrapped } };
+          }
+          const config = await original;
+          if (!config || typeof config !== 'object') throw new Error('Unexpected Astro configuration export');
+          export default {
+            ...config,
+            vite: {
+              ...config.vite,
+              plugins: await wrap(config.vite?.plugins ?? []),
+            },
+          };
+          JS
+          trap 'rm -f astro.dp-css-diagnostic.config.mjs' EXIT
+          DEBUG=vite:css,vite:transform pnpm exec astro build --config ./astro.dp-css-diagnostic.config.mjs 2>&1 | tee dp07-css-diagnostic.log
+      - name: Upload diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dp07-css-diagnostic
+          path: dp07-css-diagnostic.log
+          if-no-files-found: warn
