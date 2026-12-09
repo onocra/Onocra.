@@ -396,7 +396,7 @@ const siteGroups = [
       <p>{tr("Our website is delivered through web hosting and network infrastructure. These services may process technical information such as IP addresses, browser details, request times and security logs to deliver pages, maintain availability and protect the site. Diagnostics & Guides uses browser session storage and URL selections to preserve your chosen route as you navigate. This is not an applicant assessment record. Avoid including personal information in searches or navigation selections.")}</p>
         </article>
 <article class="op-clause">
-          <h3>{tr("Contact and communications")}</h3>
+          <h3 id="contact-and-communications" tabindex="-1">{tr("Contact and communications")}</h3>
       <p>{tr("If you contact us by email or WhatsApp, you choose the information to send. It may include contact details, your enquiry and any attachments. We use this information to respond, investigate feedback and administer the relationship. Email and messaging providers process information under their own applicable terms and notices. Do not send passwords, payment credentials, identity documents or unnecessary sensitive information through general enquiries.")}</p>
         </article></div>
       <article class="op-clause op-clause-wide">
@@ -640,7 +640,7 @@ const siteGroups = [
   }
   let active = null, origin = null, previousHash = "", returnScroll = {x:0,y:0};
   const root = () => document.querySelector("[data-op-reader-root]");
-  const normalise = id => id === "editorial" ? "commercial" : id;
+  const normalise = id => id === "editorial" ? "commercial" : id === "contact-and-communications" ? "privacy" : id;
   function hashId(hash = location.hash) {
     try { return normalise(decodeURIComponent(hash.replace(/^#/, ""))); }
     catch { return ""; }
@@ -722,8 +722,18 @@ const siteGroups = [
     if (!root()) return;
     cleanPolicyNavigation();
     const target = reader(hashId());
-    if (target) openReader(target);
-    else if (active) closeReader(false);
+    if (target) {
+      const opened = openReader(target);
+      if (opened && location.hash === "#contact-and-communications") {
+        const heading = target.querySelector("#contact-and-communications");
+        if (heading) requestAnimationFrame(() => {
+          if (!target.open || location.hash !== "#contact-and-communications") return;
+          const toolbar = target.querySelector(".op-reader-toolbar");
+          target.scrollTop += heading.getBoundingClientRect().top - target.getBoundingClientRect().top - (toolbar?.getBoundingClientRect().height || 60) - 14;
+          heading.focus({preventScroll:true});
+        });
+      }
+    } else if (active) closeReader(false);
   }
   document.addEventListener("click", event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -739,6 +749,7 @@ const siteGroups = [
     let url;
     try { url = new URL(a.href, location.href); } catch { return; }
     if (url.origin !== location.origin || url.pathname.replace(/\/$/,"") !== location.pathname.replace(/\/$/,"") || (url.search && url.search !== location.search)) return;
+    if (url.hash === "#contact-and-communications") return; // Native fragment change calls sync.
     const target = reader(hashId(url.hash));
     if (target && openReader(target, a, true)) {
       event.preventDefault();
@@ -1073,12 +1084,14 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
 /* V3.4: native modal plus a reliable pure-fragment fallback. */
 #main-content.op-reader-page .op-reader:not([open]):not(:target){display:none!important}
 #main-content.op-reader-page .op-reader:target:not([open]),
-#main-content.op-reader-page #editorial:target + .op-reader:not([open]){
+#main-content.op-reader-page #editorial:target + .op-reader:not([open]),
+#main-content.op-reader-page #privacy.op-reader:has(#contact-and-communications:target):not([open]){
  display:block!important;position:fixed;inset:18px;margin:auto;width:min(1180px,calc(100vw - 36px));max-width:none;max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;z-index:2147483000;padding:0;border:1px solid var(--op-gold);border-radius:14px;background:var(--op-surface);color:var(--op-ink);box-shadow:0 0 0 100vmax #031710cb,0 18px 70px #05180fc0;text-align:left
 }
-html:has(#main-content.op-reader-page :is(.op-reader:target,#editorial:target)){overflow:hidden}
+html:has(#main-content.op-reader-page :is(.op-reader:target,#editorial:target,#contact-and-communications:target)){overflow:hidden}
 #main-content.op-reader-page .op-reader-close{text-decoration:none;line-height:1}
 #main-content.op-reader-page .op-reader-close:focus-visible,#main-content.op-reader-page .op-nav-card:focus-visible,#main-content.op-reader-page .op-subtle-link:focus-visible{outline:3px solid var(--op-gold);outline-offset:3px}
+#main-content.op-reader-page #contact-and-communications{scroll-margin-top:90px}
 #main-content.op-reader-page .op-legacy-anchor{display:block;height:0;margin:0;padding:0}
 #main-content.op-reader-page .op-reader :is(#op-content-commercial,#op-content-terms) .op-feature{
  grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start
@@ -1101,7 +1114,7 @@ html:has(#main-content.op-reader-page :is(.op-reader:target,#editorial:target)){
 #main-content.op-reader-page .op-reader .op-next-route a{flex:none}
 #main-content.op-reader-page .op-reader .op-pricing-detail{min-width:0}
 @media(max-width:850px){
- #main-content.op-reader-page .op-reader:target:not([open]),#main-content.op-reader-page #editorial:target + .op-reader:not([open]){inset:10px;width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}
+ #main-content.op-reader-page .op-reader:target:not([open]),#main-content.op-reader-page #editorial:target + .op-reader:not([open]),#main-content.op-reader-page #privacy.op-reader:has(#contact-and-communications:target):not([open]){inset:10px;width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}
  #main-content.op-reader-page .op-reader :is(#op-content-commercial,#op-content-terms) .op-feature,#main-content.op-reader-page .op-reader #op-content-terms .op-feature-reverse{grid-template-columns:minmax(0,1fr)}
 }
 </style>
