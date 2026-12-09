@@ -32,7 +32,10 @@ const t = (en: string, de: string) => lang === "de" ? de : en;
 const copy = q.copy[lang];
 const age = q.ageGroups.map((id) => ageLabels[id]?.[lang] ?? id).join(" · ");
 const refs = q.sourceIds.map((id) => sources[id]).filter(Boolean);
-const videos = archive.records.filter(r=>r.kind==="video" && r.questionIds.includes(q.id));
+const videos = archive.records.filter(
+  r => r.kind === "video" &&
+  r.questionIds.some(id => id === q.id)
+);
 ---
 <details id={`qa-${q.slug}`} class="dp-question dp-reading" data-dp-reading data-dp-question data-question-id={q.id} data-ages={q.ageGroups.join(" ")} data-aliases={aliases.join(" ")} data-priority={q.priority}>
   <summary>
