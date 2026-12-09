@@ -1,0 +1,108 @@
+name: ONOCRA - GAL01 Apple Samsung Visual Audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image inspection tools
+        run: python -m pip install Pillow==11.3.0
+      - name: Inspect actual images and create contact sheets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import csv, hashlib, json, re, subprocess
+          from collections import defaultdict
+          from pathlib import Path
+          from PIL import Image, ImageOps, ImageDraw, ImageFont
+
+          EXPECTED = {'iphone-duo': {'brand': 'apple', 'model': 'iPhone Duo', 'slug': 'iphone-duo'}, 'iphone18-pro': {'brand': 'apple', 'model': 'iPhone 18 Pro', 'slug': 'iphone18-pro'}, 'iphone18-promax': {'brand': 'apple', 'model': 'iPhone 18 Pro Max', 'slug': 'iphone18-promax'}, 'iphone17-standard': {'brand': 'apple', 'model': 'iPhone 17', 'slug': 'iphone17-standard'}, 'iphone17-pro': {'brand': 'apple', 'model': 'iPhone 17 Pro', 'slug': 'iphone17-pro'}, 'iphone17-promax': {'brand': 'apple', 'model': 'iPhone 17 Pro Max', 'slug': 'iphone17-promax'}, 'iphone17-air': {'brand': 'apple', 'model': 'iPhone Air', 'slug': 'iphone17-air'}, 'iphone17-e': {'brand': 'apple', 'model': 'iPhone 17e', 'slug': 'iphone17-e'}, 'iphone16-standard': {'brand': 'apple', 'model': 'iPhone 16', 'slug': 'iphone16-standard'}, 'iphone16-plus': {'brand': 'apple', 'model': 'iPhone 16 Plus', 'slug': 'iphone16-plus'}, 'iphone16-pro': {'brand': 'apple', 'model': 'iPhone 16 Pro', 'slug': 'iphone16-pro'}, 'iphone16-promax': {'brand': 'apple', 'model': 'iPhone 16 Pro Max', 'slug': 'iphone16-promax'}, 'iphone16-e': {'brand': 'apple', 'model': 'iPhone 16e', 'slug': 'iphone16-e'}, 'iphone15-standard': {'brand': 'apple', 'model': 'iPhone 15', 'slug': 'iphone15-standard'}, 'iphone15-plus': {'brand': 'apple', 'model': 'iPhone 15 Plus', 'slug': 'iphone15-plus'}, 'iphone15-pro': {'brand': 'apple', 'model': 'iPhone 15 Pro', 'slug': 'iphone15-pro'}, 'iphone15-promax': {'brand': 'apple', 'model': 'iPhone 15 Pro Max', 'slug': 'iphone15-promax'}, 'iphone14-standard': {'brand': 'apple', 'model': 'iPhone 14', 'slug': 'iphone14-standard'}, 'iphone14-plus': {'brand': 'apple', 'model': 'iPhone 14 Plus', 'slug': 'iphone14-plus'}, 'iphone14-pro': {'brand': 'apple', 'model': 'iPhone 14 Pro', 'slug': 'iphone14-pro'}, 'iphone14-promax': {'brand': 'apple', 'model': 'iPhone 14 Pro Max', 'slug': 'iphone14-promax'}, 'galaxy-s24': {'brand': 'samsung', 'model': 'Galaxy S24', 'slug': 'galaxy-s24'}, 'SAMSUNG-GALAXYS24PLUS': {'brand': 'samsung', 'model': 'Galaxy S24+', 'slug': 'galaxy-s24-plus'}, 'SAMSUNG-GALAXYS24ULTRA': {'brand': 'samsung', 'model': 'Galaxy S24 Ultra', 'slug': 'galaxy-s24-ultra'}, 'galaxy-s25': {'brand': 'samsung', 'model': 'Galaxy S25', 'slug': 'galaxy-s25'}, 'SAMSUNG-GALAXYS25PLUS': {'brand': 'samsung', 'model': 'Galaxy S25+', 'slug': 'galaxy-s25-plus'}, 'SAMSUNG-GALAXYS25ULTRA': {'brand': 'samsung', 'model': 'Galaxy S25 Ultra', 'slug': 'galaxy-s25-ultra'}, 'galaxy-s26': {'brand': 'samsung', 'model': 'Galaxy S26', 'slug': 'galaxy-s26'}, 'SAMSUNG-GALAXYS26PLUS': {'brand': 'samsung', 'model': 'Galaxy S26+', 'slug': 'galaxy-s26-plus'}, 'SAMSUNG-GALAXYS26ULTRA': {'brand': 'samsung', 'model': 'Galaxy S26 Ultra', 'slug': 'galaxy-s26-ultra'}, 'SAMSUNG-GALAXYA555G': {'brand': 'samsung', 'model': 'Galaxy A55 5G', 'slug': 'galaxy-a55-5g'}, 'SAMSUNG-GALAXYA565G': {'brand': 'samsung', 'model': 'Galaxy A56 5G', 'slug': 'galaxy-a56-5g'}, 'SAMSUNG-GALAXYA365G': {'brand': 'samsung', 'model': 'Galaxy A36 5G', 'slug': 'galaxy-a36-5g'}, 'ONOCRA-SAMSUNG-GALAXY-A26-5G': {'brand': 'samsung', 'model': 'Galaxy A26 5G', 'slug': 'galaxy-a26-5g'}, 'galaxy-a04': {'brand': 'samsung', 'model': 'Galaxy A04', 'slug': 'galaxy-a04'}, 'galaxy-a04e': {'brand': 'samsung', 'model': 'Galaxy A04e', 'slug': 'galaxy-a04e'}, 'galaxy-a04s': {'brand': 'samsung', 'model': 'Galaxy A04s', 'slug': 'galaxy-a04s'}, 'galaxy-a13-lte': {'brand': 'samsung', 'model': 'Galaxy A13 LTE', 'slug': 'galaxy-a13-lte'}, 'galaxy-a23-5g': {'brand': 'samsung', 'model': 'Galaxy A23 5G', 'slug': 'galaxy-a23-5g'}, 'galaxy-a23-lte': {'brand': 'samsung', 'model': 'Galaxy A23 LTE', 'slug': 'galaxy-a23-lte'}, 'galaxy-a33-5g': {'brand': 'samsung', 'model': 'Galaxy A33 5G', 'slug': 'galaxy-a33-5g'}, 'galaxy-a53-5g': {'brand': 'samsung', 'model': 'Galaxy A53 5G', 'slug': 'galaxy-a53-5g'}, 'galaxy-a73-5g': {'brand': 'samsung', 'model': 'Galaxy A73 5G', 'slug': 'galaxy-a73-5g'}, 'galaxy-s21-fe-5g': {'brand': 'samsung', 'model': 'Galaxy S21 FE 5G', 'slug': 'galaxy-s21-fe-5g'}, 'galaxy-s22-plus': {'brand': 'samsung', 'model': 'Galaxy S22+', 'slug': 'galaxy-s22-plus'}, 'galaxy-s22': {'brand': 'samsung', 'model': 'Galaxy S22', 'slug': 'galaxy-s22'}, 'galaxy-s22-ultra': {'brand': 'samsung', 'model': 'Galaxy S22 Ultra', 'slug': 'galaxy-s22-ultra'}, 'galaxy-xcover6-pro': {'brand': 'samsung', 'model': 'Galaxy XCover6 Pro', 'slug': 'galaxy-xcover6-pro'}, 'galaxy-z-flip4': {'brand': 'samsung', 'model': 'Galaxy Z Flip4', 'slug': 'galaxy-z-flip4'}, 'galaxy-z-fold4': {'brand': 'samsung', 'model': 'Galaxy Z Fold4', 'slug': 'galaxy-z-fold4'}, 'galaxy-a05': {'brand': 'samsung', 'model': 'Galaxy A05', 'slug': 'galaxy-a05'}, 'galaxy-a05s': {'brand': 'samsung', 'model': 'Galaxy A05s', 'slug': 'galaxy-a05s'}, 'galaxy-a14-5g': {'brand': 'samsung', 'model': 'Galaxy A14 5G', 'slug': 'galaxy-a14-5g'}, 'galaxy-a15-5g': {'brand': 'samsung', 'model': 'Galaxy A15 5G', 'slug': 'galaxy-a15-5g'}, 'galaxy-a14-lte': {'brand': 'samsung', 'model': 'Galaxy A14 LTE', 'slug': 'galaxy-a14-lte'}, 'galaxy-a15-lte': {'brand': 'samsung', 'model': 'Galaxy A15 LTE', 'slug': 'galaxy-a15-lte'}, 'galaxy-a25-5g': {'brand': 'samsung', 'model': 'Galaxy A25 5G', 'slug': 'galaxy-a25-5g'}, 'galaxy-a24-lte': {'brand': 'samsung', 'model': 'Galaxy A24 LTE', 'slug': 'galaxy-a24-lte'}, 'galaxy-a34-5g': {'brand': 'samsung', 'model': 'Galaxy A34 5G', 'slug': 'galaxy-a34-5g'}, 'galaxy-a54-5g': {'brand': 'samsung', 'model': 'Galaxy A54 5G', 'slug': 'galaxy-a54-5g'}, 'galaxy-s23-fe': {'brand': 'samsung', 'model': 'Galaxy S23 FE', 'slug': 'galaxy-s23-fe'}, 'galaxy-s23-plus': {'brand': 'samsung', 'model': 'Galaxy S23+', 'slug': 'galaxy-s23-plus'}, 'galaxy-s23': {'brand': 'samsung', 'model': 'Galaxy S23', 'slug': 'galaxy-s23'}, 'galaxy-s23-ultra': {'brand': 'samsung', 'model': 'Galaxy S23 Ultra', 'slug': 'galaxy-s23-ultra'}, 'galaxy-z-flip5': {'brand': 'samsung', 'model': 'Galaxy Z Flip5', 'slug': 'galaxy-z-flip5'}, 'galaxy-z-fold5': {'brand': 'samsung', 'model': 'Galaxy Z Fold5', 'slug': 'galaxy-z-fold5'}, 'galaxy-a06-lte': {'brand': 'samsung', 'model': 'Galaxy A06', 'slug': 'galaxy-a06-lte'}, 'galaxy-a16-5g': {'brand': 'samsung', 'model': 'Galaxy A16 5G', 'slug': 'galaxy-a16-5g'}, 'galaxy-a16-lte': {'brand': 'samsung', 'model': 'Galaxy A16 LTE', 'slug': 'galaxy-a16-lte'}, 'galaxy-a35-5g': {'brand': 'samsung', 'model': 'Galaxy A35 5G', 'slug': 'galaxy-a35-5g'}, 'galaxy-s24-fe': {'brand': 'samsung', 'model': 'Galaxy S24 FE', 'slug': 'galaxy-s24-fe'}, 'galaxy-xcover7': {'brand': 'samsung', 'model': 'Galaxy XCover7', 'slug': 'galaxy-xcover7'}, 'galaxy-z-flip6': {'brand': 'samsung', 'model': 'Galaxy Z Flip6', 'slug': 'galaxy-z-flip6'}, 'galaxy-z-fold6': {'brand': 'samsung', 'model': 'Galaxy Z Fold6', 'slug': 'galaxy-z-fold6'}, 'galaxy-z-fold-special-edition': {'brand': 'samsung', 'model': 'Galaxy Z Fold Special Edition', 'slug': 'galaxy-z-fold-special-edition'}, 'galaxy-a06-5g': {'brand': 'samsung', 'model': 'Galaxy A06 5G', 'slug': 'galaxy-a06-5g'}, 'galaxy-a07-lte': {'brand': 'samsung', 'model': 'Galaxy A07', 'slug': 'galaxy-a07-lte'}, 'galaxy-a17-5g': {'brand': 'samsung', 'model': 'Galaxy A17 5G', 'slug': 'galaxy-a17-5g'}, 'galaxy-a17-lte': {'brand': 'samsung', 'model': 'Galaxy A17 LTE', 'slug': 'galaxy-a17-lte'}, 'galaxy-s25-edge': {'brand': 'samsung', 'model': 'Galaxy S25 Edge', 'slug': 'galaxy-s25-edge'}, 'galaxy-s25-fe': {'brand': 'samsung', 'model': 'Galaxy S25 FE', 'slug': 'galaxy-s25-fe'}, 'galaxy-xcover7-pro': {'brand': 'samsung', 'model': 'Galaxy XCover7 Pro', 'slug': 'galaxy-xcover7-pro'}, 'galaxy-z-flip7': {'brand': 'samsung', 'model': 'Galaxy Z Flip7', 'slug': 'galaxy-z-flip7'}, 'galaxy-z-flip7-fe': {'brand': 'samsung', 'model': 'Galaxy Z Flip7 FE', 'slug': 'galaxy-z-flip7-fe'}, 'galaxy-z-fold7': {'brand': 'samsung', 'model': 'Galaxy Z Fold7', 'slug': 'galaxy-z-fold7'}, 'galaxy-z-trifold': {'brand': 'samsung', 'model': 'Galaxy Z TriFold', 'slug': 'galaxy-z-trifold'}, 'galaxy-a07-5g': {'brand': 'samsung', 'model': 'Galaxy A07 5G', 'slug': 'galaxy-a07-5g'}, 'galaxy-a08-lte': {'brand': 'samsung', 'model': 'Galaxy A08', 'slug': 'galaxy-a08-lte'}, 'galaxy-a18': {'brand': 'samsung', 'model': 'Galaxy A18', 'slug': 'galaxy-a18'}, 'galaxy-a27-5g': {'brand': 'samsung', 'model': 'Galaxy A27 5G', 'slug': 'galaxy-a27-5g'}, 'galaxy-a37-5g': {'brand': 'samsung', 'model': 'Galaxy A37 5G', 'slug': 'galaxy-a37-5g'}, 'galaxy-a57-5g': {'brand': 'samsung', 'model': 'Galaxy A57 5G', 'slug': 'galaxy-a57-5g'}, 'galaxy-s26-fe': {'brand': 'samsung', 'model': 'Galaxy S26 FE', 'slug': 'galaxy-s26-fe'}, 'galaxy-z-flip8': {'brand': 'samsung', 'model': 'Galaxy Z Flip8', 'slug': 'galaxy-z-flip8'}, 'galaxy-z-fold8': {'brand': 'samsung', 'model': 'Galaxy Z Fold8', 'slug': 'galaxy-z-fold8'}, 'galaxy-z-fold8-ultra': {'brand': 'samsung', 'model': 'Galaxy Z Fold8 Ultra', 'slug': 'galaxy-z-fold8-ultra'}}
+          OUT = Path("gal01-report")
+          OUT.mkdir(exist_ok=True)
+          (OUT / "commit.txt").write_text(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True))
+          EXT = {".png", ".webp", ".jpg", ".jpeg", ".avif"}
+          rows = []
+          groups = defaultdict(list)
+          for brand in ("apple", "samsung"):
+              root = Path("public/phones") / brand
+              for p in sorted(root.rglob("*")):
+                  if not p.is_file() or p.suffix.lower() not in EXT: continue
+                  # Existing optimization workflow may use either model.png.onocra-optimized.webp or model.onocra-optimized.webp.
+                  stem = re.sub(r"(?:\.(?:png|jpe?g|webp|avif))?\.onocra-optimized\.webp$", "", p.name, flags=re.I)
+                  if stem == p.name: stem = p.stem
+                  variant = "optimized" if p.name.lower().endswith(".onocra-optimized.webp") else "original"
+                  data = p.read_bytes()
+                  row = dict(brand=brand, slug=stem, path=p.as_posix(), variant=variant, bytes=len(data), sha256=hashlib.sha256(data).hexdigest(), width="", height="", alpha="", format="", status="", notes="")
+                  try:
+                      with Image.open(p) as im:
+                          im.load(); row.update(width=im.width,height=im.height,format=im.format,alpha="yes" if ("A" in im.getbands() or "transparency" in im.info) else "no",status="decoded")
+                      notes=[]
+                      if max(row["width"],row["height"]) < 500: notes.append("small resolution; visually inspect")
+                      if len(data)>250000: notes.append("large transfer; optimization candidate")
+                      row["notes"]="; ".join(notes)
+                  except Exception as e: row.update(status="decode failed",notes=str(e))
+                  rows.append(row); groups[(brand,stem)].append(row)
+
+          def write_csv(name,records,fields):
+              with (OUT/name).open("w",encoding="utf-8-sig",newline="") as f:
+                  w=csv.DictWriter(f,fieldnames=fields); w.writeheader();w.writerows(records)
+          fields=["brand","slug","path","variant","bytes","sha256","width","height","alpha","format","status","notes"]
+          write_csv("image-inventory.csv",rows,fields)
+          matched=[]
+          for id,m in EXPECTED.items():
+              matches=groups.get((m["brand"],m["slug"]),[])
+              valid=[x for x in matches if x["status"]=="decoded"]
+              valid.sort(key=lambda x:(x["variant"]!="optimized",x["format"]!="WEBP",x["bytes"]))
+              matched.append(dict(model_id=id,**m,status="available" if valid else ("decode failed" if matches else "not found"),preferred_path=valid[0]["path"] if valid else "",all_paths=" | ".join(x["path"] for x in matches)))
+          write_csv("B44-baseline-model-map.csv",matched,["model_id","brand","model","slug","status","preferred_path","all_paths"])
+          # Flag byte-identical images reused across different model slugs (not original/optimized copies of the same model).
+          hashes=defaultdict(list)
+          for x in rows:
+              if x["status"]=="decoded":hashes[x["sha256"]].append(x)
+          duplicates=[dict(sha256=h,paths=" | ".join(x["path"] for x in rs)) for h,rs in hashes.items() if len({(x["brand"],x["slug"]) for x in rs})>1]
+          write_csv("possible-cross-model-duplicates.csv",duplicates,["sha256","paths"])
+          # Contact sheets: every file, including originals and optimized versions. No modification of repository images.
+          font=ImageFont.truetype("DejaVuSans.ttf",17)
+          small=ImageFont.truetype("DejaVuSans.ttf",13)
+          for brand in ("apple","samsung"):
+              rs=[x for x in rows if x["brand"]==brand]
+              for start in range(0,len(rs),16):
+                  batch=rs[start:start+16]
+                  canvas=Image.new("RGB",(1280,80+((len(batch)+3)//4)*310),"#edf2ed")
+                  draw=ImageDraw.Draw(canvas)
+                  draw.text((22,15),f"ONOCRA GAL01 | {brand.upper()} | files {start+1}–{start+len(batch)} of {len(rs)}",font=font,fill="#163f38")
+                  for i,x in enumerate(batch):
+                      left=(i%4)*320+8; top=(i//4)*310+65
+                      draw.rounded_rectangle((left,top,left+304,top+298),radius=9,fill="#ffffff",outline="#b6c8bc")
+                      if x["status"]=="decoded":
+                          with Image.open(x["path"]) as im:
+                              im=ImageOps.exif_transpose(im).convert("RGBA"); im.thumbnail((288,235),Image.Resampling.LANCZOS)
+                              canvas.paste(im,(left+(304-im.width)//2,top+4+(235-im.height)//2),im)
+                      else: draw.text((left+10,top+100),"DECODE FAILED",font=font,fill="#a00000")
+                      label=x["slug"]
+                      draw.text((left+8,top+241),label[:34],font=small,fill="#153b34")
+                      draw.text((left+8,top+260),f'{x["variant"]} | {x["width"]}x{x["height"]} | {x["bytes"]/1024:.0f} KiB',font=small,fill="#303c38")
+                      draw.text((left+8,top+278),f'{Path(x["path"]).suffix} | alpha: {x["alpha"]}',font=small,fill="#303c38")
+                  canvas.save(OUT/f"{brand}-contact-{start//16+1:02}.jpg",quality=91,optimize=True)
+          summary={"baseline":"B44 supplied snapshot (96 Apple/Samsung identities; not a current B54 eligibility assertion)","brands":{},"possible_duplicate_groups":len(duplicates)}
+          for b in ("apple","samsung"):
+              br=[x for x in rows if x["brand"]==b]; mm=[x for x in matched if x["brand"]==b]
+              summary["brands"][b]={"files":len(br),"unique_slugs":len({x["slug"] for x in br}),"decoded":sum(x["status"]=="decoded" for x in br),"baseline_models":len(mm),"baseline_available":sum(x["status"]=="available" for x in mm),"baseline_unresolved":[x["model_id"] for x in mm if x["status"]!="available"]}
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2))
+          print(json.dumps(summary,indent=2))
+          PYTHON
+      - name: Upload audit reports and contact sheets
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONOCRA-GAL01-Apple-Samsung-Visual-Audit
+          path: gal01-report/
+          if-no-files-found: error
