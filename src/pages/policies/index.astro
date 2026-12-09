@@ -679,9 +679,23 @@ const siteGroups = [
       return false;
     }
   }
+  function contactReturnPath() {
+    if (new URLSearchParams(location.search).get("from") !== "contact") return null;
+    const localePrefix = /^\/de(?:\/|$)/.test(location.pathname) ? "/de" : /^\/en(?:\/|$)/.test(location.pathname) ? "/en" : "";
+    return localePrefix + "/contact/";
+  }
+  function returnToContact() {
+    const path = contactReturnPath();
+    if (!path) return false;
+    // Return directly to the same-language conversation section, even after
+    // reading other fragments within the policy. Never trust a redirect URL from the query.
+    location.replace(path + "#ct-direct");
+    return true;
+  }
   function closeReader(updateHash = true) {
     const dialog = active;
     if (!dialog) return false;
+    if (updateHash && returnToContact()) return true;
     active = null;
     const rememberedOrigin = origin;
     const savedScroll = returnScroll;
@@ -721,6 +735,8 @@ const siteGroups = [
     if (active && !active.isConnected) { active = null; origin = null; }
     if (!root()) return;
     cleanPolicyNavigation();
+    const contactPath = contactReturnPath();
+    root()?.querySelectorAll("[data-op-close]").forEach(link => link.setAttribute("href", contactPath ? contactPath + "#ct-direct" : "#op-navigation"));
     const target = reader(hashId());
     if (target) {
       const opened = openReader(target);
@@ -743,7 +759,8 @@ const siteGroups = [
       if (active) {
         event.preventDefault(); event.stopImmediatePropagation(); closeReader();
       }
-      // No-script/failed-native path uses the real #op-navigation href.
+      else if (contactReturnPath()) { event.preventDefault(); event.stopImmediatePropagation(); returnToContact(); }
+      // Normal failed-native path uses the real #op-navigation href.
       return;
     }
     let url;
