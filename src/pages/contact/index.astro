@@ -5,14 +5,14 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/philosophy/Footer.astro";
 import config from "@/config";
 
-// ONOCRA Contact V2.4 — compact sidebar, vertical WhatsApp tab, larger YouTube logo and contact privacy deep link.
+// ONOCRA Contact V2.5 — policy return, social sizing, reserved advertising and native email links.
 const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
 const isDe = locale === "de";
 const t = (en: string, de: string) => isDe ? de : en;
 const path = (route: string) => getRelativeLocaleUrl(locale, route);
 const homePath = path("");
 const policiesPath = path("policies");
-const communicationPolicyPath = `${policiesPath}#contact-and-communications`;
+const communicationPolicyPath = `${policiesPath}?from=contact#contact-and-communications`;
 const guidePath = path("guides");
 const skillsPath = `${path("guides/step-2")}?zone=build-skills`;
 const philosophyPath = path("philosophy");
@@ -55,6 +55,7 @@ const emailLink = (address: string, subject: string) => `mailto:${address}?subje
     <a href={policiesPath} data-astro-reload><span aria-hidden="true">§</span>{t("Policies & Sitemap", "Richtlinien & Sitemap")}</a>
     <a href="#ct-advertising" data-astro-reload><span aria-hidden="true">▣</span>{t("Advertising", "Werbung")}</a>
     <a href="#stay-in-the-loop" data-astro-reload><span aria-hidden="true">◎</span>{t("Stay in the loop", "Auf dem Laufenden bleiben")}</a>
+    <aside class="ct-sidebar-ad" aria-label={t("Reserved sidebar advertising space", "Reservierter Werbeplatz in der Seitenleiste")}><span>{t("Advertising space", "Werbeplatz")}</span></aside>
   </nav>
   <nav class="onocra-about-lang" aria-label={t("Page language", "Seitensprache")}>
     <a href={getRelativeLocaleUrl("en", "contact")} lang="en" hreflang="en" aria-label="English" aria-current={!isDe ? "page" : undefined} data-astro-reload>EN</a>
@@ -64,6 +65,7 @@ const emailLink = (address: string, subject: string) => `mailto:${address}?subje
     <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="currentColor"><path d="M12.04 2a9.94 9.94 0 0 0-8.55 15.02L2 22l5.12-1.4A10 10 0 1 0 12.04 2Zm0 18.15c-1.5 0-2.97-.4-4.25-1.16l-.4-.23-3.04.83.81-2.96-.26-.42a8.1 8.1 0 1 1 7.14 3.94Zm4.48-6.03c-.24-.12-1.45-.72-1.67-.8-.23-.08-.39-.12-.55.12-.16.24-.63.8-.77.96-.14.17-.29.19-.53.07-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.43-1.34-1.67-.14-.24-.02-.37.11-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.41.08-.16.04-.3-.02-.42-.06-.12-.55-1.33-.75-1.82-.2-.47-.4-.41-.55-.42h-.47c-.16 0-.42.06-.65.3-.22.24-.85.83-.85 2.02 0 1.2.87 2.35.99 2.51.12.16 1.71 2.61 4.14 3.66.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.45-.59 1.65-1.16.2-.57.2-1.05.14-1.15-.06-.1-.22-.16-.47-.28Z"/></svg><span>WhatsApp</span>
   </a>
   <main id="main-content" class="ct-page ct-gallery-style ct-contact-page">
+    <aside class="ct-top-ad" aria-label={t("Reserved header advertising space", "Reservierter Werbeplatz unter der Kopfzeile")}><span>{t("Advertising space", "Werbeplatz")}</span></aside>
     <div class="ct-crumb"><span>{t("Contact", "Kontakt")}</span></div>
     <div class="ct-matched-rows">
     <section class="ct-panel ct-hero ct-alternating" aria-labelledby="ct-title">
@@ -85,11 +87,12 @@ const emailLink = (address: string, subject: string) => `mailto:${address}?subje
       <div class="ct-alternating-copy ct-email-copy">
     <div class="ct-overview-heading"><h2>{t("How can we help?", "Wie können wir helfen?")}</h2><p>{t("Choose the contact route that fits your enquiry.", "Wählen Sie den Kontaktweg, der zu Ihrer Anfrage passt.")}</p></div>
     <nav id="ct-navigation" class="ct-navigation" aria-label={t("Official email contacts", "Offizielle E-Mail-Kontakte")}>
-      {channels.map(c => <a id={`contact-${c.id}`} class={`ct-nav-card ct-${c.tone}`} href={emailLink(c.address,c.subject)} aria-label={`${c.title}: ${c.address}`}>
+      {channels.map(c => <article id={`contact-${c.id}`} class={`ct-nav-card ct-${c.tone}`}>
         <span class="ct-icon" aria-hidden="true">{c.icon}</span><span class="ct-number" aria-hidden="true">{c.number}</span>
-        <h2>{c.title}</h2><p>{c.description}</p><span class="ct-address">{c.address}</span><span class="ct-go">{t("Write an email ↗", "E-Mail schreiben ↗")}</span>
-      </a>)}
+        <h2>{c.title}</h2><p>{c.description}</p><span class="ct-address">{c.address}</span><div class="ct-email-actions"><a class="ct-go" href={emailLink(c.address,c.subject)} data-astro-reload aria-label={`${c.title}: ${c.address}`}>{t("Write an email ↗", "E-Mail schreiben ↗")}</a><button type="button" class="ct-copy-address" data-ct-copy={c.address} data-ct-done={t("Copied", "Kopiert")} data-ct-fail={t("Select address to copy", "Adresse zum Kopieren auswählen")}>{t("Copy address", "Adresse kopieren")}</button></div>
+      </article>)}
     </nav>
+    <p class="ct-mail-help">{t("If your email app does not open, copy the address and use your preferred email service.", "Wenn sich Ihre E-Mail-App nicht öffnet, kopieren Sie die Adresse und nutzen Sie Ihren bevorzugten E-Mail-Dienst.")}</p>
       </div>
       <figure class="ct-landscape-art"><img class="ct-art-day" src="/contact/contact-channels-light.webp" alt={t("Four illustrated correspondence channels", "Vier illustrierte Kontaktwege")} width="768" height="512" loading="lazy" decoding="async" /><img class="ct-art-night" src="/contact/contact-channels.webp" alt={t("Four illustrated correspondence channels", "Vier illustrierte Kontaktwege")} width="753" height="497" loading="lazy" decoding="async" /></figure>
     </section>
@@ -120,14 +123,14 @@ const emailLink = (address: string, subject: string) => `mailto:${address}?subje
       <header class="ct-section-head"><p class="ct-kicker">{t("RESPONSIBLE COMMERCIAL RELATIONSHIPS", "VERANTWORTUNGSVOLLE GESCHÄFTSBEZIEHUNGEN")}</p><div class="ct-section-intro"><h2 id="ct-advertising-title">{t("Advertising & brand opportunities", "Werbung & Markenkooperationen")}</h2><p>{t("Connect with ONOCRA to discuss relevant advertising placements, sponsorship or other commercial opportunities within our technology-focused domains.", "Kontaktieren Sie ONOCRA, um passende Werbeplätze, Sponsoring oder andere geschäftliche Möglichkeiten in unseren Technologiebereichen zu besprechen.")}</p></div></header>
       <div class="ct-section-body ct-advertising-grid">
         <article class="ct-clause"><h3>{t("Advertise with responsibility", "Verantwortungsvoll werben")}</h3><p>{t("We welcome proposals that are relevant to our audience and compatible with our policies. Commercial relationships do not determine our research, reviews, rankings or recommendations. Paid placements are clearly identified.", "Wir begrüßen Vorschläge, die für unser Publikum relevant und mit unseren Richtlinien vereinbar sind. Geschäftliche Beziehungen bestimmen nicht unsere Forschung, Tests, Ranglisten oder Empfehlungen. Bezahlte Platzierungen werden klar gekennzeichnet.")}</p><a class="ct-route-link" href={policiesPath}>{t("Read our commercial policies →", "Unsere Geschäftsrichtlinien lesen →")}</a></article>
-        <article class="ct-clause"><h3>{t("Advertising enquiries", "Werbeanfragen")}</h3><p>{t("Tell us briefly about your brand, campaign and intended audience. We can discuss suitable formats and availability by email or WhatsApp. No lengthy application is necessary.", "Beschreiben Sie kurz Ihre Marke, Kampagne und Zielgruppe. Geeignete Formate und Verfügbarkeit besprechen wir per E-Mail oder WhatsApp. Ein langes Bewerbungsformular ist nicht erforderlich.")}</p><a class="ct-address ct-advert-address" href={emailLink(advertisingAddress,advertisingSubject)}>{advertisingAddress}</a><div class="ct-advert-actions"><a class="ct-go" href={emailLink(advertisingAddress,advertisingSubject)}>{t("Email advertising ↗", "Werbeanfrage per E-Mail ↗")}</a><a class="ct-go ct-wa-action" href={advertisingWhatsappUrl} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="currentColor"><path d="M12.04 2a9.94 9.94 0 0 0-8.55 15.02L2 22l5.12-1.4A10 10 0 1 0 12.04 2Zm0 18.15c-1.5 0-2.97-.4-4.25-1.16l-.4-.23-3.04.83.81-2.96-.26-.42a8.1 8.1 0 1 1 7.14 3.94Zm4.48-6.03c-.24-.12-1.45-.72-1.67-.8-.23-.08-.39-.12-.55.12-.16.24-.63.8-.77.96-.14.17-.29.19-.53.07-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.43-1.34-1.67-.14-.24-.02-.37.11-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.41.08-.16.04-.3-.02-.42-.06-.12-.55-1.33-.75-1.82-.2-.47-.4-.41-.55-.42h-.47c-.16 0-.42.06-.65.3-.22.24-.85.83-.85 2.02 0 1.2.87 2.35.99 2.51.12.16 1.71 2.61 4.14 3.66.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.45-.59 1.65-1.16.2-.57.2-1.05.14-1.15-.06-.1-.22-.16-.47-.28Z"/></svg> WhatsApp ↗</a></div></article>
+        <article class="ct-clause"><h3>{t("Advertising enquiries", "Werbeanfragen")}</h3><p>{t("Tell us briefly about your brand, campaign and intended audience. We can discuss suitable formats and availability by email or WhatsApp. No lengthy application is necessary.", "Beschreiben Sie kurz Ihre Marke, Kampagne und Zielgruppe. Geeignete Formate und Verfügbarkeit besprechen wir per E-Mail oder WhatsApp. Ein langes Bewerbungsformular ist nicht erforderlich.")}</p><a class="ct-address ct-advert-address" href={emailLink(advertisingAddress,advertisingSubject)} data-astro-reload>{advertisingAddress}</a><div class="ct-advert-actions"><a class="ct-go" href={emailLink(advertisingAddress,advertisingSubject)} data-astro-reload>{t("Email advertising ↗", "Werbeanfrage per E-Mail ↗")}</a><button type="button" class="ct-copy-address" data-ct-copy={advertisingAddress} data-ct-done={t("Copied", "Kopiert")} data-ct-fail={t("Select address to copy", "Adresse zum Kopieren auswählen")}>{t("Copy address", "Adresse kopieren")}</button><a class="ct-go ct-wa-action" href={advertisingWhatsappUrl} target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="currentColor"><path d="M12.04 2a9.94 9.94 0 0 0-8.55 15.02L2 22l5.12-1.4A10 10 0 1 0 12.04 2Zm0 18.15c-1.5 0-2.97-.4-4.25-1.16l-.4-.23-3.04.83.81-2.96-.26-.42a8.1 8.1 0 1 1 7.14 3.94Zm4.48-6.03c-.24-.12-1.45-.72-1.67-.8-.23-.08-.39-.12-.55.12-.16.24-.63.8-.77.96-.14.17-.29.19-.53.07-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.43-1.34-1.67-.14-.24-.02-.37.11-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.41.08-.16.04-.3-.02-.42-.06-.12-.55-1.33-.75-1.82-.2-.47-.4-.41-.55-.42h-.47c-.16 0-.42.06-.65.3-.22.24-.85.83-.85 2.02 0 1.2.87 2.35.99 2.51.12.16 1.71 2.61 4.14 3.66.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.45-.59 1.65-1.16.2-.57.2-1.05.14-1.15-.06-.1-.22-.16-.47-.28Z"/></svg> WhatsApp ↗</a></div></article>
       </div>
     </section>
     <aside class="ct-panel ct-advert-reserved" aria-label={t("Reserved advertising space", "Reservierter Werbeplatz")}><span>{t("Advertising space", "Werbeplatz")}</span><small>{t("Reserved for future clearly identified advertising", "Reserviert für zukünftige klar gekennzeichnete Werbung")}</small></aside>
     <section id="stay-in-the-loop" class="ct-panel ct-bottom-panel ct-loop-panel" aria-labelledby="ct-loop-title">
       <header class="ct-section-head"><p class="ct-kicker">{t("CONNECT · LEARN · STAY INFORMED", "VERNETZEN · LERNEN · INFORMIERT BLEIBEN")}</p><div class="ct-section-intro"><h2 id="ct-loop-title">{t("Stay in the loop", "Auf dem Laufenden bleiben")}</h2><p>{t("Useful technology, without the noise. Find our latest updates, practical household technology tips, independent research and learning opportunities on our social channels. Follow the channels that suit you; no subscription on this page is required.", "Nützliche Technik ohne Ablenkung. Finden Sie aktuelle Informationen, praktische Techniktipps für den Haushalt, unabhängige Forschung und Lernmöglichkeiten auf unseren sozialen Kanälen. Folgen Sie den passenden Kanälen; ein Abonnement auf dieser Seite ist nicht erforderlich.")}</p></div></header>
       <div class="ct-loop-socials" aria-label={t("Social media links", "Links zu sozialen Medien")}>
-        {socialLinks.map(social => <a class:list={[{"ct-youtube": social.name === "YouTube"}]} href={social.url} target="_blank" rel="noopener noreferrer" aria-label={social.label} title={social.label}><img src={social.image} alt="" width="48" height="48" loading="lazy" decoding="async" /><span>{social.label}</span></a>)}
+        {socialLinks.map(social => <a class:list={[{"ct-youtube": social.name === "YouTube"}]} href={social.url} target="_blank" rel="noopener noreferrer" aria-label={social.label} title={social.label}><img src={social.image} alt="" width={social.name === "YouTube" ? 104 : 65} height={social.name === "YouTube" ? 104 : 65} loading="lazy" decoding="async" /><span>{social.label}</span></a>)}
       </div>
     </section>
   </main>
@@ -572,7 +575,7 @@ html:has(main.ct-contact-page) .ct-whatsapp-float:focus-visible {outline:2px sol
 html:has(main.ct-contact-page):has(.hb-menu-button[aria-expanded="true"]) .ct-whatsapp-float {display:none;}
 @media(min-width:900px) {
  html:has(main.ct-contact-page) .ct-whatsapp-float {left:calc(var(--onocra-sidebar-width,172px) + 10px);}
- #main-content.ct-contact-page .ct-crumb {padding-top:38px;}
+ #main-content.ct-contact-page .ct-crumb {padding-top:0;}
 }
 @media(max-width:899px) {
  #main-content.ct-contact-page.ct-gallery-style {padding-left:42px!important;padding-right:36px!important;}
@@ -592,15 +595,35 @@ html:has(main.ct-contact-page):has(.hb-menu-button[aria-expanded="true"]) .ct-wh
 #main-content.ct-contact-page .ct-advert-reserved span {font-weight:750;font-size:12px;letter-spacing:.12em;text-transform:uppercase;}
 #main-content.ct-contact-page .ct-advert-reserved small {font-size:12px;}
 #main-content.ct-contact-page .ct-loop-socials {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:16px;}
-#main-content.ct-contact-page .ct-loop-socials a {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:110px;padding:8px 4px;border:1px solid var(--ct-edge);border-radius:9px;color:var(--ct-ink);background:var(--ct-rise);box-shadow:var(--ct-bevel);font-size:12px;font-weight:700;text-align:center;text-decoration:none;overflow-wrap:anywhere;}
-#main-content.ct-contact-page .ct-loop-socials img {display:block;width:48px;height:48px;object-fit:contain;background:transparent;}
-#main-content.ct-contact-page .ct-loop-socials .ct-youtube img {width:76.8px;height:76.8px;max-width:100%;}
+#main-content.ct-contact-page .ct-loop-socials a {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:144px;padding:8px 4px;border:1px solid var(--ct-edge);border-radius:9px;color:var(--ct-ink);background:var(--ct-rise);box-shadow:var(--ct-bevel);font-size:15px;font-weight:700;text-align:center;text-decoration:none;overflow-wrap:anywhere;}
+#main-content.ct-contact-page .ct-loop-socials img {display:block;width:64.8px;height:64.8px;max-width:100%;object-fit:contain;background:transparent;}
+#main-content.ct-contact-page .ct-loop-socials .ct-youtube img {width:103.68px;height:103.68px;max-width:100%;}
 #main-content.ct-contact-page .ct-loop-socials a:is(:hover,:focus-visible) {border-color:var(--ct-gold);outline:2px solid var(--ct-gold);outline-offset:1px;}
 @media(max-width:700px) {
   #main-content.ct-contact-page .ct-advertising-grid {grid-template-columns:minmax(0,1fr);}
   #main-content.ct-contact-page .ct-loop-socials {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px;}
 }
 @media(prefers-reduced-motion:reduce) {html:has(main.ct-contact-page) .ct-whatsapp-float {transition:none;}}
+
+
+/* V2.5: reserve unused sidebar space and a header banner, without loading advertising. */
+html:has(main.ct-contact-page) .ct-sidebar-ad {display:none;}
+@media(min-width:900px) {
+ html:has(main.ct-contact-page) .onocra-sidebar .onocra-sidebar-extra {flex:1 0 auto;display:flex!important;flex-direction:column;min-height:0;width:100%;}
+ html:has(main.ct-contact-page) .onocra-sidebar .ct-contact-sidebar {display:flex;flex:1 0 auto;flex-direction:column;min-height:0;}
+ html:has(main.ct-contact-page) .ct-contact-sidebar > :not(.ct-sidebar-ad) {flex:0 0 auto;}
+ html:has(main.ct-contact-page) .ct-sidebar-ad {display:flex;flex:1 1 0;min-height:0;align-items:center;justify-content:center;overflow:hidden;border:1px dashed #aa9e81;border-radius:7px;margin:4px 0 0;color:#52645a;background:#ede8db;text-align:center;font:700 11px/1.3 var(--font-manrope,Arial,sans-serif);}
+ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(main.ct-contact-page) .ct-sidebar-ad {border-color:#526b60;color:#cbd7ca;background:#253a32;}
+ html:has(main.ct-contact-page) .ct-enquiry-menu[open] ~ .ct-sidebar-ad {flex-basis:0;}
+ #main-content.ct-contact-page .ct-top-ad {margin-left:44px;}
+}
+#main-content.ct-contact-page .ct-top-ad {display:flex;align-items:center;justify-content:center;min-height:76px;margin-bottom:10px;padding:8px;border:1px dashed var(--ct-edge);border-radius:8px;background:var(--ct-sheet);color:var(--ct-muted);font-size:11px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;}
+#main-content.ct-contact-page .ct-email-actions {grid-column:3;grid-row:3;display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:flex-end;min-width:0;}
+#main-content.ct-contact-page .ct-email-actions .ct-go {text-decoration:none;}
+#main-content.ct-contact-page .ct-copy-address {border:1px solid var(--ct-edge);border-radius:5px;background:var(--ct-surface);color:var(--ct-teal);padding:4px 6px;font:700 11px/1.3 var(--font-manrope,Arial,sans-serif);cursor:pointer;max-width:100%;white-space:normal;}
+#main-content.ct-contact-page .ct-mail-help {margin:7px 0 0;color:var(--ct-muted);font-size:12px;line-height:1.35;}
+#main-content.ct-contact-page .ct-address {user-select:text;}
+@media(max-width:560px){#main-content.ct-contact-page .ct-email-actions {grid-column:2/-1;grid-row:4;justify-content:flex-start;}}
 
 </style>
 <script is:inline data-astro-rerun>
@@ -648,6 +671,24 @@ html:has(main.ct-contact-page):has(.hb-menu-button[aria-expanded="true"]) .ct-wh
       nav.style.setProperty("display", "none", "important");
     });
   }
+  document.addEventListener("click", async event => {
+    const button = event.target instanceof Element ? event.target.closest("button[data-ct-copy]") : null;
+    if (!button || !document.querySelector("main.ct-contact-page")?.contains(button)) return;
+    const address = button.dataset.ctCopy;
+    if (!address) return;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(address);
+      button.textContent = button.dataset.ctDone;
+    } catch {
+      const text = button.closest(".ct-nav-card,.ct-clause")?.querySelector(".ct-address");
+      if (text) {
+        const range = document.createRange(); range.selectNodeContents(text);
+        const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range);
+      }
+      button.textContent = button.dataset.ctFail;
+    }
+  });
   window[key] = {sync};
   document.addEventListener("astro:before-swap", () => {
     restoreNav();
