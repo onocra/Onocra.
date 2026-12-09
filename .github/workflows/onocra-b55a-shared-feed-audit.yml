@@ -1,0 +1,190 @@
+name: ONOCRA - B55A Shared Feed Audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: onocra-b55a-readonly-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Inventory current consumers and export scoped evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'B55_SOURCE_AUDIT'
+          from pathlib import Path
+          import collections, hashlib, json, os, re, subprocess
+          root=Path.cwd(); out=Path(os.environ['RUNNER_TEMP'])/'b55-report'; out.mkdir(parents=True,exist_ok=True)
+          tracked=subprocess.check_output(['git','ls-files','-z','src'],text=True).split('\0')
+          files={p:root/p for p in tracked if p and Path(p).suffix in {'.astro','.ts','.tsx','.js','.jsx','.mjs','.json','.md','.mdx'} and (root/p).is_file()}
+          code={p for p in files if Path(p).suffix not in {'.json','.md','.mdx'}}
+          required=['src/lib/phoneGalleryFeedB54.ts','src/lib/phoneGallerySourcesB54.ts','src/pages/data/phones/gallery-feed.json.ts']
+          missing=[p for p in required if p not in files]
+          sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          (out/'checkout.json').write_text(json.dumps({'commit':sha,'missingB54':missing},indent=2)+'\n')
+          if missing: raise SystemExit('B54 is not published on this checkout: '+', '.join(missing))
+          # Audit only source tracked in Git. Do not export secrets, environment or unrelated assets.
+          route_re=re.compile(r'(^|/)(phones?|compare|comparison|reviews?|choose|verdict|gallery)(/|[.\-])',re.I)
+          route_seeds=sorted(p for p in code if p.startswith('src/pages/') and route_re.search(p))
+          # Also capture source routes mentioning phone-specific dependencies even when their names differ.
+          markers=re.compile(r'phoneGallery(?:Feed|Sources)B54|gallery-feed\.json|b44Pricing|b44VerdictPricing|reviewFlow|scoreAssessmentB52|phoneBenchmarkEvidenceB53|qualitativePhoneVerdict|independentReviewB50|phoneCatalogueB48|PhonesGalleryV2|appleRegionalData|samsungEvidenceBridge|/phones/(?:reviews|compare|choose)|/data/phones/',re.I)
+          for p in sorted(code):
+              if p.startswith('src/pages/') and p not in route_seeds and markers.search(files[p].read_text(errors='replace')): route_seeds.append(p)
+          route_seeds=sorted(set(route_seeds))
+          # Scoped components and APIs are included even if routes use non-static loaders.
+          component_seeds=sorted(p for p in code if p.startswith(('src/components/','src/lib/','src/utils/')) and markers.search(files[p].read_text(errors='replace')))
+          imports=re.compile(r'''(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']([^"'\n]+)["']''')
+          urls=re.compile(r'''["'`]((?:/|https?://)[^"'`\n\s]*(?:/phones|/compare|/reviews|/choose|gallery-feed)[^"'`\n\s]*)["'`]''',re.I)
+          patterns={'B54 feed':r'phoneGallery(?:Feed|Sources)B54|gallery-feed\.json|buildPhoneGalleryFeedB54','Legacy B44 pricing':r'\b(?:getB44\w*|b44\w*|B44_GALLERY_PRICE_FEED)\b','Legacy direct catalogue':r'\b(?:devices|appleRegionalData|samsungField|phoneCatalogueB48)\b','B52 scoring':r'\b(?:scoreAssessmentB52|b52\w+)\b','B53 measurements':r'\b(?:phoneBenchmarkEvidenceB53|b53\w+)\b','Independent reviews':r'\b(?:independentReviewB50|qualitativePhoneVerdict\w*|reviewsForModel|b50ReviewFor|b51ReviewTopics)\b','Network or state':r'\b(?:fetch\s*\(|localStorage|sessionStorage|URLSearchParams|import\.meta\.glob)\b|\bfetch\s*\('}
+          compiled={k:re.compile(v,re.I) for k,v in patterns.items()}
+          def resolve(p,s):
+              if s.startswith('.'):
+                  base=os.path.normpath(str(Path(p).parent/s))
+              elif s.startswith(('@/','~/')): base='src/'+s[2:]
+              elif s.startswith('src/'): base=s
+              elif s.startswith('/src/'): base=s[1:]
+              else: return None
+              candidates=[base]+[base+x for x in ['.ts','.tsx','.js','.jsx','.astro','.json','.mjs']]+[base+'/index'+x for x in ['.ts','.tsx','.js','.astro','.json']]
+              return next((c for c in candidates if c in files),None)
+          seen=set(); queue=collections.deque(sorted(set(route_seeds+component_seeds+required))); graph={}; hits=[]; unresolved=[]
+          while queue:
+              p=queue.popleft()
+              if p in seen: continue
+              seen.add(p)
+              if p not in code: continue
+              content=files[p].read_text(errors='replace'); edges=[]
+              for m in imports.finditer(content):
+                  s=m.group(1); target=resolve(p,s)
+                  if target: edges.append(target); queue.append(target)
+                  elif s.startswith(('.','@/','~/','src/','/src/')): unresolved.append({'file':p,'line':content.count('\n',0,m.start())+1,'import':s})
+              graph[p]=sorted(set(edges))
+              for i,line in enumerate(content.splitlines(),1):
+                  for k,pattern in compiled.items():
+                      if pattern.search(line): hits.append({'file':p,'line':i,'kind':k,'excerpt':line.strip()[:360]})
+              for m in urls.finditer(content): hits.append({'file':p,'line':content.count('\n',0,m.start())+1,'kind':'Route/URL reference','excerpt':m.group(1)[:360]})
+          def closure(p):
+              visited=set(); q=[p]
+              while q:
+                  x=q.pop()
+                  if x in visited: continue
+                  visited.add(x); q.extend(graph.get(x,[]))
+              return visited
+          byfile=collections.defaultdict(set)
+          for h in hits: byfile[h['file']].add(h['kind'])
+          route_rows=[]
+          for p in route_seeds:
+              dep=closure(p); kinds=set().union(*(byfile[x] for x in dep))
+              direct=byfile[p]
+              route_rows.append({'file':p,'dependencyCount':len(dep)-1,'directSignals':sorted(direct),'transitiveSignals':sorted(kinds),'feedDependency':bool(set(required)&dep or 'B54 feed' in kinds),'legacyPricingSignal':'Legacy B44 pricing' in kinds,'legacyCatalogueSignal':'Legacy direct catalogue' in kinds})
+          # The source snapshot is limited to discovered application code and imported source JSON.
+          # Exclude generic large/unrelated JSON, media, and any secret-like file names.
+          snapshot=out/'source'; manifest=[]
+          for p in sorted(seen):
+              f=files[p]; b=f.read_bytes(); entry={'path':p,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+              if re.search(r'(^|/)(?:\.env[^/]*|[^/]*(?:secret|credential|private[-_]?key)[^/]*)($|/)',p,re.I): entry['exported']=False; entry['reason']='sensitive filename'
+              elif len(b)>5_000_000: entry['exported']=False; entry['reason']='size limit'
+              else:
+                  dest=snapshot/p; dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(b); entry['exported']=True
+              manifest.append(entry)
+          report={'commit':sha,'routeCount':len(route_rows),'sourceFiles':len(seen),'routes':route_rows,'dependencies':graph,'unresolvedRelativeImports':unresolved,'signals':hits,'limitations':['Text-based discovery is not a runtime proof. Comments and unused imports may match. Dynamic imports, aliases and client-side loaders need manual reconciliation.','A transitive B54 dependency is not evidence that a page consumes every field from B54.','B44/B52/B53 references may be legitimate evidence gates; do not remove solely because they match.']}
+          (out/'source-audit.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
+          (out/'source-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          lines=['# B55A source audit','',f'Checkout: `{sha}`',f'Phone-related route files: {len(route_rows)}',f'Source/dependency files: {len(seen)}','', '| Route source | B54 signal | B44 signal | Catalogue signal |','|---|---|---|---|']
+          for r in route_rows: lines.append(f"| `{r['file']}` | {'Yes' if r['feedDependency'] else 'No'} | {'Yes' if r['legacyPricingSignal'] else 'No'} | {'Yes' if r['legacyCatalogueSignal'] else 'No'} |")
+          lines+=['','Signals are candidates for review, not pass/fail integration tests. No application source was changed.','See source-audit.json for exact file/line matches and source-manifest.json for hashes.']
+          (out/'summary.md').write_text('\n'.join(lines)+'\n'); print('\n'.join(lines))
+          if not route_rows: raise SystemExit('No phone routes found; check repository layout.')
+          B55_SOURCE_AUDIT
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.1
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build current main without integration changes
+        run: pnpm run build
+      - name: Audit generated B54 feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/b55-feed-audit.mjs" <<'B55_FEED_AUDIT'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import path from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          const out=path.join(process.env.RUNNER_TEMP,'b55-report');
+          const c=await import(pathToFileURL(path.resolve('src/lib/phoneGalleryFeedB54.ts')));
+          const candidates=['dist/data/phones/gallery-feed.json','dist/client/data/phones/gallery-feed.json'];
+          const file=candidates.find(p=>fs.existsSync(p)&&fs.statSync(p).isFile());
+          assert(file,'Published B54 endpoint missing in build output');
+          const feed=JSON.parse(fs.readFileSync(file,'utf8'));
+          assert.equal(feed.schema,c.B54_SCHEMA); assert(c.b54Day(feed.asOf));
+          assert.deepEqual(feed.markets,c.B54_MARKETS); assert.deepEqual(feed.brands,c.B54_BRANDS);
+          assert(Array.isArray(feed.models)&&feed.models.length>0);assert.equal(new Set(feed.models.map(d=>d.id)).size,feed.models.length);
+          const counts={models:feed.models.length,modelMarkets:0,brands:{},markets:{},measurementModels:0,measurements:0,imagesPending:0};
+          for(const m of c.B54_MARKETS) counts.markets[m]={models:0,withLocalPrice:0,priceReferences:0,convertedReferences:0,purchaseCandidates:0,withReviews:0,sourceLinkedSpecs:0};
+          const warnings=[];
+          for(const d of feed.models){
+           assert(d.id&&d.name&&c.B54_BRANDS.includes(d.brand)); counts.brands[d.brand]=(counts.brands[d.brand]||0)+1;
+           assert.equal(d.conditionTrack,c.b54Track(d.year,feed.asOf));
+           assert.deepEqual(Object.keys(d.regions).sort(),[...c.B54_MARKETS].sort());
+           assert.equal(d.scoring.gl,null);assert.equal(d.scoring.vm,null);assert.equal(d.scoring.overall,null);
+           if(d.images.status==='pending-gal-alignment')counts.imagesPending++;
+           if(d.measurements){assert.equal(d.measurements.scoreApproved,false);counts.measurementModels++;counts.measurements+=Object.keys(d.measurements.observations).length;}
+           for(const m of c.B54_MARKETS){const r=d.regions[m],s=counts.markets[m];counts.modelMarkets++;s.models++;
+            assert.equal(r.currency,c.B54_CURRENCIES[m]);
+            for(const v of Object.values(r.specifications)){if(v!==null){assert(c.b54Https(v.sourceUrl));assert.equal(v.scoreApproved,false);s.sourceLinkedSpecs++;}}
+            for(const p of r.priceReferences){assert(c.b54PriceIsUsable(p,m,d.year,feed.asOf));assert.equal(p.purchaseUrl,null);s.priceReferences++;if(p.kind==='overseas-converted')s.convertedReferences++;}
+            if(r.priceReferences.some(p=>p.kind!=='overseas-converted'))s.withLocalPrice++;
+            for(const p of r.purchaseCandidates){assert(c.b54PriceIsUsable(p,m,d.year,feed.asOf));assert.equal(p.sourceMarket,m);assert.notEqual(p.kind,'overseas-converted');assert(c.b54Https(p.purchaseUrl));s.purchaseCandidates++;}
+            for(const review of r.independentReviews){assert.equal(review.scoreApproved,false);assert(c.b54Https(review.sourceUrl));}
+            if(r.independentReviews.length)s.withReviews++;
+           }
+          }
+          if(counts.models!==147)warnings.push('Catalogue differs from original B54 baseline (147); reconcile before migration.');
+          if(counts.measurementModels!==48||counts.measurements!==142)warnings.push('B53 coverage differs from baseline; reconcile before migration.');
+          for(const [m,s] of Object.entries(counts.markets))if(!s.priceReferences)warnings.push('No fresh price references in '+m+'; refresh source, do not invent prices.');
+          const report={asOf:feed.asOf,schema:feed.schema,sourceReleases:feed.sourceReleases,counts,warnings};
+          fs.writeFileSync(path.join(out,'feed-audit.json'),JSON.stringify(report,null,2)+'\n');
+          fs.copyFileSync(file,path.join(out,'gallery-feed.json'));
+          console.log(JSON.stringify(report,null,2));
+          B55_FEED_AUDIT
+          node --experimental-strip-types "$RUNNER_TEMP/b55-feed-audit.mjs"
+      - name: Confirm application sources unchanged
+        if: always()
+        shell: bash
+        run: |
+          git diff --exit-code -- src public
+          git diff --cached --exit-code -- src public
+      - name: Show audit summary
+        if: always()
+        shell: bash
+        run: |
+          if test -f "$RUNNER_TEMP/b55-report/summary.md"; then
+            cat "$RUNNER_TEMP/b55-report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if test -f "$RUNNER_TEMP/b55-report/feed-audit.json"; then
+            printf '\n### Built feed inventory\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/b55-report/feed-audit.json" >> "$GITHUB_STEP_SUMMARY"
+            printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B55A-shared-feed-audit
+          path: ${{ runner.temp }}/b55-report
+          if-no-files-found: warn
+          retention-days: 7
