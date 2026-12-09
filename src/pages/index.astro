@@ -4,6 +4,8 @@ import Layout from "@/layouts/Layout.astro";
 import HomeHeader from "@/components/HomeHeader.astro";
 import Footer from "@/components/Footer.astro";
 import config from "@/config";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 
 const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
 const homePath = getRelativeLocaleUrl(locale, "");
@@ -15,6 +17,21 @@ const safetyPath = getRelativeLocaleUrl(locale, "safety");
 const philosophyPath = getRelativeLocaleUrl(locale, "philosophy");
 const guidesPath = getRelativeLocaleUrl(locale, "guides");
 const digitalParentingPath = getRelativeLocaleUrl(locale, "digital-parenting/");
+// V43A: prefer the new green artwork, including its original download filename.
+// Also support the previous filename when the image was replaced in place.
+const promiseHeroCandidates = [
+  "/homepage/circuitry_to_cosy_home_connection.png",
+  "/homepage/circuitry_to_cosy_home_connection.png.onocra-optimized.webp",
+  "/homepage/circuitry_to_cosy_home_connection.onocra-optimized.webp",
+  "/homepage/from_circuitry_to_cosy_home.png",
+  "/homepage/from_circuitry_to_cosy_home.png.onocra-optimized.webp",
+  "/homepage/from_circuitry_to_cosy_home.onocra-optimized.webp",
+];
+const promiseHeroPath = promiseHeroCandidates.find(path =>
+  existsSync(resolve(process.cwd(), "public", "." + path))
+);
+if (!promiseHeroPath) console.warn("ONOCRA V43A: Promise hero image not found in public/homepage.");
+const promiseHeroSrc = (promiseHeroPath ?? promiseHeroCandidates[0]) + "?v=43a";
 // Leave blank until the applicant training portal has a confirmed public HTTPS URL.
 const applicantTrainingUrl: string = "";
 ---
@@ -52,9 +69,9 @@ const applicantTrainingUrl: string = "";
             <em class="op43-promise">Promise</em>
           </div>
           <img
-            src="/homepage/from_circuitry_to_cosy_home.png"
+            src={promiseHeroSrc}
             alt="Complex technology passes through a clear glass panel into a warm and peaceful home."
-            class="onocra-welcome-hero-image block w-full"
+            class="op43-artwork"
             width="1672"
             height="941"
             loading="eager"
@@ -9809,7 +9826,7 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])
   min-height: 0 !important;
   max-height: none !important;
   aspect-ratio: auto !important;
-  background: #f8eddd !important;
+  background: #ecf7e7 !important;
 }
 /* Keep the approved warm artwork and lettering colours in both site themes. */
 #main-content.onocra-home-wifi-parity > section:first-of-type .onocra-promise-v43::after,
@@ -9817,8 +9834,14 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])
   content: none !important;
   display: none !important;
 }
-#main-content.onocra-home-wifi-parity > section:first-of-type .onocra-promise-v43 > .onocra-welcome-hero-image {
+#main-content.onocra-home-wifi-parity > section:first-of-type .onocra-promise-v43 > .op43-artwork {
+  position: relative !important;
+  z-index: 1 !important;
   display: block !important;
+  max-width: 100% !important;
+  aspect-ratio: 1672 / 941;
+  clip-path: none !important;
+  mix-blend-mode: normal !important;
   width: 100% !important;
   height: auto !important;
   max-height: none !important;
