@@ -28,6 +28,10 @@ import { appleRegionalData } from "@/data/appleRegionalData";
     b44StorageLabel, b44VerdictMoney } from "../../../../lib/b44VerdictPricing";
   // ONOCRA_B52_SCORING_VALIDATION — evidence ledger and scoring validation; no new ratings.
   import { B52_JOURNEY_WEIGHTS, b52ReviewedPair, b52CategoryScore, b52Total, b52PriorityEvidence, b52ApprovedVerdict, b52CompositeScore, type B52Context } from "../../../../lib/scoreAssessmentB52";
+  // ONOCRA_B53_MEASUREMENTS — research observations, not score inputs.
+  import b53Ledger from "../../../../data/phones/phoneBenchmarkEvidenceB53.json";
+  import { b53Index, renderB53Measurements } from "../../../../lib/phoneBenchmarkEvidenceB53";
+  const b53Evidence=b53Index(b53Ledger);
   // ONOCRA_B51_VERDICT_VALIDATION — qualitative guidance only.
   import { reviewsForModel } from "../../../../lib/qualitativePhoneVerdict";
   import { qualitativePhoneVerdictB51, b51ManufacturerField, renderB51ReviewContext, renderB51PriorityContext } from "../../../../lib/qualitativePhoneVerdictB51";
@@ -858,6 +862,7 @@ import { appleRegionalData } from "@/data/appleRegionalData";
       </div>
       </div>
       ${gl7Glance(primary,other)}
+      ${renderB53Measurements(b53Evidence,primary,other,state.region,b30Text,b53Ledger.checkedOn)}
       <section class="gl8-six" aria-label="Six assessment areas">
         <div class="gl8-subheading"><strong>Six GL assessment areas</strong><small>Select any category to see its numbered evidence</small></div>
         <div class="gl8-six-grid">${GL6.map((c,i)=>gl8CategoryCard(primary,other,c,i,index)).join('')}</div>
@@ -2964,4 +2969,17 @@ import { appleRegionalData } from "@/data/appleRegionalData";
   #verdict .tp-article ul { list-style:disc;margin:.4rem 0;padding-left:1.25rem; }
   html[data-theme="dark"] #verdict .b32-verdict-evidence>section,html.dark #verdict .b32-verdict-evidence>section,html[data-onocra-appearance="darker"] #verdict .b32-verdict-evidence>section { background:#253d36;color:#f0f4e9; }
   @media(max-width:920px){#verdict .b32-verdict-evidence{grid-template-columns:1fr}}
+</style>
+
+<style is:global>
+  /* ONOCRA B53 only: independent measurement details within the existing GL panel. */
+  .b53-panel { margin:0.75rem 0; padding:0.75rem; border:1px solid rgba(128,128,128,.36); border-radius:10px; min-width:0; }
+  .b53-panel>summary { cursor:pointer; font-weight:700; overflow-wrap:anywhere; }
+  .b53-panel>p { font-size:.82rem; line-height:1.5; margin:.65rem 0; overflow-wrap:anywhere; }
+  .b53-metric { border-top:1px solid rgba(128,128,128,.26); padding:.65rem 0; min-width:0; overflow-wrap:anywhere; }
+  .b53-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin-top:.35rem; }
+  .b53-observation { display:flex; flex-direction:column; gap:.2rem; min-width:0; font-size:.82rem; }
+  .b53-observation small { opacity:.8; overflow-wrap:anywhere; }
+  .b53-observation a { text-decoration:underline; overflow-wrap:anywhere; }
+  @media(max-width:540px) { .b53-pair { grid-template-columns:minmax(0,1fr); } }
 </style>
