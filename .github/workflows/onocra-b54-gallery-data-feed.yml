@@ -1,0 +1,348 @@
+name: ONOCRA - B54 Central Gallery Data Feed
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Commit only the new B54 feed files after tests and build (unchecked = preview)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: onocra-b54-gallery-feed-main
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage new feed only (GAL and comparison UI remain untouched)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/b54/report" "$RUNNER_TEMP/b54/assets"
+          cat > "$RUNNER_TEMP/b54/assets/phoneGalleryFeedB54.ts" <<'B54_PHONEGALLERYFEEDB54_TS'
+          // ONOCRA B54 — shared public data contract. No independent price database or scores.
+          export const B54_SCHEMA = 'ONOCRA-PHONE-GALLERY-FEED-V1' as const;
+          export const B54_BRANDS = ['Apple','Samsung','Google','Motorola','Nothing','Xiaomi'] as const;
+          export const B54_MARKETS = ['US','UK','DE'] as const;
+          export type B54Market = typeof B54_MARKETS[number];
+          export const B54_CURRENCIES = {US:'USD',UK:'GBP',DE:'EUR'} as const;
+          export function b54Day(v:unknown):v is string {
+            return typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v+'T00:00:00Z')) && new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
+          }
+          export function b54Https(v:unknown):string|null {
+            if(typeof v!=='string')return null;
+            try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port?u.href:null;}catch{return null;}
+          }
+          export type B54Price = {
+            market:B54Market; currency:string; sourceMarket:string; kind:string; track:string; amount:number;
+            storageGB:number; ramGB:number|null; seller:string; sourceUrl:string; purchaseUrl:string|null;
+            observedOn:string; checkedOn:string; validThrough:string; grade:string|null; battery:string|null;
+            warranty:string|null; modelCode:string|null; originalAmount:number|null; originalCurrency:string|null;
+            fxDate:string|null; fxSource:string|null; conditional:true;
+          };
+          const str=(x:unknown):string|null=>typeof x==='string'&&x.trim()?x:null;
+          const num=(x:unknown):number|null=>typeof x==='number'&&Number.isFinite(x)&&x>0?x:null;
+          const integer=(x:unknown):number|null=>typeof x==='number'&&Number.isInteger(x)&&x>0?x:null;
+          export function b54Track(year:number,day:string):'new'|'refurbished' {return year>=Number(day.slice(0,4))-1?'new':'refurbished';}
+          // Recheck at consumption time, not only when a static feed was built.
+          export function b54PriceIsUsable(row:B54Price, market:B54Market, year:number, day:string):boolean {
+            if(!b54Day(day)||!Number.isInteger(year)||year>Number(day.slice(0,4))||row.market!==market||row.currency!==B54_CURRENCIES[market]||row.conditional!==true||row.track!==b54Track(year,day)||!num(row.amount)||!integer(row.storageGB)||!b54Https(row.sourceUrl)||!str(row.seller))return false;
+            if(!b54Day(row.observedOn)||!b54Day(row.checkedOn)||!b54Day(row.validThrough)||row.observedOn>row.checkedOn||row.checkedOn>day||day>row.validThrough)return false;
+            if(row.purchaseUrl!==null&&!b54Https(row.purchaseUrl))return false;
+            if(row.kind==='manufacturer-new')return row.track==='new'&&row.sourceMarket===market;
+            if(row.kind==='local-single-source')return row.track==='refurbished'&&row.sourceMarket===market;
+            if(row.kind==='overseas-converted')return row.track==='refurbished'&&row.sourceMarket!==market&&B54_MARKETS.includes(row.sourceMarket as B54Market)&&row.purchaseUrl===null&&!!num(row.originalAmount)&&row.originalCurrency===B54_CURRENCIES[row.sourceMarket as B54Market]&&b54Day(row.fxDate)&&row.fxDate<=day&&!!b54Https(row.fxSource);
+            return false;
+          }
+          // B44's own source/qualification gate is required before calling this projection.
+          // Separate storage-level reference and exact-configuration purchase rows; do not infer RAM.
+          export function b54PriceProjection(raw:Record<string,unknown>,market:B54Market,year:number,day:string,allowPurchase:boolean):B54Price|null {
+            const kind=str(raw.kind)??'';
+            const row:B54Price={market:raw.market as B54Market,currency:str(raw.currency)??'',sourceMarket:str(raw.sourceMarket)??'',kind,track:str(raw.track)??'',amount:num(raw.amount)??0,storageGB:integer(raw.storageGB)??0,ramGB:integer(raw.ramGB),seller:str(raw.seller)??'',sourceUrl:b54Https(raw.sourceUrl)??'',purchaseUrl:allowPurchase&&kind!=='overseas-converted'&&raw.sourceMarket===market?b54Https(raw.purchaseUrl):null,observedOn:str(raw.observedOn)??'',checkedOn:str(raw.checkedOn)??'',validThrough:str(raw.validThrough)??'',grade:str(raw.grade),battery:str(raw.battery),warranty:str(raw.warranty),modelCode:str(raw.modelCode),originalAmount:num(raw.originalAmount),originalCurrency:str(raw.originalCurrency),fxDate:str(raw.fxDate),fxSource:b54Https(raw.fxSource),conditional:true};
+            return b54PriceIsUsable(row,market,year,day)?row:null;
+          }
+          export function b54ImageCandidate(v:unknown,brand:string):string|null {
+            if(typeof v!=='string'||!B54_BRANDS.includes(brand as typeof B54_BRANDS[number]))return null;
+            const prefix='/phones/'+brand.toLowerCase()+'/';
+            if(!v.startsWith(prefix))return null;
+            const file=v.slice(prefix.length);
+            return /^[A-Za-z0-9][A-Za-z0-9_.-]*\.(png|jpe?g|webp|avif)$/i.test(file)&&!file.includes('..')?v:null;
+          }
+          export type B54Identity={id:string;brand:string;name:string;year:number;category:string;catalogueRole?:string};
+          export function b54Catalogue<T extends B54Identity>(devices:readonly T[],day:string):T[] {
+            if(!b54Day(day))throw new Error('Invalid feed date');
+            const models=devices.filter(d=>d.category==='phones'&&B54_BRANDS.includes(d.brand as typeof B54_BRANDS[number])&&!!d.id&&!!d.name&&Number.isInteger(d.year)&&d.year>=2000&&d.year<=Number(day.slice(0,4))&&!/forecast|rumou?r|unreleased/i.test(d.catalogueRole??''));
+            if(new Set(models.map(d=>d.id)).size!==models.length)throw new Error('Duplicate phone identity in B54 source');
+            return models.sort((a,b)=>b.year-a.year||a.name.localeCompare(b.name,'en',{numeric:true})||a.id.localeCompare(b.id));
+          }
+          B54_PHONEGALLERYFEEDB54_TS
+          cat > "$RUNNER_TEMP/b54/assets/phoneGallerySourcesB54.ts" <<'B54_PHONEGALLERYSOURCESB54_TS'
+          // ONOCRA B54 — server-side Gallery feed adapter. Source modules remain authoritative.
+          import { devices, type Device } from '../data/devices';
+          import { appleRegionalData } from '../data/appleRegionalData';
+          import { samsungField } from './samsungEvidenceBridge';
+          import { B44_RELEASE,B44_LAST_CHECKED,b44Today,b44TrackFor,getB44PriceRows,getB44ConfigurationRows,getB44StorageOptions,isB44PriceFresh,type B44PriceRow } from './b44Pricing';
+          import { b50ReviewFor } from './independentReviewB50';
+          import { reviewsForModel } from './qualitativePhoneVerdict';
+          import { b51ReviewTopics } from './qualitativePhoneVerdictB51';
+          import ledger from '../data/phones/phoneBenchmarkEvidenceB53.json';
+          import { B53_METHODS,b53Validate,b53Index,b53For } from './phoneBenchmarkEvidenceB53';
+          import { B54_SCHEMA,B54_BRANDS,B54_MARKETS,B54_CURRENCIES,b54Catalogue,b54Day,b54Https,b54ImageCandidate,b54PriceProjection,b54PriceIsUsable,type B54Price,type B54Market } from './phoneGalleryFeedB54';
+          const domains:Record<string,string[]>={Apple:['apple.com'],Samsung:['samsung.com'],Google:['google.com'],Motorola:['motorola.com','motorolanews.com'],Nothing:['nothing.tech','nothing.community'],Xiaomi:['mi.com','xiaomi.com']};
+          const fields=['chipset','display','refresh','ram','storage','cameras','battery','charging','network','software','support','security','connectivity','ipRating','brightness','zoom','dimensions'] as const;
+          function manufacturerURL(v:unknown,brand:string){const url=b54Https(v);if(!url)return null;const host=new URL(url).hostname;return domains[brand]?.some(d=>host===d||host.endsWith('.'+d))?url:null;}
+          const validValue=(x:unknown):x is string=>typeof x==='string'&&!!x.trim()&&!/^(not verified|not documented|unknown|n\/a|unavailable|—)$/i.test(x.trim());
+          function spec(d:Device,market:B54Market,key:string,day:string){
+            const descriptive=(value:unknown,source:unknown,scope:unknown,checkedAt:unknown)=>{
+              const url=manufacturerURL(source,d.brand);
+              if(!validValue(value)||!url||(checkedAt!==undefined&&checkedAt!==null&&(!b54Day(checkedAt)||checkedAt>day)))return null;
+              return {value,sourceUrl:url,scope:typeof scope==='string'&&scope.trim()?scope:'Manufacturer description; check local configuration',checkedAt:b54Day(checkedAt)?checkedAt:null,localSkuConfirmed:false,scoreApproved:false};
+            };
+            if(d.brand==='Samsung'){
+              const r=samsungField(d.id,key,market)??samsungField(d.id,key);
+              return r?descriptive(r.value,r.source,r.scope,undefined):null;
+            }
+            if(d.brand==='Apple'){
+              const a=appleRegionalData[d.id],local=a?.regions?.[market];
+              for(const e of [(local?.specifications as Record<string,any>|undefined)?.[key],key==='network'?local?.network:undefined,(a?.common as Record<string,any>|undefined)?.[key]]){
+                if(e?.publicationApproved!==true)continue;
+                const x=descriptive(e.value,e.source,e.scope,e.checkedAt);if(x)return x;
+              }
+            }
+            for(const r of [(d.regionalSpecs?.[market] as Record<string,Device['specs']['ram']>|undefined)?.[key],(d.specs as Record<string,Device['specs']['ram']>)[key]]){
+              if(r?.publicationApproved!==true||r.kind!=='manufacturer'||r.researchOnly)continue;
+              const x=descriptive(r.value,r.source,r.sourceScope,r.checkedAt);if(x)return x;
+            }
+            return null;
+          }
+          function priceRows(rows:readonly B44PriceRow[],market:B54Market,d:Device,day:string,purchase:boolean):B54Price[]{
+            return rows.filter(r=>isB44PriceFresh(r,day)).flatMap(r=>{
+              const raw=r as unknown as Record<string,unknown>;
+              if(raw.modelId!==undefined&&raw.modelId!==d.id)throw new Error('B44 model identity mismatch: '+d.id);
+              const row=b54PriceProjection(raw,market,d.year,day,purchase);
+              if(!row)throw new Error('B54 fresh B44 reference failed feed validation: '+d.id+' / '+market+' / '+r.kind);
+              if(purchase&&!row.purchaseUrl)return [];
+              return [row];
+            });
+          }
+          function independent(d:Device,market:B54Market,day:string){
+            const newer=b50ReviewFor(d);
+            if(newer&&newer.reviewDateCheckedOn<=day&&newer.findingCheckedOn<=day){
+              const topics=b51ReviewTopics(newer);
+              return [{publisher:newer.publisher,sourceUrl:newer.sourceUrl,date:newer.reviewDate,dateType:newer.reviewDateType,checkedOn:newer.findingCheckedOn,scope:'Reviewed variant; not a regional SKU guarantee',positive:[{en:newer.positive,de:newer.positiveDe,priorities:topics.positive}],limitations:[{en:newer.limitation,de:newer.limitationDe,priorities:topics.limitation}],scoreApproved:false}];
+            }
+            if(d.brand!=='Apple'&&d.brand!=='Samsung')return [];
+            return reviewsForModel(d.id,market).filter(r=>b54Day(r.publishedOn)&&b54Day(r.checkedOn)&&r.publishedOn<=r.checkedOn&&r.checkedOn<=day&&!!b54Https(r.articleUrl)).map(r=>({publisher:r.publisher,sourceUrl:r.articleUrl,date:r.publishedOn,dateType:'published',checkedOn:r.checkedOn,scope:'Reviewed variant; not a regional SKU guarantee',positive:r.findings.filter(f=>f.direction==='positive').map(f=>({en:f.finding,de:(f as {findingDe?:string}).findingDe??null,priorities:f.priorities??[]})),limitations:r.findings.filter(f=>f.direction==='negative'||f.direction==='mixed').map(f=>({en:f.finding,de:(f as {findingDe?:string}).findingDe??null,priorities:f.priorities??[]})),scoreApproved:false}));
+          }
+          export function buildPhoneGalleryFeedB54(day=b44Today()){
+            if(!b54Day(day))throw new Error('Invalid B54 as-of date');
+            if(!b53Validate(ledger)||ledger.checkedOn>day)throw new Error('B53 evidence ledger invalid or future-dated');
+            const catalogue=b54Catalogue(devices,day),index=b53Index(ledger);
+            for(const item of ledger.models){const d=catalogue.find(x=>x.id===item.modelId);if(!d||d.brand!==item.brand)throw new Error('B53 identity mismatch: '+item.modelId);}
+            const models=catalogue.map(d=>{
+              const measured=b53For(index,d);
+              const track=b44TrackFor(d.year,day);
+              const regions=Object.fromEntries(B54_MARKETS.map(market=>{
+                const selection={modelId:d.id,brand:d.brand,releaseYear:d.year,market};
+                const references=priceRows(getB44PriceRows(selection,day),market,d,day,false);
+                const purchaseCandidates=priceRows(getB44ConfigurationRows(selection,day),market,d,day,true);
+                // The fresh gate can legitimately leave a region with no price. No fallback price is invented.
+                const storageOptions=getB44StorageOptions(selection,day);
+                return [market,{currency:B54_CURRENCIES[market],specifications:Object.fromEntries(fields.map(key=>[key,spec(d,market,key,day)])),storageOptionsGB:[...new Set(storageOptions)].filter(n=>Number.isInteger(n)&&n>0).sort((a,b)=>a-b),priceReferences:references,purchaseCandidates,independentReviews:independent(d,market,day)}];
+              }));
+              return {id:d.id,brand:d.brand,name:d.name,year:d.year,family:d.family??null,identitySource:manufacturerURL(d.identitySource,d.brand),conditionTrack:track,regions,
+                images:{status:'pending-gal-alignment',catalogueCandidate:b54ImageCandidate(d.image,d.brand),approvedPaths:[] as string[]},
+                measurements:measured?{publisher:ledger.sourcePublisher,checkedOn:ledger.checkedOn,scope:ledger.scope,scoreApproved:false,testedCatalogueName:measured.catalogueName,observations:measured.measurements}:null,
+                scoring:{gl:null,vm:null,overall:null,status:'not-provided-by-gallery-feed'}};
+            });
+            // No page markup, scores, raw private datasets, or separate persisted price copy.
+            return {schema:B54_SCHEMA,asOf:day,sourceReleases:{price:B44_RELEASE,priceLastChecked:B44_LAST_CHECKED,reviews:'B50/B51',measurements:'B53'},brands:B54_BRANDS,markets:B54_MARKETS,measurementMethods:B53_METHODS,policy:{prices:'Conditional dated references; recheck at use time. Overseas estimates are comparison-only.',images:'GAL alignment pending; candidate paths are not approved images.',scores:'Separate B52 evidence gates; null is not zero.',reviews:'Attributed independent observations only; local SKU not guaranteed.'},models};
+          }
+          export {b54PriceIsUsable};
+          export type PhoneGalleryFeedB54=ReturnType<typeof buildPhoneGalleryFeedB54>;
+          B54_PHONEGALLERYSOURCESB54_TS
+          cat > "$RUNNER_TEMP/b54/assets/gallery-feed.json.ts" <<'B54_GALLERY_FEED_JSON_TS'
+          import type { APIRoute } from 'astro';
+          import { buildPhoneGalleryFeedB54 } from '../../../lib/phoneGallerySourcesB54';
+          // Public structured feed; build from the authoritative modules at every deployment.
+          export const prerender = true;
+          export const GET:APIRoute=()=>new Response(JSON.stringify(buildPhoneGalleryFeedB54()),{headers:{'Content-Type':'application/json; charset=utf-8'}});
+          B54_GALLERY_FEED_JSON_TS
+          cat > "$RUNNER_TEMP/b54/assets/test-core.mjs" <<'B54_TEST_CORE_MJS'
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          import path from 'node:path';
+          const c=await import(pathToFileURL(path.resolve(process.argv[2])));
+          const day='2026-12-09';
+          const base={market:'US',currency:'USD',sourceMarket:'US',kind:'manufacturer-new',track:'new',amount:699,storageGB:256,ramGB:8,seller:'Example manufacturer',sourceUrl:'https://example.com/model',purchaseUrl:'https://example.com/buy',observedOn:'2026-12-06',checkedOn:'2026-12-07',validThrough:'2026-12-13'};
+          const project=(r=base,m='US',y=2026,at=day,p=false)=>c.b54PriceProjection(r,m,y,at,p);
+          let passes=0;const test=(name,fn)=>{fn();passes++;console.log('PASS '+name)};
+          test('valid calendar date; rejects rollover and malformed dates',()=>{assert(c.b54Day(day));assert(!c.b54Day('2026-02-30'));assert(!c.b54Day('2026-2-3'))});
+          test('conditional storage reference is not a purchase offer',()=>{const r=project();assert.equal(r.conditional,true);assert.equal(r.purchaseUrl,null);assert.equal(r.ramGB,8)});
+          test('exact local purchase link preserved only on eligible configuration row',()=>{assert.equal(project(base,'US',2026,day,true).purchaseUrl,base.purchaseUrl);assert.equal(project({...base,purchaseUrl:'http://bad.test'},'US',2026,day,true).purchaseUrl,null)});
+          test('market and currency checks',()=>{assert.equal(project({...base,currency:'EUR'}),null);assert.equal(project(base,'DE'),null);assert.equal(project({...base,sourceMarket:'UK'}),null)});
+          test('expired, future checked and reversed dates blocked',()=>{assert.equal(project(base,'US',2026,'2026-12-14'),null);assert.equal(project({...base,checkedOn:'2026-12-10'}),null);assert.equal(project({...base,observedOn:'2026-12-08'}),null)});
+          test('cross-year new/refurb policy rechecked',()=>{assert.equal(project(base,'US',2024),null);assert.equal(project(base,'US',2026,'2028-01-01'),null);assert.equal(c.b54Track(2025,day),'new');assert.equal(c.b54Track(2024,day),'refurbished')});
+          test('qualified refurbished rows only and no used condition',()=>{const old={...base,track:'refurbished',kind:'local-single-source'};assert(project(old,'US',2024));assert.equal(project({...old,kind:'used'},'US',2024),null)});
+          test('overseas estimate remains comparison only and requires FX provenance',()=>{const r={...base,market:'DE',currency:'EUR',sourceMarket:'US',track:'refurbished',kind:'overseas-converted',originalAmount:699,originalCurrency:'USD',fxDate:'2026-12-06',fxSource:'https://www.ecb.europa.eu/stats'};assert.equal(project(r,'DE',2024,day,true).purchaseUrl,null);assert.equal(project({...r,fxSource:null},'DE',2024),null)});
+          test('unsafe URLs and invalid price quantities rejected; missing RAM remains null',()=>{assert.equal(project({...base,sourceUrl:'https://user:pass@example.com/x'}),null);assert.equal(project({...base,amount:0}),null);assert.equal(project({...base,storageGB:1.5}),null);assert.equal(project({...base,ramGB:undefined}).ramGB,null)});
+          test('feed price expires at consumption time',()=>{const r=project();assert(c.b54PriceIsUsable(r,'US',2026,day));assert(!c.b54PriceIsUsable(r,'US',2026,'2026-12-14'))});
+          test('image mapping slot only permits safe same-brand catalogue paths',()=>{assert.equal(c.b54ImageCandidate('/phones/apple/iphone17-pro.png','Apple'),'/phones/apple/iphone17-pro.png');for(const s of ['/phones/samsung/x.png','/phones/apple/../x.png','/phones/apple/%2e%2e.png','https://example.com/x.png'])assert.equal(c.b54ImageCandidate(s,'Apple'),null)});
+          test('catalogue filtering and duplicate identity fail closed',()=>{const d={id:'a',name:'A',brand:'Apple',year:2026,category:'phones'};assert.deepEqual(c.b54Catalogue([d,{...d,id:'b',brand:'OnePlus'},{...d,id:'c',category:'tablets'},{...d,id:'d',catalogueRole:'forecast'}],day),[d]);assert.throws(()=>c.b54Catalogue([d,d],day),/Duplicate/)});
+          console.log(`${passes} B54 core test groups passed; synthetic tests are not source data.`);
+          B54_TEST_CORE_MJS
+          cat > "$RUNNER_TEMP/b54/assets/audit-feed.mjs" <<'B54_AUDIT_FEED_MJS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {pathToFileURL} from 'node:url';
+          const c=await import(pathToFileURL(path.resolve('src/lib/phoneGalleryFeedB54.ts')));
+          const paths=['dist/data/phones/gallery-feed.json','dist/client/data/phones/gallery-feed.json'];
+          const file=paths.find(p=>fs.existsSync(p)&&fs.statSync(p).isFile());
+          assert(file,'B54 JSON prerender output was not found');
+          const raw=fs.readFileSync(file,'utf8');const feed=JSON.parse(raw);
+          const models=feed.models,day=feed.asOf;
+          assert.equal(feed.schema,c.B54_SCHEMA);assert(c.b54Day(day));assert.deepEqual(feed.markets,c.B54_MARKETS);assert.deepEqual(feed.brands,c.B54_BRANDS);
+          assert.equal(models.length,147,'Catalogue baseline changed: reconcile explicitly, not silently');
+          assert.equal(new Set(models.map(d=>d.id)).size,models.length);
+          const expected={Apple:21,Samsung:75,Google:12,Motorola:4,Nothing:11,Xiaomi:24};
+          const report={schema:feed.schema,asOf:day,bytes:Buffer.byteLength(raw),models:models.length,brands:{},markets:{},measuredModels:0,measurements:0,extensionReviews:0,imagesPending:0,scoreReady:0};
+          for(const [brand,n] of Object.entries(expected)){const count=models.filter(d=>d.brand===brand).length;assert.equal(count,n);report.brands[brand]={models:count};}
+          for(const market of c.B54_MARKETS)report.markets[market]={modelRows:0,freshReferences:0,purchaseCandidates:0,overseasReferences:0,modelsWithFreshLocalPrice:0,modelsWithReview:0,sourceLinkedSpecFields:0};
+          const ledger=JSON.parse(fs.readFileSync('src/data/phones/phoneBenchmarkEvidenceB53.json','utf8'));
+          const ext=JSON.parse(fs.readFileSync('src/data/phones/otherPhoneReviewsB45.json','utf8'));
+          const byMeasurement=new Map(ledger.models.map(d=>[d.modelId,d]));const byReview=new Map(ext.map(d=>[d.modelId,d]));
+          for(const d of models){
+            assert(d.id&&d.name&&d.year&&expected[d.brand]);assert.equal(d.conditionTrack,c.b54Track(d.year,day));assert.deepEqual(d.scoring,{gl:null,vm:null,overall:null,status:'not-provided-by-gallery-feed'});
+            assert.equal(d.images.status,'pending-gal-alignment');assert.deepEqual(d.images.approvedPaths,[]);report.imagesPending++;
+            if(d.images.catalogueCandidate!==null)assert.equal(c.b54ImageCandidate(d.images.catalogueCandidate,d.brand),d.images.catalogueCandidate);
+            const measured=byMeasurement.get(d.id);if(measured){assert.equal(measured.brand,d.brand);assert.equal(d.measurements.checkedOn,ledger.checkedOn);assert.equal(d.measurements.scoreApproved,false);assert.deepEqual(d.measurements.observations,measured.measurements);assert.equal(d.measurements.testedCatalogueName,measured.catalogueName);report.measuredModels++;report.measurements+=Object.keys(measured.measurements).length;}else assert.equal(d.measurements,null);
+            assert.deepEqual(Object.keys(d.regions).sort(),[...c.B54_MARKETS].sort());
+            for(const market of c.B54_MARKETS){const region=d.regions[market],stats=report.markets[market];stats.modelRows++;assert.equal(region.currency,c.B54_CURRENCIES[market]);
+              for(const s of Object.values(region.specifications)){if(s!==null){assert(s.value&&c.b54Https(s.sourceUrl));assert.equal(s.scoreApproved,false);assert.equal(s.localSkuConfirmed,false);stats.sourceLinkedSpecFields++;}}
+              for(const n of region.storageOptionsGB)assert(Number.isInteger(n)&&n>0);
+              for(const p of region.priceReferences){assert(c.b54PriceIsUsable(p,market,d.year,day));assert.equal(p.purchaseUrl,null);stats.freshReferences++;if(p.kind==='overseas-converted')stats.overseasReferences++;}
+              if(region.priceReferences.some(p=>p.kind!=='overseas-converted'))stats.modelsWithFreshLocalPrice++;
+              for(const p of region.purchaseCandidates){assert(c.b54PriceIsUsable(p,market,d.year,day));assert.equal(p.sourceMarket,market);assert.notEqual(p.kind,'overseas-converted');assert(c.b54Https(p.purchaseUrl));stats.purchaseCandidates++;}
+              const review=byReview.get(d.id);if(review){assert.equal(region.independentReviews.length,1,'Missing validated B50 review: '+d.id);const r=region.independentReviews[0];assert.equal(r.sourceUrl,review.sourceUrl);assert.equal(r.date,review.reviewDate);assert.equal(r.positive[0].en,review.positive);assert.equal(r.limitations[0].en,review.limitation);assert.equal(r.positive[0].de,review.positiveDe);assert.equal(r.limitations[0].de,review.limitationDe);}
+              for(const r of region.independentReviews){assert.equal(r.scoreApproved,false);assert(c.b54Https(r.sourceUrl));assert(c.b54Day(r.date)&&c.b54Day(r.checkedOn)&&r.date<=r.checkedOn&&r.checkedOn<=day);}
+              if(region.independentReviews.length)stats.modelsWithReview++;
+            }
+            if(byReview.has(d.id))report.extensionReviews++;
+          }
+          assert.equal(report.measuredModels,48);assert.equal(report.measurements,142);assert.equal(report.extensionReviews,51);
+          // Empty/expired market prices are explicitly allowed: date validity must outrank coverage targets.
+          for(const market of c.B54_MARKETS){const s=report.markets[market];assert.equal(s.modelRows,147);assert(s.sourceLinkedSpecFields>0);if(!s.freshReferences)console.warn('CHECK no fresh prices in '+market+' — refresh required, no expired rows published');}
+          console.log('PASS six brands, 147 unique model IDs, 441 regional entries');
+          console.log('PASS 48 B53 models / 142 observations preserved exactly; 51 B50 attributed review records preserved');
+          console.log('PASS fresh price and purchase-candidate gates; all numerical scores remain absent');
+          console.log('PASS images explicitly pending GAL alignment, existing image files and UI untouched');
+          fs.writeFileSync(process.argv[2],JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));
+          B54_AUDIT_FEED_MJS
+          python3 - <<'B54_APPLY'
+          from pathlib import Path
+          import os
+          src=Path(os.environ['RUNNER_TEMP'])/'b54/assets'
+          files={
+            'src/lib/phoneGalleryFeedB54.ts':'phoneGalleryFeedB54.ts',
+            'src/lib/phoneGallerySourcesB54.ts':'phoneGallerySourcesB54.ts',
+            'src/pages/data/phones/gallery-feed.json.ts':'gallery-feed.json.ts',
+          }
+          prerequisites=['src/data/devices.ts','src/data/appleRegionalData.ts','src/lib/samsungEvidenceBridge.ts','src/lib/b44Pricing.ts','src/lib/independentReviewB50.ts','src/lib/qualitativePhoneVerdict.ts','src/lib/qualitativePhoneVerdictB51.ts','src/data/phones/phoneBenchmarkEvidenceB53.json','src/lib/phoneBenchmarkEvidenceB53.ts']
+          for f in prerequisites:
+            if not Path(f).is_file():raise SystemExit('B54 missing prerequisite: '+f+'; no changes made')
+          # New files only. Existing GAL layouts, imagery, source ledgers and hubs are not touched.
+          present=[p for p in files if Path(p).exists()]
+          if present:
+            if len(present)!=len(files) or any(Path(p).read_bytes()!=(src/n).read_bytes() for p,n in files.items()):
+              raise SystemExit('B54 partial installation or different existing files: reconcile before replacing; no changes made')
+            print('B54 identical files already present')
+          else:
+            for p,n in files.items():
+              q=Path(p);q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes((src/n).read_bytes())
+            print('B54 created three new files; no existing files modified')
+          B54_APPLY
+      - name: Validate reusable feed contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types "$RUNNER_TEMP/b54/assets/test-core.mjs" src/lib/phoneGalleryFeedB54.ts | tee "$RUNNER_TEMP/b54/report/core-tests.txt"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.1
+          run_install: false
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build existing website with new feed
+        run: pnpm run build
+      - name: Audit actual generated feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types "$RUNNER_TEMP/b54/assets/audit-feed.mjs" "$RUNNER_TEMP/b54/report/feed-inventory.json" | tee "$RUNNER_TEMP/b54/report/feed-audit.txt"
+      - name: Show B54 audit summary
+        if: always()
+        shell: bash
+        run: |
+          for name in core-tests.txt feed-audit.txt; do
+            if test -f "$RUNNER_TEMP/b54/report/$name"; then
+              echo "### $name" >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+              cat "$RUNNER_TEMP/b54/report/$name" >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B54-validation-report
+          path: ${{ runner.temp }}/b54/report
+          if-no-files-found: warn
+      - name: Guard publication scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(src/lib/phoneGalleryFeedB54.ts src/lib/phoneGallerySourcesB54.ts src/pages/data/phones/gallery-feed.json.ts)
+          expected=$(printf '%s\n' "${files[@]}" | sort)
+          git add -- "${files[@]}"
+          actual=$(git diff --cached --name-only | sort)
+          if [[ -n "$actual" && "$actual" != "$expected" ]]; then echo 'Unexpected staged changes; refusing publication'; exit 1; fi
+          if ! git diff --quiet; then echo 'Unexpected tracked edits from build; refusing publication'; git diff --name-only; exit 1; fi
+          if [[ -n "$actual" && -n "$(git diff --cached --diff-filter=AM --name-only | sort)" ]]; then
+            test "$(git diff --cached --diff-filter=A --name-only | sort)" = "$expected"
+          fi
+          git diff --cached -- "${files[@]}" > "$RUNNER_TEMP/b54/report/B54-source-changes.patch"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: B54-source-changes
+          path: ${{ runner.temp }}/b54/report/B54-source-changes.patch
+      - name: Publish only validated B54 files
+        if: inputs.publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --cached --quiet; then echo 'B54 already installed; nothing to publish'; exit 0; fi
+          # Other GAL/DP workflows can run concurrently. Never overwrite newer changes or publish an untested merge.
+          tested=$(git rev-parse HEAD)
+          git fetch origin main
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$tested" ]]; then
+            echo 'main advanced during validation. Start a NEW B54 publish run against latest main.'
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'ONOCRA B54: central validated Gallery feed contract and generated JSON endpoint'
+          if ! git push origin HEAD:main; then
+            echo 'Push rejected; no force push. Start a NEW B54 publish run after other updates finish.'
+            exit 1
+          fi
