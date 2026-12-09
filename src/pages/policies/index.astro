@@ -339,15 +339,14 @@ const siteGroups = [
 ---
 <Layout title={tr("Policies & Site Information — ONOCRA")} description={tr("ONOCRA privacy and cookies, terms of use, editorial independence, advertising disclosures, career guidance, learning and visitor sitemap.")}>
   <Header />
-  <a href={path("")} class="op-header-home" data-op-header-home data-astro-reload aria-label={isDe ? "Startseite" : "Home"} title={isDe ? "Startseite" : "Home"}>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><path d="M3 10.5 12 3l9 7.5M5.5 9v11h13V9M10 20v-6h4v6" /></svg><span>{isDe ? "Startseite" : "Home"}</span>
-  </a>
   <nav slot="sidebar" class="op-policy-sidebar" aria-label={tr("Policy navigation")}>
+    <a href={path("")} data-astro-reload><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M3 10.5 12 3l9 7.5M5.5 9v11h13V9M10 20v-6h4v6" /></svg></span>{isDe ? "Startseite" : "Home"}</a>
     <a href="#op-navigation" class="op-side-primary" data-astro-reload><span aria-hidden="true">§</span>{tr("Explore our policies")}</a>
     <a href="#privacy" data-op-open="privacy" data-astro-reload aria-haspopup="dialog"><span aria-hidden="true">◇</span>{isDe ? "Datenschutz" : "Privacy & Cookies"}</a>
     <a href="#commercial" data-op-open="commercial" data-astro-reload aria-haspopup="dialog"><span aria-hidden="true">⚖</span>{isDe ? "Redaktionelle Unabhängigkeit" : "Editorial Independence"}</a>
     <a href="#phone-pricing-policy" data-op-open="phone-pricing-policy" data-astro-reload aria-haspopup="dialog"><span aria-hidden="true">€</span>{tr("Pricing & Minimum Standards")}</a>
     <a href="#revenue" data-op-open="revenue" data-astro-reload aria-haspopup="dialog"><span aria-hidden="true">◇</span>{isDe ? "Erlösoffenlegung" : "Revenue Disclosure"}</a>
+    <a href={path("contact")} data-astro-reload><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>{isDe ? "Kontakt" : "Contact"}</a>
   </nav>
 
   <nav class="onocra-about-lang" aria-label={isDe ? "Seitensprache" : "Page language"}>
@@ -703,7 +702,7 @@ const siteGroups = [
     const duplicateRoutes = new Set(["/", "/policies", "/contact", "/sitemap"]);
     const duplicateAnchors = new Set(["home", "policy", "policies", "sitemap", "contact", "contacts", "op-navigation"]);
     document.querySelectorAll("header nav a[href], .hubbar nav a[href]").forEach(link => {
-      if (link.matches("[data-op-header-home]") || link.closest("footer") || link.closest(".footer-brand")) {
+      if (link.closest("footer") || link.closest(".footer-brand")) {
         link.classList.remove("op-duplicate-navigation");
         return;
       }
@@ -1152,7 +1151,7 @@ html:has(main.op-reader-page) footer.philosophy-footer img.footer-signature {
 </style>
 
 
-<!-- V3.9: page-local navigation only. Inline CSS avoids another Tailwind transform. -->
+<!-- V3.10: page-local navigation only. Inline CSS avoids another Tailwind transform. -->
 <style is:inline>
 html:has(.op-policy-sidebar) body .onocra-sidebar .onocra-sidebar-nav {
   display: none !important;
@@ -1162,45 +1161,13 @@ html:has(.op-policy-sidebar) body .onocra-sidebar .onocra-sidebar-extra {
   margin-top: 0 !important;
   padding-top: 0 !important;
 }
-html:has(.op-policy-sidebar) body .op-header-home {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  white-space: nowrap;
-  min-height: 34px;
-  padding: 5px 10px;
-  border: 1px solid #b8a67d;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #fffdf7, #eae5d6);
-  color: #133c32;
-  font: 700 12px/1.1 Arial, sans-serif;
-  text-decoration: none;
-  box-shadow: 0 2px 4px #0002;
-  position: relative;
-  z-index: 31;
-}
-html:has(.op-policy-sidebar) body .op-header-home svg { flex: none; width: 18px; height: 18px; }
-html:has(.op-policy-sidebar) body .op-header-home:hover { border-color: #b78d3a; }
-html:has(.op-policy-sidebar) body .op-header-home:focus-visible { outline: 2px solid #c9a256; outline-offset: 2px; }
-html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(.op-policy-sidebar) body .op-header-home {
-  background: linear-gradient(180deg, #38544a, #21382f);
-  color: #fff3d3;
-  border-color: #718476;
-}
-@media (max-width: 899px) {
-  html:has(.op-policy-sidebar) body .hubbar .hb-tools .op-header-home { width: 36px; min-height: 40px; padding: 0; border-radius: 9px; }
-  html:has(.op-policy-sidebar) body .hubbar .hb-tools .op-header-home span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
 </style>
 <script is:inline data-astro-rerun>
 (() => {
   // Independent of the policy dialog controller; do not change its lifecycle.
-  const key = "__onocraPolicyNavigationV39";
+  const key = "__onocraPolicyNavigationV310";
   if (window[key]) { window[key].sync(); return; }
   const savedDisplay = new Map();
-  let movedHome = null;
   function restoreNav() {
     for (const [nav, saved] of savedDisplay) {
       if (saved.value) nav.style.setProperty("display", saved.value, saved.priority);
@@ -1212,8 +1179,6 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(.op-pol
     const policy = document.querySelector(".op-policy-sidebar");
     if (!policy || !document.querySelector("main.op-reader-page")) {
       restoreNav();
-      if (movedHome?.isConnected) movedHome.remove();
-      movedHome = null;
       return;
     }
     const sidebar = policy.closest(".onocra-sidebar") || document.querySelector(".onocra-sidebar");
@@ -1222,18 +1187,10 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(.op-pol
       if (!savedDisplay.has(nav)) savedDisplay.set(nav, {value: nav.style.getPropertyValue("display"), priority: nav.style.getPropertyPriority("display")});
       nav.style.setProperty("display", "none", "important");
     });
-    const home = document.querySelector("[data-op-header-home]");
-    const tools = document.querySelector(".hubbar .hb-utility-row .hb-tools") || document.querySelector(".hubbar .hb-tools");
-    if (home && tools && home.parentElement !== tools) {
-      tools.prepend(home);
-      movedHome = home;
-    }
   }
   window[key] = {sync};
   document.addEventListener("astro:before-swap", () => {
     restoreNav();
-    if (movedHome?.isConnected) movedHome.remove();
-    movedHome = null;
   });
   document.addEventListener("astro:page-load", sync);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sync, {once: true});
