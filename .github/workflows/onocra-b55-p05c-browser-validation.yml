@@ -1210,8 +1210,39 @@ jobs:
           def set_brand(page,b): control(page,'data-brand-filter').select_option(b)
           def set_region(page,r): control(page,'data-region').select_option(r)
           def set_search(page,s): control(page,'data-search').fill(s)
+          def close_reader(page):
+              dialogs=root(page).locator('[data-pg-reader-dialog][open]')
+              for _ in range(4):
+                  if not dialogs.count(): break
+                  dialog=dialogs.last
+                  dialog.locator('.pg-reader-close-x').click()
+                  expect(dialogs).to_have_count(0)
+              expect(dialogs).to_have_count(0)
+
+          def open_price(page,c,market):
+              close_reader(page)
+              set_region(page,market)
+              c.locator('[data-price-display]').click()
+              expect(c.locator('[data-spec-box]')).to_have_attribute('open','')
+              expect(c.locator('[data-pg-reader-dialog][open]')).to_be_visible()
+              panel=c.locator(f'.pg-market-price[data-market="{market}"]')
+              expect(panel).to_be_visible()
+              expect(panel.locator('[data-price-box]')).to_have_attribute('open','')
+              return panel
+
           def show_model(page,model):
-              c=card(page,model); set_brand(page,c.get_attribute('data-brand')); set_search(page,c.get_attribute('data-name')); expect(c).to_be_visible(); return c
+              close_reader(page)
+              control(page,'data-reset-filters').click()
+              c=card(page,model)
+              set_brand(page,c.get_attribute('data-brand')); set_search(page,c.get_attribute('data-name'))
+              shelf=c.locator('xpath=ancestor::*[@data-shelf][1]')
+              # Search is substring-based and shelves are paginated (A05s can precede A05).
+              for _ in range(100):
+                  if c.is_visible(): break
+                  more=shelf.locator('[data-more]')
+                  if not more.is_visible(): break
+                  more.click()
+              expect(c).to_be_visible(); return c
 
           def check_filters(page):
               control(page,'data-reset-filters').click(); opts=control(page,'data-brand-filter').locator('option').evaluate_all('els=>els.map(x=>x.value)')
@@ -1236,9 +1267,7 @@ jobs:
           def price_selection(page,lang):
               c=show_model(page,'iphone-duo'); output=[]
               for market in ('US','UK','DE'):
-                  set_region(page,market)
-                  c.locator('[data-price-display]').click(); expect(c.locator('[data-spec-box]')).to_have_attribute('open','')
-                  panel=c.locator(f'.pg-market-price[data-market="{market}"]'); expect(panel).to_be_visible(); expect(panel.locator('[data-price-box]')).to_have_attribute('open','')
+                  panel=open_price(page,c,market)
                   select=panel.locator('[data-storage]'); options=select.locator('option').evaluate_all('els=>els.map(x=>x.value).filter(Boolean)')
                   for storage in options:
                       key=('iphone-duo',market,storage); assert key in prices,key
@@ -1248,16 +1277,20 @@ jobs:
                       assert c.locator('[data-price-display]').inner_text().startswith({'US':'$','UK':'£','DE':'€'}[market])
                       output.append(key)
                   assert c.locator('[data-spec-list] dt').count()>0
+                  close_reader(page)
               return {'selections':len(output),'language':lang}
 
           def restricted_selection(page):
               tested=[]; missing=[]
               for model,market,storage in sorted(restricted):
-                  c=show_model(page,model); set_region(page,market); c.locator('[data-price-display]').click(); panel=c.locator(f'.pg-market-price[data-market="{market}"]'); sel=panel.locator('[data-storage]')
+                  c=show_model(page,model); panel=open_price(page,c,market); sel=panel.locator('[data-storage]')
                   assert panel.locator(f'[data-price-row][data-storage-gb="{storage}"]').count()==0
-                  if not sel.count() or not sel.locator(f'option[value="{storage}"]').count(): missing.append([model,market,storage]); continue
+                  if not sel.count() or not sel.locator(f'option[value="{storage}"]').count():
+                      missing.append([model,market,storage]); close_reader(page); continue
                   sel.select_option(storage); expect(panel.locator('[data-price-row]:visible')).to_have_count(0)
                   text=c.locator('[data-price-display]').inner_text(); assert not any(x in text for x in ('$','£','€')), (model,market,storage,text); tested.append([model,market,storage])
+                  close_reader(page)
+              assert len(tested)+len(missing)==len(restricted)==16
               if missing: finding('Restricted configuration not selectable',missing)
               return {'runtime_selected':len(tested),'not_selectable':len(missing),'absent_primary_rows':len(restricted)}
 
@@ -1299,15 +1332,33 @@ jobs:
               navigate(page,'en','?brand=Apple&q=iPhone%20Duo'); c=card(page,'iphone-duo'); set_region(page,'US'); expect(c.locator('[data-price-label]')).to_contain_text('Official manufacturer price')
               root(page).locator('[data-gallery-lang="de"]').click(); expect(root(page)).to_have_attribute('lang','de'); expect(c.locator('[data-price-label]')).to_contain_text('Offizieller Herstellerpreis')
               set_region(page,'DE'); expect(c.locator('[data-price-label]')).to_contain_text('Offizieller Herstellerpreis')
-              c.locator('[data-price-display]').click(); row=c.locator('.pg-market-price[data-market="DE"] [data-price-row]:visible'); expect(row).to_contain_text('Nur Vorschau; kein Kaufangebot und keine Value-Matrix-Eingabe.')
+              panel=open_price(page,c,'DE'); row=panel.locator('[data-price-row]:visible'); expect(row).to_contain_text('Nur Vorschau; kein Kaufangebot und keine Value-Matrix-Eingabe.')
               if 'Research evidence' in row.inner_text(): finding('Partial German translation','Combined evidence text retains English suffix.')
               if 'Research register:' in row.inner_text(): finding('Partial German translation','Research date/provenance metadata remains English.')
               expect(c.locator('[data-compare]')).to_have_attribute('href',__import__('re').compile(r'lang=de'))
+              close_reader(page)
               root(page).locator('[data-gallery-lang="en"]').click(); expect(c.locator('[data-price-label]')).to_contain_text('Official manufacturer price'); return 'EN → DE → EN, including region change'
 
           def purchase(page):
-              c=show_model(page,'iphone-duo'); set_region(page,'UK'); menu=c.locator('[data-seller-menu]'); menu.locator('summary').click(); expect(menu.locator('[data-seller-dropdown]')).not_to_be_empty(); assert menu.locator('[data-seller-dropdown] a[href]').count()==0
-              more=menu.locator('[data-choose]'); expect(more).to_be_visible(); more.click(); d=root(page).locator('[data-buy-dialog]'); expect(d).to_be_visible(); assert d.locator('[data-buy-results] a[href]').count()==0; d.locator('[data-close-dialog]').first.click(); return 'No seller destinations or exact purchase offers in protected card controls'
+              # All protected cards must expose neither exact offers nor purchase actions.
+              checked=0
+              for c in root(page).locator('[data-card][data-brand="Apple"], [data-card][data-brand="Samsung"]').all():
+                  buy=json.loads(c.get_attribute('data-buy-data'))
+                  for market in ('US','UK','DE'):
+                      assert not any(buy[market][k] for k in ('offers','vendors','menuVendors')), (c.get_attribute('data-model'),market)
+                  assert c.locator('[data-seller-menu], [data-choose]').count()==0, c.get_attribute('data-model')
+                  checked+=1
+              assert checked==96
+              # The public disclosure is still available; its link is not a purchase offer.
+              c=show_model(page,'iphone-duo'); set_region(page,'UK')
+              disclosure=c.locator('details.pg-decision-copy').filter(has=c.page.locator('a[href="#gallery-policy"]'))
+              expect(disclosure).to_have_count(1)
+              disclosure.locator('summary').click()
+              expect(disclosure.locator('[data-pg-reader-dialog][open]')).to_be_visible()
+              expect(disclosure.locator('a[href="#gallery-policy"]')).to_be_visible()
+              assert disclosure.locator('a[href]:not([href="#gallery-policy"])').count()==0
+              close_reader(page)
+              return {'protected_cards':checked,'exact_purchase_actions':0,'disclosure_accessible':True}
 
           def navigation(page,lang):
               navigate(page,lang,'?brand=Apple&q=iPhone%20Duo'); c=card(page,'iphone-duo'); link=c.locator('[data-compare]'); assert urlparse(link.get_attribute('href')).path=='/phones/reviews/'
@@ -1327,15 +1378,25 @@ jobs:
 
           with sync_playwright() as pw:
               browser=pw.chromium.launch(headless=True,executable_path=os.environ.get('ONOCRA_BROWSER_PATH') or None)
-              ctx,p=new_page(browser)
-              try:
-                  for lang in ('en','de'):
-                      check(f'{lang} route and catalogue',lambda lang=lang:(navigate(p,lang),catalogue(p))[1]); check(f'{lang} all preview rows',lambda:all_prices(p)); check(f'{lang} market and storage display',lambda lang=lang:price_selection(p,lang))
-                  navigate(p,'en'); check('six-brand and specification filters',lambda:check_filters(p)); check('16 restricted configuration selections',lambda:restricted_selection(p)); check('all 96 protected WebP assets decode',lambda:image_batch(p))
-                  for b in ('Apple','Samsung'): check(f'{b} forced PNG fallback',lambda b=b:fallback(p,b))
-                  check('dynamic translation',lambda:language(p)); check('purchase isolation',lambda:purchase(p))
-                  for lang in ('en','de'): check(f'{lang} actual comparison navigation',lambda lang=lang:navigation(p,lang))
-              finally: ctx.close()
+              def isolated(name,fn,lang='en'):
+                  ctx,p=new_page(browser)
+                  try:
+                      def run():
+                          navigate(p,lang)
+                          return fn(p)
+                      check(name,run)
+                  finally: ctx.close()
+              for lang in ('en','de'):
+                  isolated(f'{lang} route and catalogue',catalogue,lang)
+                  isolated(f'{lang} all preview rows',all_prices,lang)
+                  isolated(f'{lang} market and storage display',lambda p,lang=lang:price_selection(p,lang),lang)
+              isolated('six-brand and specification filters',check_filters)
+              isolated('16 restricted configuration selections',restricted_selection)
+              isolated('all 96 protected WebP assets decode',image_batch)
+              for b in ('Apple','Samsung'): isolated(f'{b} forced PNG fallback',lambda p,b=b:fallback(p,b))
+              isolated('dynamic translation',language)
+              isolated('purchase isolation',purchase)
+              for lang in ('en','de'): isolated(f'{lang} actual comparison navigation',lambda p,lang=lang:navigation(p,lang),lang)
               for w,h,size in [(1440,900,'desktop'),(768,1024,'tablet'),(390,844,'mobile')]:
                   for lang in ('en','de'):
                       ctx,p=new_page(browser,w,h)
