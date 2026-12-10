@@ -10,8 +10,9 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import config from "@/config";
 
 const locale = Astro.url.pathname.startsWith("/de/") ? "de" : (Astro.currentLocale ?? config.site.lang);
+const isInternetHub = Astro.url.pathname.replace(/^\/de(?=\/|$)/, "").replace(/\/+$/, "") === "/internet";
 const isGermanHub = Astro.url.pathname.replace(/\/+$/, "") === "/de/internet";
-const hubPath = (path: string) => isGermanHub && (path === "/internet/" || path.startsWith("/internet/#")) ? `/de${path}` : path;
+const hubPath = (path: string) => isGermanHub && (path === "/internet/" || path.startsWith("/internet/#") || path === "/contact/") ? `/de${path}` : isGermanHub && path.startsWith("/internet/reviews/") ? `${path}${path.includes("?") ? "&" : "?"}lang=de` : path;
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
 const homeURL = url("");
 const searchURL = url("search");
@@ -48,6 +49,10 @@ const headerDe: Record<string, string> = {
   "Home": "Startseite",
   "HOME": "START",
   "Internet Hub": "Internet-Übersicht",
+  "Home Internet & Wi-Fi Hub": "Internet & WLAN zu Hause",
+  "ONOCRA Routes": "ONOCRA-Wege",
+  "Advertising": "Werbung",
+  "Explore sections": "Bereiche entdecken",
   "ONOCRA Help": "ONOCRA Hilfe",
   "Explore Your Connections": "Anschlussmöglichkeiten entdecken",
   "Quick Help · Practical Answers": "Schnelle Hilfe · Praktische Antworten",
@@ -133,6 +138,8 @@ const sidebarLinks = [
   { icon: "◌", label: "Stay in the Loop", path: "/internet/#phones-loop-heading" },
   { icon: "✉", label: "Contact", path: "/contact/" },
 ];
+const hubSidebarLinks = isInternetHub ? [...sidebarLinks.filter(item => !["Internet Hub","ONOCRA Help","Quick Help · Practical Answers","Start Comparison · Step 1"].includes(item.label)), {icon:"↗",label:"ONOCRA Routes",path:"/internet/#onocra-route"},{icon:"◈",label:"Advertising",path:"/internet/#iw1-advertising"}] : sidebarLinks;
+
 ---
 <header class="hubbar ph-hub-header" data-hubbar>
   <svg class="hb-leaves hb-leaves--left" viewBox="0 0 180 170" aria-hidden="true" focusable="false">
@@ -312,7 +319,7 @@ const sidebarLinks = [
     </div>
   </div>
   <div class="hb-nav-row">
-    <a class="ph-header-home" href={homeURL} aria-label={t("Go to ONOCRA home page")}>{t("HOME")}</a>
+    <a class="ph-header-home" href={isInternetHub ? hubPath("/internet/") : homeURL} aria-label={isInternetHub ? t("Home Internet & Wi-Fi Hub") : t("Go to ONOCRA home page")}>{t(isInternetHub ? "Home Internet & Wi-Fi Hub" : "HOME")}</a>
     <nav class="ph-journey-nav" aria-label={t("Fix, decode, compare and choose")}>
       {journeyGroups.map((group) => (
         <details class={`ph-journey-group ph-journey-${group.id}`}>
@@ -340,6 +347,7 @@ const sidebarLinks = [
         {group.links.map((item) => <a href={hubPath(item.path)}>{t(item.label)}</a>)}
       </div>
     ))}
+    {isInternetHub && <div class="ph-mobile-group"><strong>{t("Explore sections")}</strong>{hubSidebarLinks.filter(item=>item.label!=="Home").map(item=><a href={hubPath(item.path)}>{t(item.label)}</a>)}</div>}
   </nav>
 </header>
 
@@ -365,7 +373,7 @@ const sidebarLinks = [
   </svg>
   <div class="onocra-sidebar-inner">
     <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label={t("Home Internet and Wi-Fi section navigation")}>
-      {sidebarLinks.map((item) => (
+      {hubSidebarLinks.map((item) => (
         <a href={hubPath(item.path)} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{t(item.label)}</span></a>
       ))}
     </nav>
