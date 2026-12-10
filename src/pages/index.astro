@@ -7662,6 +7662,45 @@ const cleanHomeDuplicateRails = () => {
     homeDuplicateRails.add(candidate);
   }
 };
+// V51.8 — synchronize the shared footer with the homepage's live EN/DE rail.
+// Stable element positions and route paths work even if the footer arrived in German.
+function renderHomeFooterLanguage(lang: HomeLanguage): void {
+  const footer = document.querySelector<HTMLElement>(".onocra-site-content > footer.onocra-brand-footer, .onocra-site-content > footer.phones-footer");
+  if (!footer) return;
+  setHomeScopeLang(footer, lang);
+  const labels: ReadonlyArray<readonly [string, string]> = [["Caring", "Fürsorge"], ["Authenticity", "Authentizität"], ["Perseverance", "Beharrlichkeit"]];
+  const put = (el: Element, text: string) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
+  footer.querySelectorAll(".footer-values > span").forEach((el, i) => {
+    const label = labels[i];
+    if (label) put(el, label[lang === "de" ? 1 : 0]);
+  });
+  const links: Record<string, readonly [string, string]> = {
+    "/philosophy": ["About & Philosophy", "Über uns & Philosophie"],
+    "/contact": ["Contact", "Kontakt"],
+    "/policies": ["Policies & Site Information", "Richtlinien & Website-Infos"],
+  };
+  for (const a of footer.querySelectorAll<HTMLAnchorElement>(".footer-links a[href]")) {
+    const path = new URL(a.href, location.href).pathname.replace(/^\/de(?=\/|$)/, "").replace(/\/+$/, "");
+    const pair = links[path];
+    if (!pair) continue;
+    put(a.querySelector("span") ?? a, pair[lang === "de" ? 1 : 0]);
+    const href = (lang === "de" ? "/de" : "") + path + "/";
+    if (a.getAttribute("href") !== href) a.setAttribute("href", href);
+  }
+  const attributes: Array<[string, string, string]> = [
+    [".footer-values", "ONOCRA values", "ONOCRA-Werte"],
+    [".footer-links", "Footer navigation", "Fußzeilennavigation"],
+    [".footer-socials", "ONOCRA social links", "ONOCRA in sozialen Medien"],
+    [".footer-brand", "ONOCRA home", "ONOCRA-Startseite"],
+  ];
+  for (const [selector,en,de] of attributes) {
+    const el = footer.querySelector(selector);
+    const label = lang === "de" ? de : en;
+    if (el && el.getAttribute("aria-label") !== label) el.setAttribute("aria-label", label);
+  }
+}
 function renderHomeLanguage(lang: HomeLanguage): void {
   const main = document.querySelector<HTMLElement>("#main-content.onocra-home-wifi-parity");
   if (!main) return;
@@ -7672,7 +7711,7 @@ function renderHomeLanguage(lang: HomeLanguage): void {
     const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      if (skipHomeTranslation(node.parentElement)) continue;
+      if (skipHomeTranslation(node.parentElement) || node.parentElement?.closest("footer :is(.footer-values,.footer-links)")) continue;
       const value = node.nodeValue || "";
       let pair = homeTextPairs.get(node);
       if (!pair || (value !== pair.en && value !== pair.de)) {
@@ -7683,7 +7722,7 @@ function renderHomeLanguage(lang: HomeLanguage): void {
       if (pair && value !== pair[lang]) node.nodeValue = pair[lang];
     }
     for (const el of [scope,...scope.querySelectorAll(homeLanguageAttributes.map(a=>"["+a+"]").join(","))]) {
-      if (skipHomeTranslation(el)) continue;
+      if (skipHomeTranslation(el) || el.closest("footer :is(.footer-values,.footer-links,.footer-socials,.footer-brand)") && el.matches(".footer-values,.footer-links,.footer-socials,.footer-brand")) continue;
       for (const attr of homeLanguageAttributes) putHomeAttribute(el,attr,lang);
     }
     // Leave the established English hrefs untouched, and restore them exactly
@@ -7698,6 +7737,7 @@ function renderHomeLanguage(lang: HomeLanguage): void {
       }
     }
   }
+  renderHomeFooterLanguage(lang);
   const rail = document.querySelector(".home-sticky-language");
   if (rail) {
     rail.setAttribute("aria-label",lang === "de" ? "Sprache auswählen" : "Select language");
@@ -10082,36 +10122,35 @@ html:has(#main-content.onocra-home-wifi-parity.h48-home) .h513-ad-info a{font-si
   header.onocra-home-header .h516-hub-links a,header.onocra-home-header .h516-mobile-hubs>a {min-height:40px;white-space:normal;overflow-wrap:anywhere;text-decoration:none;}
   header.onocra-home-header .h516-hub-links .h516-open-hub {font-weight:800!important;color:#0d5c63!important;}
   html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) header.onocra-home-header .h516-hub-links .h516-open-hub {color:#f2d28a!important;}
-  /* Expand the hero vertically, keeping the entire landscape illustration at
-     full available width. Top and bottom continue its original canvas colours. */
+  /* V51.8: 15% shorter mobile frame. Keep the landscape full-width and group the live lettering at the bottom. */
   #main-content.onocra-home-wifi-parity.h48-home .h48-hero {
-    aspect-ratio:1.12!important;height:auto!important;min-height:0!important;max-height:none!important;
+    aspect-ratio:1.317647!important;height:auto!important;min-height:0!important;max-height:none!important;
     background:linear-gradient(180deg,#e9e2d3 0%,#eee7d9 48%,#e8dfcf 100%)!important;
   }
   html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.onocra-home-wifi-parity.h48-home .h48-hero {
-    aspect-ratio:1.08!important;background:linear-gradient(180deg,#031c1e,#032d2e 58%,#042426)!important;
+    aspect-ratio:1.270588!important;background:linear-gradient(180deg,#031c1e,#032d2e 58%,#042426)!important;
   }
   #main-content.onocra-home-wifi-parity.h48-home .h48-hero>img {
-    width:100%!important;height:auto!important;max-height:none!important;inset:45% 0 auto!important;transform:translateY(-50%)!important;object-fit:contain!important;object-position:center!important;
-    mask-image:linear-gradient(to bottom,transparent 0%,#000 8%,#000 93%,transparent 100%)!important;
+    width:100%!important;height:auto!important;max-height:none!important;inset:0 0 auto!important;transform:none!important;object-fit:contain!important;object-position:center!important;
+    mask-image:linear-gradient(to bottom,#000 0%,#000 86%,transparent 100%)!important;
   }
   html:not(:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) #main-content.onocra-home-wifi-parity.h48-home .h48-hero>.h48-day {
-    mask-image:linear-gradient(to bottom,transparent 0%,#000 8%,#000 93%,transparent 100%)!important;
+    mask-image:linear-gradient(to bottom,#000 0%,#000 86%,transparent 100%)!important;
   }
   html:root #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy,
   html:root #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy,
   html:root:not(:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy,
   html:root:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.onocra-home-wifi-parity.h48-home:not([data-home-language="de"]) .h48-promise-copy,
   html:root:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy {
-    display:grid!important;grid-template-rows:minmax(0,1fr) auto auto auto;align-items:start;align-content:stretch;
-    position:absolute!important;inset:5% 7% 4% 7%!important;width:auto!important;max-width:none!important;padding:0!important;background:transparent!important;animation:none!important;gap:2px!important;
+    display:grid!important;grid-template-rows:repeat(4,auto);align-items:start;align-content:end;
+    position:absolute!important;inset:auto 5% 3% 5%!important;width:auto!important;max-width:none!important;padding:0!important;background:transparent!important;animation:none!important;gap:2px!important;
   }
-  #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy h2 {font-size:clamp(17px,5.1cqw,31px)!important;line-height:1.08!important;margin:0!important;max-width:80%;align-self:start;}
-  #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy h2 {font-size:clamp(16px,4.45cqw,28px)!important;}
+  #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy h2 {font-size:clamp(15px,4.4cqw,27px)!important;line-height:1.08!important;margin:0!important;max-width:80%;align-self:start;}
+  #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy h2 {font-size:clamp(14px,4.1cqw,25px)!important;}
   #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy p {margin:0!important;}
   #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy .h48-promise-statement,
-  #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy .h48-promise-statement {font-size:clamp(11px,3.05cqw,19px)!important;line-height:1.15!important;}
-  #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy .h48-purpose {font-size:clamp(10px,2.55cqw,16px)!important;line-height:1.14!important;}
+  #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy .h48-promise-statement {font-size:clamp(10px,2.8cqw,18px)!important;line-height:1.15!important;}
+  #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy .h48-purpose {font-size:clamp(9px,2.35cqw,15px)!important;line-height:1.14!important;}
   #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy .h48-signature {font-size:clamp(9px,2.25cqw,14px)!important;line-height:1.14!important;gap:3px!important;}
   #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy :is(.h48-purpose,.h48-signature) {font-size:clamp(9px,2.35cqw,14px)!important;}
   /* Move TOP approximately 1.5 CSS inches down but never behind the footer. */
