@@ -19,6 +19,8 @@ const searchURL = url("search");
 
 
 const headerDe: Record<string, string> = {
+  "Reviews": "Tests",
+  "Comparisons": "Vergleiche",
   "FIX": "BEHEBEN",
   "DECODE": "VERSTEHEN",
   "COMPARE": "VERGLEICHEN",
@@ -138,7 +140,19 @@ const sidebarLinks = [
   { icon: "◌", label: "Stay in the Loop", path: "/internet/#phones-loop-heading" },
   { icon: "✉", label: "Contact", path: "/contact/" },
 ];
-const hubSidebarLinks = isInternetHub ? [...sidebarLinks.filter(item => !["Internet Hub","ONOCRA Help","Quick Help · Practical Answers","Start Comparison · Step 1"].includes(item.label)), {icon:"↗",label:"ONOCRA Routes",path:"/internet/#onocra-route"},{icon:"◈",label:"Advertising",path:"/internet/#iw1-advertising"}] : sidebarLinks;
+const hubSidebarLinks = isInternetHub ? [
+  {icon:"⌂",label:"Home",path:homeURL},
+  {icon:"◎",label:"Explore Your Connections",path:"/internet/#device-heading"},
+  {icon:"＋",label:"Diagnostics & Guides",path:"/internet/#guides-heading"},
+  {icon:"◷",label:"Latest from ONOCRA",path:"/internet/#editorial-latest-heading"},
+  {icon:"♧",label:"Digital Parenting",path:"/internet/#parenting-heading"},
+  {icon:"★",label:"Reviews",path:"/internet/#reviews"},
+  {icon:"⇄",label:"Comparisons",path:"/internet/#iw2-comparisons"},
+  {icon:"✓",label:"Choose the Right Connection",path:"/internet/#choose"},
+  {icon:"↝",label:"ONOCRA Routes",path:"/internet/#onocra-route"},
+  {icon:"◌",label:"Stay in the Loop",path:"/internet/#phones-loop-heading"},
+  {icon:"◇",label:"Advertising",path:"/internet/#iw1-advertising"},
+] : sidebarLinks;
 
 ---
 <header class="hubbar ph-hub-header" data-hubbar>
@@ -319,7 +333,7 @@ const hubSidebarLinks = isInternetHub ? [...sidebarLinks.filter(item => !["Inter
     </div>
   </div>
   <div class="hb-nav-row">
-    <a class="ph-header-home" href={isInternetHub ? hubPath("/internet/") : homeURL} aria-label={isInternetHub ? t("Home Internet & Wi-Fi Hub") : t("Go to ONOCRA home page")}>{t(isInternetHub ? "Home Internet & Wi-Fi Hub" : "HOME")}</a>
+    <a class:list={["ph-header-home", {"iw2-hub-title":isInternetHub}]} href={isInternetHub ? hubPath("/internet/") : homeURL} aria-label={isInternetHub ? t("Home Internet & Wi-Fi Hub") : t("Go to ONOCRA home page")}>{isInternetHub ? (isGermanHub ? "Internet & WLAN" : "Internet & Wi-Fi Hub") : t("HOME")}</a>
     <nav class="ph-journey-nav" aria-label={t("Fix, decode, compare and choose")}>
       {journeyGroups.map((group) => (
         <details class={`ph-journey-group ph-journey-${group.id}`}>
@@ -347,7 +361,7 @@ const hubSidebarLinks = isInternetHub ? [...sidebarLinks.filter(item => !["Inter
         {group.links.map((item) => <a href={hubPath(item.path)}>{t(item.label)}</a>)}
       </div>
     ))}
-    {isInternetHub && <div class="ph-mobile-group"><strong>{t("Explore sections")}</strong>{hubSidebarLinks.filter(item=>item.label!=="Home").map(item=><a href={hubPath(item.path)}>{t(item.label)}</a>)}</div>}
+    {isInternetHub && <div class="ph-mobile-group"><strong>{t("Explore sections")}</strong><a href={hubPath("/internet/")}>{isGermanHub ? "Internet & WLAN" : "Internet & Wi-Fi Hub"}</a>{hubSidebarLinks.filter(item=>item.label!=="Home").map(item=><a href={hubPath(item.path)}>{t(item.label)}</a>)}</div>}
   </nav>
 </header>
 
