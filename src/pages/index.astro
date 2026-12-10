@@ -9421,6 +9421,65 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .h44-reader
       for(const a of menu.querySelectorAll(':scope > a'))a.remove();
       for(const a of [...nav.querySelectorAll('a')].reverse()){const copy=a.cloneNode(true);copy.setAttribute('data-h44-mobile','');menu.prepend(copy);}
     }
+    // V51.6: a single mobile menu with all five header destinations and the
+    // existing homepage sidebar. Native details preserve the parent menu's
+    // open state, unlike nested data-hb-toggle buttons (which close all panels).
+    if (menu && hubs && !menu.querySelector('.h516-mobile-hubs')) {
+      const group = document.createElement('div');
+      group.className = 'h516-mobile-hubs';
+      const labels = [
+        ['Phones & Tablets','Smartphones & Tablets'],
+        ['Home Internet & Wi-Fi','Internet zu Hause & WLAN'],
+        ['Computers & Laptops','Computer & Laptops'],
+        ['Digital Security','Digitale Sicherheit']
+      ];
+      const isDe = getLang() === 'de';
+      const localizedLink = (source) => {
+        const a = source.cloneNode(true);
+        // Existing header anchors supply the canonical destinations and actions.
+        a.removeAttribute('id');
+        return a;
+      };
+      for (const [i, hub] of [...hubs.querySelectorAll(':scope > .hb-hub')].entries()) {
+        const panel = hub.querySelector('.hb-drop');
+        const name = hub.querySelector('.hb-name');
+        const entry = panel?.querySelector('a.hb-all');
+        if (!panel || !entry || !name) continue;
+        const pair = labels[i] || [name.textContent.trim(),name.textContent.trim()];
+        const details = document.createElement('details');
+        details.className = 'h516-hub-group';
+        const summary = document.createElement('summary');
+        summary.setAttribute('data-no-translate','');
+        summary.textContent = pair[isDe ? 1 : 0];
+        details.append(summary);
+        const links = document.createElement('div');
+        links.className = 'h516-hub-links';
+        const open = localizedLink(entry);
+        open.className = 'h516-open-hub';
+        open.replaceChildren();
+        const title = document.createElement('span');
+        title.setAttribute('data-no-translate','');
+        title.textContent = isDe ? pair[1] + ' öffnen' : 'Open ' + pair[0];
+        open.append(title);
+        open.removeAttribute('aria-label');
+        open.removeAttribute('title');
+        links.append(open);
+        for (const source of panel.querySelectorAll('.hb-actions a, .hb-extras a')) {
+          const a = localizedLink(source);
+          a.className = 'h516-hub-action';
+          a.textContent = (source.querySelector('.hb-act-txt strong')?.textContent || source.textContent || '').trim();
+          links.append(a);
+        }
+        details.append(links);
+        group.append(details);
+      }
+      if (tpl instanceof HTMLTemplateElement) {
+        const parenting = tpl.content.querySelector('a')?.cloneNode(true);
+        if (parenting) {parenting.className = 'h516-parenting';group.append(parenting);}
+      }
+      // Do not hide the original navigation unless all five destinations exist.
+      if (group.children.length === 5) menu.prepend(group);
+    }
     syncLinks();
   }
   const assistantTopics=[
@@ -9990,4 +10049,70 @@ html:has(#main-content.onocra-home-wifi-parity.h48-home) .h513-ad-info a{font-si
     background:#f2eee2!important;border-radius:50%;padding:2px;box-sizing:border-box;
   }
 }
+</style>
+
+
+<style is:inline id="onocra-home-v51-6-mobile-menu-hero">
+/* V51.6 — homepage only, mobile only. No shared component or artwork changes. */
+@media (max-width:899px) {
+  html:root:has(#main-content.onocra-home-wifi-parity.h48-home):has(.h516-mobile-hubs) {
+    --onocra-header-height:clamp(72px,21vw,94px)!important;
+  }
+  html:root:has(#main-content.onocra-home-wifi-parity.h48-home) body header.hubbar.onocra-home-header:has(.h516-mobile-hubs) .hb-nav-row {display:none!important;}
+  html:root:has(#main-content.onocra-home-wifi-parity.h48-home) body header.hubbar.onocra-home-header:has(.h516-mobile-hubs) .hb-utility-row {height:var(--onocra-header-height)!important;padding:3px 7px!important;}
+  html:root:has(#main-content.onocra-home-wifi-parity.h48-home) body header.hubbar.onocra-home-header:has(.h516-mobile-hubs) .hb-logo {
+    width:min(72vw,390px)!important;max-width:calc(100% - 114px)!important;height:calc(var(--onocra-header-height) - 6px)!important;
+  }
+  html:root:has(#main-content.onocra-home-wifi-parity.h48-home) body header.hubbar.onocra-home-header:has(.h516-mobile-hubs) .hb-logo img {max-height:calc(var(--onocra-header-height) - 6px)!important;}
+  html:root:has(#main-content.onocra-home-wifi-parity.h48-home) body header.hubbar.onocra-home-header:has(.h516-mobile-hubs) .hb-utility-row .hb-tools {top:50%!important;transform:translateY(-50%)!important;right:6px!important;}
+  html:root:has(#main-content.onocra-home-wifi-parity.h48-home) body header.hubbar.onocra-home-header .hb-menu:not([hidden]) {
+    display:block!important;position:absolute!important;inset:100% 6px auto 6px!important;width:auto!important;max-height:calc(100dvh - var(--onocra-header-height) - 12px)!important;overflow-y:auto!important;overscroll-behavior:contain;z-index:110!important;padding:7px!important;
+  }
+  html:root:has(#main-content.onocra-home-wifi-parity.h48-home) body header.hubbar.onocra-home-header .hb-menu[hidden] {display:none!important;}
+  header.onocra-home-header .h516-mobile-hubs {display:grid;gap:5px;padding:0 0 8px;border-bottom:1px solid var(--h49-line,#c9c5b2);margin-bottom:6px;}
+  header.onocra-home-header .h516-hub-group {border:1px solid var(--h49-line,#c9c5b2);border-radius:8px;overflow:hidden;background:var(--h48-rise,#f2eee2);}
+  header.onocra-home-header .h516-hub-group summary {cursor:pointer;min-height:44px;box-sizing:border-box;padding:10px 12px;font:750 13px/1.3 var(--font-manrope),Arial,sans-serif; color:inherit;}
+  header.onocra-home-header .h516-hub-group summary:focus-visible {outline:2px solid #a87c2d;outline-offset:-3px;}
+  header.onocra-home-header .h516-hub-links {display:grid;gap:2px;padding:3px 7px 7px;border-top:1px solid var(--h49-line,#c9c5b2);}
+  header.onocra-home-header .h516-hub-links a,header.onocra-home-header .h516-mobile-hubs>a {min-height:40px;white-space:normal;overflow-wrap:anywhere;text-decoration:none;}
+  header.onocra-home-header .h516-hub-links .h516-open-hub {font-weight:800!important;color:#0d5c63!important;}
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) header.onocra-home-header .h516-hub-links .h516-open-hub {color:#f2d28a!important;}
+  /* Expand the hero vertically, keeping the entire landscape illustration at
+     full available width. Top and bottom continue its original canvas colours. */
+  #main-content.onocra-home-wifi-parity.h48-home .h48-hero {
+    aspect-ratio:1.12!important;height:auto!important;min-height:0!important;max-height:none!important;
+    background:linear-gradient(180deg,#e9e2d3 0%,#eee7d9 48%,#e8dfcf 100%)!important;
+  }
+  html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.onocra-home-wifi-parity.h48-home .h48-hero {
+    aspect-ratio:1.08!important;background:linear-gradient(180deg,#031c1e,#032d2e 58%,#042426)!important;
+  }
+  #main-content.onocra-home-wifi-parity.h48-home .h48-hero>img {
+    width:100%!important;height:auto!important;max-height:none!important;inset:45% 0 auto!important;transform:translateY(-50%)!important;object-fit:contain!important;object-position:center!important;
+    mask-image:linear-gradient(to bottom,transparent 0%,#000 8%,#000 93%,transparent 100%)!important;
+  }
+  html:not(:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) #main-content.onocra-home-wifi-parity.h48-home .h48-hero>.h48-day {
+    mask-image:linear-gradient(to bottom,transparent 0%,#000 8%,#000 93%,transparent 100%)!important;
+  }
+  html:root #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy,
+  html:root #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy,
+  html:root:not(:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy,
+  html:root:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.onocra-home-wifi-parity.h48-home:not([data-home-language="de"]) .h48-promise-copy,
+  html:root:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy {
+    display:grid!important;grid-template-rows:minmax(0,1fr) auto auto auto;align-items:start;align-content:stretch;
+    position:absolute!important;inset:5% 7% 4% 7%!important;width:auto!important;max-width:none!important;padding:0!important;background:transparent!important;animation:none!important;gap:2px!important;
+  }
+  #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy h2 {font-size:clamp(17px,5.1cqw,31px)!important;line-height:1.08!important;margin:0!important;max-width:80%;align-self:start;}
+  #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy h2 {font-size:clamp(16px,4.45cqw,28px)!important;}
+  #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy p {margin:0!important;}
+  #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy .h48-promise-statement,
+  #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy .h48-promise-statement {font-size:clamp(11px,3.05cqw,19px)!important;line-height:1.15!important;}
+  #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy .h48-purpose {font-size:clamp(10px,2.55cqw,16px)!important;line-height:1.14!important;}
+  #main-content.onocra-home-wifi-parity.h48-home .h48-promise-copy .h48-signature {font-size:clamp(9px,2.25cqw,14px)!important;line-height:1.14!important;gap:3px!important;}
+  #main-content.onocra-home-wifi-parity.h48-home[data-home-language="de"] .h48-promise-copy :is(.h48-purpose,.h48-signature) {font-size:clamp(9px,2.35cqw,14px)!important;}
+  /* Move TOP approximately 1.5 CSS inches down but never behind the footer. */
+  html:root:has(#main-content.onocra-home-wifi-parity.h48-home) body > #onocra-vertical-scroll-top {
+    inset:auto 4px max(calc(var(--home-fixed-footer-height,var(--home-footer-fallback,88px)) + 8px),calc(clamp(120px,26vh,210px) - 144px),calc(env(safe-area-inset-bottom,0px) + 12px)) auto!important;
+  }
+}
+@media (min-width:900px) {header.onocra-home-header .h516-mobile-hubs {display:none!important;}}
 </style>
