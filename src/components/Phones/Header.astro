@@ -139,6 +139,19 @@ const sidebarLinks = [
   { icon: "◌", label: "Stay in the Loop", path: "/phones/#phones-loop-heading" },
   { icon: "✉", label: "Contact", path: "/contact/" },
 ];
+const hubSidebarLinks = [
+  {icon:"⌂",label:"Home",de:"Startseite",path:homeURL},
+  {icon:"◎",label:"Explore Your Devices",de:"Ihre Geräte entdecken",path:"/phones/#device-heading"},
+  {icon:"＋",label:"Diagnostics & Guides",de:"Diagnose & Ratgeber",path:"/phones/#guides-heading"},
+  {icon:"◷",label:"Latest from ONOCRA",de:"Neues von ONOCRA",path:"/phones/#editorial-latest-heading"},
+  {icon:"♧",label:"Digital Parenting",de:"Digitale Erziehung",path:"/phones/#parenting-heading"},
+  {icon:"★",label:"Reviews",de:"Tests",path:url("phones/flagship-reviews/")},
+  {icon:"▦",label:"Galleries",de:"Galerien",path:"/phones/#choose"},
+  {icon:"↝",label:"ONOCRA Routes",de:"ONOCRA-Routen",path:"/phones/#onocra-route"},
+  {icon:"◌",label:"Stay in the Loop",de:"Auf dem Laufenden bleiben",path:"/phones/#phones-loop-heading"},
+  {icon:"◇",label:"Advertising",de:"Werbung",path:"/phones/#ph13-advertising"},
+];
+const hubSideLabel = (item: (typeof hubSidebarLinks)[number]) => isGermanHub ? item.de : item.label;
 ---
 <header class="hubbar ph-hub-header" data-hubbar data-phones-master={usePhonesMaster ? "true" : undefined} data-phones-review={isPhonesReview ? "true" : undefined}>
   <svg class="hb-leaves hb-leaves--left" viewBox="0 0 180 170" aria-hidden="true" focusable="false">
@@ -318,7 +331,7 @@ const sidebarLinks = [
     </div>
   </div>
   <div class="hb-nav-row">
-    <a class="ph-header-home" href={homeURL} aria-label={t("Go to ONOCRA home page")} {...reviewLink(homeURL)} {...reviewText("HOME")} {...reviewAttr("aria", "Go to ONOCRA home page")}>{t("HOME")}</a>
+    {isPhonesHub ? <a class="ph-header-home ph13-hub-title" href={url("phones/")}>{isGermanHub ? "Smartphones & Tablets" : "Phones & Tablets Hub"}</a> : <a class="ph-header-home" href={homeURL} aria-label={t("Go to ONOCRA home page")} {...reviewLink(homeURL)} {...reviewText("HOME")} {...reviewAttr("aria", "Go to ONOCRA home page")}>{t("HOME")}</a>}
     <nav class="ph-journey-nav" aria-label={t("Fix, decode, compare and choose")} {...reviewAttr("aria", "Fix, decode, compare and choose")}>
       {journeyGroups.map((group) => (
         <details class={`ph-journey-group ph-journey-${group.id}`}>
@@ -350,9 +363,8 @@ const sidebarLinks = [
       <div class="ph-mobile-group ph-mobile-sections">
         <strong>{isGermanHub ? "BEREICHSNAVIGATION" : "SECTION NAVIGATION"}</strong>
         <span>{isGermanHub ? "Alle Bereiche im Überblick" : "All hub sections at a glance"}</span>
-        {sidebarLinks.filter(item => item.label !== "Home").map(item => (
-          <a href={item.path === "/contact/" ? url("contact/") : hubPath(item.path)}>{t(item.label)}</a>
-        ))}
+        <a href={url("phones/")}>{isGermanHub ? "Smartphones & Tablets" : "Phones & Tablets Hub"}</a>
+        {hubSidebarLinks.filter(item => item.label !== "Home").map(item => (<a href={hubPath(item.path)}>{hubSideLabel(item)}</a>))}
       </div>
     )}
   </nav>
@@ -380,7 +392,7 @@ const sidebarLinks = [
   </svg>
   <div class="onocra-sidebar-inner">
     <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label={t("Phones and Tablets section navigation")} {...reviewAttr("aria", "Phones and Tablets section navigation")}>
-      {sidebarLinks.filter(item => !isPhonesHub || item.label !== "ONOCRA Help").map((item) => (
+      {isPhonesHub ? hubSidebarLinks.map(item => (<a href={hubPath(item.path)} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{hubSideLabel(item)}</span></a>)) : sidebarLinks.map((item) => (
         <a href={hubPath(item.path)} data-ph-side-link {...reviewLink(item.path)}><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span {...reviewText(item.label)}>{t(item.label)}</span></a>
       ))}
     </nav>
