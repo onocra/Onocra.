@@ -3184,6 +3184,20 @@ jobs:
               close_reader(page)
               return {'qualified_ram_example':'iphone-duo','review_only_example':'iphone17-air','localized_evidence_heading':True}
 
+          def d02b02_dismiss_intro(page):
+              # Fresh comparison entries offer the optional methodology film.
+              # Use the real user-facing close control; never bypass the modal.
+              intro=page.locator('[data-onocra-method-dialog]')
+              expect(intro).to_have_count(1)
+              expect(intro).to_have_attribute('data-ready','yes',timeout=20000)
+              expect(intro).to_have_attribute('data-offer-entry','yes')
+              if intro.locator('[data-method-video]').count():
+                  expect(intro).to_be_visible(timeout=20000)
+                  expect(intro).to_have_attribute('open','')
+                  intro.locator('button[data-method-close]').first.click()
+              expect(intro).not_to_be_visible()
+              expect(page.locator('[data-onocra-method-dialog][open]')).to_have_count(0)
+
           def d02b02_journey(page,lang,mode):
               prefix='/de' if lang=='de' else ''
               q='?mode='+mode+'&from=gallery&model=iphone-duo&storageGB=256&region=US&compare=iphone18-promax&lang='+lang
@@ -3191,6 +3205,7 @@ jobs:
               assert response and response.ok
               host=page.locator('#s4-comparison-content');panel=host.locator('[data-d02b02-model="iphone-duo"]')
               expect(panel).to_have_count(1,timeout=20000)
+              d02b02_dismiss_intro(page)
               fold=panel.locator('xpath=ancestor::details[1]')
               if fold.count() and fold.get_attribute('open') is None:fold.locator('summary').first.click()
               expect(panel.locator('[data-d02b02-price="256"]')).to_be_visible()
