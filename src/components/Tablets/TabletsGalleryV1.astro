@@ -15,7 +15,13 @@ const markets: {id:Market;label:string;currency:string}[] = [
 ];
 const focusBrands = ["Apple", "Samsung", "Lenovo", "Amazon"] as const;
 const brands = focusBrands;
-const brandLogo = (brand:string) => "/"+brand.toLowerCase()+".onocra-optimized.webp";
+// Reuse shared brand assets instead of uploading duplicate logos.
+const brandLogo = (brand:string):string => {
+ const key=brand.toLowerCase();
+ const original="/"+key+".onocra-optimized.webp";
+ const candidates=key==="lenovo" ? ["/computers/lenovo.png.onocra-optimized.webp","/computers/lenovo.png","/computers/lenovo.webp","/computers/lenovo.onocra-optimized.webp",original,"/lenovo.png.onocra-optimized.webp","/lenovo.png"] : key==="amazon" ? ["/phones/retailers/amazon.svg",original,"/amazon.png.onocra-optimized.webp","/amazon.png"] : [original,"/"+key+".png.onocra-optimized.webp","/"+key+".png"];
+ return candidates.find(exists) ?? candidates[0];
+};
 const flagPaths: Record<Market,string> = {US:"/internet/flag-us.png",UK:"/internet/flag-uk.png",DE:"/internet/flag-germany.png"};
 const today = new Date().toISOString().slice(0,10);
 const year = Number(today.slice(0,4));
@@ -556,7 +562,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
             <nav class="pg-side-inner" aria-label="Gallery sections">
               {pgSideItems.map(item=>item.href?
                 <a class:list={[{"pg-side-primary":item.primary}]} href={item.href}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons[item.icon]}></svg><span class="pg-side-label">{item.label}</span><i aria-hidden="true">›</i></a>:
-                <button type="button" data-jump-brand={item.brand} data-jump-track={item.track}>{item.brand?<img class="pg-side-brand-logo" src={brandLogo(item.brand)} alt="" width="48" height="26" loading="lazy" decoding="async"/>:<svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons[item.icon]}></svg>}<span class="pg-side-label">{item.label}</span><i aria-hidden="true">›</i></button>
+                <button type="button" data-jump-brand={item.brand} data-jump-track={item.track}>{item.brand?(exists(brandLogo(item.brand))?<img class="pg-side-brand-logo" src={brandLogo(item.brand)} alt="" width="48" height="26" loading="lazy" decoding="async"/>:<span class="pg-side-brand-logo" aria-hidden="true">{item.brand.slice(0,1)}</span>):<svg viewBox="0 0 24 24" aria-hidden="true" set:html={pgIcons[item.icon]}></svg>}<span class="pg-side-label">{item.label}</span><i aria-hidden="true">›</i></button>
               )}
             </nav>
             <div class="pg-side-extras"><button type="button" data-tablet-method>How comparison works</button><a href="/phones/gallery/" data-pg-href-en="/phones/gallery/" data-pg-href-de="/phones/gallery/?lang=de" data-astro-reload>Phones Gallery</a></div>
