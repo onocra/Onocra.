@@ -13,23 +13,331 @@ type Track = "new" | "refurbished";
 const markets: {id:Market;label:string;currency:string}[] = [
  {id:"US",label:"United States",currency:"USD"}, {id:"UK",label:"United Kingdom",currency:"GBP"}, {id:"DE",label:"Germany",currency:"EUR"}
 ];
-const focusBrands = ["Apple", "Samsung"] as const;
+const focusBrands = ["Apple", "Samsung", "Lenovo", "Amazon"] as const;
 const brands = focusBrands;
 const brandLogo = (brand:string) => "/"+brand.toLowerCase()+".onocra-optimized.webp";
 const flagPaths: Record<Market,string> = {US:"/internet/flag-us.png",UK:"/internet/flag-uk.png",DE:"/internet/flag-germany.png"};
 const today = new Date().toISOString().slice(0,10);
 const year = Number(today.slice(0,4));
-const trackFor = (d:Device):Track => d.year >= year-1 ? "new" : "refurbished";
+// T06 selected identity roster; no research pricing or unapproved specifications imported.
+const selectedRoster: {brand:string;name:string;id:string;track:Track}[] = [
+  {
+    "brand": "Apple",
+    "name": "iPad Pro 13-inch (M5)",
+    "id": "tablet-ipad-pro-13-m5",
+    "track": "new"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Pro 11-inch (M5)",
+    "id": "tablet-ipad-pro-11-m5",
+    "track": "new"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Pro 13-inch (M4)",
+    "id": "tablet-ipad-pro-13-m4",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Pro 11-inch (M4)",
+    "id": "tablet-ipad-pro-11-m4",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Pro 12.9-inch (6th generation)",
+    "id": "tablet-ipad-pro-129-m2",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Pro 11-inch (4th generation)",
+    "id": "tablet-ipad-pro-11-m2",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Air 13-inch (M4)",
+    "id": "tablet-ipad-air-13-m4",
+    "track": "new"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Air 11-inch (M4)",
+    "id": "tablet-ipad-air-11-m4",
+    "track": "new"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Air 13-inch (M3)",
+    "id": "tablet-ipad-air-13-m3",
+    "track": "new"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Air 11-inch (M3)",
+    "id": "tablet-ipad-air-11-m3",
+    "track": "new"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Air 13-inch (M2)",
+    "id": "tablet-ipad-air-13-m2",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Air 11-inch (M2)",
+    "id": "tablet-ipad-air-11-m2",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad Air (5th generation)",
+    "id": "tablet-ipad-air-5",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad mini (A20 Pro)",
+    "id": "tablet-ipad-mini-a20-pro",
+    "track": "new"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad mini (A17 Pro)",
+    "id": "tablet-ipad-mini-a17-pro",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad mini (6th generation)",
+    "id": "tablet-ipad-mini-6",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad (A16)",
+    "id": "tablet-ipad-a16",
+    "track": "new"
+  },
+  {
+    "brand": "Apple",
+    "name": "iPad (10th generation)",
+    "id": "tablet-ipad-10",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S12 Ultra",
+    "id": "tablet-tab-s12-ultra",
+    "track": "new"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S12+",
+    "id": "tablet-tab-s12-plus",
+    "track": "new"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S11 Ultra",
+    "id": "tablet-tab-s11-ultra",
+    "track": "new"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S11",
+    "id": "tablet-tab-s11",
+    "track": "new"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S10 Ultra",
+    "id": "tablet-tab-s10-ultra",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S10+",
+    "id": "tablet-tab-s10-plus",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S10 FE",
+    "id": "tablet-tab-s10-fe",
+    "track": "new"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S10 FE+",
+    "id": "tablet-tab-s10-fe-plus",
+    "track": "new"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S10 Lite",
+    "id": "tablet-tab-s10-lite",
+    "track": "new"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S9",
+    "id": "tablet-tab-s9",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S9+",
+    "id": "tablet-tab-s9-plus",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S9 Ultra",
+    "id": "tablet-tab-s9-ultra",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S9 FE",
+    "id": "tablet-tab-s9-fe",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S9 FE+",
+    "id": "tablet-tab-s9-fe-plus",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S8",
+    "id": "tablet-tab-s8",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S8+",
+    "id": "tablet-tab-s8-plus",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab S8 Ultra",
+    "id": "tablet-tab-s8-ultra",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab A11",
+    "id": "tablet-tab-a11",
+    "track": "new"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab A11+",
+    "id": "tablet-tab-a11-plus",
+    "track": "new"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab A9",
+    "id": "tablet-tab-a9",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Samsung",
+    "name": "Galaxy Tab A9+",
+    "id": "tablet-tab-a9-plus",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Yoga Tab Plus Gen 2",
+    "id": "tablet-lenovo-yoga-tab-plus-gen2",
+    "track": "new"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Yoga Tab Gen 2",
+    "id": "tablet-lenovo-yoga-tab-gen2",
+    "track": "new"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Idea Tab Pro Gen 2",
+    "id": "tablet-lenovo-idea-tab-pro-gen2",
+    "track": "new"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Tab Plus Gen 2",
+    "id": "tablet-lenovo-tab-plus-gen2",
+    "track": "new"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Legion Tab (8.8-inch, Gen 5)",
+    "id": "tablet-lenovo-legion-tab-gen5",
+    "track": "new"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Yoga Tab Plus",
+    "id": "tablet-lenovo-yoga-tab-plus",
+    "track": "new"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Idea Tab Pro",
+    "id": "tablet-lenovo-idea-tab-pro",
+    "track": "new"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Tab Plus",
+    "id": "tablet-lenovo-tab-plus",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Tab M11",
+    "id": "tablet-lenovo-tab-m11",
+    "track": "refurbished"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Legion Tab (8.8-inch, Gen 3)",
+    "id": "tablet-lenovo-legion-tab-gen3",
+    "track": "new"
+  },
+  {
+    "brand": "Lenovo",
+    "name": "Idea Tab",
+    "id": "tablet-lenovo-idea-tab",
+    "track": "new"
+  }
+];
+const rosterById = new Map(selectedRoster.map(r=>[r.id,r]));
+const trackFor = (d:Device):Track => d.year>0 ? (d.year >= year-1 ? "new" : "refurbished") : (rosterById.get(d.id)?.track??"refurbished");
 const seen = new Set<string>();
-const catalogue = devices.filter(d => {
+const catalogueFromDevices = devices.filter(d => {
  if (String(d.category)!=="tablets" || !focusBrands.some(b=>b===d.brand) || !d.id || !d.name ||
  !Number.isInteger(d.year) || d.year<2000 || d.year>year || /forecast|rumou?r|unreleased/i.test(d.catalogueRole??"") || seen.has(d.id)) return false;
  seen.add(d.id); return true;
-}).sort((a,b)=>b.year-a.year||b.name.localeCompare(a.name,"en",{numeric:true}));
+}).filter(d=>String(d.brand)==="Amazon"||rosterById.has(d.id));
+const liveIds=new Set(catalogueFromDevices.map(d=>d.id));
+const stagedIds=new Set(selectedRoster.filter(r=>!liveIds.has(r.id)).map(r=>r.id));
+const stagedModels=selectedRoster.filter(r=>stagedIds.has(r.id)).map(r=>({id:r.id,name:r.name,brand:r.brand,category:"tablets",year:0,specs:{}} as unknown as Device));
+const catalogue=[...catalogueFromDevices,...stagedModels].sort((a,b)=>b.year-a.year||b.name.localeCompare(a.name,"en",{numeric:true}));
 const safeURL=(s:unknown):string|undefined=>{if(typeof s!=="string")return;try{const u=new URL(s);if(u.protocol==="https:"&&!u.username&&!u.password)return u.href;}catch{}};
-function manufacturerURL(s:unknown,brand:string){const u=safeURL(s);if(!u)return;const host=new URL(u).hostname;const domain=brand==="Apple"?"apple.com":brand==="Samsung"?"samsung.com":"";return domain&&(host===domain||host.endsWith("."+domain))?u:undefined;}
+function manufacturerURL(s:unknown,brand:string){const u=safeURL(s);if(!u)return;const host=new URL(u).hostname;const domain=brand==="Apple"?"apple.com":brand==="Samsung"?"samsung.com":brand==="Lenovo"?"lenovo.com":brand==="Amazon"?"amazon.com":"";return (domain&&(host===domain||host.endsWith("."+domain))||brand==="Amazon"&&/^(?:www\.)?amazon\.(?:co\.uk|de)$/.test(host))?u:undefined;}
 const root=resolve(process.cwd(),"public");
-const isImage=(s:unknown):s is string=>typeof s==="string"&&/^\/tablets\/(?:apple|samsung)\/[A-Za-z0-9_.%-]+\.(?:png|jpe?g|webp|avif)$/i.test(s);
+const isImage=(s:unknown):s is string=>typeof s==="string"&&/^\/tablets\/(?:apple|samsung|lenovo|amazon)\/[A-Za-z0-9_.%-]+\.(?:png|jpe?g|webp|avif)$/i.test(s);
 function exists(s:string){try{const p=resolve(root,"."+decodeURIComponent(s));return p.startsWith(root+sep)&&existsSync(p);}catch{return false;}}
 function imagePaths(d:Device){
  const explicit=[d.image].filter(isImage);
@@ -62,7 +370,9 @@ const country=(id:Market)=>markets.find(m=>m.id===id)?.label??id;
 const comparisonLink="/tablets/reviews/";
 const official:Record<string,Record<Market,string>>={
  Apple:{US:"https://www.apple.com/ipad/",UK:"https://www.apple.com/uk/ipad/",DE:"https://www.apple.com/de/ipad/"},
- Samsung:{US:"https://www.samsung.com/us/tablets/",UK:"https://www.samsung.com/uk/tablets/",DE:"https://www.samsung.com/de/tablets/"}
+ Samsung:{US:"https://www.samsung.com/us/tablets/",UK:"https://www.samsung.com/uk/tablets/",DE:"https://www.samsung.com/de/tablets/"},
+ Lenovo:{US:"https://www.lenovo.com/us/en/",UK:"https://www.lenovo.com/gb/en/",DE:"https://www.lenovo.com/de/de/"},
+ Amazon:{US:"https://www.amazon.com/",UK:"https://www.amazon.co.uk/",DE:"https://www.amazon.de/"}
 };
 const rankSections=[{id:"hits" as const,title:"Top 10 by Hits",column:"Device",metric:"Hits"},{id:"comparisons" as const,title:"Top 10 by Comparison",column:"Comparison",metric:"Submissions"}];
 const rankPayload={hits:[],comparisons:[],period:"",source:""};
@@ -237,6 +547,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     <nav class="pg-language pg-home-language" aria-label="Select language">
       <button type="button" data-gallery-lang="en" lang="en" aria-pressed="true" aria-label="Switch to English">EN</button>
       <button type="button" data-gallery-lang="de" lang="de" aria-pressed="false" aria-label="Zu Deutsch wechseln">DE</button>
+      <a class="pg-ask-floating" href="/phones/#ask-heading" data-pg-href-en="/phones/#ask-heading" data-pg-href-de="/de/phones/#ask-heading" data-astro-reload aria-label="Ask ONOCRA" title="Ask ONOCRA"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Ask ONOCRA</span></a>
     </nav>
     <div class="pg-layout">
       <aside class="pg-side" aria-label="Gallery navigation">
@@ -283,9 +594,9 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
           </section>
           <section class="pg-feature" id="focused-areas" aria-labelledby="focus-title">
             <p class="pg-kicker">OUR SCOPE OF WORK</p><h2 id="focus-title">Our Scope of Work &amp; Focused Areas</h2>
-            <p>Our initial tablet scope is Apple and Samsung across three markets. We help visitors understand technology, compare independently and explore buying options. Model records, specifications and prices are displayed only where supported by our integrated catalogue and source evidence.</p>
+            <p>Our tablet scope is Apple, Samsung, Lenovo and Amazon across three markets. Research-stage model cards are previews; specifications and prices are displayed only when supported by approved evidence.</p>
             <div class="pg-scope-grid"><div><h3>Focused markets</h3><div class="pg-scope-markets">{markets.map(m=><button type="button" class="pg-scope-chip" data-scope-market={m.id}><img src={flagPaths[m.id]} width="38" height="25" alt="" loading="lazy" decoding="async"/><span>{m.label}</span></button>)}</div></div>
-            <div><h3>Focused brands</h3><div class="pg-scope-brands">{focusBrands.map(b=><button type="button" class="pg-scope-chip" data-jump-brand={b}><img src={brandLogo(b)} width="48" height="25" alt="" loading="lazy" decoding="async"/><span data-no-translate>{b}</span></button>)}</div></div></div>
+            <div><h3>Focused brands</h3><div class="pg-scope-brands">{focusBrands.map(b=><button type="button" class="pg-scope-chip" data-jump-brand={b}>{exists(brandLogo(b))&&<img src={brandLogo(b)} width="48" height="25" alt="" loading="lazy" decoding="async"/>}<span data-no-translate>{b}</span></button>)}</div></div></div>
             <p class="pg-micro">Check each manufacturer's regional listing for configurations and local availability. Other brands and countries are not excluded on merit.</p>
           </section>
         </div>
@@ -337,7 +648,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
                 <label><span>⌁ 5G support</span><select data-filter="network"><option value="">Any / not specified</option><option value="yes">5G documented</option><option value="no">No 5G documented</option><option value="unknown">Not recorded</option></select></label>
               </div>
               <div class="pg-filter-actions"><input data-search type="search" aria-label="Search model" placeholder="Search model (e.g. iPad, Galaxy Tab…)" /><button type="button" class="pg-action pg-comparison" data-apply-filters>Show matching tablets ›</button><button type="button" class="pg-clear" data-reset-filters>↻ Reset</button></div>
-              <p class="pg-filter-status pg-micro" data-filter-status role="status"></p>
+              <p class="pg-filter-status pg-micro" data-filter-status role="status"></p><p class="pg-micro pg-filter-evidence">Filter choices are available now. Numeric filters match approved data only; select Not verified / pending to find incomplete records.</p>
             </section>
             <div class="pg-rankings" id="popular" data-rank-data={JSON.stringify(rankPayload)}>
               {rankSections.map(r=><section class="pg-rank-panel" id={r.id==="comparisons"?"popular-comparisons":"popular-hits"} data-live-rank={r.id} aria-label={r.title}>
@@ -353,20 +664,21 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
 
 
     {focusBrands.filter(b=>!catalogue.some(d=>d.brand===b)).map(b=><div class="pg-brand-pending" data-pending-brand={b} hidden>
-      <img src={brandLogo(b)} width="70" height="44" alt="" loading="lazy" decoding="async"/>
+      {exists(brandLogo(b))?<img src={brandLogo(b)} width="70" height="44" alt="" loading="lazy" decoding="async"/>:<span data-no-translate>{b}</span>}
       <div><h3><span data-no-translate>{b}</span> · <span>Catalogue coming soon</span></h3><p>Model comparisons and prices will appear here when the validated catalogue is ready. Explore the official brand website meanwhile.</p></div>
       <a class="pg-directory-button" href={official[b].US} data-pending-site data-us={official[b].US} data-uk={official[b].UK} data-de={official[b].DE} target="_blank" rel="noopener noreferrer">Official website ↗</a>
     </div>)}
     {shelves.map(({brand,tracks}) => (
       <section class="pg-brand" data-brand-section={brand} aria-label={brand + " gallery"}>
-        <header class="pg-brand-head"><div class="pg-brand-badge"><span class="pg-brand-logo"><img src={brandLogo(brand)} width="114" height="60" alt="" loading="lazy" decoding="async"/></span><h2 data-no-translate>{brand}</h2></div><span class="pg-brand-count">{tracks.reduce((n,t)=>n+t.items.length,0)} models</span></header>
+        <header class="pg-brand-head"><div class="pg-brand-badge"><span class="pg-brand-logo">{exists(brandLogo(brand))?<img src={brandLogo(brand)} width="114" height="60" alt="" loading="lazy" decoding="async"/>:<span data-no-translate>{brand}</span>}</span><h2 data-no-translate>{brand}</h2></div><span class="pg-brand-count">{tracks.reduce((n,t)=>n+t.items.length,0)} models</span></header>
         {tracks.map(shelf => (
           <section class="pg-shelf" data-shelf data-track={shelf.id} aria-label={brand+" "+shelf.label}>
             <header class="pg-shelf-head"><div><h3>{shelf.label}</h3><p>{shelf.caption}</p></div><span data-shelf-count>{shelf.items.length} models</span></header>
             <div class="pg-grid">
+              {shelf.items.length===0&&<article class="pg-card pg-roster-placeholder" data-roster-placeholder><div class="pg-photo"><div class="pg-placeholder"><svg viewBox="0 0 120 90" width="76" height="57" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="112" height="82" rx="7"/><path d="M53 80h14"/></svg><span>Model photograph pending</span></div></div><div class="pg-card-body"><div class="pg-name"><span data-no-translate>{brand}</span><span>Not verified</span></div><h4>Model selection pending</h4><p class="pg-micro">Specifications and prices pending.</p><div class="pg-condition"><span>Condition</span><strong>{shelf.id==="new"?"New":"Refurbished"}</strong></div><p class="pg-micro">Comparison and buying options pending.</p></div></article>}
               {shelf.items.map((d,i) => {
                 const candidates = imagePaths(d);
-                return <article class="pg-card" data-card data-model={d.id} data-name={d.name} data-brand={d.brand} data-track={shelf.id} data-match={(d.name+" "+d.brand+" "+d.year).toLowerCase()} data-buy-data={JSON.stringify(buyerData(d))} data-spec-data={JSON.stringify(specData(d))} data-year={d.year} hidden={i>=4}>
+                return <article class="pg-card" data-card data-model={d.id} data-name={d.name} data-brand={d.brand} data-track={shelf.id} data-match={(d.name+" "+d.brand+" "+d.year).toLowerCase()} data-buy-data={JSON.stringify(buyerData(d))} data-spec-data={JSON.stringify(specData(d))} data-year={d.year>0?d.year:""} data-staged={stagedIds.has(d.id)?"yes":"no"} hidden={i>=4}>
                   <div class="pg-photo">
                     {candidates.length > 0 && <button class="pg-photo-zoom" type="button" data-zoom-photo aria-label={"Enlarge "+d.name+" photograph"} disabled><span aria-hidden="true">⌕ +60%</span></button>}
                     {candidates.length > 0 && <img data-gallery-photo data-candidates={JSON.stringify(candidates)} data-src={candidates[0]} alt={d.name} width="400" height="440" decoding="async" loading="lazy" />}
@@ -376,9 +688,10 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
                     </div>
                   </div>
                   <div class="pg-card-body">
-                    <div class="pg-name"><span>{d.brand}</span><span title="Release year">{d.year}</span></div>
+                    <div class="pg-name"><span>{d.brand}</span><span title="Release year">{d.year>0?d.year:"Not verified"}</span></div>
                     <div class="pg-model-price"><h4>{d.name}</h4><button type="button" class="pg-card-price" data-price-display title="View price evidence in specifications">{pricesFor(d,"US").find(fresh) ? money(pricesFor(d,"US").find(fresh)!.amount,pricesFor(d,"US").find(fresh)!.currency) : "Price not verified"}</button></div>
                     <div class="pg-condition"><span>Condition</span><strong>{shelf.id==="new"?"New":"Refurbished"}</strong><small data-price-label>{pricesFor(d,"US").find(fresh) ? kindLabel(pricesFor(d,"US").find(fresh)!) : ""}</small></div>
+                    {stagedIds.has(d.id)&&<p class="pg-micro pg-staged-note">Research preview · model identity only</p>}
                     <details class="pg-fold pg-spec-fold" data-spec-box><summary>Specifications <span>⌄</span></summary>
                       <dl class="pg-specs" data-spec-list></dl>
                       <p class="pg-micro">Manufacturer descriptions only. Check regional configurations and availability. No rating or performance judgement.</p><p class="pg-micro" lang="en" data-no-translate>Source descriptions retain their original language.</p>
@@ -442,7 +755,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
         <div class="pg-region-label"><img src={flagPaths[m.id]} alt="" width="46" height="30" loading="lazy" decoding="async"/><h3>{m.label}</h3><span>{m.currency}</span></div>
         <div class="pg-region-content">
           <div class="pg-region-row"><h4>Stores &amp; buying platforms</h4><div class="pg-retailer-buttons">{hubRetailers[m.id].map(store=><a class="pg-directory-button" href={store.url} target="_blank" rel="noopener noreferrer"><span class="pg-logo-plate">{exists(store.logo) ? <img src={store.logo} alt="" width="116" height="36" loading="lazy" decoding="async"/> : <span data-no-translate>{store.seller}</span>}</span><span data-no-translate>{store.seller}</span><span class="pg-link-arrow" aria-hidden="true">↗</span></a>)}</div></div>
-          <div class="pg-region-row"><h4>Official brand websites</h4><div class="pg-brand-buttons">{focusBrands.map(b=><a class="pg-directory-button pg-brand-button" href={official[b][m.id]} target="_blank" rel="noopener noreferrer"><span class="pg-logo-plate"><img src={brandLogo(b)} alt="" width="65" height="30" loading="lazy" decoding="async"/></span><span data-no-translate>{b}</span><span class="pg-link-arrow" aria-hidden="true">↗</span></a>)}</div>
+          <div class="pg-region-row"><h4>Official brand websites</h4><div class="pg-brand-buttons">{focusBrands.map(b=><a class="pg-directory-button pg-brand-button" href={official[b][m.id]} target="_blank" rel="noopener noreferrer"><span class="pg-logo-plate">{exists(brandLogo(b))?<img src={brandLogo(b)} alt="" width="65" height="30" loading="lazy" decoding="async"/>:<span data-no-translate>{b}</span>}</span><span data-no-translate>{b}</span><span class="pg-link-arrow" aria-hidden="true">↗</span></a>)}</div>
           </div>
         </div>
       </article>)}</div>
@@ -1111,6 +1424,13 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
 .pg .pg-caring-links a:hover{border-color:var(--teal)}
 @media(max-width:650px){.pg .pg-caring-guide{padding:10px 9px}.pg .pg-brand-badge{gap:6px;padding-inline:5px 9px}}
 
+/* TG-DESIGN-03: independent floating Ask ONOCRA link and research-state notes */
+.pg .pg-home-language .pg-ask-floating{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:24px;min-height:76px;padding:5px 1px;margin-top:3px;border-top:1px solid var(--edge);border-radius:6px;background:var(--panel);color:var(--ink);text-decoration:none;font-size:9px;font-weight:800;line-height:1.1;}
+.pg .pg-ask-floating svg{width:17px;height:17px;flex:none;color:inherit;}
+.pg .pg-ask-floating span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;}
+.pg .pg-ask-floating:hover,.pg .pg-ask-floating:focus-visible{outline:2px solid var(--teal-rise);outline-offset:1px;}
+.pg .pg-filter-evidence{padding:0 8px 8px;}
+.pg .pg-staged-note{margin:4px 0 6px;}
 </style>
 
 <script is:inline data-astro-rerun>
@@ -1135,7 +1455,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   const visibleLimit=shelf=>(limits.get(shelf)||1)*page;
   // Restrict specification dropdown population to these exact controls.
   // Brand values are never inferred from phone specs or battery capacity.
-  const allowedBrands=["Apple","Samsung"];
+  const allowedBrands=["Apple","Samsung","Lenovo","Amazon"];
   const initialBrand=brand.value;
   brand.replaceChildren(new Option("All brands",""),...allowedBrands.map(b=>new Option(b,b)));
   brand.value=allowedBrands.includes(initialBrand)?initialBrand:"";
@@ -1152,7 +1472,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   }
   function specOptions(card,key){
     const data=cardBuy(card);
-    if(key==="year")return [Number(card.dataset.year)];
+    if(key==="year")return card.dataset.year?[Number(card.dataset.year)]:[];
     if(key==="ram")return data.ram||[];
     if(key==="storage")return data.storage||[];
     if(key==="screen")return numbers(getSpec(card,"Display"),/(\d+(?:\.\d+)?)\s*(?:[- ]?inch(?:es)?|["″])/gi,15);
@@ -1171,25 +1491,32 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   const marketCurrency={US:"USD",UK:"GBP",DE:"EUR"};
   const formatMoney=(n,c)=>new Intl.NumberFormat("en",{style:"currency",currency:c,maximumFractionDigits:0}).format(n);
   const unitLabel=(key,n)=>key==="price"?"Up to "+formatMoney(n,marketCurrency[region.value]):key==="screen"?n+'"':key==="camera"?n+" MP":key==="battery"?n.toLocaleString("en-US")+" mAh":key==="ram"?n+" GB":key==="storage"?(n>=1024&&n%1024===0?n/1024+" TB":n+" GB"):String(n);
+  const baseFilterValues={price:[100,200,300,400,500,600,800,1000,1500,2000,2500,3000,4000],year:Array.from({length:8},(_,i)=>new Date().getFullYear()-i),ram:[2,3,4,6,8,12,16,24,32],storage:[16,32,64,128,256,512,1024,2048],screen:[7,8,9,10,11,12,13,14,15],camera:[2,5,8,12,13,16,20,50],battery:[3000,4000,5000,6000,7000,8000,9000,10000,12000,15000]};
+  function filterValues(card,key){return key==="price"?eligiblePriceRows(card).map(r=>Number(r.dataset.amount)):specOptions(card,key);}
   function updateFilterOptions(){
     const scoped=cards.filter(c=>(!brand.value||c.dataset.brand===brand.value)&&(!track.value||c.dataset.track===track.value));
     for(const key of Object.keys(filterNames)){
       const select=fields[key],prior=select.value;
-      let values=key==="price"?scoped.flatMap(c=>eligiblePriceRows(c).map(r=>Number(r.dataset.amount))):scoped.flatMap(c=>specOptions(c,key));
-      if(key==="price"&&values.length){const max=Math.max(...values);values=[100,200,300,400,600,800,1000,1500,2000,2500,3000,4000].filter(v=>v<max);values.push(Math.ceil(max/100)*100);}
-      values=[...new Set(values)].filter(Number.isFinite).sort((a,b)=>key==="year"?b-a:a-b);
-      select.replaceChildren(new Option(filterNames[key],""),...values.map(n=>new Option(unitLabel(key,n),String(n))));
-      select.value=values.map(String).includes(prior)?prior:"";select.disabled=!values.length;
+      const actual=scoped.flatMap(c=>filterValues(c,key)).filter(n=>Number.isFinite(n)&&n>0);
+      const values=[...new Set([...baseFilterValues[key],...actual])].sort((a,b)=>key==="year"?b-a:a-b);
+      select.replaceChildren(new Option(filterNames[key],""),...values.map(n=>new Option(unitLabel(key,n),String(n))),new Option("Not verified / pending","unknown"));
+      select.value=["unknown",...values.map(String)].includes(prior)?prior:"";
+      select.disabled=false;
     }
+    fields.network.disabled=false;
   }
   function matchesFilters(card){
     for(const key of ["year","ram","storage","screen","camera","battery"]){
-      const n=Number(fields[key].value);if(!n)continue;
-      if(!specOptions(card,key).some(v=>key==="year"?v===n:v>=n))return false;
+      const v=fields[key].value;if(!v)continue;
+      const values=specOptions(card,key);
+      if(v==="unknown"){if(values.length)return false;continue;}
+      if(!values.some(n=>key==="year"?n===Number(v):n>=Number(v)))return false;
     }
     if(fields.network.value&&networkStatus(card)!==fields.network.value)return false;
-    if(fields.price.value){
-      const max=Number(fields.price.value),storageMin=Number(fields.storage.value)||0;
+    const pv=fields.price.value;
+    if(pv==="unknown"){if(eligiblePriceRows(card).length)return false;}
+    else if(pv){
+      const max=Number(pv),storageMin=Number(fields.storage.value)||0;
       if(!eligiblePriceRows(card).some(r=>Number(r.dataset.amount)<=max&&Number(r.dataset.storageGb)>=storageMin))return false;
     }
     return true;
@@ -1200,7 +1527,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   if(["new","refurbished"].includes(url.searchParams.get("condition"))) track.value=url.searchParams.get("condition");
   if(url.searchParams.has("q")) search.value=url.searchParams.get("q").slice(0,120);
   const safeDay=()=>new Date().toISOString().slice(0,10);
-  const correctTrack=card=>card.dataset.track===(Number(card.dataset.year)>=Number(safeDay().slice(0,4))-1?"new":"refurbished");
+  const correctTrack=card=>card.dataset.staged==="yes"||card.dataset.track===(Number(card.dataset.year)>=Number(safeDay().slice(0,4))-1?"new":"refurbished");
   const fresh=(el)=>el.dataset.observed<=safeDay() && safeDay()<=el.dataset.expires;
   function loadPhoto(card){
     const img=card.querySelector("[data-gallery-photo]");
@@ -1282,7 +1609,8 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
       });
       shelf.querySelector("[data-shelf-count]").textContent="Showing "+(shelf.hidden||parentHidden?0:shown)+" of "+matches;
       shelf.querySelector("[data-more]").hidden=matches<=visibleLimit(shelf);
-      shelf.querySelector("[data-shelf-empty]").hidden=matches!==0;
+      shelf.querySelector("[data-shelf-empty]").hidden=matches!==0||!!shelf.querySelector("[data-roster-placeholder]")&&!words.length&&!Object.values(fields).some(f=>f.value);
+      const placeholder=shelf.querySelector("[data-roster-placeholder]");if(placeholder)placeholder.hidden=!!words.length||Object.values(fields).some(f=>f.value);
     });
     prices();
     const count=cards.filter(c=>!c.hidden&&!c.closest("[data-shelf]").hidden&&!c.closest("[data-brand-section]").hidden).length;
@@ -1292,7 +1620,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
       const link=panel.querySelector("[data-pending-site]");
       if(link?.dataset[region.value.toLowerCase()])link.href=link.dataset[region.value.toLowerCase()];
     });
-    $("[data-filter-status]").textContent=pending?"Catalogue coming soon":count+" models displayed · open specifications for source evidence.";
+    $("[data-filter-status]").textContent=pending?"Catalogue coming soon":count===0?"No matching models with approved evidence. Reset filters or select Not verified / pending.":count+" models displayed · open specifications for source evidence.";
     all("[data-seller-menu][open]").forEach(menu=>renderSellerMenu(menu.closest("[data-card]"),menu));
     try{
       const u=new URL(location.href);
@@ -1616,6 +1944,15 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
   // Gallery-local EN/DE controls. Translate UI copy, not model names, seller names,
   // filenames, source quotations, or the underlying B44 data. Same ?lang= contract as Home.
   const german={
+    "Ask ONOCRA":"ONOCRA fragen",
+    "Model selection pending":"Modellauswahl ausstehend",
+    "Specifications and prices pending.":"Technische Daten und Preise ausstehend.",
+    "Comparison and buying options pending.":"Vergleichs- und Kaufoptionen ausstehend.",
+    "Not verified / pending":"Nicht verifiziert / ausstehend",
+    "Research preview · model identity only":"Recherchevorschau · nur Modellidentität",
+    "Filter choices are available now. Numeric filters match approved data only; select Not verified / pending to find incomplete records.":"Filter sind verfügbar. Zahlenfilter berücksichtigen nur freigegebene Daten; wählen Sie Nicht verifiziert / ausstehend für unvollständige Einträge.",
+    "No matching models with approved evidence. Reset filters or select Not verified / pending.":"Keine passenden Modelle mit freigegebenen Belegen. Setzen Sie die Filter zurück oder wählen Sie Nicht verifiziert / ausstehend.",
+    "Our tablet scope is Apple, Samsung, Lenovo and Amazon across three markets. Research-stage model cards are previews; specifications and prices are displayed only when supported by approved evidence.":"Unser Tablet-Angebot umfasst Apple, Samsung, Lenovo und Amazon in drei Märkten. Modellkarten in Recherche sind Vorschauen; technische Daten und Preise werden nur mit freigegebenen Belegen angezeigt.",
     "TECHNOLOGY WITH CARE":"TECHNOLOGIE MIT FÜRSORGE",
     "ONOCRA Caring Guide for Elderlies and Children":"ONOCRA-Ratgeber für ältere Menschen und Kinder",
     "Technology should fit the person, not the other way around.":"Technologie sollte zum Menschen passen, nicht umgekehrt.",
@@ -1636,7 +1973,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     "Diagnostics & Guides":"Diagnose & Anleitungen","Reviews":"Tests","Compare":"Vergleichen",
     "No catalogue models available in this shelf yet.":"In diesem Bereich sind noch keine Katalogmodelle verfügbar.",
     "Digital Parenting":"Digitale Erziehung","Digital Security":"Digitale Sicherheit","Contact":"Kontakt",
-    "Our initial tablet scope is Apple and Samsung across three markets. We help visitors understand technology, compare independently and explore buying options. Model records, specifications and prices are displayed only where supported by our integrated catalogue and source evidence.":"Unser anfänglicher Tablet-Schwerpunkt liegt auf Apple und Samsung in drei Märkten. Wir helfen Besuchern, Technologie zu verstehen, unabhängig zu vergleichen und Kaufoptionen zu erkunden. Modelldaten, technische Angaben und Preise werden nur angezeigt, soweit sie durch unseren integrierten Katalog und Quellen belegt sind.",
+    "Our tablet scope is Apple, Samsung, Lenovo and Amazon across three markets. We help visitors understand technology, compare independently and explore buying options. Model records, specifications and prices are displayed only where supported by our integrated catalogue and source evidence.":"Unser Tablet-Schwerpunkt liegt auf Apple, Samsung, Lenovo und Amazon in drei Märkten. Wir helfen Besuchern, Technologie zu verstehen, unabhängig zu vergleichen und Kaufoptionen zu erkunden. Modelldaten, technische Angaben und Preise werden nur angezeigt, soweit sie durch unseren integrierten Katalog und Quellen belegt sind.",
     "Tablets Gallery":"Tablet-Galerie","Phones & Tablets":"Smartphones & Tablets","Home":"Startseite","Choose":"Auswählen",
     "⚖ Compare & Reviews":"⚖ Vergleiche & Tests","▣ Choose":"▣ Auswählen","▶ Motion in Action":"▶ Technik in Bewegung","♜ Top 10":"♜ Top 10","▤ Sellers":"▤ Händler","♢ Our Policy":"♢ Unsere Richtlinien","❧ Focus Areas":"❧ Schwerpunkte","Methodology ▶":"Methodik ▶",
     "Explore Gallery":"Galerie entdecken","Motion in Action":"Technik in Bewegung","Advertising":"Werbung","New Tablets":"Neue Tablets","Refurbished":"Generalüberholt","Top 10":"Top 10","Popular Comparisons":"Beliebte Vergleiche","Sellers Platforms":"Händlerplattformen","ONOCRA Policy":"ONOCRA-Richtlinien","Our Focused Areas":"Unsere Schwerpunkte","▶ How comparison works":"▶ So funktioniert der Vergleich","Tablets Gallery":"Tablet-Galerie",
@@ -1674,7 +2011,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     "Tablet refurbished reference sources · pending":"Tablet-Referenzquellen für generalüberholte Geräte · ausstehend",
     "OUR SCOPE OF WORK":"UNSER TÄTIGKEITSBEREICH",
     "Our Scope of Work & Focused Areas":"Unser Tätigkeitsbereich & unsere Schwerpunkte",
-    "Our initial tablet scope is Apple and Samsung across three markets. We help visitors understand technology, compare independently and explore buying options. Additional brands and catalogue entries will follow when tablet research is approved.":"Unser anfänglicher Tablet-Schwerpunkt liegt auf Apple und Samsung in drei Märkten. Wir helfen Besuchern, Technik zu verstehen, unabhängig zu vergleichen und Kaufmöglichkeiten zu entdecken. Weitere Marken und Katalogeinträge folgen nach Freigabe der Tablet-Recherche.",
+    "Our tablet scope is Apple, Samsung, Lenovo and Amazon across three markets. We help visitors understand technology, compare independently and explore buying options. Additional brands and catalogue entries will follow when tablet research is approved.":"Unser Tablet-Schwerpunkt liegt auf Apple, Samsung, Lenovo und Amazon in drei Märkten. Wir helfen Besuchern, Technik zu verstehen, unabhängig zu vergleichen und Kaufmöglichkeiten zu entdecken. Weitere Marken und Katalogeinträge folgen nach Freigabe der Tablet-Recherche.",
     "Focused markets":"Fokusmärkte",
     "Focused brands":"Fokusmarken",
     "Check each manufacturer's regional listing for configurations and local availability. Other brands and countries are not excluded on merit.":"Prüfen Sie die regionalen Herstellerangaben zu Ausstattung und Verfügbarkeit. Andere Marken und Länder werden nicht aufgrund ihrer Qualität ausgeschlossen.",
