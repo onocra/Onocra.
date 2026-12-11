@@ -276,7 +276,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
               <label class="pg-motion-select">Select brand <select data-motion-brand aria-label="Select brand">{brandMovies.map(m=><option value={m.brand} data-video={m.available?m.path:""} data-poster={m.poster||""} selected={m.brand===motionInitial.brand}>{m.brand}</option>)}</select></label>
             </header>
             <div class="pg-cinema">
-              <video controls playsinline preload="none" poster={motionInitial.poster} data-motion-video aria-label="ONOCRA brand feature"></video>
+              <video controls muted playsinline preload="none" poster={motionInitial.poster} data-motion-video aria-label="ONOCRA brand feature"></video>
               <button type="button" class="pg-cinema-start" data-motion-start aria-label="Play selected brand video" disabled={!motionInitial.available}><span class="pg-cinema-mark">ONOCRA<span>.TECH</span></span><span class="pg-cinema-play">▶</span><strong data-motion-title>{motionInitial.brand} in Motion</strong><small>{motionInitial.available?"Watch ONOCRA feature":"Video coming soon"}</small></button>
             </div>
             <p class="pg-motion-status" role="status" data-motion-status>ONOCRA original brand feature · select a brand to play.</p>
@@ -526,6 +526,7 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
 .pg-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 9px}.pg-section-heading>div{display:flex;align-items:center;gap:13px;flex-wrap:wrap}.pg-section-heading p{margin:0;padding-left:13px;border-left:1px solid var(--gold);font-size:12px;font-style:italic;line-height:1.4}
 .pg-motion{margin:0 0 9px}.pg-motion-select{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--ink)}.pg-motion-select select{min-width:105px;padding:6px 9px}
 .pg-cinema{height:clamp(210px,32vw,455px);border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:#082e34;position:relative;box-shadow:0 3px 8px #062c2225}.pg-cinema video{display:block;width:100%;height:100%;background:#071d21;object-fit:contain}
+.pg-cinema-start[hidden]{display:none!important}
 .pg-cinema-start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;color:#fff8df;border:0;background:linear-gradient(110deg,#062c225c,#062c2210 50%,#0d5c6350);text-shadow:0 2px 5px #071a1f;cursor:pointer}
 .pg-cinema:not(:has(video[poster])) .pg-cinema-start{background:radial-gradient(ellipse at 25% 20%,#226d77,#0e454c 42%,#071e27 80%)}
 .pg-cinema-mark{font:700 clamp(24px,3vw,44px)/1 Georgia,serif;letter-spacing:.13em}.pg-cinema-mark span{font-size:.43em;color:#e0bc6d;letter-spacing:.07em}.pg-cinema-start strong{font-size:clamp(16px,2vw,25px)}.pg-cinema-start small{font-size:11px}.pg-cinema:has(video[poster]) .pg-cinema-mark,.pg-cinema:has(video[poster]) .pg-cinema-start strong,.pg-cinema:has(video[poster]) .pg-cinema-start small{display:none}.pg-cinema-play{font-size:25px;display:grid;place-items:center;padding-left:4px;width:58px;height:58px;border:2px solid #fff;border-radius:50%;background:#082d3b9c;box-shadow:0 4px 15px #0004}
@@ -1490,26 +1491,95 @@ const pgSideItems: {label:string;icon:string;href?:string;primary?:boolean;brand
     else if(e.target.matches("[data-spec-box]")){const card=e.target.closest("[data-card]");modelInterest("view",card);renderSpec(card);}
     else if(e.target.matches("[data-price-box]")){modelInterest("view",e.target.closest("[data-card]"));prices();}
   },true);
-  // Large brand cinema: no video request until a user interacts.
+  // TG-DESIGN-02: viewport-driven muted playback; restore the actual poster on stop.
   const motionBrand=$("[data-motion-brand]"),motion=$("[data-motion-video]"),motionStart=$("[data-motion-start]"),motionStatus=$("[data-motion-status]");
-  function playMotion(){
-    const opt=motionBrand.options[motionBrand.selectedIndex];
+  const motionFrame=motion.closest(".pg-cinema");
+  const motionLife=new AbortController();
+  const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+  let motionInView=false, motionActive=false, motionHasPlayed=false, motionAttempt=0, motionObserver;
+  function motionCover(label="Watch again"){
+    ++motionAttempt;
+    motionActive=false;
+    motionHasPlayed=false;
     motion.pause();
+    // Removing the source and resetting the media element restores its poster,
+    // rather than leaving the last decoded video frame behind the play button.
+    if(motion.hasAttribute("src")){motion.removeAttribute("src");motion.load();}
+    const opt=motionBrand.options[motionBrand.selectedIndex];
     $("[data-motion-title]").textContent=opt.value+" in Motion";
     if(opt.dataset.poster)motion.poster=opt.dataset.poster;else motion.removeAttribute("poster");
-    if(!opt.dataset.video){motion.removeAttribute("src");motion.load();motionStart.hidden=false;motionStart.disabled=true;motionStart.querySelector("small").textContent="Video coming soon";motionStatus.textContent="This brand feature is coming soon.";return;}
-    motionStart.disabled=false;motionStart.hidden=true;
-    if(motion.getAttribute("src")!==opt.dataset.video){motion.src=opt.dataset.video;motion.load();}
+    motionStart.hidden=false;
+    motionStart.disabled=!opt.dataset.video;
+    motionStart.querySelector("small").textContent=opt.dataset.video?label:"Video coming soon";
+    motionStatus.textContent=opt.dataset.video?"ONOCRA · "+opt.value+" in Motion":"This brand feature is coming soon.";
+  }
+  function playMotion(){
+    const opt=motionBrand.options[motionBrand.selectedIndex];
+    if(motionActive||!opt.dataset.video||document.hidden)return;
+    const attempt=++motionAttempt;
+    motionActive=true;
+    motionHasPlayed=false;
+    // Always start muted, including a replay or a newly selected brand.
+    // The visitor may unmute using the native player controls.
+    motion.muted=true;
+    motion.defaultMuted=true;
+    motion.playsInline=true;
+    motionStart.disabled=false;
+    motionStart.hidden=true;
+    if(opt.dataset.poster)motion.poster=opt.dataset.poster;else motion.removeAttribute("poster");
+    motion.src=opt.dataset.video;
     motionStatus.textContent="ONOCRA · "+opt.value+" in Motion";
-    motion.play().catch(()=>{motionStart.hidden=false;motionStart.querySelector("small").textContent="Press play to watch";});
+    motion.play().catch(()=>{
+      if(attempt!==motionAttempt)return;
+      motionCover("Press play to watch");
+    });
   }
   motionStart.addEventListener("click",playMotion);
-  motionBrand.addEventListener("change",playMotion);
-  motion.addEventListener("ended",()=>{motionStart.hidden=false;motionStart.querySelector("small").textContent="Watch again";});
-  motion.addEventListener("error",()=>{motionStart.hidden=false;motionStatus.textContent="The video could not be loaded. Select the brand again to retry.";});
-  document.addEventListener("astro:before-swap",()=>{motion.pause();},{once:true});
-  // All native modals appear above video and shared floating site widgets.
-  document.addEventListener("click",e=>{if(e.target.closest?.("[data-tablet-method],[data-tablet-comparison-entry],[data-rank-insights],[data-choose],[data-zoom-photo]"))motion.pause();},{signal:(()=>{const c=new AbortController();document.addEventListener("astro:before-swap",()=>c.abort(),{once:true});return c.signal;})()});
+  motionBrand.addEventListener("change",()=>{
+    motionCover("Watch ONOCRA feature");
+    if(motionInView&&!document.hidden&&!reducedMotion.matches)playMotion();
+  });
+  motion.addEventListener("playing",()=>{if(motionActive)motionHasPlayed=true;});
+  motion.addEventListener("pause",()=>{
+    if(motionActive&&motionHasPlayed&&motion.paused&&!motion.ended)motionCover();
+  });
+  motion.addEventListener("ended",()=>{if(motionActive)motionCover();});
+  motion.addEventListener("error",()=>{
+    if(!motionActive)return;
+    motionCover("Press play to watch");
+    motionStatus.textContent="The video could not be loaded. Select the brand again to retry.";
+  });
+  if("IntersectionObserver" in window){
+    // Play once on entry, not repeatedly after a pause or natural ending.
+    // Observe the video frame itself; use a lower exit threshold to avoid flicker.
+    motionObserver=new IntersectionObserver(entries=>{
+      if(!root.isConnected){motionObserver.disconnect();return;}
+      const entry=entries[entries.length-1];
+      if(!motionInView&&entry.isIntersecting&&entry.intersectionRatio>=0.5){
+        motionInView=true;
+        if(!reducedMotion.matches&&!document.hidden)playMotion();
+      }else if(motionInView&&(!entry.isIntersecting||entry.intersectionRatio<0.15)){
+        motionInView=false;
+        if(motionActive)motionCover();
+      }
+    },{threshold:[0,0.15,0.5]});
+    motionObserver.observe(motionFrame);
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden&&motionActive)motionCover();
+  },{signal:motionLife.signal});
+  reducedMotion.addEventListener?.("change",event=>{
+    if(event.matches&&motionActive)motionCover();
+  },{signal:motionLife.signal});
+  document.addEventListener("astro:before-swap",()=>{
+    motionObserver?.disconnect();
+    motionLife.abort();
+    motionCover();
+  },{once:true});
+  // Stop playback when a native modal opens above the cinema.
+  document.addEventListener("click",e=>{
+    if(e.target.closest?.("[data-tablet-method],[data-tablet-comparison-entry],[data-rank-insights],[data-choose],[data-zoom-photo]")&&motionActive)motionCover();
+  },{signal:motionLife.signal});
   const insights=$("[data-insights-dialog]"),chart=$("[data-insights-chart]"),insightNote=$("[data-insights-note]");
   let rankData={hits:[],comparisons:[]},insightMode="hits",insightMarket="all",insightTrigger=null;
   try{rankData=JSON.parse($("[data-rank-data]").dataset.rankData||"{}")}catch{}
