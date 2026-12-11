@@ -1,0 +1,88 @@
+name: ONOCRA — Cloudflare render stack diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.4'
+      - name: Capture relevant source and commit information
+        shell: bash
+        run: |
+          set -euo pipefail
+          export REPORT="$RUNNER_TEMP/onocra-stack-diagnostic"
+          mkdir -p "$REPORT"
+          git log -10 --format='%h %ad %s' --date=iso-strict > "$REPORT/recent-commits.txt"
+          git rev-parse HEAD > "$REPORT/commit.txt"
+          git log -5 --name-status -- src/pages/computers src/components src/layouts astro.config.mjs package.json pnpm-lock.yaml > "$REPORT/relevant-history.txt"
+          python3 - <<'PY'
+          import os, re, pathlib, zipfile, json, hashlib
+          root=pathlib.Path.cwd().resolve()
+          report=pathlib.Path(os.environ['REPORT'])
+          extensions={'.astro','.ts','.tsx','.js','.jsx','.mjs','.cjs','.css','.scss','.json','.md','.mdx'}
+          starts=[p for p in (root/'src/pages/computers').rglob('*') if p.is_file() and p.suffix in extensions]
+          # Include shared Astro layouts/components, including those accessed dynamically.
+          for folder in ('src/components','src/layouts'):
+              starts.extend(p for p in (root/folder).rglob('*.astro') if p.is_file())
+          starts.extend(p for p in root.glob('astro.config.*') if p.is_file())
+          starts.extend(root/n for n in ('package.json','pnpm-lock.yaml','tsconfig.json') if (root/n).is_file())
+          queue=list(starts); seen=set(); unresolved=set()
+          pattern=re.compile(r'''(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)["']([^"']+)["']''')
+          suffixes=('', '.astro','.ts','.tsx','.js','.jsx','.mjs','.css','.json','/index.ts','/index.js','/index.astro')
+          while queue:
+              p=queue.pop().resolve()
+              if p in seen or not p.is_file() or not p.is_relative_to(root): continue
+              if p.name.startswith('.env') or p.suffix not in extensions|{'.yaml'}: continue
+              seen.add(p)
+              if p.suffix not in {'.astro','.ts','.tsx','.js','.jsx','.mjs','.cjs','.mdx'}: continue
+              for spec in pattern.findall(p.read_text(errors='replace')):
+                  if spec.startswith('@/'): base=root/'src'/spec[2:]
+                  elif spec.startswith('.'): base=p.parent/spec
+                  else: continue
+                  for suffix in suffixes:
+                      candidate=pathlib.Path(str(base)+suffix)
+                      if candidate.is_file(): queue.append(candidate); break
+                  else: unresolved.add((str(p.relative_to(root)),spec))
+          manifest={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(seen)}
+          with zipfile.ZipFile(report/'source-snapshot.zip','w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+              for p in sorted(seen): z.write(p,p.relative_to(root).as_posix())
+          (report/'source-manifest.json').write_text(json.dumps(manifest,indent=2))
+          (report/'unresolved-imports.json').write_text(json.dumps(sorted(unresolved),indent=2))
+          print('Captured',len(seen),'source and configuration files')
+          assert (root/'src/pages/computers/reviews/models.astro').resolve() in seen, 'Expected failing page not found'
+          PY
+      - name: Install exact Cloudflare pnpm version and locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          R="$RUNNER_TEMP/onocra-stack-diagnostic"
+          npm install --global pnpm@10.11.1
+          { node --version; npm --version; pnpm --version; } > "$R/versions.txt"
+          pnpm install --frozen-lockfile 2>&1 | tee "$R/install.log"
+          pnpm exec astro --version >> "$R/versions.txt" 2>&1
+      - name: Reproduce full Cloudflare build without any source patches
+        shell: bash
+        run: |
+          set -uo pipefail
+          R="$RUNNER_TEMP/onocra-stack-diagnostic"
+          npm run build 2>&1 | tee "$R/build.log"
+          result=${PIPESTATUS[0]}
+          printf '%s\n' "$result" > "$R/build-exit-code.txt"
+          git status --short > "$R/post-build-status.txt"
+          exit "$result"
+      - name: Upload diagnostic report even if build fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONOCRA-cloudflare-stack-diagnostic-report
+          path: ${{ runner.temp }}/onocra-stack-diagnostic/
+          if-no-files-found: error
+          retention-days: 7
