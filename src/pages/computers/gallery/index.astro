@@ -1,5 +1,5 @@
 ---
-// CH-GAL-02 — Computers & Laptops Gallery. Replaces the starter page only.
+// CH-GAL-03 — Computers & Laptops Gallery. Navigation and floating-rail refinements.
 // No phone/tablet data, price records, model IDs, ranking or popularity writes.
 import Layout from "@/layouts/Layout.astro";
 import PhonesFooter from "@/components/Phones/Footer.astro";
@@ -26,12 +26,12 @@ const regions = [
     ["Amazon DE","amazon","https://www.amazon.de/"],["MediaMarkt","mediamarkt","https://www.mediamarkt.de/"],["Saturn","saturn","https://www.saturn.de/"],["notebooksbilliger","notebooksbilliger","https://www.notebooksbilliger.de/"]]},
 ];
 const side = [
-  ["⌂","Home","Startseite","/"],["↩","Computers & Laptops Hub","Computer- & Laptop-Hub","/computers/"],
+  ["⌂","Home","Startseite","/"],
   ["▦","Explore Gallery","Galerie entdecken","#shelves"],["▶","Motion in Action","Technik in Bewegung","#motion"],
   ["⌕","Find your device","Gerät finden","#find"],["♜","Top 10","Top 10","#popular"],
   ["▤","Sellers Platforms","Händlerplattformen","#sellers"],["♢","ONOCRA Policy","ONOCRA-Richtlinien","#policy"],
-  ["❧","Our Focused Areas","Schwerpunkte","#scope"],["♡","Digital Parenting","Digitale Erziehung","/computers/#family-heading"],
-  ["◇","Digital Security","Digitale Sicherheit","/safety/"],["⚑","Advertising","Werbung","#advertising"],["✉","Contact","Kontakt","/contact/"],
+  ["❧","Our Focused Areas","Schwerpunkte","#scope"],
+  ["⚑","Advertising","Werbung","#advertising"],["✉","Contact","Kontakt","/contact/"],
 ];
 // Preference taxonomy, NOT observed model specifications. Model results remain gated until approved data is integrated.
 type FilterOption = [string,string,string];
@@ -75,14 +75,14 @@ const darkLogo=asset("/Header/logonamehero-dark.onocra-optimized.webp")?"/Header
       <a href="/" data-astro-reload aria-label="ONOCRA Home"><img class="cg-logo-light" src={lightLogo} alt="ONOCRA — TechnoNavigation Made Easy" width="2048" height="682"/><img class="cg-logo-dark" src={darkLogo} alt="" width="2172" height="724"/></a>
       <div class="cg-head-tools"><form action="/search/" role="search" method="get" data-astro-reload><input type="search" name="q" aria-label="Search ONOCRA" placeholder="Search ONOCRA…" required/><button type="submit" aria-label="Search">⌕</button></form><button id="theme-btn" type="button" title="Change appearance" aria-label="Change appearance">◐</button></div>
     </div>
-    <nav class="cg-top-nav" aria-label="Gallery navigation"><strong {...copy("Computers & Laptops Galleries","Computer- & Laptop-Galerien")}>Computers &amp; Laptops Galleries</strong><a href="/guides/" data-astro-reload {...copy("Diagnostics & Guides","Diagnose & Ratgeber")}>Diagnostics &amp; Guides</a><a href="/computers/flagship-reviews/" data-astro-reload {...copy("Reviews","Tests")}>Reviews</a><a class="cg-primary" data-cg-compare href="/computers/reviews/?device=computers" data-astro-reload {...copy("Compare","Vergleichen")}>Compare</a></nav>
+    <nav class="cg-top-nav" aria-label="Gallery navigation"><strong {...copy("Computers & Laptops Galleries","Computer- & Laptop-Galerien")}>Computers &amp; Laptops Galleries</strong><a href="/guides/" data-astro-reload {...copy("Diagnostics & Guides","Diagnose & Ratgeber")}>Diagnostics &amp; Guides</a><a href="/computers/#family-heading" data-astro-reload {...copy("Digital Parenting","Digitale Erziehung")}>Digital Parenting</a><a href="/safety/" data-astro-reload {...copy("Digital Security","Digitale Sicherheit")}>Digital Security</a><a href="/computers/flagship-reviews/" data-astro-reload {...copy("Reviews","Tests")}>Reviews</a><a class="cg-primary" data-cg-compare href="/computers/reviews/?device=computers" data-astro-reload {...copy("Compare","Vergleichen")}>Compare</a></nav>
   </header>
   <nav class="cg-language" aria-label="Language and help"><button type="button" data-lang="en" aria-pressed="true" title="English">EN</button><button type="button" data-lang="de" aria-pressed="false" title="Deutsch">DE</button><button type="button" class="cg-ask" data-open="cg-help" title="Ask ONOCRA" aria-label="Ask ONOCRA"><img src="/computers/useful-computers.webp" alt=""/><span>Ask</span></button></nav>
   <div class="cg-layout">
     <aside class="cg-side"><div class="cg-side-nav-zone"><nav aria-label="Gallery sections">{side.map(([icon,en,de,href])=>href==="#policy"?<button type="button" data-open="cg-policy-dialog"><i aria-hidden="true">{icon}</i><span {...copy(en,de)}>{en}</span></button>:<a href={href} data-astro-reload={href.startsWith("/")?true:undefined}><i aria-hidden="true">{icon}</i><span {...copy(en,de)}>{en}</span></a>)}<button type="button" data-track-jump="new"><i aria-hidden="true">▯</i><span {...copy("New models","Neue Modelle")}>New models</span></button><button type="button" data-track-jump="refurbished"><i aria-hidden="true">♻</i><span {...copy("Refurbished","Generalüberholt")}>Refurbished</span></button><div class="cg-side-rule"></div>{brandList.map(b=><button type="button" data-jump={b.name}>{b.logo?<img src={b.logo} alt="" width="38" height="24"/>:<i aria-hidden="true">▦</i>}<span>{b.name}</span></button>)}<button type="button" data-open="cg-method" {...copy("How comparison works","So funktioniert der Vergleich")}>How comparison works</button></nav></div><article class="cg-panel cg-month" data-rail="month"><p class="cg-kicker">ONOCRA.TECH</p><h3 {...copy("Model of the Month","Modell des Monats")}>Model of the Month</h3><p {...copy("Coming soon","In Kürze")}>Coming soon</p></article>{["models","sellers"].map(slot=><div class="cg-ad cg-side-ad" data-rail={slot} aria-label="Advertising space"><span aria-hidden="true">⚑</span><strong {...copy("ADVERTISEMENT","WERBUNG")}>ADVERTISEMENT</strong><small {...copy("Reserved space","Reservierter Platz")}>Reserved space</small><a href="/contact/" {...copy("Advertising enquiries ↗","Werbeanfragen ↗")}>Advertising enquiries ↗</a></div>)}</aside>
     <div class="cg-content">
       <nav class="cg-crumb" aria-label="Breadcrumb"><a href="/" {...copy("Home","Startseite")}>Home</a> › <a href="/computers/" {...copy("Computers & Laptops","Computer & Laptops")}>Computers &amp; Laptops</a> › <span data-device-title>Computers Gallery</span></nav>
-      <div class="cg-intro"><div><p class="cg-kicker">ONOCRA · CHOOSE WITH CONFIDENCE</p><h1 data-device-title>Computers Gallery</h1><p {...copy("Compare independently. Choose with confidence.","Unabhängig vergleichen. Sicher entscheiden.")}>Compare independently. Choose with confidence.</p></div><nav class="cg-switch" aria-label="Choose device type"><a href="?device=computers" data-device="computers" data-astro-reload aria-current="page" {...copy("Computers","Computer")}>Computers</a><a href="?device=laptops" data-device="laptops" data-astro-reload {...copy("Laptops","Laptops")}>Laptops</a></nav></div>
+      <div class="cg-intro"><div><p class="cg-kicker">ONOCRA · CHOOSE WITH CONFIDENCE</p><h1 {...copy("Gallery","Galerie")}>Gallery</h1></div><nav class="cg-switch" aria-label="Choose device type"><a href="?device=computers" data-device="computers" data-astro-reload aria-current="page" {...copy("Computers","Computer")}>Computers</a><a href="?device=laptops" data-device="laptops" data-astro-reload {...copy("Laptops","Laptops")}>Laptops</a></nav><p {...copy("Compare independently. Choose with confidence.","Unabhängig vergleichen. Sicher entscheiden.")}>Compare independently. Choose with confidence.</p></div>
       <div class="cg-opening">
         <section id="motion" class="cg-panel"><div class="cg-heading"><div><h2 {...copy("Motion in Action","Technik in Bewegung")}>Motion in Action</h2><p {...copy("Experience technology in motion.","Erleben Sie Technik in Bewegung.")}>Experience technology in motion.</p></div><label><span {...copy("Brand","Marke")}>Brand</span> <select data-motion-brand>{brandList.map(b=><option value={b.name} data-video={b.video} data-poster={b.poster}>{b.name}</option>)}</select></label></div>
           <div class="cg-cinema"><video data-motion-video controls muted playsinline preload="none" hidden aria-label="ONOCRA brand feature"></video><div class="cg-cover" data-cover><img data-poster hidden alt=""/><div class="cg-cover-text" data-cover-text><strong>ONOCRA.TECH</strong><span data-motion-name>Apple</span><small {...copy("Motion in Action","Technik in Bewegung")}>Motion in Action</small></div><button data-play type="button" aria-label="Play or replay" hidden>▶</button></div></div><p data-motion-status role="status" class="cg-small"></p>
@@ -185,4 +185,9 @@ const darkLogo=asset("/Header/logonamehero-dark.onocra-optimized.webp")?"/Header
 :global(html:has([data-computer-gallery]) footer.phones-footer .footer-identity){margin-inline:0!important}
 :global(html:has([data-computer-gallery]) footer.phones-footer .footer-signature){display:block!important;visibility:visible!important;opacity:1!important}
 :global(html:has([data-computer-gallery]) footer.phones-footer .footer-values){display:flex!important;visibility:visible!important;opacity:1!important}
+/* CH-GAL-03 — independent floating controls; slightly below the header. */
+.cg .cg-language{top:calc(var(--cg-header-height,120px) + 28px);border:0;background:transparent;box-shadow:none;padding:0;gap:6px}
+.cg .cg-language button{border:1px solid var(--edge);border-radius:7px;box-shadow:var(--bevel)}
+.cg .cg-intro{gap:7px}.cg .cg-intro h1{margin-bottom:0}.cg .cg-switch{margin:0}.cg .cg-intro>p{margin:0}
+@media(max-width:680px){.cg .cg-language{top:calc(var(--cg-header-height,110px) + 18px);gap:5px}}
 </style>
