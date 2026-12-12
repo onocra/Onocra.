@@ -1,32 +1,447 @@
 ---
+// REPLACE: src/pages/computers/flagship-reviews/index.astro
+// Computers review studio — visual system adapted from supplied Phones V4.2.
+// No phone-specific round, nominee, scoring data or feedback API is reused.
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import Layout from "@/layouts/Layout.astro";
-import Header from "@/components/Computers/Header.astro";
+import ComputersHeader from "@/components/Computers/Header.astro";
 import Footer from "@/components/Footer.astro";
-const sections = [
-  { title: "Computers", intro: "Desktops, all-in-ones, mini PCs and gaming systems.", device: "computers", factors: ["Everyday responsiveness and multitasking", "Processor, graphics, memory and storage", "Repairability, upgrade options and total cost"] },
-  { title: "Laptops", intro: "Windows laptops, MacBooks, Chromebooks and 2-in-1s.", device: "laptops", factors: ["Portability, battery evidence and charging", "Display, keyboard, performance and connectivity", "Software support, repair options and value"] },
+const de = /^\/de(?:\/|$)/.test(Astro.url.pathname);
+const locale = de ? "de" : "en";
+const t = (en: string, german: string) => de ? german : en;
+const link = (path: string) => getRelativeLocaleUrl(locale, path);
+const title = t("Computers & Laptops Flagship Reviews | ONOCRA.Tech", "Computer- & Laptop-Tests | ONOCRA.Tech");
+const description = t("Independent computer and laptop research, monthly recognition and community discussion for everyday households.", "Unabhängige Computer- und Laptop-Recherche, monatliche Auszeichnungen und Diskussionen für Haushalte.");
+const awardArt = ["/computers/reviews/categories/hero-award.png.onocra-optimized.webp", "/computers/reviews/categories/hero-award.png", "/computers/computers-reviewscomparisons.png.onocra-optimized.webp", "/computers/computers-reviewscomparisons.png"].find(path => existsSync(resolve(process.cwd(), "public", "." + path)));
+const sectionNav = [["award",t("Award","Auszeichnung")],["nominees",t("Nominees","Nominierte")],["discussion",t("Community voice","Gemeinschaft")],["opinion-poll",t("Opinion poll","Umfrage")],["methodology",t("Methodology","Methodik")],["stay-in-loop",t("Stay in the loop","Auf dem Laufenden bleiben")]];
+const awardEvidence = [t("Validated opinion ballot","Geprüfte Abstimmung"),t("Gallery interest","Interesse in der Galerie"),t("Comparison intent","Vergleichsinteresse"),t("Review engagement","Beteiligung an Tests")];
+// Explicit pending positions: no automatic selection from an unapproved catalogue.
+const slots = [1,2];
+const features = [
+ [t("Everyday performance","Alltagsleistung"),t("Responsiveness, useful multitasking and workload fit.","Reaktionsfähigkeit, Multitasking und Eignung für Aufgaben.")],
+ [t("Comfort & accessibility","Komfort und Barrierefreiheit"),t("Readable display, comfortable input and accessible settings.","Lesbares Display, komfortable Eingabe und barrierefreie Einstellungen.")],
+ [t("Reliability & safety","Zuverlässigkeit und Sicherheit"),t("Updates, privacy, thermal performance and family protections.","Updates, Datenschutz, Temperaturverhalten und Familienschutz.")],
+ [t("Long-term value","Langfristiger Nutzen"),t("Repair, upgrade options, warranty, energy use and total cost.","Reparatur, Aufrüstmöglichkeiten, Garantie, Energieverbrauch und Gesamtkosten.")]
 ];
+const questions = [
+ t("This model makes everyday household computing easier.","Dieses Modell erleichtert den Computeralltag im Haushalt."),
+ t("An older adult could use its display and controls comfortably.","Ältere Menschen könnten Anzeige und Bedienelemente bequem nutzen."),
+ t("It supports a child's study needs with appropriate adult supervision.","Es unterstützt das Lernen eines Kindes unter angemessener Aufsicht."),
+ t("I can understand and manage privacy and security settings.","Ich kann Datenschutz- und Sicherheitseinstellungen verstehen und verwalten."),
+ t("Its improvements over the preceding generation are meaningful to me.","Die Verbesserungen gegenüber der Vorgängergeneration sind für mich sinnvoll."),
+ t("Its price and long-term ownership costs offer useful value.","Preis und langfristige Nutzungskosten bieten einen sinnvollen Nutzen."),
+ t("The keyboard, mouse or touchpad is comfortable for my needs.","Tastatur, Maus oder Touchpad entsprechen meinen Komfortanforderungen."),
+ t("Its performance is suitable for my everyday work or study.","Die Leistung eignet sich für meine alltägliche Arbeit oder mein Lernen."),
+ t("Its support, reliability and repair options meet my needs.","Support, Zuverlässigkeit und Reparaturmöglichkeiten entsprechen meinen Bedürfnissen."),
+ t("Its power use or battery life fits how I use the device.","Stromverbrauch oder Akkulaufzeit passen zu meiner Nutzung.")
+];
+const socials = [
+ {name:"YouTube",image:"/homepage/youtube.png",url:"https://www.youtube.com/@OnocraTech"},
+ {name:"TikTok",image:"/homepage/tiktok.png",url:"https://www.tiktok.com/@onocratech"},
+ {name:"Facebook",image:"/homepage/facebook.png",url:"https://www.facebook.com/profile.php?id=61597266112188"},
+ {name:"X",image:"/homepage/x.png",url:"https://x.com/onocratech"},
+ {name:"Pinterest",image:"/homepage/pinterest.png",url:"https://pin.it/3oKFzhhv8"}
+];
+// Existing comparison journey stays separate from the editorial review studio.
+const compareComputer = "/computers/reviews/?device=computers";
+const compareLaptop = "/computers/reviews/?device=laptops";
+const gallery = "/computers/gallery/";
+const hub = link("computers/");
 ---
-<Layout title="Computers & Laptops Reviews | ONOCRA" description="A shared editorial reviews destination for desktops and laptops, with transparent evidence standards and separate comparison routes.">
-  <Header />
-  <main id="main-content" class="cr-editorial">
-    <a class="cr-back" href="/computers/">← Computers &amp; Laptops Hub</a>
-    <header class="cr-hero">
-      <div><p class="cr-kicker">ONOCRA · INDEPENDENT EDITORIAL</p><h1>Computers &amp; Laptops Reviews</h1><p>Beyond specifications. Guidance for everyday household decisions in the US, UK and Germany.</p><p class="cr-note">Our model-specific editorial reviews are being prepared. No model scores, awards, test results or rankings are published on this page yet.</p></div>
-      <img src="/computers/computers-reviewscomparisons.png.onocra-optimized.webp" alt="ONOCRA comparison approach" loading="eager" decoding="async" />
-    </header>
-    <nav class="cr-actions" aria-label="Review sections"><a href="#computers">Computers</a><a href="#laptops">Laptops</a><button type="button" data-cr-method>Our Methodology</button><a href="/archives/">ONOCRA Archives</a></nav>
-    <div class="cr-grid">
-      {sections.map(section => <section id={section.device} class="cr-card"><h2>{section.title}</h2><p>{section.intro}</p><h3>What we will evaluate</h3><ul>{section.factors.map(factor=><li>{factor}</li>)}</ul><p class="cr-note">Model reviews pending evidence validation.</p><div class="cr-actions"><a href={`/computers/reviews/?device=${section.device}`}>Start comparison →</a><a href={`/computers/gallery/?device=${section.device}`}>Browse Gallery →</a></div></section>)}
-    </div>
-    <section class="cr-next"><h2>Still not sure what to buy?</h2><p>Use ONOCRA’s comparison journey before choosing. If you already know what you want, continue to the appropriate Gallery.</p><a class="cr-back" href="/computers/#choose">Choose with confidence →</a></section>
-    <dialog class="cr-dialog" id="cr-method" aria-labelledby="cr-method-title"><header><h2 id="cr-method-title">Our Methodology</h2><form method="dialog"><button aria-label="Close methodology" type="submit">×</button></form></header><h3>GL · Generational Leap</h3><p>Compare changes across generations using relevant, source-linked specifications.</p><h3>VM · Value Matrix</h3><p>Assess useful performance, support and cost in relation to household priorities. Compare equivalent configurations and label indicative prices.</p><h3>ISR · Independent Source Reports</h3><p>Use attributed independent reviews and published tests where available; disclose missing evidence. ONOCRA does not claim to conduct laboratory testing.</p><h3>One Balanced Verdict.</h3><p>Consider everyday use, technical performance, value and the visitor's preferences. No definitive verdict without sufficient evidence.</p></dialog>
+<Layout title={title} description={description}>
+  <nav class="fr-side-nav" data-fr-sidebar aria-label={t("Flagship review sections","Testabschnitte")}>
+    <p class="fr-side-title">{t("FLAGSHIP REVIEWS","COMPUTER- & LAPTOP-TESTS")}</p>
+    {sectionNav.map(([id,label]) => <a data-fr-section href={"#"+id}>{label}</a>)}
+    <p class="fr-side-title">{t("ONOCRA SERVICES","ONOCRA-DIENSTE")}</p>
+    <a href={hub} data-astro-reload>{t("Computers & Laptops Hub","Computer- & Laptop-Hub")} ↗</a>
+    <a href={link("contact/")} data-astro-reload>{t("Contact","Kontakt")} ↗</a>
+  </nav>
+  <ComputersHeader />
+  <div class="fr-header-tools" data-fr-header>
+    <div><p class="fr-kicker">ONOCRA.TECH · {t("Reviews","Tests")}</p><h1>{t("Computers & Laptops · Flagship Reviews","Computer & Laptops · Flaggschiff-Tests")}</h1><p class="fr-tagline">{t("Beyond innovation. Towards inclusion.","Über Innovation hinaus. Hin zur Teilhabe.")}</p></div>
+    <nav class="fr-header-links" data-fr-header-links aria-label={t("Flagship review navigation","Testnavigation")}>
+      <a href={hub} data-astro-reload>{t("Computers & Laptops Hub","Computer- & Laptop-Hub")}</a>
+      <a href={hub+"#family-heading"} data-astro-reload>{t("Digital Parenting","Digitale Erziehung")}</a>
+      <a href={hub+"#guides-heading"} data-astro-reload>{t("Diagnostics & Guides","Diagnose & Ratgeber")}</a>
+      <a href={gallery} data-astro-reload>{t("Gallery","Galerie")} ↗</a>
+      <a href={compareComputer} data-astro-reload>{t("Compare","Vergleichen")} ↗</a>
+    </nav>
+    <nav class="fr-mobile-nav" aria-label={t("Review sections","Testabschnitte")}>{sectionNav.map(([id,label])=><a href={"#"+id}>{label}</a>)}</nav>
+  </div>
+  <nav class="fr-language-rail" data-fr-language aria-label={t("Select language","Sprache auswählen")}>
+    <a href="/computers/flagship-reviews/" lang="en" aria-current={!de?"page":undefined} data-astro-reload>EN</a>
+    <a href="/de/computers/flagship-reviews/" lang="de" aria-current={de?"page":undefined} data-astro-reload>DE</a>
+  </nav>
+  <main id="main-content" class="fr-review" data-review-studio data-computer-review-studio data-fr-locale={locale}>
+    <section class="fr-award" id="award" aria-labelledby="fr-award-title">
+      <div class="fr-award-image"><div class="cr-award-art">
+        <p class="cr-award-brand">ONOCRA.TECH</p>
+        <h2>{t("Model of the Month","Modell des Monats")}</h2>
+        <p>{t("Care · Protection · Clarity · Perseverance","Fürsorge · Schutz · Klarheit · Ausdauer")}</p>
+        {awardArt && <img src={awardArt} alt={t("ONOCRA computer and laptop review artwork","ONOCRA Computer- und Laptop-Testmotiv")} loading="eager" decoding="async" />}
+        <p>{t("Beyond innovation. Towards inclusion.","Über Innovation hinaus. Hin zur Teilhabe.")}</p>
+      </div></div>
+      <div class="fr-award-copy">
+        <p class="fr-kicker">{t("People’s Choice · Recognition","Publikumswahl · Auszeichnung")}</p>
+        <h2 id="fr-award-title">{t("Latest ‘Model of the Month’ Award Winner","Aktuellster Gewinner: „Modell des Monats“")}</h2>
+        <span class="fr-status fr-award-pending">{t("First award pending · no winner selected","Erste Auszeichnung ausstehend · noch kein Gewinner")}</span>
+        <p>{t("An appreciation of the computer or laptop our community finds most meaningful. The community award is distinct from independent editorial assessment.","Eine Würdigung des Computers oder Laptops, den unsere Gemeinschaft besonders schätzt. Die Publikumsauszeichnung ist von der unabhängigen redaktionellen Bewertung getrennt.")}</p>
+        <div class="fr-award-reasons"><h3>{t("What the award recognises","Was die Auszeichnung würdigt")}</h3><ul>
+          <li><strong>{t("Everyday usefulness","Alltagsnutzen")}</strong> — {t("Practical benefits for households, older adults and families with children.","Praktische Vorteile für Haushalte, ältere Menschen und Familien mit Kindern.")}</li>
+          <li><strong>{t("Meaningful innovation","Sinnvolle Innovation")}</strong> — {t("Understandable improvements in daily use.","Verständliche Verbesserungen im Alltag.")}</li>
+          <li><strong>{t("Inclusion, trust and value","Teilhabe, Vertrauen und Nutzen")}</strong> — {t("Accessibility, safety and long-term ownership.","Barrierefreiheit, Sicherheit und langfristige Nutzung.")}</li>
+        </ul></div>
+        <p class="fr-nominee-label">{t("Community award evidence","Grundlagen der Publikumsauszeichnung")}</p>
+        <div class="fr-award-weights">{awardEvidence.map(label=><div><span>{label}</span><strong>{t("Pending","Ausstehend")}</strong></div>)}</div>
+        <p class="fr-note">{t("Weights, model nominations and counting rules require approval before the first round opens.","Gewichtungen, Nominierungen und Auszählungsregeln müssen vor der ersten Runde genehmigt werden.")}</p>
+        <a class="fr-btn fr-teal" href="#methodology">{t("How the award works","So funktioniert die Auszeichnung")} →</a>
+      </div>
+    </section>
+    <aside class="fr-ad">{t("ADVERTISEMENT · RESERVED SPACE","WERBUNG · RESERVIERTER PLATZ")}</aside>
+    <section id="nominees" aria-labelledby="fr-nominees-title">
+      <div class="fr-section-heading"><div><p class="fr-kicker">{t("Weekly spotlight · Opening round","Wöchentlicher Fokus · Erste Runde")}</p><h2 id="fr-nominees-title">{t("Meet the two nominated models","Die zwei nominierten Modelle")}</h2></div><p>{t("Equal exposure. Evidence before conclusions.","Gleiche Sichtbarkeit. Belege vor Schlussfolgerungen.")}</p></div>
+      <div class="fr-pair">{slots.map(n=><article class="fr-card" id={"nominee-"+n}>
+        <header class="fr-card-head"><span>{t("Nominee position","Nominierungsplatz")} 0{n}</span><strong>{t("Awaiting selection","Auswahl ausstehend")}</strong></header>
+        <div class="fr-model-visual"><div class="fr-image-held"><svg viewBox="0 0 140 100" aria-hidden="true" class="cr-device-outline"><rect x="16" y="8" width="108" height="65" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 80h132l-13 12H17z" fill="none" stroke="currentColor" stroke-width="3"/></svg><span>{t("Exact model and image pending","Genaues Modell und Bild ausstehend")}</span></div></div>
+        <div class="fr-card-body"><h3>{t("Opening nominee pending","Erste Nominierung ausstehend")}</h3><p class="fr-status">{t("Research and editorial approval required","Recherche und redaktionelle Freigabe erforderlich")}</p>
+          <h4>{t("Salient features · Assessment areas","Wesentliche Merkmale · Bewertungsbereiche")}</h4>
+          <div class="fr-features fr-engraved-features">{features.map(([label,copy])=><div><strong>{label}</strong><small>{copy}</small></div>)}</div>
+          <p class="fr-note">{t("These are evaluation areas, not product-specific claims or test results.","Dies sind Bewertungsbereiche, keine produktspezifischen Aussagen oder Testergebnisse.")}</p>
+          <details class="fr-details"><summary>{t("Technical specifications & regional listings","Technische Daten und regionale Angebote")}</summary><div class="fr-detail-body"><dl class="fr-specs">{[t("Processor & graphics","Prozessor und Grafik"),"RAM",t("Storage","Speicher"),t("Display","Display"),t("Battery / power","Akku / Strom"),t("Warranty & support","Garantie und Support")].map(label=><div><dt>{label}</dt><dd>{t("Verification pending","Prüfung ausstehend")}</dd></div>)}</dl><p>{t("US · UK · Germany — exact configuration and source evidence required.","USA · UK · Deutschland – genaue Konfiguration und Quellen erforderlich.")}</p></div></details>
+          <details class="fr-details"><summary>{t("Regional & global market intelligence","Regionale und globale Marktdaten")}</summary><div class="fr-detail-body"><p>{t("Comparable market data and brand context are not yet approved. No model sales or market shares are estimated.","Vergleichbare Marktdaten und Markenkontext sind noch nicht freigegeben. Modellverkäufe oder Marktanteile werden nicht geschätzt.")}</p></div></details>
+          <details class="fr-details"><summary>{t("Brand background, financials & evidence","Markenhintergrund, Finanzdaten und Belege")}</summary><div class="fr-detail-body"><p>{t("Manufacturer sources and independent research will appear after the nominee is confirmed.","Herstellerquellen und unabhängige Recherche erscheinen nach Bestätigung der Nominierung.")}</p></div></details>
+          <div class="fr-model-actions"><a class="fr-btn" href={gallery} data-astro-reload>{t("Explore Gallery","Galerie entdecken")} →</a><a class="fr-btn fr-teal" href={compareComputer} data-astro-reload>{t("Compare computers","Computer vergleichen")} →</a><a class="fr-btn fr-teal" href={compareLaptop} data-astro-reload>{t("Compare laptops","Laptops vergleichen")} →</a></div>
+        </div>
+      </article>)}</div>
+    </section>
+    <section id="discussion"><div class="fr-section-heading"><div><p class="fr-kicker">{t("Community voice","Meinungen der Gemeinschaft")}</p><h2>{t("What is ONOCRA asking you?","Was möchte ONOCRA von Ihnen wissen?")}</h2></div><p>{t("Real experience matters more than marketing.","Echte Erfahrungen zählen mehr als Werbung.")}</p></div><div class="fr-pair">{slots.map(n=><article class="fr-card fr-question-card"><header class="fr-card-head"><span>{t("Nominee position","Nominierungsplatz")} 0{n}</span><strong>{t("Community feedback","Feedback")}</strong></header><div class="fr-card-body"><h3>{t("Your everyday experience","Ihre Alltagserfahrung")}</h3><p>{t("The following ten statements will be used when the nominated model and its feedback round are approved.","Die folgenden zehn Aussagen werden nach Freigabe des Modells und der Feedbackrunde verwendet.")}</p><details class="fr-details"><summary>{t("10 statements · Preview","10 Aussagen · Vorschau")}</summary><div class="fr-detail-body"><ol class="fr-question-list">{questions.map(q=><li>{q}</li>)}</ol><p class="fr-note">{t("Answer options will be Yes, No and Not sure. This preview does not collect responses.","Antwortmöglichkeiten werden Ja, Nein und Nicht sicher sein. Diese Vorschau erfasst keine Antworten.")}</p></div></details><button class="fr-btn fr-teal" type="button" disabled>{t("Feedback not yet open","Feedback noch nicht geöffnet")}</button></div></article>)}</div></section>
+    <section class="fr-card fr-poll" id="opinion-poll"><div class="fr-card-head"><span>ONOCRA.TECH</span><strong>{t("People’s Choice","Publikumswahl")}</strong></div><div class="fr-card-body"><p class="fr-kicker">{t("Your valuable opinion poll","Ihre wertvolle Meinung")}</p><h2>{t("Which model best serves everyday people?","Welches Modell hilft Menschen im Alltag am meisten?")}</h2><p>{t("Voting opens after the models and the computer-specific moderation service are ready. No ballot is currently accepted or counted.","Die Abstimmung beginnt nach Freigabe der Modelle und des Moderationsdienstes für Computer. Derzeit werden keine Stimmen angenommen oder gezählt.")}</p><fieldset disabled class="cr-poll-field"><legend>{t("Select your preference","Wählen Sie Ihre Präferenz")}</legend><div class="fr-options">{slots.map(n=><label class="fr-option"><input type="radio" name="preview-nominee"/><span>{t("Nominee","Nominiert")} 0{n}</span></label>)}<label class="fr-option"><input type="radio" name="preview-nominee"/><span>{t("Not sure","Nicht sicher")}</span></label></div></fieldset><button type="button" class="fr-btn fr-gold" disabled>{t("Voting not yet open","Abstimmung noch nicht geöffnet")}</button></div></section>
+    <section class="fr-card fr-method" id="methodology"><div class="fr-card-body"><p class="fr-kicker">{t("Transparent methodology","Transparente Methodik")}</p><h2>{t("Evidence first. Inclusion always.","Evidenz zuerst. Teilhabe immer.")}</h2>
+      <details class="fr-details"><summary>{t("Editorial assessment framework","Redaktioneller Bewertungsrahmen")}</summary><div class="fr-detail-body"><div class="fr-features fr-engraved-features">{features.map(([label,copy])=><div><strong>{label}</strong><small>{copy}</small></div>)}</div><p>{t("The editorial rubric and its weights must be approved before numerical assessments are published.","Bewertungsregeln und Gewichtungen müssen vor Veröffentlichung numerischer Bewertungen freigegeben werden.")}</p></div></details>
+      <details class="fr-details"><summary>{t("Community recognition and editorial independence","Publikumsauszeichnung und redaktionelle Unabhängigkeit")}</summary><div class="fr-detail-body"><p>{t("Two nominated models receive equal exposure each weekly round. Monthly recognition considers validated ballots, Gallery interest, comparisons and review engagement in common time windows, subject to approved eligibility and duplicate controls. Advertisers and manufacturers cannot purchase a ranking.","Zwei nominierte Modelle erhalten pro Woche gleiche Sichtbarkeit. Die Monatsauszeichnung berücksichtigt geprüfte Stimmen, Galerieinteresse, Vergleiche und Beteiligung in gleichen Zeitfenstern nach Freigabe der Regeln und Duplikatprüfungen. Werbetreibende und Hersteller können keine Platzierung kaufen.")}</p></div></details>
+      <details class="fr-details"><summary>{t("Editorial disclosure and sources","Redaktionelle Hinweise und Quellen")}</summary><div class="fr-detail-body"><p>{t("ONOCRA uses attributed manufacturer information and independent published evidence; it does not claim its own laboratory testing. Missing evidence remains visible, and the award will not be announced until validated.","ONOCRA nutzt Herstellerangaben und veröffentlichte unabhängige Belege mit Quellenangaben und behauptet keine eigenen Labortests. Fehlende Belege bleiben sichtbar; die Auszeichnung erfolgt erst nach Prüfung.")}</p><a href={link("policies/")} data-astro-reload>{t("Policies & site information","Richtlinien und Website-Informationen")} →</a></div></details>
+      <div class="fr-model-actions"><a class="fr-btn" href={hub} data-astro-reload>{t("Back to Computers & Laptops Hub","Zurück zum Computer- & Laptop-Hub")} →</a><a class="fr-btn fr-teal" href={compareComputer} data-astro-reload>{t("Start computer comparison · Step 1","Computervergleich starten · Schritt 1")} →</a><a class="fr-btn fr-teal" href={compareLaptop} data-astro-reload>{t("Start laptop comparison · Step 1","Laptopvergleich starten · Schritt 1")} →</a></div>
+    </div></section>
+    <aside class="fr-ad fr-ad-bottom">{t("ADVERTISEMENT · RESERVED SPACE","WERBUNG · RESERVIERTER PLATZ")}</aside>
+    <section class="fr-card fr-loop" id="stay-in-loop"><div class="fr-card-head"><span>ONOCRA.TECH</span><strong>{t("Stay in the loop","Auf dem Laufenden bleiben")}</strong></div><div class="fr-card-body fr-loop-grid"><div><p class="fr-kicker">{t("Subscribe to our updates","Updates abonnieren")}</p><h2 id="fr-loop-title">{t("Useful technology, without the noise.","Nützliche Technik, ohne Ablenkung.")}</h2><p>{t("Follow weekly computer and laptop discussions, monthly recognition and practical guidance. Dedicated subscriptions and RSS will be enabled after service validation.","Verfolgen Sie wöchentliche Diskussionen, monatliche Auszeichnungen und praktische Tipps. Abonnements und RSS werden nach Prüfung des Dienstes aktiviert.")}</p><button type="button" class="fr-btn fr-teal" disabled>{t("Subscriptions coming soon","Abonnements folgen")}</button></div><div class="fr-follow"><p class="fr-kicker">{t("FOLLOW ONOCRA","ONOCRA FOLGEN")}</p><h3>{t("Let's stay connected","In Verbindung bleiben")}</h3><nav class="fr-socials" aria-label={t("Social channels","Soziale Kanäle")}>{socials.map(s=><a href={s.url} class:list={["fr-social-link",{"fr-social-youtube":s.name==="YouTube"}]} target="_blank" rel="noopener noreferrer"><img src={s.image} alt="" loading="lazy"/><span>{s.name}</span></a>)}</nav><p class="fr-note"><a href={link("policies/")}>{t("Privacy and site policies","Datenschutz und Richtlinien")}</a></p></div></div></section>
+    <dialog class="fr-dialog" data-fr-dialog aria-labelledby="fr-dialog-title"><div class="fr-dialog-head"><h2 id="fr-dialog-title"></h2><button class="fr-dialog-close" type="button" data-fr-close>{t("Close","Schließen")} ×</button></div><div class="fr-dialog-content" data-fr-dialog-content></div><div class="fr-dialog-foot"><button class="fr-btn fr-teal" type="button" data-fr-close>{t("Done · return to page","Fertig · zurück zur Seite")}</button></div></dialog>
   </main>
   <Footer />
 </Layout>
-<script is:inline>
-(()=>{function mount(){const main=document.querySelector('.cr-editorial');if(!main||main.dataset.bound)return;const dialog=main.querySelector('#cr-method');if(!dialog||typeof dialog.showModal!=='function')return;main.dataset.bound='true';main.querySelector('[data-cr-method]').addEventListener('click',()=>dialog.showModal());dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});}mount();document.addEventListener('astro:page-load',mount);})();
+<script>
+  let cleanup = () => {};
+  function bindComputerStudio() {
+    cleanup();
+    const root = document.querySelector<HTMLElement>("[data-computer-review-studio]");
+    if (!root) return;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const dialog = root.querySelector<HTMLDialogElement>("[data-fr-dialog]");
+    const title = dialog?.querySelector<HTMLElement>("#fr-dialog-title");
+    const body = dialog?.querySelector<HTMLElement>("[data-fr-dialog-content]");
+    let restore = () => {};
+    const reset = () => { restore(); restore=()=>{}; body?.replaceChildren(); };
+    dialog?.addEventListener("close",reset,{signal});
+    dialog?.querySelectorAll("[data-fr-close]").forEach(b=>b.addEventListener("click",()=>dialog.close(),{signal}));
+    dialog?.addEventListener("click",event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}},{signal});
+    root.querySelectorAll<HTMLDetailsElement>(".fr-details").forEach(details=>{
+      const summary=details.querySelector<HTMLElement>(":scope > summary");
+      const content=details.querySelector<HTMLElement>(":scope > .fr-detail-body");
+      if(!summary||!content||!dialog||!body||!title||typeof dialog.showModal!=="function")return;
+      summary.addEventListener("click",event=>{if(dialog.open)return;title.textContent=summary.textContent?.trim()||"ONOCRA";body.append(content);details.open=false;restore=()=>{details.append(content);summary.focus({preventScroll:true});};try{dialog.showModal();event.preventDefault();}catch{reset();}},{signal});
+    });
+    const updateNav=()=>{const hash=location.hash||"#award";document.querySelectorAll<HTMLAnchorElement>("[data-fr-section]").forEach(a=>{if(a.hash===hash)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current");});};
+    window.addEventListener("hashchange",updateNav,{signal});updateNav();
+    const header=document.querySelector<HTMLElement>(".computer-hub-header");
+    const row=header?.querySelector<HTMLElement>(".hb-nav-row");
+    const headerLinks=document.querySelector<HTMLElement>("[data-fr-header-links]");
+    const navHome=headerLinks?.parentElement;
+    const originalNext=headerLinks?.nextSibling ?? null;
+    let mobileLinks:HTMLElement|undefined;
+    if(header&&row&&headerLinks){
+      header.classList.add("fr-review-header-ready");row.append(headerLinks);
+      const menu=header.querySelector<HTMLElement>("#hb-menu");
+      if(menu){mobileLinks=document.createElement("nav");mobileLinks.className="fr-review-mobile-menu";mobileLinks.setAttribute("aria-label",root.dataset.frLocale==="de"?"Testabschnitte":"Review sections");for(const source of [...header.querySelectorAll<HTMLAnchorElement>(".ph-header-home"),...headerLinks.querySelectorAll<HTMLAnchorElement>("a"),...document.querySelectorAll<HTMLAnchorElement>(".fr-mobile-nav a"),...document.querySelectorAll<HTMLAnchorElement>("[data-fr-sidebar] a")]){if([...mobileLinks.querySelectorAll("a")].some(a=>a.getAttribute("href")===source.getAttribute("href")))continue;const a=source.cloneNode(true) as HTMLAnchorElement;a.classList.remove("ph-header-home");mobileLinks.append(a);}menu.append(mobileLinks);}
+    }
+    const rail=document.querySelector<HTMLElement>("[data-fr-language]");
+    const sidebar=document.querySelector<HTMLElement>("[data-fr-sidebar]");
+    const align=()=>{if(!header)return;const top=Math.max(5,Math.round(header.getBoundingClientRect().bottom)+5);for(const el of [rail,sidebar])if(el)el.style.top=top+"px";if(sidebar)sidebar.style.maxHeight=`calc(100dvh - ${top}px)`;};
+    align();window.addEventListener("resize",align,{signal});window.addEventListener("scroll",align,{signal,passive:true});
+    const observer=header&&typeof ResizeObserver!=="undefined"?new ResizeObserver(align):undefined;if(header)observer?.observe(header);
+    const duplicates:Array<{el:HTMLElement;hidden:boolean;display:string}>=[];
+    for(const el of document.querySelectorAll<HTMLElement>('nav,[data-language-switcher],[class*="sticky-language"],[class*="language-switch"],[class*="lang-switch"]')){if(el.closest("[data-fr-language]")||el.contains(root)||root.contains(el))continue;const controls=[...el.querySelectorAll("a,button")];if(controls.length===2&&controls.map(c=>c.textContent?.trim().toUpperCase()).sort().join(",")==="DE,EN"){duplicates.push({el,hidden:el.hidden,display:el.style.display});el.hidden=true;el.style.display="none";}}
+    for(const a of document.querySelectorAll<HTMLAnchorElement>("[data-fr-language] a"))a.addEventListener("click",()=>{if(location.hash)a.hash=location.hash;},{signal});
+    cleanup=()=>{if(dialog?.open){dialog.close();reset();}observer?.disconnect();controller.abort();mobileLinks?.remove();header?.classList.remove("fr-review-header-ready");if(headerLinks&&navHome&&headerLinks.parentElement!==navHome)navHome.insertBefore(headerLinks,originalNext);for(const d of duplicates){d.el.hidden=d.hidden;d.el.style.display=d.display;}};
+  }
+  document.addEventListener("astro:before-swap",()=>cleanup());
+  document.addEventListener("astro:page-load",bindComputerStudio);
+  bindComputerStudio();
 </script>
+
 <style>
-.cr-editorial{width:min(calc(100% - 32px),1200px);margin:24px auto;color:var(--on-ink);font-family:var(--on-sans);display:grid;gap:18px;}.cr-hero,.cr-card,.cr-next{background:var(--on-surface-2);border:1px solid var(--on-line);border-radius:15px;padding:clamp(16px,3vw,28px);}.cr-hero{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:center;}.cr-hero img{width:100%;max-height:340px;object-fit:contain;}.cr-kicker{font-size:11px;letter-spacing:.13em;color:var(--on-accent-text);font-weight:800;}.cr-editorial h1,.cr-editorial h2,.cr-editorial h3{font-family:var(--on-display);color:var(--on-forest-strong);line-height:1.2;}.cr-editorial h1{font-size:clamp(28px,4vw,45px);margin:8px 0 14px;}.cr-editorial h2{font-size:25px;margin:0 0 12px;}.cr-editorial h3{font-size:18px;margin:16px 0 8px;}.cr-editorial p{line-height:1.55;margin:8px 0;}.cr-note{padding:12px;border:1px solid var(--on-line);border-radius:8px;background:var(--on-surface);color:var(--on-muted);}.cr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}.cr-card ul{padding-left:20px;list-style:disc;line-height:1.7;}.cr-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;}.cr-actions :is(a,button),.cr-back{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 13px;border:1px solid var(--on-line);border-radius:8px;background:var(--on-surface);color:var(--on-forest-strong);font-weight:700;text-decoration:none;cursor:pointer;}.cr-back{justify-self:start;}.cr-actions :is(a,button):hover,.cr-back:hover{border-color:var(--on-forest);}.cr-dialog{position:fixed;inset:0;margin:auto;width:min(92vw,680px);max-height:85dvh;overflow:auto;padding:24px;border:1px solid var(--on-line);border-radius:15px;background:var(--on-surface-2);color:var(--on-ink);}.cr-dialog::backdrop{background:#081c17ac;}.cr-dialog header{display:flex;justify-content:space-between;gap:12px;align-items:center;}.cr-dialog header button{font-size:25px;width:40px;height:40px;cursor:pointer;border:1px solid var(--on-line);border-radius:8px;background:var(--on-surface);color:var(--on-ink);}:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .cr-dialog h3{color:#efd080;}@media(max-width:700px){.cr-grid,.cr-hero{grid-template-columns:1fr;}.cr-editorial{width:calc(100% - 24px);}}
+  .fr-review {
+    --ink:#062c22;--muted:#526b61;--surface:#fffdf5;--panel:#f2eee2;--edge:#c9c5b2;--teal:#0d5c63;--gold:#a87c2d;--button:#fffdf6;--buyink:#48370e;
+    --rise:linear-gradient(180deg,#fffdf6 0%,#f3eee1 47%,#e8e0cc 100%);
+    --teal-rise:linear-gradient(180deg,#218a8c 0%,#0d5c63 48%,#063d41 100%);
+    --gold-rise:linear-gradient(180deg,#fff0c7,#e8c77e 100%);
+    --bevel:inset 0 1px 1px #fffc,0 1px 0 #b0a58b,0 2px 4px #062c2214;
+    color:var(--ink);width:min(calc(100% - 22px),1600px);margin:8px auto 1rem;font:13px/1.5 var(--font-manrope,system-ui,sans-serif);
+  }
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-review {
+    --ink:#f4f3e7;--muted:#b7d0c5;--surface:#1c302a;--panel:#253a32;--edge:#496158;--teal:#8cddd0;--gold:#e1be76;--button:#f6f4e8;--buyink:#ffe7ab;
+    --rise:linear-gradient(180deg,#374a40,#263b34 50%,#1c302a);--teal-rise:linear-gradient(180deg,#197b7e,#0d5c63 50%,#073e43);--gold-rise:linear-gradient(180deg,#665132,#45391f);--bevel:inset 0 1px 1px #a4b8a740,0 1px 0 #111c18,0 2px 4px #0005;
+  }
+  .fr-review *{box-sizing:border-box}.fr-review [hidden]{display:none!important}
+  .fr-review a{color:var(--teal);text-underline-offset:2px}.fr-review :is(a,summary,input,textarea,button):focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .fr-review h1,.fr-review h2,.fr-review h3{color:var(--ink);font-family:Georgia,"Times New Roman",serif;line-height:1.18;margin:0;font-weight:700}
+  .fr-review h1{font-size:clamp(24px,3vw,38px)}.fr-review h2{font-size:clamp(21px,2.4vw,30px)}.fr-review h3{font-size:clamp(20px,2vw,26px)}
+  .fr-review h4{margin:10px 0 6px;font-size:13px;color:var(--ink);font-weight:750}.fr-review p{margin:6px 0}
+  .fr-crumb{display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:var(--muted);font-size:10px;margin-bottom:6px}
+  .fr-heading{display:flex;align-items:center;gap:18px;justify-content:space-between;flex-wrap:wrap;margin:8px 0 9px}
+  .fr-heading>p,.fr-section-heading>p{border-left:1px solid var(--gold);padding-left:12px;font-size:12px;font-style:italic;color:var(--muted)}
+  .fr-review .fr-kicker{font-size:10px;color:var(--gold);font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin:0 0 5px}
+  .fr-thematic{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+  .fr-thematic a,.fr-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--edge);border-radius:7px;background:var(--rise);box-shadow:var(--bevel);color:var(--ink);font:720 11px/1.25 var(--font-manrope,system-ui,sans-serif);padding:8px 11px;text-decoration:none;min-height:44px;cursor:pointer}
+  .fr-review .fr-teal{background:var(--teal-rise);color:var(--button);border-color:#0d5c63}.fr-review .fr-gold{background:var(--gold-rise);color:var(--buyink);border-color:var(--gold)}
+  .fr-thematic a:hover,.fr-btn:hover{filter:brightness(1.055);border-color:var(--gold)}
+  .fr-review section[id],.fr-review article[id]{scroll-margin-top:calc(var(--onocra-header-height,150px) + 14px)}
+  .fr-award{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:10px;align-items:stretch}
+  .fr-award-image{position:relative;display:grid;place-items:center;min-height:clamp(255px,30vw,405px);border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:linear-gradient(165deg,#363d39,#59655e 65%,#8b998e);box-shadow:0 3px 8px #062c2225}
+  .fr-award-image>img{position:absolute;inset:8px;display:block;width:calc(100% - 16px);height:calc(100% - 16px);max-width:none;max-height:none;object-fit:contain;object-position:center}
+  .fr-award-caption{position:absolute;inset:12px 12px auto;display:grid;justify-items:center;gap:3px;color:#fff3ce;text-shadow:0 2px 3px #000b;text-align:center;pointer-events:none}
+  .fr-award-caption>span{font:750 11px/1.2 var(--font-manrope,system-ui,sans-serif);letter-spacing:.12em}.fr-award-caption strong{font:700 clamp(15px,2.3vw,28px)/1.15 Georgia,serif}.fr-award-caption small{font-size:11px;color:#ead49d}
+  .fr-award-copy{border:1px solid var(--edge);border-radius:12px;background:var(--surface);padding:14px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+  .fr-award-copy h2{font-size:clamp(19px,2vw,27px)}.fr-award-copy p:not(.fr-kicker){color:var(--muted);font-size:12px}
+  .fr-award-weights{display:grid;gap:4px;margin:5px 0}.fr-award-weights>div,.fr-weight-grid>div{display:flex;justify-content:space-between;align-items:center;gap:9px;background:var(--panel);padding:6px 8px;border-radius:5px;font-size:11px}
+  .fr-award-weights strong,.fr-weight-grid strong{color:var(--teal);white-space:nowrap}
+  .fr-status{display:inline-block;color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.015em}
+  .fr-award-copy .fr-btn{align-self:flex-start;margin-top:5px}
+  .fr-ad{display:flex;align-items:center;justify-content:center;min-height:62px;border:1px dashed var(--gold);border-radius:8px;background:linear-gradient(120deg,var(--surface),var(--panel));margin:12px 0 17px;color:var(--muted);font-size:10px;letter-spacing:.09em;font-weight:750;text-align:center;padding:8px}
+  .fr-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:9px 0}
+  .fr-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  .fr-card{border:1px solid var(--edge);border-radius:10px;background:var(--surface);box-shadow:0 2px 4px #062c2218;overflow:hidden;min-width:0}
+  .fr-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--teal-rise);color:#fffdf6;font-size:11px;line-height:1.3}
+  .fr-card-head span{font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:#f7e1a2}.fr-card-head strong{font-weight:800}
+  .fr-model-visual{position:relative;isolation:isolate;overflow:hidden;min-width:0;min-height:0;flex-shrink:0;height:clamp(220px,27vw,365px);display:grid;place-items:center;background:radial-gradient(ellipse at center,var(--surface) 25%,var(--panel) 100%);border-bottom:1px solid var(--edge);padding:12px}
+  .fr-review .fr-model-visual>img{position:absolute;inset:12px;display:block;width:calc(100% - 24px);height:calc(100% - 24px);max-width:none;max-height:none;object-fit:contain;object-position:center;margin:0}
+  .fr-image-held{display:grid;place-items:center;gap:8px;color:var(--muted);font-size:11px;text-align:center}.fr-image-held svg{width:80px;height:130px;opacity:.65}
+  .fr-card-body{padding:12px}.fr-card-body h3{margin-bottom:4px}.fr-card-body>p{color:var(--muted)}
+  .fr-features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 10px}
+  .fr-features>div{background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:9px;display:grid;gap:3px;min-width:0}.fr-features strong{font-size:12px}.fr-features small{font-size:10.5px;color:var(--muted);line-height:1.4}
+  .fr-review .fr-note{font-size:10.5px;color:var(--muted);line-height:1.45;margin:7px 0}
+  .fr-details{border:1px solid var(--edge);border-radius:7px;margin:6px 0;background:var(--surface);overflow:hidden}
+  .fr-details summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;padding:9px 10px;background:var(--rise);font-weight:750;font-size:12px;color:var(--ink)}
+  .fr-details summary::-webkit-details-marker{display:none}.fr-details summary::after{content:"+";color:var(--gold);font-size:18px;line-height:1}.fr-details[open] summary::after{content:"−"}
+  .fr-details[open] summary{border-bottom:1px solid var(--edge)}.fr-detail-body{padding:10px;color:var(--muted);font-size:12px}
+  .fr-specs{display:grid;margin:0}.fr-specs>div{display:grid;grid-template-columns:minmax(75px,1fr) minmax(0,2fr);gap:6px;border-bottom:1px solid var(--edge);padding:5px}.fr-specs dt{font-weight:700;color:var(--ink)}.fr-specs dd{margin:0;overflow-wrap:anywhere}
+  .fr-linkrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.fr-linkrow a{border:1px solid var(--edge);border-radius:5px;padding:5px 8px;font-weight:700;font-size:11px}
+  .fr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.fr-stats>a{display:grid;gap:2px;background:var(--panel);border-radius:6px;padding:8px;min-width:0;text-align:center;text-decoration:none;border:1px solid var(--edge)}
+  .fr-stats strong{font-size:18px;color:var(--ink)}.fr-stats small{font-size:9px;color:var(--muted)}
+  .fr-global{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--edge);padding:10px 2px}.fr-global strong{color:var(--ink);font-size:18px}
+  .fr-quarter{border-collapse:collapse;width:100%;font-size:11px;table-layout:fixed}.fr-quarter th,.fr-quarter td{padding:5px 6px;border-bottom:1px solid var(--edge);text-align:left;overflow-wrap:anywhere}.fr-quarter th{background:var(--panel);color:var(--ink)}
+  .fr-model-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.fr-model-actions a{flex:1 1 130px}
+  #discussion{margin-top:20px}.fr-question-list{list-style:decimal;padding-left:20px;margin:0}.fr-question-list li{margin:7px 0;padding-left:3px}
+  .fr-feedback{display:grid;gap:7px;margin-top:14px;border-top:1px solid var(--edge);padding-top:12px}.fr-feedback label,.fr-feedback legend{font-weight:750;font-size:12px;color:var(--ink)}
+  .fr-feedback textarea{width:100%;padding:9px;border:1px solid var(--edge);border-radius:7px;resize:vertical;background:var(--surface);color:var(--ink);font:inherit;min-height:75px}
+  .fr-feedback textarea::placeholder{color:var(--muted)}.fr-feedback button{justify-self:start}.fr-feedback fieldset{min-width:0;border:0;padding:0;margin:0}.fr-feedback legend{margin-bottom:8px}
+  .fr-output{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--edge);padding:9px;border-radius:6px;color:var(--ink);font-size:12px}
+  .fr-poll,.fr-method{margin-top:18px}.fr-poll .fr-card-body{padding:16px}.fr-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .fr-option{display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--edge);border-radius:8px;background:var(--rise);cursor:pointer;min-height:48px}.fr-option:has(input:checked){border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.fr-option input{accent-color:var(--teal);flex:none}.fr-option span{overflow-wrap:anywhere}
+  .fr-weight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.fr-ad-bottom{margin-top:15px;min-height:90px}
+  @media(max-width:1050px){.fr-award{grid-template-columns:minmax(0,7fr) minmax(0,3fr)}.fr-award-copy{padding:10px}.fr-thematic{justify-content:flex-start}}
+  @media(max-width:760px){.fr-award,.fr-pair,.fr-options{grid-template-columns:minmax(0,1fr)}.fr-award-image{min-height:245px}.fr-award-copy{padding:13px}.fr-heading>p,.fr-section-heading>p{border:0;padding-left:0}.fr-model-visual{height:285px}}
+  @media(max-width:410px){.fr-review{width:calc(100% - 16px)}.fr-features,.fr-weight-grid{grid-template-columns:1fr}.fr-model-visual{height:235px}}
+  /* V3: local, green review navigation and header tools — never change the other hubs. */
+  :global(.onocra-site-shell:has([data-computer-review-studio]) .onocra-sidebar-inner > .onocra-sidebar-nav){display:none}
+  .fr-header-tools,.fr-side-nav,.fr-language-rail{font:13px/1.45 var(--font-manrope,system-ui,sans-serif);color:#062c22}
+  .fr-header-tools{width:min(calc(100% - 22px),1600px);margin:8px auto 9px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 12px;border:1px solid #c9c5b2;border-radius:10px;background:linear-gradient(180deg,#fffdf6,#eee8d8)}
+  .fr-header-tools h1{margin:0;font:700 clamp(21px,2.7vw,32px)/1.18 Georgia,serif;color:inherit}
+  .fr-header-tools .fr-kicker,.fr-side-title{margin:0 0 4px;color:#8a6829;font-size:10px;font-weight:800;letter-spacing:.08em}
+  .fr-tagline{margin:4px 0 0;font-size:11px;font-style:italic}
+  .fr-header-links,.fr-mobile-nav{display:flex;gap:6px;flex-wrap:wrap}
+  .fr-header-links a,.fr-mobile-nav a,.fr-side-nav a,.fr-language-rail a{border:1px solid #a7b9a7;background:linear-gradient(#fafbf2,#e6ebdf);color:#174b3a;text-decoration:none;font-weight:750;border-radius:7px;padding:7px 10px;line-height:1.3}
+  .fr-header-links a:last-child,.fr-side-nav a[aria-current="location"],.fr-language-rail a[aria-current="page"]{background:linear-gradient(#287b6d,#0d5447);color:#fff;border-color:#0d5447}
+  .fr-side-nav{display:grid;gap:6px;padding:4px 1px}
+  .fr-side-nav a{display:block;padding:9px 8px;font-size:12px;overflow-wrap:anywhere}
+  .fr-side-title:not(:first-child){margin-top:9px}
+  .fr-mobile-nav{display:none;width:100%;border-top:1px solid #c9c5b2;padding-top:8px}
+  .fr-language-rail{position:fixed;z-index:241;right:5px;top:46%;display:grid;gap:4px;padding:3px;border:1px solid #a7b9a7;border-radius:9px;background:#e7eee7d9;box-shadow:0 2px 5px #173f3322}
+  .fr-language-rail a{padding:6px 3px;min-width:28px;min-height:32px;display:grid;place-items:center;font-size:10px}
+  .fr-header-tools a:focus-visible,.fr-side-nav a:focus-visible,.fr-language-rail a:focus-visible{outline:2px solid #c69c4c;outline-offset:2px}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) :is(.fr-header-tools,.fr-side-nav,.fr-language-rail){color:#f4f3e7}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-header-tools{background:linear-gradient(#374a40,#263b34);border-color:#496158}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) :is(.fr-header-tools .fr-kicker,.fr-side-title){color:#e1be76}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) :is(.fr-header-links,.fr-mobile-nav,.fr-side-nav,.fr-language-rail) a:not([aria-current="page"]):not([aria-current="location"]){background:linear-gradient(#374a40,#1c302a);color:#f4f3e7;border-color:#496158}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-language-rail{background:#1c3033c7;border-color:#496158}
+  .fr-award-pending{background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:6px 8px;color:var(--ink)}
+  .fr-nominee-label{font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:10px!important}
+  .fr-mini-nominees{display:grid;gap:5px}
+  .fr-mini-nominees>a{display:flex;align-items:center;gap:8px;padding:5px;border:1px solid var(--edge);border-radius:6px;background:var(--panel);text-decoration:none;min-width:0}
+  .fr-mini-nominees>a>span:last-child{display:grid;min-width:0;overflow-wrap:anywhere}
+  .fr-mini-nominees small{font-size:9px;color:var(--muted)}.fr-mini-nominees strong{font-size:11px;color:var(--ink)}
+  .fr-brand{display:flex;align-items:center;gap:7px;min-width:0}
+  .fr-review .fr-logo{width:40px;height:29px;min-width:40px;display:grid;place-items:center;border-radius:5px;background:#fffdf6;overflow:hidden;padding:4px}
+  .fr-review .fr-logo img{width:100%;height:100%;max-width:100%;max-height:21px;object-fit:contain;display:block}
+  .fr-card-head>strong{text-align:right;overflow-wrap:anywhere}
+  .fr-demographics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .fr-demographics label{display:grid;gap:4px;min-width:0}
+  .fr-feedback :is(select,input[type=email]){width:100%;min-width:0;min-height:44px;padding:9px;border:1px solid var(--edge);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit}
+  .fr-consent{display:flex;align-items:flex-start;gap:8px;font-weight:500!important;line-height:1.45}
+  .fr-consent input{flex:none;accent-color:var(--teal);width:17px;height:17px;margin-top:2px}
+  .fr-form-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .fr-feedback button:disabled{opacity:.56;cursor:not-allowed}
+  .fr-loop{margin:18px 0}.fr-loop-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;padding:16px}
+  .fr-follow{border-left:1px solid var(--edge);padding-left:18px}
+  .fr-socials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+  .fr-socials a,.fr-social-placeholder{min-width:0;display:grid;place-items:center;gap:4px;background:var(--panel);border:1px solid var(--edge);border-radius:7px;padding:8px;text-decoration:none;font-size:10px}
+  .fr-socials img{display:block;width:44px;height:38px;object-fit:contain}
+  @media(max-width:899px){.fr-mobile-nav{display:flex}}
+  @media(max-width:760px){.fr-loop-grid{grid-template-columns:1fr}.fr-follow{border-left:0;border-top:1px solid var(--edge);padding:14px 0 0}.fr-header-tools,.fr-review{width:calc(100% - 45px);margin-left:8px;margin-right:auto}.fr-header-tools{align-items:flex-start}.fr-award-image{min-height:clamp(230px,65vw,365px)}}
+  @media(max-width:410px){.fr-demographics{grid-template-columns:1fr}.fr-socials{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(min-width:761px){.fr-header-tools,.fr-review{width:min(calc(100% - 52px),1600px);margin-left:10px;margin-right:auto}}
+  .fr-review .fr-award-image>img,.fr-review .fr-model-visual>img{object-fit:contain!important}
+
+  .fr-social-placeholder{color:var(--muted);opacity:.76}.fr-social-placeholder small{font-size:9px}
+
+</style>
+<style>
+  /* Review-only navigation; preserve shared styling on every other route. */
+  :global(.onocra-site-shell:has([data-computer-review-studio]) .onocra-sidebar:not(.fr-side-nav)){display:none!important}
+  .fr-side-nav{display:none}
+  :global(.fr-review-header-ready .ph-journey-nav){display:none!important}
+  :global(.fr-review-header-ready #hb-menu > :not(.fr-review-mobile-menu)){display:none!important}
+  :global(.fr-review-mobile-menu){display:grid;gap:7px;padding:8px}
+  :global(.fr-review-mobile-menu a){display:block;min-height:42px;padding:9px 12px;border:1px solid #72947e;border-radius:6px;font-weight:700;text-decoration:none}
+  :global(.fr-review-header-ready .hb-nav-row) .fr-header-links{flex:1;justify-content:center;align-items:center;gap:clamp(3px,.5vw,8px);min-width:0}
+  .fr-header-links a{font-size:clamp(10px,1vw,13px);white-space:normal;min-height:38px;display:grid;place-items:center;text-align:center;padding:7px 11px}
+  .fr-header-links a:last-child,.fr-header-links a[aria-current="location"]{background:linear-gradient(#30745e,#144535);color:white;border-color:#144535}
+  .fr-header-tools{margin-top:6px;background:none!important;box-shadow:none;border:0;padding:5px 0 9px}
+  .fr-header-tools h1{font-size:clamp(21px,2.7vw,34px)}
+  .fr-language-rail{top:calc(var(--onocra-header-height,150px) + 5px);right:5px;z-index:241}
+  .fr-mobile-nav{display:flex;gap:6px}
+  @media(min-width:900px){
+    :global(.onocra-site-shell:has([data-computer-review-studio]) > .onocra-site-content){padding-left:var(--onocra-sidebar-width,156.4px)!important}
+    .fr-side-nav{position:fixed;top:calc(var(--onocra-header-height,150px) + 5px);left:0;width:var(--onocra-sidebar-width,156.4px);max-height:calc(100dvh - var(--onocra-header-height,150px) - 5px);z-index:65;display:flex;flex-direction:column;overflow:auto;gap:5px;padding:10px 8px;background:linear-gradient(140deg,#f5f7f0,#e7eee4);border-right:1px solid #c1cebf}
+    .fr-side-nav a{font-size:13px;padding:9px 7px;border-radius:6px;min-height:39px}
+    :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-side-nav{background:linear-gradient(140deg,#1b2b25,#263f33);border-color:#4a6557}
+    .fr-mobile-nav{display:none}
+  }
+  @media(max-width:899px){
+    :global(.fr-review-header-ready .hb-nav-row) .fr-header-links{overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start}
+    :global(.fr-review-header-ready .hb-nav-row) .fr-header-links a{flex-shrink:0}
+    .fr-mobile-nav{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}
+    .fr-mobile-nav a{flex-shrink:0;font-size:12px}
+  }
+  /* V4.1: reduce the former 70% artwork column by 25% (70 x .75 = 52.5).
+     Give the text panel more width; both panels start at the same top edge. */
+  .fr-award{align-items:stretch;grid-template-columns:minmax(0,52.5fr) minmax(0,47.5fr)}
+  .fr-award-image{min-height:0;position:relative;padding:0;aspect-ratio:auto;background:radial-gradient(ellipse at 50% 42%,#252a27 0%,#181c1a 49%,#0e1110 100%);border-color:#38463d;box-shadow:inset 0 0 20px #0005,0 5px 15px #0003}
+  .fr-review .fr-award-image>img{position:static;inset:auto;display:block;width:100%;height:auto;max-width:100%;max-height:none;object-fit:contain!important;margin:0}
+  .fr-award-copy{align-self:stretch;min-width:0;justify-content:flex-start;gap:5px;padding:clamp(12px,1.3vw,20px)}
+  .fr-award-copy h2{font-size:clamp(21px,2.25vw,30px);white-space:normal;overflow-wrap:anywhere}
+  .fr-award-copy .fr-kicker{margin:0}
+  .fr-award-copy p:not(.fr-kicker){margin:3px 0;line-height:1.45}
+  .fr-award-reasons{border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);padding:7px 0;margin:2px 0}
+  .fr-award-reasons h3{font-size:clamp(15px,1.4vw,19px)}
+  .fr-award-reasons ul{list-style:none;padding:0;margin:5px 0 0;display:grid;gap:4px}
+  .fr-award-reasons li{border-left:2px solid var(--gold);padding-left:8px;font-size:12px;line-height:1.4;color:var(--muted)}
+  .fr-award-reasons li strong{color:var(--ink)}
+  .fr-award-weights{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0}
+  .fr-award-weights>div{min-width:0;font-size:11px}
+  .fr-award-weights>div>span{overflow-wrap:anywhere}
+  .fr-mini-nominees{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fr-award-copy .fr-btn{margin-top:3px}
+  /* Same height, same safe 90% aperture, no cropping, zoom to 175%. */
+  .fr-model-visual{height:clamp(255px,33vw,425px);padding:0;background:radial-gradient(ellipse at center,#f7f5ee,var(--panel) 90%)}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-model-visual{background:radial-gradient(ellipse at center,#41584c,#24332b 90%)}
+  .fr-phone-zoom{display:grid;place-items:center;width:100%;height:100%;position:relative;border:0;background:none;cursor:zoom-in;padding:0;overflow:hidden}
+  .fr-phone-zoom>img{display:block;width:94%;height:90%;max-width:none;max-height:none;object-fit:contain;object-position:center;position:absolute;inset:5% 3%;margin:0;transition:filter .2s ease}
+  .fr-phone-zoom:hover>img{filter:drop-shadow(0 7px 12px #0a251e38)}
+  .fr-zoom-badge{position:absolute;right:9px;bottom:8px;background:#172c25e6;color:#fff;border:1px solid #d0b87d;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:750;z-index:1;pointer-events:none}
+  .fr-phone-zoom:focus-visible{outline:3px solid #b68d47;outline-offset:-4px}
+  /* Bevelled metallic cards: no fake specs, only original attributed content. */
+  .fr-engraved-features{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fr-engraved-features>div{position:relative;padding:15px 10px;min-height:105px;border:1px solid #8b9d89;border-radius:10px;background:repeating-linear-gradient(0deg,#ffffff15 0px,#ffffff15 1px,#00000005 2px,#00000005 3px),linear-gradient(154deg,#e4e9df 0%,#c3cec0 43%,#edf0e7 65%,#b8c6b7 100%);box-shadow:inset 1px 1px 1px #fffe,inset -1px -1px 2px #57756388,0 3px 0 #8d9d8a,0 5px 9px #213c2e2c;transition:transform .16s ease,box-shadow .16s ease}
+  .fr-engraved-features>div:hover{transform:translateY(-2px);box-shadow:inset 1px 1px 1px #fff,inset -1px -1px 2px #57756388,0 5px 0 #8d9d8a,0 8px 12px #213c2e32}
+  .fr-engraved-features strong{font-size:clamp(14px,1.45vw,19px);line-height:1.28;color:#123d2e;font-weight:850;text-shadow:0 1px 0 #fff9}
+  .fr-engraved-features small{font-size:13px;color:#203c2d;line-height:1.45;text-shadow:0 1px 0 #fff6}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-engraved-features>div{background:repeating-linear-gradient(0deg,#ffffff06 0px,#ffffff06 1px,#00000008 2px,#00000008 3px),linear-gradient(150deg,#41564b,#24362f 48%,#43584d 78%,#293c32);border-color:#738b7b;box-shadow:inset 1px 1px 0 #b9cabb75,inset -1px -1px 2px #07130c90,0 3px 0 #10271c,0 6px 11px #0005}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-engraved-features strong{color:#fff1cb;text-shadow:0 -1px 1px #071b17}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-engraved-features small{color:#e6efe3;text-shadow:0 1px 1px #172c25}
+  /* Every dropdown gets a larger, accessible native dialog on click. */
+  .fr-details summary{font-size:14px;min-height:44px;padding:11px 12px;gap:10px}
+  .fr-statement-count{margin-left:auto;min-width:47px;text-align:center;font-size:13px;font-weight:800;color:var(--ink);border:1px solid var(--edge);background:var(--surface);border-radius:999px;padding:3px 8px}
+  .fr-dialog{color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:16px;width:min(860px,94vw);max-width:94vw;max-height:90dvh;margin:auto;padding:0;box-shadow:0 24px 80px #0007;overflow:auto;overscroll-behavior:contain;font:17px/1.65 var(--font-manrope,system-ui,sans-serif)}
+  .fr-dialog::backdrop{background:#091611b8;backdrop-filter:blur(3px)}
+  .fr-dialog-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border-bottom:1px solid var(--edge);padding:15px 19px}
+  .fr-dialog .fr-dialog-head h2{margin:0;font-size:clamp(20px,3vw,29px);line-height:1.2}
+  .fr-dialog-close{font:750 14px/1.2 var(--font-manrope,system-ui,sans-serif);background:var(--rise);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:10px 13px;cursor:pointer;flex-shrink:0}
+  .fr-dialog-content{padding:12px 20px 19px}
+  .fr-dialog .fr-detail-body{padding:0;color:var(--ink);font-size:17px;line-height:1.65}
+  .fr-dialog .fr-detail-body p,.fr-dialog .fr-detail-body li{font-size:17px;line-height:1.65}
+  .fr-dialog .fr-detail-body small,.fr-dialog .fr-note{font-size:14px;line-height:1.55}
+  .fr-dialog .fr-specs>div,.fr-dialog .fr-quarter th,.fr-dialog .fr-quarter td,.fr-dialog .fr-weight-grid>div,.fr-dialog .fr-linkrow a{font-size:16px;padding:9px}
+  .fr-dialog .fr-detail-body h4{font-size:19px;margin:15px 0 8px}
+  .fr-dialog .fr-features strong{font-size:16px}
+  .fr-dialog .fr-features small{font-size:14px}
+  .fr-dialog-foot{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;padding:10px 18px;background:var(--surface);border-top:1px solid var(--edge)}
+  .fr-dialog-foot .fr-btn{font-size:15px;min-height:46px}
+  .fr-dialog-zoom{width:max-content;max-width:94vw}
+  .fr-expanded-image{display:block;height:auto;max-width:100%;max-height:67dvh;object-fit:contain;margin:auto}
+  /* Signature paragraph divider, repeated consistently throughout the review. */
+  .fr-detail-body>p+p,.fr-card-body>p+p:not(.fr-note),.fr-dialog-content p+p{position:relative;padding-top:16px;margin-top:16px}
+  .fr-detail-body>p+p::before,.fr-card-body>p+p:not(.fr-note)::before,.fr-dialog-content p+p::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold) 22%,var(--edge) 50%,var(--gold) 78%,transparent)}
+  /* Statement groups: one clear statement at a time, radio buttons with labels. */
+  .fr-statement-feedback{border-top:none;padding-top:0}
+  .fr-statement-list{display:grid;gap:0}
+  .fr-statement{min-width:0;border:0!important;border-bottom:1px solid var(--edge)!important;padding:17px 0!important;margin:0!important}
+  .fr-statement:last-child{border-bottom:0!important}
+  .fr-statement legend{font-size:16px;line-height:1.5;font-weight:720;display:flex;gap:12px;align-items:flex-start;width:100%;color:var(--ink);padding:0 0 8px;margin:0}
+  .fr-statement legend b{color:var(--gold);font-weight:850;flex:0 0 28px;font-size:17px}
+  .fr-statement legend span{flex:1;min-width:0}
+  .fr-answer-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:6px 0 0 40px}
+  .fr-answer{display:flex!important;align-items:center;justify-content:center;gap:8px;border:1px solid var(--edge);border-radius:8px;padding:10px 7px;cursor:pointer;min-height:46px;background:var(--rise);color:var(--ink);font-size:15px!important;font-weight:750}
+  .fr-answer input{accent-color:#267358;flex:none;width:17px;height:17px}
+  .fr-answer:has(input:checked){border-color:#579471;box-shadow:inset 0 0 0 2px #579471;background:var(--panel)}
+  .fr-answer:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+  .fr-question-intro,.fr-question-note{font-size:15px;color:var(--ink);line-height:1.6;margin:8px 0}
+  .fr-dialog .fr-statement legend{font-size:18px}
+  .fr-dialog .fr-question-intro,.fr-dialog .fr-question-note{font-size:16px}
+  /* Six equally sized compact cards: two columns, three rows. */
+  .fr-loop-grid>div,.fr-follow{min-width:0}
+  .fr-review #fr-loop-title{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:100%;overflow-wrap:anywhere;word-break:normal;display:block;line-height:1.2;font-size:clamp(20px,2.2vw,29px)}
+  .fr-socials{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0;grid-auto-rows:1fr}
+  .fr-socials .fr-social-link{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:57px;padding:6px 9px;font-size:clamp(13px,1.3vw,17px);font-weight:800;color:var(--ink);overflow-wrap:anywhere;text-align:left;line-height:1.15}
+  .fr-socials .fr-social-link img{flex:0 0 35px;width:35px;height:35px;object-fit:contain}
+  .fr-socials .fr-social-youtube{grid-column:auto}
+  .fr-socials .fr-social-youtube img{flex-basis:48px;width:48px;height:43px;max-width:100%;object-fit:contain}
+  .fr-social-name{min-width:0;display:grid;gap:2px}
+  .fr-social-name small{font-size:10px;font-weight:500;color:var(--muted);line-height:1.1}
+  .fr-socials .fr-social-link:hover{border-color:var(--gold);box-shadow:var(--bevel)}
+  .fr-rss{font-size:14px}
+  @media(max-width:760px){
+    .fr-award{grid-template-columns:minmax(0,1fr)}
+    .fr-award-image{min-height:0;aspect-ratio:auto}
+    .fr-model-visual{height:clamp(245px,72vw,370px)}
+    .fr-dialog-content{padding:10px 13px 15px}
+    .fr-dialog-head{padding:12px}
+    .fr-answer-options{margin-left:0;gap:5px}
+    .fr-answer{font-size:14px!important;padding:8px 4px;gap:4px}
+  }
+  @media(max-width:410px){.fr-engraved-features{grid-template-columns:1fr}.fr-socials .fr-social-link{font-size:12px;gap:5px;padding:5px}.fr-socials .fr-social-link img{width:27px;height:30px;flex-basis:27px}.fr-socials .fr-social-youtube img{width:36px;height:35px;flex-basis:36px}.fr-award-weights,.fr-mini-nominees{grid-template-columns:1fr}.fr-dialog-close{padding:8px}}
+  @media(prefers-reduced-motion:reduce){.fr-engraved-features>div,.fr-phone-zoom>img{transition:none}}
+
+</style>
+<style>
+  .cr-award-art{padding:clamp(14px,2.5vw,30px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-width:0;width:100%;color:#efd080;}
+  .cr-award-art h2{color:#f4d389;font-size:clamp(25px,3vw,44px);}
+  .cr-award-art .cr-award-brand{font-weight:850;letter-spacing:.14em;font-size:16px;}
+  .cr-award-art img{display:block;width:100%;height:auto;max-height:380px;object-fit:contain;}
+  .cr-device-outline{width:140px!important;height:100px!important;}
+  .fr-review button:disabled,.fr-review fieldset:disabled{opacity:.65;cursor:not-allowed;}
+  .cr-poll-field{border:0;padding:10px 0;margin:10px 0;min-width:0;}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-dialog h2{color:#efd080!important;}
+  .fr-header-tools .fr-header-links{flex-wrap:wrap;}
 </style>
