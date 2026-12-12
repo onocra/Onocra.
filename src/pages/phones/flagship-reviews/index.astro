@@ -165,7 +165,7 @@ const awardWeights = [
 const sectionNav = [
   ["award",t("Award","Auszeichnung")], ["nominees",t("Nominees","Nominierte")],
   ["discussion",t("Community voice","Gemeinschaft")], ["opinion-poll",t("Opinion poll","Umfrage")],
-  ["methodology",t("Methodology","Methodik")], ["stay-in-loop",t("Stay in the loop","Auf dem Laufenden bleiben")],
+  ["community-results",t("Community results","Community-Ergebnisse")], ["methodology",t("Methodology","Methodik")], ["stay-in-loop",t("Stay in the loop","Auf dem Laufenden bleiben")],
 ];
 const ROUND_ID = "opening-2026-12-a1-s1";
 const heroPath = "/phones/reviews/categories/hero-award.png";
@@ -375,7 +375,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
                 <div class="fr-demographics">
                   {demographics.map(field => <label>{field.label}<select name={field.name} required><option value="">{field.placeholder}</option>{field.options.map(([value,label]) => <option value={value}>{label}</option>)}</select></label>)}
                 </div>
-                <label class="fr-consent"><input type="checkbox" name="consent" required/><span>{t("I am 18 or older and agree to the processing of my feedback and demographic selections for moderation and aggregate review statistics. I understand a random browser cookie helps prevent duplicate votes.","Ich bin mindestens 18 Jahre alt und stimme der Verarbeitung meines Beitrags und meiner demografischen Angaben für Moderation und zusammengefasste Teststatistiken zu. Ein zufälliges Browser-Cookie hilft, doppelte Stimmen zu vermeiden.")}</span></label>
+                <label class="fr-consent"><input type="checkbox" name="consent" required/><span>{t("I am 18 or older and agree to the processing of my feedback and demographic selections for moderation and aggregate review statistics, including public aggregate results. I understand a random browser cookie helps prevent duplicate votes.","Ich bin mindestens 18 Jahre alt und stimme der Verarbeitung meines Beitrags und meiner demografischen Angaben für Moderation und zusammengefasste Teststatistiken einschließlich öffentlich zugänglicher Gesamtergebnisse zu. Ein zufälliges Browser-Cookie hilft, doppelte Stimmen zu vermeiden.")}</span></label>
                 <p class="fr-note">{t("Do not include personal information. Contributions are held for moderation; demographic selections are for aggregate analysis, not public display.","Keine persönlichen Informationen angeben. Beiträge werden vor Veröffentlichung moderiert; demografische Angaben dienen nur der zusammengefassten Analyse.")} <a href={link("policies/")}>{t("Privacy and policies","Datenschutz und Richtlinien")}</a></p>
                 <div class="fr-form-actions"><button type="button" class="fr-btn" data-fr-preview>{t("Preview feedback","Feedback ansehen")}</button><button type="submit" class="fr-btn fr-teal" data-fr-submit disabled>{t("Submit feedback","Feedback senden")}</button></div>
                 <p class="fr-note" data-fr-ready role="status">{t("Checking submission service…","Übermittlungsdienst wird geprüft…")}</p>
@@ -403,12 +403,37 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
           <div class="fr-demographics">
                   {demographics.map(field => <label>{field.label}<select name={field.name} required><option value="">{field.placeholder}</option>{field.options.map(([value,label]) => <option value={value}>{label}</option>)}</select></label>)}
                 </div>
-                <label class="fr-consent"><input type="checkbox" name="consent" required/><span>{t("I am 18 or older and agree to the processing of my feedback and demographic selections for moderation and aggregate review statistics. I understand a random browser cookie helps prevent duplicate votes.","Ich bin mindestens 18 Jahre alt und stimme der Verarbeitung meines Beitrags und meiner demografischen Angaben für Moderation und zusammengefasste Teststatistiken zu. Ein zufälliges Browser-Cookie hilft, doppelte Stimmen zu vermeiden.")}</span></label>
+                <label class="fr-consent"><input type="checkbox" name="consent" required/><span>{t("I am 18 or older and agree to the processing of my feedback and demographic selections for moderation and aggregate review statistics, including public aggregate results. I understand a random browser cookie helps prevent duplicate votes.","Ich bin mindestens 18 Jahre alt und stimme der Verarbeitung meines Beitrags und meiner demografischen Angaben für Moderation und zusammengefasste Teststatistiken einschließlich öffentlich zugänglicher Gesamtergebnisse zu. Ein zufälliges Browser-Cookie hilft, doppelte Stimmen zu vermeiden.")}</span></label>
                 <p class="fr-note">{t("Do not include personal information. Contributions are held for moderation; demographic selections are for aggregate analysis, not public display.","Keine persönlichen Informationen angeben. Beiträge werden vor Veröffentlichung moderiert; demografische Angaben dienen nur der zusammengefassten Analyse.")} <a href={link("policies/")}>{t("Privacy and policies","Datenschutz und Richtlinien")}</a></p>
           <div class="fr-form-actions"><button type="button" class="fr-btn" data-fr-preview>{t("Preview my vote","Meine Stimme ansehen")}</button><button type="submit" class="fr-btn fr-gold" data-fr-submit disabled>{t("Submit my vote","Meine Stimme abgeben")}</button></div>
           <p class="fr-note" data-fr-ready role="status">{t("Checking submission service…","Übermittlungsdienst wird geprüft…")}</p>
           <output class="fr-output" aria-live="polite" hidden></output>
         </form>
+      </div>
+    </section>
+
+    <!-- FR-CV-01: aggregate community results, separate from the editorial verdict. -->
+    <section class="fr-card fr-community" id="community-results" aria-labelledby="fr-cv-title" data-fr-community>
+      <div class="fr-card-head"><span>ONOCRA.TECH</span><strong>{t("Community Voice","Stimme der Gemeinschaft")}</strong></div>
+      <div class="fr-card-body">
+        <p class="fr-kicker">{t("APPROVED COMMUNITY FEEDBACK","GEPRÜFTE RÜCKMELDUNGEN")}</p>
+        <div class="fr-cv-heading"><h2 id="fr-cv-title">{t("ONOCRA Community Voice","ONOCRA · Stimme der Gemeinschaft")}</h2><button class="fr-btn" type="button" data-cv-refresh>{t("Refresh results","Ergebnisse aktualisieren")} ↻</button></div>
+        <p>{t("Your voices, presented independently of ONOCRA's technical verdict. Only approved, non-test contributions count. These are self-selected browser-based responses, not representative market research or verified unique people.","Ihre Stimmen, unabhängig vom technischen ONOCRA-Urteil. Nur genehmigte Beiträge ohne Testdaten zählen. Die freiwilligen browserbasierten Antworten sind weder repräsentative Marktforschung noch nachweislich eindeutige Personen.")}</p>
+        <p class="fr-note" role="status" data-cv-status>{t("Checking approved results…","Geprüfte Ergebnisse werden geladen…")}</p>
+        <div data-cv-results hidden>
+          <h3>{t("Community preference · approved ballots","Präferenz · genehmigte Stimmen")}</h3>
+          <p class="fr-note" data-cv-ballot-note></p>
+          <div class="fr-cv-bars" data-cv-ballot>
+            {pair.map(({candidate})=><div class="fr-cv-bar" data-cv-choice={candidate.key}><div><strong>{candidate.name}</strong><span data-cv-number>—</span></div><progress max="100" value="0" aria-label={candidate.name}></progress></div>)}
+            <div class="fr-cv-bar" data-cv-choice="unsure"><div><strong>{t("Not sure","Nicht sicher")}</strong><span data-cv-number>—</span></div><progress max="100" value="0" aria-label={t("Not sure","Nicht sicher")}></progress></div>
+          </div>
+          <h3>{t("Community opinions · ten statements","Meinungen · zehn Aussagen")}</h3>
+          <p class="fr-note">{t("Select a nominee to read the results. Each statement needs at least five distinct contributing browsers. The latest approved answer per browser, model and statement counts. Missing answers are omitted.","Wählen Sie ein Modell. Jede Aussage benötigt mindestens fünf unterschiedliche teilnehmende Browser. Je Browser, Modell und Aussage zählt die letzte genehmigte Antwort. Fehlende Antworten werden ausgelassen.")}</p>
+          {pair.map(({candidate},i)=><details class="fr-details fr-cv-table" open={i===0}><summary>{candidate.name}</summary><div class="fr-cv-scroll"><table><thead><tr><th scope="col">{t("Statement","Aussage")}</th><th scope="col">{t("Yes","Ja")}</th><th scope="col">{t("No","Nein")}</th><th scope="col">{t("Not sure","Nicht sicher")}</th><th scope="col">{t("Total","Gesamt")}</th></tr></thead><tbody>{[...commonQuestions,...(getProfile(candidate.key)?.questions??[])].map((q,j)=><tr data-cv-model={candidate.key} data-cv-q={"Q"+String(j+1).padStart(2,"0")}><th scope="row"><small>{"Q"+String(j+1).padStart(2,"0")}</small> {q}</th><td data-cv-cell="yes">—</td><td data-cv-cell="no">—</td><td data-cv-cell="unsure">—</td><td data-cv-cell="total">—</td></tr>)}</tbody></table></div></details>)}
+          <h3>{t("Regional participation","Regionale Beteiligung")}</h3><p class="fr-note" data-cv-region-note></p>
+          <div class="fr-cv-regions" data-cv-regions hidden>{[["usa","US"],["uk","UK"],["germany",t("Germany","Deutschland")],["others",t("Other regions","Andere Regionen")]].map(([key,label])=><div data-cv-region={key}><span>{label}</span><strong>—</strong></div>)}</div>
+          <h3>{t("Visitor comments","Kommentare")}</h3><p class="fr-note">{t("Individual comments remain private for moderation. Public quotations require separate explicit permission and a dedicated publication workflow; they are not enabled here.","Einzelne Kommentare bleiben zur Moderation privat. Öffentliche Zitate erfordern eine gesonderte ausdrückliche Einwilligung und einen eigenen Veröffentlichungsprozess; dies ist hier nicht aktiviert.")}</p>
+        </div>
       </div>
     </section>
 
@@ -462,6 +487,47 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
     const msg = (en: string, german: string) => de ? german : en;
     const controller = new AbortController();
     const signal = controller.signal;
+    // FR-CV-01: read-only aggregate view; no participant cookie or client identifiers.
+    const cv=root.querySelector<HTMLElement>("[data-fr-community]");
+    if(cv){
+      const status=cv.querySelector<HTMLElement>("[data-cv-status]")!;
+      const view=cv.querySelector<HTMLElement>("[data-cv-results]")!;
+      const refresh=cv.querySelector<HTMLButtonElement>("[data-cv-refresh]")!;
+      const fmt=new Intl.NumberFormat(de?"de-DE":"en-GB");
+      const n=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
+      const loadCommunity=async()=>{
+        refresh.disabled=true; view.hidden=true; status.textContent=msg("Checking approved results…","Geprüfte Ergebnisse werden geladen…");
+        try{
+          const response=await fetch("/api/review-community?round="+encodeURIComponent(root.dataset.frRound||""),{credentials:"omit",cache:"no-store",signal});
+          const d=await response.json(); if(signal.aborted)return;
+          if(!response.ok||d.ready!==true||d.round!==root.dataset.frRound||d.statementVersion!=="v1"||d.minimum!==5)throw Error("unavailable");
+          const ballot=d.ballot; const bars=cv.querySelector<HTMLElement>("[data-cv-ballot]")!;
+          const ballotReady=ballot&&n(ballot.total)&&ballot.total>=5&&Array.isArray(ballot.choices)&&ballot.choices.length===3&&["a1","s1","unsure"].every(key=>ballot.choices.filter((r:any)=>r.key===key&&n(r.count)).length===1)&&ballot.choices.reduce((sum:number,r:any)=>sum+r.count,0)===ballot.total;
+          bars.hidden=!ballotReady;
+          cv.querySelector<HTMLElement>("[data-cv-ballot-note]")!.textContent=ballotReady?msg(`${fmt.format(ballot.total)} approved ballots · percentages include Not sure.`,`${fmt.format(ballot.total)} genehmigte Stimmen · einschließlich Nicht sicher.`):msg("Awaiting at least five approved non-test ballots.","Mindestens fünf genehmigte Stimmen ohne Testdaten erforderlich.");
+          for(const bar of bars.querySelectorAll<HTMLElement>("[data-cv-choice]")){
+            const row=ballotReady?ballot.choices.find((r:any)=>r.key===bar.dataset.cvChoice):null;
+            const pct=row?row.count/ballot.total*100:0;
+            bar.querySelector<HTMLElement>("[data-cv-number]")!.textContent=row?`${fmt.format(row.count)} · ${fmt.format(Math.round(pct*10)/10)}%`:"—";
+            bar.querySelector<HTMLProgressElement>("progress")!.value=pct;
+          }
+          for(const tr of cv.querySelectorAll<HTMLElement>("[data-cv-model][data-cv-q]")){
+            const model=Array.isArray(d.statements)?d.statements.find((r:any)=>r.key===tr.dataset.cvModel):null;
+            const counts=Array.isArray(model?.rows)?model.rows.find((r:any)=>r.id===tr.dataset.cvQ)?.counts:null;
+            const valid=counts&&["yes","no","unsure","total"].every(k=>n(counts[k]))&&counts.total>=5&&counts.yes+counts.no+counts.unsure===counts.total;
+            for(const cell of tr.querySelectorAll<HTMLElement>("[data-cv-cell]"))cell.textContent=valid?fmt.format(counts[cell.dataset.cvCell!]):"—";
+          }
+          const reg=cv.querySelector<HTMLElement>("[data-cv-regions]")!;
+          const regional=Array.isArray(d.regions)&&d.regions.length===4&&ballotReady&&["usa","uk","germany","others"].every(key=>d.regions.filter((r:any)=>r.key===key&&n(r.count)&&(r.count===0||r.count>=5)).length===1)&&d.regions.reduce((s:number,r:any)=>s+r.count,0)===ballot.total;
+          reg.hidden=!regional;
+          cv.querySelector<HTMLElement>("[data-cv-region-note]")!.textContent=regional?msg("Approved ballots by region; no model or gender cross-tabulation.","Genehmigte Stimmen nach Region; keine Aufteilung nach Modell oder Geschlecht."):msg("Regional figures are withheld until every non-empty group has at least five approved ballots.","Regionale Zahlen werden erst angezeigt, wenn jede nicht leere Gruppe mindestens fünf genehmigte Stimmen hat.");
+          for(const el of reg.querySelectorAll<HTMLElement>("[data-cv-region]"))el.querySelector("strong")!.textContent=regional?fmt.format(d.regions.find((r:any)=>r.key===el.dataset.cvRegion).count):"—";
+          view.hidden=false; status.textContent=msg("Approved results · current review round. Dash = insufficient approved responses.","Genehmigte Ergebnisse · aktuelle Runde. Strich = zu wenige genehmigte Antworten.");
+        }catch{if(!signal.aborted)status.textContent=msg("Community results are not yet available. Please check again later.","Ergebnisse sind noch nicht verfügbar. Bitte später erneut prüfen.");}
+        finally{if(!signal.aborted)refresh.disabled=false;}
+      };
+      refresh.addEventListener("click",loadCommunity,{signal});void loadCommunity();
+    }
     const duplicates: {el: HTMLElement; hidden: HTMLElement["hidden"]; display: string}[] = [];
     cleanup = () => {
       controller.abort();
@@ -670,6 +736,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
 </script>
 
 <style>
+  .fr-community{margin:16px 0}.fr-cv-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.fr-community h3{font-size:19px;margin:20px 0 8px;color:var(--gold)}.fr-cv-bars{display:grid;gap:10px;margin:10px 0}.fr-cv-bar{border:1px solid var(--edge);border-radius:8px;padding:10px;background:var(--panel)}.fr-cv-bar>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.fr-cv-bar progress{width:100%;height:12px;margin-top:6px;accent-color:var(--teal)}.fr-cv-table{margin:8px 0}.fr-cv-scroll{overflow-x:auto;padding:8px}.fr-cv-scroll table{border-collapse:collapse;width:100%;min-width:470px;font-size:12px}.fr-cv-scroll :is(th,td){border-bottom:1px solid var(--edge);padding:8px;text-align:center;vertical-align:top}.fr-cv-scroll th:first-child{text-align:left;font-weight:600;min-width:220px}.fr-cv-scroll th small{color:var(--gold);font-weight:800;display:block}.fr-cv-scroll thead{background:var(--panel);color:var(--ink)}.fr-cv-regions{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.fr-cv-regions>div{display:grid;gap:4px;padding:10px;border:1px solid var(--edge);border-radius:8px;background:var(--panel)}.fr-cv-regions strong{font-size:20px;color:var(--teal)}
   .fr-review {
     --ink:#062c22;--muted:#526b61;--surface:#fffdf5;--panel:#f2eee2;--edge:#c9c5b2;--teal:#0d5c63;--gold:#a87c2d;--button:#fffdf6;--buyink:#48370e;
     --rise:linear-gradient(180deg,#fffdf6 0%,#f3eee1 47%,#e8e0cc 100%);
