@@ -1,6 +1,6 @@
 ---
 // REPLACE: src/pages/computers/flagship-reviews/index.astro
-// Computers review studio — visual system adapted from supplied Phones V4.2.
+// V9 — inline independent ballots, GL/VM evidence graphics, shared ivory/forest-green navigation.
 // No phone-specific round, nominee, scoring data or feedback API is reused.
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { existsSync } from "node:fs";
@@ -19,11 +19,19 @@ const sectionNav = [["review-cycle",t("Review calendar","Testkalender")],["award
 const awardEvidence = [t("Validated opinion ballot","Geprüfte Abstimmung"),t("Gallery interest","Interesse in der Galerie"),t("Comparison intent","Vergleichsinteresse"),t("Review engagement","Beteiligung an Tests")];
 // Explicit pending positions: no automatic selection from an unapproved catalogue.
 const slots = [1,2];
-const features = [
- [t("Everyday performance","Alltagsleistung"),t("Responsiveness, useful multitasking and workload fit.","Reaktionsfähigkeit, Multitasking und Eignung für Aufgaben.")],
- [t("Comfort & accessibility","Komfort und Barrierefreiheit"),t("Readable display, comfortable input and accessible settings.","Lesbares Display, komfortable Eingabe und barrierefreie Einstellungen.")],
- [t("Reliability & safety","Zuverlässigkeit und Sicherheit"),t("Updates, privacy, thermal performance and family protections.","Updates, Datenschutz, Temperaturverhalten und Familienschutz.")],
- [t("Long-term value","Langfristiger Nutzen"),t("Repair, upgrade options, warranty, energy use and total cost.","Reparatur, Aufrüstmöglichkeiten, Garantie, Energieverbrauch und Gesamtkosten.")]
+const assessmentGroups = [
+ { code:"GL", title:t("Generational Leap","Generationssprung"), basis:t("Against a verified predecessor","Gegenüber einem geprüften Vorgänger"), graphic:t("Previous generation → Current generation","Vorgängergeneration → Aktuelle Generation"), items:[
+ [t("Performance & efficiency","Leistung & Effizienz"),t("CPU, GPU, memory, responsiveness and energy efficiency under comparable workloads.","CPU, GPU, Speicher, Reaktionsfähigkeit und Energieeffizienz bei vergleichbarer Auslastung.")],
+ [t("Display & accessibility","Display & Barrierefreiheit"),t("Readability, input comfort and practical accessibility improvements.","Lesbarkeit, Eingabekomfort und praktische Verbesserungen der Barrierefreiheit.")],
+ [t("Battery / power & thermals","Akku / Strom & Wärme"),t("Laptop endurance or desktop power use, noise and thermal behaviour.","Laptop-Akkulaufzeit oder Desktop-Stromverbrauch, Geräusch und Wärmeverhalten.")],
+ [t("Connectivity & security","Konnektivität & Sicherheit"),t("Ports, networking, security and meaningful new capabilities.","Anschlüsse, Netzwerk, Sicherheit und sinnvolle neue Funktionen.")]
+ ]},
+ { code:"VM", title:t("Value Matrix","Wertmatrix"), basis:t("Against comparable alternatives in the same market","Gegenüber vergleichbaren Alternativen im selben Markt"), graphic:t("Practical usefulness ↔ Ownership cost","Praktischer Nutzen ↔ Gesamtkosten"), items:[
+ [t("Price & configuration","Preis & Konfiguration"),t("Indicative local or disclosed overseas prices for comparable memory and storage.","Richtpreise aus dem Inland oder gekennzeichnete Auslandspreise für vergleichbaren Speicher.")],
+ [t("Everyday usefulness","Alltagsnutzen"),t("Work, study, family needs and support for older users.","Arbeit, Lernen, Familienbedarf und Unterstützung älterer Nutzer.")],
+ [t("Longevity & service","Lebensdauer & Service"),t("Warranty, updates, repairability and upgrade options.","Garantie, Updates, Reparierbarkeit und Aufrüstmöglichkeiten.")],
+ [t("Total ownership cost","Gesamtkosten"),t("Accessories, energy, maintenance and relevant long-term costs.","Zubehör, Energie, Wartung und relevante langfristige Kosten.")]
+ ]}
 ];
 const questions = [
  t("This model makes everyday household computing easier.","Dieses Modell erleichtert den Computeralltag im Haushalt."),
@@ -40,7 +48,7 @@ const questions = [
 const statementOptions = [
   {value:"Yes",label:t("Yes","Ja")},
   {value:"No",label:t("No","Nein")},
-  {value:"Not sure",label:t("Not sure","Nicht sicher")},
+  {value:"Not sure",label:t("Say nothing","Keine Aussage")},
 ];
 const socials = [
  {name:"YouTube",image:"/homepage/youtube.png",url:"https://www.youtube.com/@OnocraTech"},
@@ -58,10 +66,10 @@ const hub = link("computers/");
 <Layout title={title} description={description}>
   <nav class="fr-side-nav" data-fr-sidebar aria-label={t("Flagship review sections","Testabschnitte")}>
     <p class="fr-side-title">{t("FLAGSHIP REVIEWS","COMPUTER- & LAPTOP-TESTS")}</p>
-    {sectionNav.map(([id,label]) => <a data-fr-section href={"#"+id}>{label}</a>)}
+    {sectionNav.map(([id,label],i) => <a data-fr-section href={"#"+id}><span class="cr-side-icon" aria-hidden="true">{["◷","★","◇","♧","✓","▤","↗"][i]}</span><span>{label}</span></a>)}
     <p class="fr-side-title">{t("ONOCRA SERVICES","ONOCRA-DIENSTE")}</p>
-    <a href={hub} data-astro-reload>{t("Computers & Laptops Hub","Computer- & Laptop-Hub")} ↗</a>
-    <a href={link("contact/")} data-astro-reload>{t("Contact","Kontakt")} ↗</a>
+    <a href={hub} data-astro-reload><span class="cr-side-icon" aria-hidden="true">⌂</span><span>{t("Computers & Laptops Hub","Computer- & Laptop-Hub")} ↗</span></a>
+    <a href={link("contact/")} data-astro-reload><span class="cr-side-icon" aria-hidden="true">✉</span><span>{t("Contact","Kontakt")} ↗</span></a>
   </nav>
   <ComputersHeader />
   <div class="fr-header-tools" data-fr-header>
@@ -78,7 +86,7 @@ const hub = link("computers/");
   <nav class="fr-language-rail" data-fr-language aria-label={t("Select language","Sprache auswählen")}>
     <a href="/computers/flagship-reviews/" lang="en" aria-current={!de?"page":undefined} data-astro-reload>EN</a>
     <a href="/de/computers/flagship-reviews/" lang="de" aria-current={de?"page":undefined} data-astro-reload>DE</a>
-    <button type="button" class="ch8-ask-rail" data-cr-ask-open aria-haspopup="dialog" aria-controls="cr-ask-dialog" aria-label={t("Ask ONOCRA","ONOCRA fragen")} title={t("Ask ONOCRA","ONOCRA fragen")}><img src="/contact/contact-welcome.webp" alt="" width="22" height="29"/><span>{t("Ask ONOCRA","ONOCRA fragen")}</span></button>
+    <button type="button" class="ch8-ask-rail" data-cr-ask-open aria-haspopup="dialog" aria-controls="cr-ask-dialog" aria-label={t("Ask ONOCRA","ONOCRA fragen")} title={t("Ask ONOCRA","ONOCRA fragen")}><img src="/contact/contact-welcome.webp" alt="" width="22" height="29"/><span class="cr-ask-icon" aria-hidden="true">?</span><span class="cr-ask-text">{t("Ask ONOCRA","ONOCRA fragen")}</span></button>
   </nav>
   <main id="main-content" class="fr-review" data-review-studio data-computer-review-studio data-fr-locale={locale}>
     <section class="fr-card fr-method ch7-review-cycle" id="review-cycle" aria-labelledby="ch7-cycle-heading"><div class="fr-card-body"><p class="fr-kicker">{t("Review policy · alternating monthly cycle","Testrichtlinie · monatlicher Wechsel")}</p><h2 id="ch7-cycle-heading">{t("One month computers. One month laptops.","Ein Monat Computer. Ein Monat Laptops.")}</h2><p>{t("Our two-month cycle alternates categories. Each receives a dedicated month of coverage, with its own comparisons and monthly community recognition.","Unser zweimonatiger Zyklus wechselt zwischen den Kategorien. Jede erhält einen eigenen Berichtsmonat mit Vergleichen und einer monatlichen Publikumsauszeichnung.")}</p><div class="ch7-cycle-grid"><div><strong>{t("Month 1 · Computers","Monat 1 · Computer")}</strong><p>{t("Desktop PCs and all-in-one computers: everyday performance, upgradeability, accessibility and value.","Desktop-PCs und All-in-One-Computer: Alltagsleistung, Aufrüstbarkeit, Barrierefreiheit und Nutzen.")}</p></div><div><strong>{t("Month 2 · Laptops","Monat 2 · Laptops")}</strong><p>{t("Portable computers: everyday performance, mobility, battery life, comfort and value.","Tragbare Computer: Alltagsleistung, Mobilität, Akkulaufzeit, Komfort und Nutzen.")}</p></div></div><p class="fr-note">{t("The cycle repeats every two months for each category. Opening dates and nominees will be announced once approved; no active round is implied.","Der Zyklus wiederholt sich für jede Kategorie alle zwei Monate. Starttermine und Nominierungen werden nach Freigabe bekannt gegeben; dies bedeutet keine laufende Runde.")}</p></div></section>
@@ -113,9 +121,14 @@ const hub = link("computers/");
         <header class="fr-card-head"><span>{t("Nominee position","Nominierungsplatz")} 0{n}</span><strong>{t("Awaiting selection","Auswahl ausstehend")}</strong></header>
         <div class="fr-model-visual"><div class="fr-image-held"><svg viewBox="0 0 140 100" aria-hidden="true" class="cr-device-outline"><rect x="16" y="8" width="108" height="65" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 80h132l-13 12H17z" fill="none" stroke="currentColor" stroke-width="3"/></svg><span>{t("Exact model and image pending","Genaues Modell und Bild ausstehend")}</span></div></div>
         <div class="fr-card-body"><h3>{t("Opening nominee pending","Erste Nominierung ausstehend")}</h3><p class="fr-status">{t("Research and editorial approval required","Recherche und redaktionelle Freigabe erforderlich")}</p>
-          <h4>{t("Salient features · Assessment areas","Wesentliche Merkmale · Bewertungsbereiche")}</h4>
-          <div class="fr-features fr-engraved-features">{features.map(([label,copy])=><div><strong>{label}</strong><small>{copy}</small></div>)}</div>
-          <p class="fr-note">{t("These are evaluation areas, not product-specific claims or test results.","Dies sind Bewertungsbereiche, keine produktspezifischen Aussagen oder Testergebnisse.")}</p>
+          <h4>{t("Salient features · GL & VM assessment","Wesentliche Merkmale · GL- & VM-Bewertung")}</h4>
+          <div class="cr-assess-grid">{assessmentGroups.map(group=><section class="cr-assess" aria-label={group.code+" · "+group.title}>
+            <header class="cr-assess-heading"><span class="cr-assess-medal">{group.code}</span><div><strong>{group.title}</strong><small>{group.basis}</small></div></header>
+            <div class="cr-assess-diagram" role="img" aria-label={group.graphic}><span>{group.code==="GL"?t("Predecessor","Vorgänger"):t("Utility","Nutzen")}</span><svg viewBox="0 0 60 20" aria-hidden="true"><path d="M4 10H55 M47 3L55 10L47 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>{group.code==="VM"&&<path d="M12 3L4 10L12 17" fill="none" stroke="currentColor" stroke-width="2"/>}</svg><span>{group.code==="GL"?t("Current model","Aktuelles Modell"):t("Cost","Kosten")}</span></div>
+            <div class="cr-assess-criteria">{group.items.map(([label,copy])=><div class="cr-assess-factor"><span class="cr-assess-marker" aria-hidden="true">◇</span><div><strong>{label}</strong><small>{copy}</small></div><span class="cr-assess-status">{t("Pending","Ausstehend")}</span></div>)}</div>
+            <div class="cr-assess-result"><span>{t("Assessment result","Bewertungsergebnis")}</span><strong>{t("Not yet scored","Noch nicht bewertet")}</strong></div>
+          </section>)}</div>
+          <p class="fr-note">{t("These graphics show the assessment framework, not product-specific results. Scores require verified nominees and comparison evidence.","Diese Grafiken zeigen den Bewertungsrahmen, keine produktspezifischen Ergebnisse. Bewertungen erfordern geprüfte Modelle und Vergleichsbelege.")}</p>
           <details class="fr-details"><summary>{t("Technical specifications & regional listings","Technische Daten und regionale Angebote")}</summary><div class="fr-detail-body"><dl class="fr-specs">{[t("Processor & graphics","Prozessor und Grafik"),"RAM",t("Storage","Speicher"),t("Display","Display"),t("Battery / power","Akku / Strom"),t("Warranty & support","Garantie und Support")].map(label=><div><dt>{label}</dt><dd>{t("Verification pending","Prüfung ausstehend")}</dd></div>)}</dl><p>{t("US · UK · Germany — exact configuration and source evidence required.","USA · UK · Deutschland – genaue Konfiguration und Quellen erforderlich.")}</p></div></details>
           <details class="fr-details"><summary>{t("Regional & global market intelligence","Regionale und globale Marktdaten")}</summary><div class="fr-detail-body"><p>{t("Comparable market data and brand context are not yet approved. No model sales or market shares are estimated.","Vergleichbare Marktdaten und Markenkontext sind noch nicht freigegeben. Modellverkäufe oder Marktanteile werden nicht geschätzt.")}</p></div></details>
           <details class="fr-details"><summary>{t("Brand background, financials & evidence","Markenhintergrund, Finanzdaten und Belege")}</summary><div class="fr-detail-body"><p>{t("Manufacturer sources and independent research will appear after the nominee is confirmed.","Herstellerquellen und unabhängige Recherche erscheinen nach Bestätigung der Nominierung.")}</p></div></details>
@@ -132,17 +145,17 @@ const hub = link("computers/");
             <h3>{t("Your everyday experience","Ihre Alltagserfahrung")}</h3>
             <p>{t("Tell us what a model genuinely makes easier for your household, older relatives or children under your care. You do not need to be an expert.","Berichten Sie, was ein Modell im Haushalt, für ältere Angehörige oder betreute Kinder tatsächlich erleichtert. Sie müssen kein Experte sein.")}</p>
             <form id={"fr-computer-feedback-"+n} class="fr-feedback fr-statement-feedback" data-cr-feedback>
-              <details class="fr-details fr-statement-details">
+              <details class="fr-details fr-statement-details" open data-cr-inline-ballot>
                 <summary><span>{t("10 statements · tap your opinion","10 Aussagen · Ihre Meinung auswählen")}</span><span class="fr-statement-count" data-fr-count aria-live="polite">0/10</span></summary>
                 <div class="fr-detail-body">
-                  <p class="fr-question-intro">{t("Choose Yes, No or Not sure for each statement you wish to answer. If you have not used the model or cannot judge, select Not sure. No typing required.","Wählen Sie Ja, Nein oder Nicht sicher für jede Aussage, die Sie beantworten möchten. Wenn Sie das Modell nicht kennen oder nicht beurteilen können, wählen Sie Nicht sicher. Keine Texteingabe nötig.")}</p>
+                  <p class="fr-question-intro">{t("Choose Yes, No or Say nothing for each statement. Say nothing means you are unsure or prefer not to give an opinion. No typing required.","Wählen Sie Ja, Nein oder Keine Aussage. Keine Aussage bedeutet, dass Sie unsicher sind oder keine Meinung abgeben möchten. Keine Texteingabe nötig.")}</p>
                   <div class="fr-statement-list">{questions.map((q,index)=>(
                     <fieldset class="fr-statement" data-fr-statement={String(index+1).padStart(2,"0")}>
                       <legend><b>{String(index+1).padStart(2,"0")}</b><span>{q}</span></legend>
-                      <div class="fr-answer-options">{statementOptions.map(option=><label class="fr-answer"><input type="radio" name={"q"+String(index+1).padStart(2,"0")} form={"fr-computer-feedback-"+n} value={option.value}/><span>{option.label}</span></label>)}</div>
+                      <div class="fr-answer-options">{statementOptions.map(option=><label class="fr-answer" for={"cr-answer-"+n+"-"+index+"-"+option.value.replace(/ /g,"-")}><input type="radio" id={"cr-answer-"+n+"-"+index+"-"+option.value.replace(/ /g,"-")} name={"q"+String(index+1).padStart(2,"0")} value={option.value}/><span>{option.label}</span></label>)}</div>
                     </fieldset>
                   ))}</div>
-                  <p class="fr-question-note">{t("Selections stay with this form while this page is open. Unanswered statements are not counted as No or Not sure.","Ihre Auswahl bleibt erhalten, solange diese Seite geöffnet ist. Unbeantwortete Aussagen zählen weder als Nein noch als Nicht sicher.")}</p>
+                  <p class="fr-question-note">{t("Selections stay with this form while this page is open. Unanswered statements are not counted as No or Say nothing.","Ihre Auswahl bleibt erhalten, solange diese Seite geöffnet ist. Unbeantwortete Aussagen zählen weder als Nein noch als Keine Aussage.")}</p>
                 </div>
               </details>
               <details class="fr-details"><summary>{t("How your feedback is assessed","Wie Ihr Feedback bewertet wird")}</summary><div class="fr-detail-body"><p>{t("Answers help identify everyday strengths, accessibility barriers and unmet needs. GL and VM responses describe personal perceptions, not verified scores.","Antworten helfen, Alltagsstärken, Barrieren und offene Bedürfnisse zu erkennen. GL- und VM-Antworten sind persönliche Einschätzungen, keine geprüften Bewertungen.")}</p><a href="#methodology">{t("Full assessment methodology","Vollständige Bewertungsmethode")} →</a></div></details>
@@ -156,7 +169,12 @@ const hub = link("computers/");
     </section>
     <section class="fr-card fr-poll" id="opinion-poll"><div class="fr-card-head"><span>ONOCRA.TECH</span><strong>{t("People’s Choice","Publikumswahl")}</strong></div><div class="fr-card-body"><p class="fr-kicker">{t("Your valuable opinion poll","Ihre wertvolle Meinung")}</p><h2>{t("Which model best serves everyday people?","Welches Modell hilft Menschen im Alltag am meisten?")}</h2><p>{t("Voting opens after the models and the computer-specific moderation service are ready. No ballot is currently accepted or counted.","Die Abstimmung beginnt nach Freigabe der Modelle und des Moderationsdienstes für Computer. Derzeit werden keine Stimmen angenommen oder gezählt.")}</p><fieldset disabled class="cr-poll-field"><legend>{t("Select your preference","Wählen Sie Ihre Präferenz")}</legend><div class="fr-options">{slots.map(n=><label class="fr-option"><input type="radio" name="preview-nominee"/><span>{t("Nominee","Nominiert")} 0{n}</span></label>)}<label class="fr-option"><input type="radio" name="preview-nominee"/><span>{t("Not sure","Nicht sicher")}</span></label></div></fieldset><button type="button" class="fr-btn fr-gold" disabled>{t("Voting not yet open","Abstimmung noch nicht geöffnet")}</button></div></section>
     <section class="fr-card fr-method" id="methodology"><div class="fr-card-body"><p class="fr-kicker">{t("Transparent methodology","Transparente Methodik")}</p><h2>{t("Evidence first. Inclusion always.","Evidenz zuerst. Teilhabe immer.")}</h2>
-      <details class="fr-details"><summary>{t("Editorial assessment framework","Redaktioneller Bewertungsrahmen")}</summary><div class="fr-detail-body"><div class="fr-features fr-engraved-features">{features.map(([label,copy])=><div><strong>{label}</strong><small>{copy}</small></div>)}</div><p>{t("The editorial rubric and its weights must be approved before numerical assessments are published.","Bewertungsregeln und Gewichtungen müssen vor Veröffentlichung numerischer Bewertungen freigegeben werden.")}</p></div></details>
+      <details class="fr-details"><summary>{t("Editorial assessment framework","Redaktioneller Bewertungsrahmen")}</summary><div class="fr-detail-body"><div class="cr-assess-grid">{assessmentGroups.map(group=><section class="cr-assess" aria-label={group.code+" · "+group.title}>
+            <header class="cr-assess-heading"><span class="cr-assess-medal">{group.code}</span><div><strong>{group.title}</strong><small>{group.basis}</small></div></header>
+            <div class="cr-assess-diagram" role="img" aria-label={group.graphic}><span>{group.code==="GL"?t("Predecessor","Vorgänger"):t("Utility","Nutzen")}</span><svg viewBox="0 0 60 20" aria-hidden="true"><path d="M4 10H55 M47 3L55 10L47 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>{group.code==="VM"&&<path d="M12 3L4 10L12 17" fill="none" stroke="currentColor" stroke-width="2"/>}</svg><span>{group.code==="GL"?t("Current model","Aktuelles Modell"):t("Cost","Kosten")}</span></div>
+            <div class="cr-assess-criteria">{group.items.map(([label,copy])=><div class="cr-assess-factor"><span class="cr-assess-marker" aria-hidden="true">◇</span><div><strong>{label}</strong><small>{copy}</small></div><span class="cr-assess-status">{t("Pending","Ausstehend")}</span></div>)}</div>
+            <div class="cr-assess-result"><span>{t("Assessment result","Bewertungsergebnis")}</span><strong>{t("Not yet scored","Noch nicht bewertet")}</strong></div>
+          </section>)}</div><p>{t("The editorial rubric and its weights must be approved before numerical assessments are published.","Bewertungsregeln und Gewichtungen müssen vor Veröffentlichung numerischer Bewertungen freigegeben werden.")}</p></div></details>
       <details class="fr-details"><summary>{t("Community recognition and editorial independence","Publikumsauszeichnung und redaktionelle Unabhängigkeit")}</summary><div class="fr-detail-body"><p>{t("Computers and laptops alternate monthly. Two nominated models from the active category receive equal exposure in each weekly spotlight. Monthly recognition applies only to that category and considers validated ballots, Gallery interest, comparisons and review engagement in common time windows, subject to approved eligibility and duplicate controls. Advertisers and manufacturers cannot purchase a ranking.","Computer und Laptops wechseln sich monatlich ab. Zwei nominierte Modelle der aktuellen Kategorie erhalten in jedem Wochenfokus gleiche Sichtbarkeit. Die Monatsauszeichnung gilt nur dieser Kategorie und berücksichtigt geprüfte Stimmen, Galerieinteresse, Vergleiche und Beteiligung in gleichen Zeitfenstern nach Freigabe der Regeln und Duplikatprüfungen. Werbetreibende und Hersteller können keine Platzierung kaufen.")}</p></div></details>
       <details class="fr-details"><summary>{t("Editorial disclosure and sources","Redaktionelle Hinweise und Quellen")}</summary><div class="fr-detail-body"><p>{t("ONOCRA uses attributed manufacturer information and independent published evidence; it does not claim its own laboratory testing. Missing evidence remains visible, and the award will not be announced until validated.","ONOCRA nutzt Herstellerangaben und veröffentlichte unabhängige Belege mit Quellenangaben und behauptet keine eigenen Labortests. Fehlende Belege bleiben sichtbar; die Auszeichnung erfolgt erst nach Prüfung.")}</p><a href={link("policies/")} data-astro-reload>{t("Policies & site information","Richtlinien und Website-Informationen")} →</a></div></details>
       <div class="fr-model-actions"><a class="fr-btn" href={hub} data-astro-reload>{t("Back to Computers & Laptops Hub","Zurück zum Computer- & Laptop-Hub")} →</a><a class="fr-btn fr-teal" href={compareComputer} data-astro-reload>{t("Start computer comparison · Step 1","Computervergleich starten · Schritt 1")} →</a><a class="fr-btn fr-teal" href={compareLaptop} data-astro-reload>{t("Start laptop comparison · Step 1","Laptopvergleich starten · Schritt 1")} →</a></div>
@@ -190,7 +208,7 @@ const hub = link("computers/");
     dialog?.addEventListener("close",reset,{signal});
     dialog?.querySelectorAll("[data-fr-close]").forEach(b=>b.addEventListener("click",()=>dialog.close(),{signal}));
     dialog?.addEventListener("click",event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}},{signal});
-    root.querySelectorAll<HTMLDetailsElement>(".fr-details").forEach(details=>{
+    root.querySelectorAll<HTMLDetailsElement>(".fr-details:not([data-cr-inline-ballot])").forEach(details=>{
       const summary=details.querySelector<HTMLElement>(":scope > summary");
       const content=details.querySelector<HTMLElement>(":scope > .fr-detail-body");
       if(!summary||!content||!dialog||!body||!title||typeof dialog.showModal!=="function")return;
@@ -205,7 +223,7 @@ const hub = link("computers/");
     for(const form of root.querySelectorAll<HTMLFormElement>("[data-cr-feedback]")){
       form.addEventListener("submit",event=>event.preventDefault(),{signal});
       const output=form.querySelector<HTMLOutputElement>("output");
-      form.querySelector("[data-cr-preview]")?.addEventListener("click",()=>{if(!output)return;const selected=answers(form);const labels:Record<string,string>={Yes:msg("Yes","Ja"),No:msg("No","Nein"),"Not sure":msg("Not sure","Nicht sicher")};output.textContent=selected.length?[msg("Preview only — not submitted or saved.","Nur Vorschau — nicht übermittelt oder gespeichert."),...selected.map(([key,value])=>key.toUpperCase()+": "+labels[String(value)])].join("\n"):msg("Select at least one statement.","Wählen Sie mindestens eine Aussage.");output.hidden=false;},{signal});
+      form.querySelector("[data-cr-preview]")?.addEventListener("click",()=>{if(!output)return;const selected=answers(form);const labels:Record<string,string>={Yes:msg("Yes","Ja"),No:msg("No","Nein"),"Not sure":msg("Say nothing","Keine Aussage")};output.textContent=selected.length?[msg("Preview only — not submitted or saved.","Nur Vorschau — nicht übermittelt oder gespeichert."),...selected.map(([key,value])=>key.toUpperCase()+": "+labels[String(value)])].join("\n"):msg("Select at least one statement.","Wählen Sie mindestens eine Aussage.");output.hidden=false;},{signal});
       form.querySelector("[data-cr-clear]")?.addEventListener("click",()=>{form.reset();updateCounts();if(output){output.hidden=true;output.textContent="";}},{signal});
     }
     const ask=root.querySelector<HTMLDialogElement>("#cr-ask-dialog");
@@ -229,7 +247,7 @@ const hub = link("computers/");
     }
     const rail=document.querySelector<HTMLElement>("[data-fr-language]");
     const sidebar=document.querySelector<HTMLElement>("[data-fr-sidebar]");
-    const align=()=>{if(!header)return;const top=Math.max(5,Math.round(header.getBoundingClientRect().bottom)+5);for(const el of [rail,sidebar])if(el)el.style.top=top+"px";if(sidebar)sidebar.style.maxHeight=`calc(100dvh - ${top}px)`;};
+    const align=()=>{if(!header)return;const top=Math.max(5,Math.min(Math.round(header.getBoundingClientRect().bottom)+5,Math.max(5,window.innerHeight-220)));for(const el of [rail,sidebar])if(el)el.style.top=top+"px";if(sidebar)sidebar.style.maxHeight=`calc(100dvh - ${top}px)`;};
     align();window.addEventListener("resize",align,{signal});window.addEventListener("scroll",align,{signal,passive:true});
     const observer=header&&typeof ResizeObserver!=="undefined"?new ResizeObserver(align):undefined;if(header)observer?.observe(header);
     const duplicates:Array<{el:HTMLElement;hidden:HTMLElement["hidden"];display:string}>=[];
@@ -527,4 +545,58 @@ const hub = link("computers/");
 .ch8-ask-row input{width:100%;min-width:0;border:1px solid var(--edge);border-radius:8px;background:var(--surface);color:var(--ink);padding:10px;font:inherit;}
 .fr-statement-feedback output{white-space:pre-line;}
 @media(max-width:420px){.ch8-ask-row{grid-template-columns:1fr;}.fr-language-rail .ch8-ask-rail{width:26px;}}
+</style>
+
+<style is:global>
+/* V9 — review-route-only parity with the existing computers hub and Wi-Fi navigation.
+   No shared Header/Footer files are changed. */
+html:has([data-computer-review-studio]){--cr-canvas:#fffdf5;--cr-sheet:#f2eee2;--cr-edge:#c9c5b2;--cr-ink:#062c22;--cr-heading:#184b3a;--cr-gold:#79591c;--cr-rise:linear-gradient(180deg,#fffdf6,#f3eee1 47%,#e8e0cc);--cr-bevel:inset 0 1px 1px #fffc,0 1px 0 #b0a58b,0 2px 4px #062c2214;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has([data-computer-review-studio]){--cr-canvas:#1c302a;--cr-sheet:#253a32;--cr-edge:#526b60;--cr-ink:#f4f3e7;--cr-heading:#f2d28a;--cr-gold:#e1be76;--cr-rise:linear-gradient(180deg,#374a40,#263b34 50%,#1c302a);--cr-bevel:inset 0 1px 1px #a4b8a740,0 1px 0 #111c18,0 2px 4px #0005;}
+html:has([data-computer-review-studio]) body :is(.onocra-site-shell,.onocra-site-content,.computer-hub-header,footer.onocra-brand-footer){background:var(--cr-canvas)!important;background-image:none!important;border-color:var(--cr-edge)!important;color:var(--cr-ink)!important;}
+html:has([data-computer-review-studio]) .fr-side-nav{background:var(--cr-canvas)!important;border-color:var(--cr-edge)!important;gap:3px;padding:8px 6px;}
+html:has([data-computer-review-studio]) :is(.fr-side-nav a,.fr-header-links a,.fr-mobile-nav a,.fr-review-mobile-menu a,.computer-hub-header .ph-header-home){background:var(--cr-rise)!important;color:var(--cr-ink)!important;border:1px solid var(--cr-edge)!important;box-shadow:var(--cr-bevel)!important;border-radius:8px!important;font:700 11.5px/1.22 var(--font-manrope,Arial,sans-serif)!important;text-decoration:none!important;}
+html:has([data-computer-review-studio]) .fr-side-nav a{display:flex!important;align-items:center;gap:6px;min-height:34px!important;padding:5px 7px!important;}
+html:has([data-computer-review-studio]) .cr-side-icon{display:inline-grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border:1px solid var(--cr-edge);border-radius:6px;background:var(--cr-canvas);color:var(--cr-heading);font:800 12px/1 var(--font-manrope,Arial,sans-serif);}
+html:has([data-computer-review-studio]) .fr-side-nav a[aria-current="location"]{border-color:#77977e!important;color:var(--cr-heading)!important;box-shadow:inset 3px 0 #77977e!important;}
+html:has([data-computer-review-studio]) .fr-header-links a{min-height:31px!important;padding:4px 9px!important;}
+html:has([data-computer-review-studio]) .fr-header-links a:last-child{background:linear-gradient(#316c51,#184b3a)!important;color:#fffdf6!important;border-color:#32654f!important;}
+html:has([data-computer-review-studio]) :is(.fr-header-links a,.fr-side-nav a,.fr-mobile-nav a):hover{border-color:#77977e!important;}
+html:has([data-computer-review-studio]) footer.onocra-brand-footer :is(a,button){font-family:var(--font-manrope,Arial,sans-serif)!important;font-size:11.5px!important;line-height:1.22!important;}
+html:has([data-computer-review-studio]) footer.onocra-brand-footer :is(nav a,button){min-height:31px;}
+html:has([data-computer-review-studio]) .fr-review :is(h1,h2,h3,h4):not(.cr-award-art h2){font-family:Georgia,"Times New Roman",serif!important;color:var(--cr-heading);}
+html:has([data-computer-review-studio]) .fr-review :is(.fr-btn,.fr-dialog-close){font:750 12px/1.25 var(--font-manrope,Arial,sans-serif);min-height:38px;padding:7px 11px;}
+/* The ballot is always in its owning form. Native radios are explicitly visible even with global form resets. */
+html:has([data-computer-review-studio]) .fr-statement-details .fr-detail-body{padding:10px;}
+html:has([data-computer-review-studio]) .fr-statement-details .fr-statement{padding:12px 0!important;}
+html:has([data-computer-review-studio]) .fr-statement-details .fr-statement legend{font:720 14px/1.45 var(--font-manrope,Arial,sans-serif)!important;}
+html:has([data-computer-review-studio]) .fr-statement-details .fr-answer-options{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));margin:7px 0 0!important;gap:5px;}
+html:has([data-computer-review-studio]) .fr-statement-details .fr-answer{display:flex!important;visibility:visible!important;opacity:1!important;position:relative;min-width:0;min-height:44px;padding:7px 4px;gap:5px;font:750 12px/1.2 var(--font-manrope,Arial,sans-serif)!important;background:var(--cr-rise);border-color:var(--cr-edge);color:var(--cr-ink)!important;cursor:pointer;text-align:center;white-space:normal;}
+html:has([data-computer-review-studio]) .fr-statement-details .fr-answer input[type=radio]{appearance:auto!important;-webkit-appearance:radio!important;display:inline-block!important;visibility:visible!important;opacity:1!important;position:static!important;clip:auto!important;clip-path:none!important;pointer-events:auto!important;flex:0 0 16px;width:16px!important;height:16px!important;margin:0!important;accent-color:#267358;}
+html:has([data-computer-review-studio]) .fr-statement-details .fr-answer span{display:inline!important;visibility:visible!important;color:inherit!important;overflow-wrap:anywhere;}
+html:has([data-computer-review-studio]) .fr-statement-details .fr-answer:has(input:checked){background:#316c51!important;border-color:#316c51!important;color:#fffdf6!important;box-shadow:inset 0 0 0 1px #fff6;}
+html:has([data-computer-review-studio]) .fr-statement-details .fr-answer:has(input:focus-visible){outline:2px solid var(--cr-gold);outline-offset:2px;}
+/* GL/VM: diagrams and explicit evidence states, no numerical placeholders. */
+html:has([data-computer-review-studio]) .cr-assess-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:10px 0;}
+html:has([data-computer-review-studio]) .cr-assess{border:1px solid var(--cr-edge);border-radius:9px;background:var(--cr-canvas);padding:10px;color:var(--cr-ink);}
+html:has([data-computer-review-studio]) .cr-assess-heading{display:flex;align-items:center;gap:9px;}
+html:has([data-computer-review-studio]) .cr-assess-medal{display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:8px;border:1px solid #a87c2d;background:linear-gradient(145deg,#fff0c7,#c6a15b);color:#183c2d;font:850 17px/1 var(--font-manrope,Arial,sans-serif);box-shadow:inset 0 1px #fff,0 2px 3px #0002;}
+html:has([data-computer-review-studio]) .cr-assess-heading strong{display:block;color:var(--cr-heading);font:700 17px/1.2 Georgia,serif;}
+html:has([data-computer-review-studio]) .cr-assess-heading small,.cr-assess-factor small{display:block;font-size:12px;line-height:1.4;margin-top:3px;}
+html:has([data-computer-review-studio]) .cr-assess-diagram{display:grid;grid-template-columns:minmax(0,1fr) 35px minmax(0,1fr);align-items:center;gap:5px;text-align:center;font-weight:750;font-size:12px;margin:12px 0;padding:8px 5px;border:1px solid var(--cr-edge);border-radius:7px;background:var(--cr-sheet);}
+html:has([data-computer-review-studio]) .cr-assess-diagram svg{width:100%;height:20px;color:var(--cr-gold);}
+html:has([data-computer-review-studio]) .cr-assess-factor{display:grid;grid-template-columns:13px minmax(0,1fr) auto;gap:6px;align-items:start;padding:9px 0;border-bottom:1px solid var(--cr-edge);}
+html:has([data-computer-review-studio]) .cr-assess-marker{color:var(--cr-gold);font-weight:800;}
+html:has([data-computer-review-studio]) .cr-assess-factor strong{font-size:13px;}
+html:has([data-computer-review-studio]) .cr-assess-status{font-size:10px;color:var(--cr-gold);padding:2px 5px;border:1px dashed var(--cr-edge);border-radius:4px;}
+html:has([data-computer-review-studio]) .cr-assess-result{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px;border:1px dashed var(--cr-edge);border-radius:6px;font-size:12px;}
+html:has([data-computer-review-studio]) .cr-assess-result strong{color:var(--cr-gold);}
+/* Independent rail: always visible, including when the review-specific header is sticky. */
+html:has([data-computer-review-studio]) [data-fr-language]{position:fixed!important;right:5px!important;left:auto!important;bottom:auto!important;z-index:2140!important;display:flex!important;flex-direction:column;visibility:visible!important;opacity:1!important;align-items:center;background:var(--cr-canvas)!important;border:1px solid var(--cr-edge)!important;gap:4px;padding:3px;}
+html:has([data-computer-review-studio]) [data-fr-language] a{min-width:30px;min-height:32px;padding:5px 3px;font:800 10.5px/1 var(--font-manrope,Arial,sans-serif);}
+html:has([data-computer-review-studio]) [data-fr-language] .ch8-ask-rail{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;flex-direction:column;align-items:center;justify-content:center;width:30px!important;min-height:122px!important;padding:5px 2px;gap:4px;background:var(--cr-rise)!important;color:var(--cr-heading)!important;border:1px solid var(--cr-edge)!important;cursor:pointer;pointer-events:auto!important;}
+html:has([data-computer-review-studio]) .ch8-ask-rail img{width:22px;height:29px;object-fit:contain;}
+html:has([data-computer-review-studio]) .ch8-ask-rail .cr-ask-icon{writing-mode:horizontal-tb;transform:none;font-size:12px;border:1px solid var(--cr-edge);border-radius:50%;width:17px;height:17px;display:grid;place-items:center;}
+html:has([data-computer-review-studio]) .ch8-ask-rail .cr-ask-text{display:block!important;writing-mode:vertical-rl;transform:rotate(180deg);font:800 10px/1.15 var(--font-manrope,Arial,sans-serif);white-space:nowrap;}
+html:has([data-computer-review-studio]) .fr-review{width:min(calc(100% - 58px),1600px);margin-left:auto;margin-right:46px;}
+@media(max-width:550px){html:has([data-computer-review-studio]) .fr-statement-details .fr-answer{font-size:11px!important;gap:3px;padding:5px 2px;}html:has([data-computer-review-studio]) .fr-statement-details .fr-answer input[type=radio]{flex-basis:13px;width:13px!important;height:13px!important;}html:has([data-computer-review-studio]) .cr-assess-factor{grid-template-columns:12px minmax(0,1fr);}html:has([data-computer-review-studio]) .cr-assess-status{grid-column:2;justify-self:start;}}
 </style>
