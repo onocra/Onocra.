@@ -5,9 +5,9 @@ const MIN = 5;
 const PREFIX = '[ONOCRA statements v1] ';
 const ELIGIBLE = `f.round_id=? AND f.status='approved' AND f.consent_version='v1'
   AND NOT EXISTS (SELECT 1 FROM review_admin_exclusions x WHERE x.feedback_id=f.id)`;
-const POLL = `SELECT f.choice AS k, COUNT(DISTINCT f.participant_hash) AS n FROM review_feedback f
+const POLL = `SELECT f.choice AS k, COUNT(DISTINCT f.participant_hash) AS n FROM review_v12_eligible_ballots f
   WHERE ${ELIGIBLE} AND f.kind='poll' AND f.choice IN ('a1','s1','unsure') GROUP BY f.choice`;
-const REGIONS = `SELECT f.residency AS k, COUNT(DISTINCT f.participant_hash) AS n FROM review_feedback f
+const REGIONS = `SELECT f.residency AS k, COUNT(DISTINCT f.participant_hash) AS n FROM review_v12_eligible_ballots f
   WHERE ${ELIGIBLE} AND f.kind='poll' AND f.choice IN ('a1','s1','unsure') GROUP BY f.residency`;
 // Parse ONLY the versioned first line. Never parse optional free-text lines.
 // Reject duplicate answers in a single submission; use the latest valid answer
@@ -15,7 +15,7 @@ const REGIONS = `SELECT f.residency AS k, COUNT(DISTINCT f.participant_hash) AS 
 const OPINIONS = `WITH RECURSIVE
   src AS (SELECT f.id,f.participant_hash,f.choice,f.created_at,
     substr(f.comment,${PREFIX.length+1},instr(f.comment||char(10),char(10))-${PREFIX.length+1})||'; ' AS rest
-    FROM review_feedback f WHERE ${ELIGIBLE} AND f.kind='comment'
+    FROM review_v12_eligible_opinions f WHERE ${ELIGIBLE} AND f.kind='comment'
       AND f.choice IN ('a1','s1') AND substr(f.comment,1,${PREFIX.length})='${PREFIX}'),
   tokens(id,participant_hash,choice,created_at,rest,token,depth) AS (
     SELECT id,participant_hash,choice,created_at,rest,'',0 FROM src
