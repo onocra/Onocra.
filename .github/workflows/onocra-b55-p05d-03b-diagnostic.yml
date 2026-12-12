@@ -1,0 +1,132 @@
+name: ONOCRA — B55-P05D-03B popularity API diagnostic
+on:
+  workflow_dispatch:
+    inputs:
+      preview_url:
+        description: 'Optional ONOCRA Pages preview HTTPS URL (leave blank for production GET only)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inspect endpoint and run read-only GET checks
+        shell: bash
+        env:
+          D03B_REPORT: ${{ runner.temp }}/d03b-report
+          D03B_PREVIEW_URL: ${{ inputs.preview_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$D03B_REPORT"
+          cat > "$RUNNER_TEMP/d03b-diagnostic.py" <<'PY_DIAGNOSTIC'
+          """Read-only D03B: inspect tracked implementation and public GET contract."""
+          import hashlib, json, os, re, subprocess, zipfile
+          from pathlib import Path
+          from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlparse
+          
+          ALLOWED={'onocra.com','www.onocra.com','onocra.pages.dev'}
+          def allowed(url):
+              p=urlparse(url)
+              return p.scheme=='https' and (p.hostname in ALLOWED or (p.hostname or '').endswith('.onocra.pages.dev')) and not p.username and not p.password and p.port in (None,443) and p.path in ('','/','/api/phone-popularity') and not p.query and not p.fragment
+          class SafeRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  if not allowed(newurl): raise HTTPError(req.full_url,code,'Redirect outside allowed ONOCRA endpoint',headers,fp)
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          
+          def classify(status, mime, body):
+              out={'status':status,'content_type':mime}
+              if status!=200:
+                  return {**out,'state':{404:'ROUTE_NOT_FOUND',401:'ACCESS_RESTRICTED',403:'ACCESS_RESTRICTED',503:'SERVICE_UNAVAILABLE'}.get(status,'HTTP_ERROR')}
+              try: data=json.loads(body)
+              except (ValueError,UnicodeError): return {**out,'state':'NOT_JSON'}
+              if not isinstance(data,dict): return {**out,'state':'INVALID_CONTRACT'}
+              out['active']=data.get('active') if isinstance(data.get('active'),bool) else None
+              out['hits_count']=len(data['hits']) if isinstance(data.get('hits'),list) else None
+              out['comparisons_count']=len(data['comparisons']) if isinstance(data.get('comparisons'),list) else None
+              if out['active'] is False: return {**out,'state':'INACTIVE_REPORTED'}
+              if out['active'] is not True or out['hits_count'] is None or out['comparisons_count'] is None: return {**out,'state':'INVALID_CONTRACT'}
+              if 'json' not in mime.lower(): return {**out,'state':'JSON_CONTENT_TYPE_MISMATCH'}
+              bad=0
+              for row in data['hits']+data['comparisons']:
+                  if not isinstance(row,dict) or not isinstance(row.get('label'),str) or type(row.get('total')) is not int or row['total']<0 or row['total']>9007199254740991: bad+=1; continue
+                  for market in ('US','UK','DE'):
+                      if market in row and (type(row[market]) is not int or row[market]<0 or row[market]>9007199254740991): bad+=1
+              return {**out,'invalid_rank_rows_or_fields':bad,'state':'INVALID_RANK_ROWS' if bad else 'ACTIVE_GET_OK'}
+          
+          def probe(base):
+              if not allowed(base): return {'state':'INVALID_URL'}
+              url=base.rstrip('/')
+              if not url.endswith('/api/phone-popularity'): url+='/api/phone-popularity'
+              try:
+                  with build_opener(SafeRedirect()).open(Request(url,headers={'Accept':'application/json','Cache-Control':'no-cache','User-Agent':'ONOCRA-D03B-read-only-audit'},method='GET'),timeout=25) as r:
+                      body=r.read(1024*1024+1)
+                      if len(body)>1024*1024: return {'url':url,'state':'RESPONSE_TOO_LARGE','status':r.status}
+                      return {'url':url,'final_url':r.geturl(),'cache_control':r.headers.get('Cache-Control'),**classify(r.status,r.headers.get('Content-Type',''),body)}
+              except HTTPError as e: return {'url':url,**classify(e.code,e.headers.get('Content-Type',''),b'')}
+              except (URLError,TimeoutError,OSError) as e: return {'url':url,'state':'NETWORK_ERROR','error_type':type(e).__name__}
+          
+          def selftest():
+              cases=[(200,'application/json',b'{"active":true,"hits":[],"comparisons":[]}','ACTIVE_GET_OK'),(200,'application/json',b'{"active":false}','INACTIVE_REPORTED'),(200,'text/html',b'<html>','NOT_JSON'),(404,'text/html',b'','ROUTE_NOT_FOUND'),(503,'application/json',b'','SERVICE_UNAVAILABLE'),(200,'application/json',b'{"active":true,"hits":[]}','INVALID_CONTRACT'),(200,'application/json',b'{"active":true,"hits":[{"label":"x","total":-1}],"comparisons":[]}','INVALID_RANK_ROWS'),(200,'text/plain',b'{"active":true,"hits":[],"comparisons":[]}','JSON_CONTENT_TYPE_MISMATCH')]
+              for status,mime,body,expected in cases: assert classify(status,mime,body)['state']==expected,expected
+              assert allowed('https://onocra.com') and allowed('https://abc.onocra.pages.dev/') and not allowed('https://onocra.com.evil.com') and not allowed('http://onocra.com')
+              return {'contract_cases':len(cases),'url_guard_cases':4,'passed':True}
+          
+          def main():
+              out=Path(os.environ['D03B_REPORT']);out.mkdir(parents=True,exist_ok=True)
+              tracked=[Path(p) for p in subprocess.check_output(['git','ls-files','-z']).decode().split('\0') if p]
+              # Restrict source export to relevant code and schema; never export .env, credentials, or entire configuration.
+              paths=[]; inventory=[]; configurations=[]
+              for p in tracked:
+                  if not p.is_file(): continue
+                  if p.name.startswith('wrangler.') or p.name in ('_routes.json','_redirects'):
+                      raw=p.read_text(errors='replace')
+                      bindings=sorted(set(re.findall(r'\bbinding\s*["\']?\s*[:=]\s*["\']([A-Za-z_][A-Za-z0-9_]*)',raw)))
+                      configurations.append({'path':str(p),'binding_names':bindings,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
+                  if p.suffix not in ('.ts','.js','.mjs','.astro','.sql','.tsx','.jsx'): continue
+                  if not (str(p).startswith(('functions/','src/','migrations/','db/','scripts/')) or p.suffix=='.sql'): continue
+                  if p.stat().st_size>2_000_000: continue
+                  raw=p.read_text(errors='replace'); low=raw.lower()
+                  if not ('phone-popularity' in low or 'phone_popularity' in low or 'phonepopularity' in low or 'popularity' in str(p).lower()): continue
+                  paths.append(p)
+              # Follow relative imports inside Functions and supporting modules, not dependencies or secret files.
+              queue=list(paths); seen=set(paths)
+              while queue:
+                  p=queue.pop(); raw=p.read_text(errors='replace')
+                  if not str(p).startswith(('functions/','src/lib/')): continue
+                  for spec in re.findall(r'(?:from\s*|import\s*\(?\s*)[\"\'](\.[^\"\']+)[\"\']',raw):
+                      candidate=Path(os.path.normpath(p.parent/spec))
+                      for q in [candidate,*(Path(str(candidate)+ext) for ext in ('.ts','.js','.mjs','.json')),candidate/'index.ts',candidate/'index.js']:
+                          if q in tracked and q.is_file() and q.suffix in ('.ts','.js','.mjs','.json') and q not in seen and str(q).startswith(('functions/','src/lib/','src/data/')) and q.stat().st_size<=2_000_000:
+                              seen.add(q);paths.append(q);queue.append(q);break
+              with zipfile.ZipFile(out/'popularity-source-snapshot.zip','w',zipfile.ZIP_DEFLATED) as z:
+                  for p in sorted(set(paths)):
+                      raw=p.read_text(errors='replace')
+                      # Avoid including obvious hardcoded secret values if present. Flag any withheld files.
+                      sensitive=bool(re.search(r'(?i)(?:api[_-]?key|password|secret|token)\s*[:=]\s*[\"\'][^\"\'\n]{12,}[\"\']|-----BEGIN [A-Z ]*PRIVATE KEY-----',raw))
+                      inventory.append({'path':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'exported':not sensitive})
+                      if not sensitive: z.write(p,str(p))
+              report={'stage':'D03B-read-only-diagnostic','commit':subprocess.check_output(['git','rev-parse','HEAD']).decode().strip(),'selftest':selftest(),'function_paths':[str(p) for p in tracked if str(p).startswith('functions/') and p.suffix in ('.ts','.js','.mjs')],'related_source_inventory':inventory,'configuration_metadata':configurations,'public_get':[probe('https://onocra.com')],'production_posts':0,'deployments':0,'database_mutations':0}
+              preview=os.environ.get('D03B_PREVIEW_URL','').strip()
+              if preview: report['public_get'].append(probe(preview))
+              (out/'d03b-popularity-audit.json').write_text(json.dumps(report,indent=2))
+              print(json.dumps({'stage':report['stage'],'source_files':len(inventory),'configuration_files':len(configurations),'public_get':report['public_get'],'production_posts':0},indent=2))
+          if __name__=='__main__': main()
+          PY_DIAGNOSTIC
+          python "$RUNNER_TEMP/d03b-diagnostic.py" | tee "$D03B_REPORT/diagnostic.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B55-P05D-03B-diagnostic-report
+          path: ${{ runner.temp }}/d03b-report/
+          if-no-files-found: error
