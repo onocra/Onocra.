@@ -1,4 +1,4 @@
-name: V12F4 computer review validation (isolated)
+name: V12G1 computer review layout diagnostics (isolated)
 on:
   push:
     branches: [computers-v12f4-preview]
@@ -54,12 +54,36 @@ jobs:
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
           for i in {1..20}; do curl -fsS http://127.0.0.1:4173/computers/flagship-reviews/ >/dev/null && break; sleep 1; done
           F4_REPORT="$RUNNER_TEMP/f4-report" python "$RUNNER_TEMP/v12f4/tests/browser-f4.py" 2>&1 | tee "$RUNNER_TEMP/f4-report/browser.log"
+          cat > "$RUNNER_TEMP/g1-overflow.py" <<'PYDIAG'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          import json, os
+          out=Path(os.environ['F4_REPORT']); rows=[]
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for lang,path in [('en','/computers/flagship-reviews/'),('de','/de/computers/flagship-reviews/')]:
+                  for width,height in [(1440,900),(390,844)]:
+                      for theme in ['light','dark']:
+                          page=browser.new_page(viewport={'width':width,'height':height},color_scheme=theme)
+                          page.route('**/*',lambda r:r.continue_() if r.request.url.startswith('http://127.0.0.1:4173/') and '/api/' not in r.request.url else r.abort())
+                          page.goto('http://127.0.0.1:4173'+path,wait_until='load')
+                          page.evaluate('(theme)=>{document.documentElement.classList.toggle("dark",theme==="dark");document.documentElement.setAttribute("data-theme",theme);document.documentElement.setAttribute("data-onocra-appearance",theme==="dark"?"darker":"lighter")}',theme)
+                          page.evaluate('document.fonts.ready')
+                          page.wait_for_timeout(300)
+                          result=page.evaluate("""()=>{const root=document.documentElement,w=root.clientWidth;const clipping=e=>{for(let a=e.parentElement;a&&a!==document.body&&a!==root;a=a.parentElement){if(/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX))return a.tagName+'#'+a.id+'.'+String(a.className).slice(0,140)}return null};const candidates=[...document.querySelectorAll('body *')].map(e=>{const b=e.getBoundingClientRect();if(!b.width||!b.height||b.right<=w+1&&b.left>=-1)return null;const s=getComputedStyle(e);return {tag:e.tagName,id:e.id,cls:String(e.className).slice(0,160),left:Math.round(b.left*10)/10,right:Math.round(b.right*10)/10,width:Math.round(b.width*10)/10,position:s.position,overflowX:s.overflowX,clippedBy:clipping(e),text:(e.innerText||'').slice(0,80)}}).filter(Boolean);return {innerWidth,clientWidth:w,scrollWidth:root.scrollWidth,bodyScrollWidth:document.body.scrollWidth,bodyClientWidth:document.body.clientWidth,candidates:candidates.sort((a,b)=>Number(!!a.clippedBy)-Number(!!b.clippedBy)||b.right-a.right).slice(0,100)}}""")
+                          result.update(lang=lang,theme=theme,viewport=width);rows.append(result);print(lang,width,theme,'client',result['clientWidth'],'scroll',result['scrollWidth'])
+                          page.close()
+              browser.close()
+          (out/'g1-overflow-diagnostics.json').write_text(json.dumps(rows,indent=2))
+          print('Diagnostic only: layout release gate remains open until overflow is reconciled.')
+          PYDIAG
+          F4_REPORT="$RUNNER_TEMP/f4-report" python "$RUNNER_TEMP/g1-overflow.py" 2>&1 | tee "$RUNNER_TEMP/f4-report/g1-overflow.log"
       - name: Shared admin conflict gate
         run: |
           grep -Fx 'Match: True' "$RUNNER_TEMP/f4-report/admin-baseline.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: V12F4-validation-report
+          name: V12G1-layout-report
           path: ${{ runner.temp }}/f4-report/
           if-no-files-found: warn
