@@ -47,12 +47,31 @@ async function safeRead(request) {
   for (const chunk of chunks) {bytes.set(chunk,offset);offset+=chunk.byteLength;}
   return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
 }
+// V12: explicit, strict versioned assessment parser. Never count free text.
+const PREFIX='[ONOCRA statements v1] ';
+function assessment(text){
+ const [line,...rest]=text.split('\n');
+ if(!line.startsWith(PREFIX))return null;
+ const answers=line.slice(PREFIX.length).split('; '), seen=new Set();
+ for(const entry of answers){const m=/^(Q0[1-9]|Q10)=(Yes|No|Not sure)$/.exec(entry);if(!m||seen.has(m[1]))return null;seen.add(m[1]);}
+ return {count:seen.size,freeText:rest.join('\n').trim().length>0};
+}
+const automatic=env=>env.REVIEW_AUTO_APPROVE_ENABLED==='true'&&!!env.REVIEW_TURNSTILE_SITE_KEY&&!!env.REVIEW_TURNSTILE_SECRET;
+async function verifyChallenge(request,env,token){
+ if(typeof token!=='string'||!token||token.length>2048)return false;
+ try{
+ const body=new URLSearchParams({secret:env.REVIEW_TURNSTILE_SECRET,response:token});
+ const r=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body,signal:AbortSignal.timeout(8000)});
+ const d=await r.json();return r.ok&&d.success===true&&d.hostname===new URL(request.url).hostname&&d.action==='onocra-review';
+ }catch{return false;}
+}
 async function getReadiness({env}) {
   if (!enabled(env)) return json({ready:false,version:"1.2"},503);
   try {
     await env.REVIEW_DB.prepare("SELECT id FROM review_feedback LIMIT 1").all();
     await env.REVIEW_DB.prepare("SELECT email FROM review_subscribers LIMIT 1").all();
-    return json({ready:true,version:"1.2",emailReady:await mailSchemaReady(env)});
+    await env.REVIEW_DB.prepare("SELECT feedback_id FROM review_feedback_v12 LIMIT 1").all();
+    return json({ready:true,version:"1.2",moderationVersion:"V12-A",autoApprove:automatic(env),turnstileSiteKey:automatic(env)?env.REVIEW_TURNSTILE_SITE_KEY:null,emailReady:await mailSchemaReady(env)});
   } catch { return json({ready:false,version:"1.2"},503); }
 }
 async function submitFeedback({request,env}) {
@@ -76,27 +95,45 @@ async function submitFeedback({request,env}) {
         !["uk","usa","germany","others"].includes(data.residency)) return fail("invalid-fields");
     if (!MODELS.has(data.choice) && !(data.kind==="poll"&&data.choice==="unsure")) return fail("invalid-choice");
     const comment=typeof data.comment==="string"?data.comment.trim():"";
-    if (comment.length>700 || data.kind==="comment"&&!comment) return fail("invalid-comment");
-
-    // Random browser identifier, generated only after active consent.
-    // Raw IP addresses and email addresses are not stored with review feedback.
-    // This controls repeat votes in one browser, not unique real-world persons.
-    const prior=userCookie(request);
-    const token=prior || crypto.randomUUID();
-    const participant=await hash(token);
+    if(comment.length>700)return fail("invalid-comment");
+    const opinion=data.kind==='comment'?assessment(comment):null;
+    if(data.kind==='comment'&&(!opinion||opinion.count<5))return fail('minimum-five',422);
+    const auto=automatic(env);
+    if(auto&&!await verifyChallenge(request,env,data.challenge))return fail('challenge-required',422);
+    const prior=userCookie(request), token=prior||crypto.randomUUID(), participant=await hash(token);
     const cookie=prior?undefined:COOKIE+"="+token+"; Path=/api/review-feedback; Max-Age=2592000; HttpOnly; Secure; SameSite=Strict";
     const id=crypto.randomUUID();
-    if(data.kind==="poll"){
-      const inserted=await db.prepare("INSERT OR IGNORE INTO review_feedback(id,round_id,participant_hash,kind,choice,gender,residency,comment,locale,status,consent_version) VALUES(?,?,?,?,?,?,?,?,?,'pending','v1')")
-        .bind(id,ROUND,participant,data.kind,data.choice,data.gender,data.residency,comment,data.locale).run();
-      if(inserted.meta?.changes!==1) return json({ok:false,code:"already-voted"},409,cookie);
-    } else {
-      // Atomic conditional insert limits one browser to three comments per round.
-      const inserted=await db.prepare("INSERT INTO review_feedback(id,round_id,participant_hash,kind,choice,gender,residency,comment,locale,status,consent_version) SELECT ?,?,?,?,?,?,?,?,?,'pending','v1' WHERE (SELECT COUNT(*) FROM review_feedback WHERE round_id=? AND participant_hash=? AND kind='comment') < 3")
-        .bind(id,ROUND,participant,data.kind,data.choice,data.gender,data.residency,comment,data.locale,ROUND,participant).run();
-      if(inserted.meta?.changes!==1) return json({ok:false,code:"comment-limit"},429,cookie);
+    const q=(sql,...args)=>db.prepare(sql).bind(...args);
+    let proof=null;
+    if(data.kind==='poll'){
+      if(!prior)return fail('assessment-required',422);
+      proof=await q(`SELECT a.id,a.status FROM review_feedback a JOIN review_feedback_v12 v ON v.feedback_id=a.id
+        WHERE a.round_id=? AND a.participant_hash=? AND a.kind='comment' AND a.status IN ('approved','pending')
+        AND v.assessment_id IS NULL AND v.answer_count BETWEEN 5 AND 10 AND (a.choice=? OR ?='unsure')
+        AND NOT EXISTS(SELECT 1 FROM review_admin_exclusions x WHERE x.feedback_id=a.id)
+        ORDER BY (a.status='approved') DESC,a.created_at DESC,a.id DESC LIMIT 1`,ROUND,participant,data.choice,data.choice).first();
+      if(!proof)return fail('assessment-required',422);
     }
-    return json({ok:true,status:"pending",id},201,cookie);
+    const hasText=data.kind==='comment'?opinion.freeText:!!comment;
+    const status=auto&&!hasText&&(!proof||proof.status==='approved')?'approved':'pending';
+    const reason=status==='approved'?'verified-structured':hasText?'free-text':proof&&proof.status!=='approved'?'assessment-pending':'manual-mode';
+    const vals=[id,ROUND,participant,data.kind,data.choice,data.gender,data.residency,comment,data.locale,status];
+    // Conditional INSERT + metadata are atomic in D1 batch. Recheck linked opinion inside transaction.
+    const fields='id,round_id,participant_hash,kind,choice,gender,residency,comment,locale,status,consent_version';
+    let insert;
+    if(data.kind==='comment'){
+      insert=q(`INSERT INTO review_feedback(${fields}) SELECT ?,?,?,?,?,?,?,?,?,?,'v1'
+        WHERE NOT EXISTS(SELECT 1 FROM review_feedback f JOIN review_feedback_v12 v ON v.feedback_id=f.id WHERE f.round_id=? AND f.participant_hash=? AND f.kind='comment' AND f.choice=?)
+        AND (SELECT COUNT(*) FROM review_feedback WHERE round_id=? AND participant_hash=? AND kind='comment')<3`,...vals,ROUND,participant,data.choice,ROUND,participant);
+    }else{
+      insert=q(`INSERT OR IGNORE INTO review_feedback(${fields}) SELECT ?,?,?,?,?,?,?,?,?,?,'v1'
+        WHERE EXISTS(SELECT 1 FROM review_feedback a JOIN review_feedback_v12 v ON v.feedback_id=a.id WHERE a.id=? AND a.round_id=? AND a.participant_hash=? AND a.kind='comment' AND a.status=? AND (a.choice=? OR ?='unsure') AND v.assessment_id IS NULL AND v.answer_count BETWEEN 5 AND 10 AND NOT EXISTS(SELECT 1 FROM review_admin_exclusions x WHERE x.feedback_id=a.id))`,...vals,proof.id,ROUND,participant,proof.status,data.choice,data.choice);
+    }
+    const metadata=q(`INSERT INTO review_feedback_v12(feedback_id,answer_count,assessment_id,initial_decision,reason) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM review_feedback WHERE id=?)`,id,opinion?.count||0,proof?.id||null,status,reason,id);
+    const result=await db.batch([insert,metadata]);
+    if(result.some(r=>r.success!==true))throw Error('batch');
+    if(result[0].meta?.changes!==1||result[1].meta?.changes!==1)return json({ok:false,code:data.kind==='comment'?'assessment-already-saved':'ballot-not-saved'},409,cookie);
+    return json({ok:true,status,id},201,cookie);
   } catch {
     // Do not leak raw database errors or submitted data.
     return fail("storage-unavailable",503);
