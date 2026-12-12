@@ -1,5 +1,5 @@
 ---
-// CH-GAL-03 — Computers & Laptops Gallery. Navigation and floating-rail refinements.
+// CH-GAL-04 — Computers & Laptops Gallery. Subtle botanical artwork and brand-specific advertising rail.
 // No phone/tablet data, price records, model IDs, ranking or popularity writes.
 import Layout from "@/layouts/Layout.astro";
 import PhonesFooter from "@/components/Phones/Footer.astro";
@@ -15,7 +15,9 @@ const brandList = [
   const logo=[`/computers/${slug}.png.onocra-optimized.webp`,`/computers/${slug}.png`].find(asset) || "";
   const video=`/computers/onocra-${slug}-motion.mp4`;
   const poster=`/computers/onocra-${slug}-motion-poster.webp`;
-  return {...b,slug,logo,video:asset(video)?video:"",poster:asset(poster)?poster:""};
+  // A banner is published only when the site owner uploads an approved creative at this exact path.
+  const banner=`/computers/advertising/${slug}-banner.webp`;
+  return {...b,slug,logo,video:asset(video)?video:"",poster:asset(poster)?poster:"",banner:asset(banner)?banner:""};
 });
 const regions = [
   {code:"US",name:"United States",de:"USA",flag:"/internet/flag-us.onocra-optimized.webp",currency:"USD",stores:[
@@ -64,6 +66,8 @@ const quickAnswers = [
  {q:"How do I find sellers in my country?",de:"Wie finde ich Händler in meinem Land?",a:"Choose US, UK or Germany and browse the regional seller directory below. External links are general store destinations, not verified model offers.",ad:"Wählen Sie USA, UK oder Deutschland und öffnen Sie das Händlerverzeichnis. Externe Links sind allgemeine Händlerseiten, keine geprüften Modellangebote.",href:"#sellers",tags:"seller shop price buy region händler preis kaufen"},
 ];
 const copy=(en:string,de:string)=>({"data-cg-en":en,"data-cg-de":de});
+// Static decorative SVG: no external artwork, scripts or repeated SVG IDs.
+const botanicalSprig = `<g fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><path d="M4 83C38 70 58 39 100 29S151 15 174 4"/><path d="M32 70Q21 53 24 39M49 57Q68 61 87 50M76 40Q65 25 73 13M114 25Q133 31 149 22"/></g><g fill="currentColor" opacity=".67"><path d="M24 39Q4 37 11 18Q32 20 24 39Z"/><path d="M34 66Q10 66 5 49Q26 43 34 66Z"/><path d="M48 57Q51 39 72 40Q76 54 48 57Z"/><path d="M76 40Q55 34 58 16Q79 17 76 40Z"/><path d="M88 49Q101 31 122 39Q116 57 88 49Z"/><path d="M105 28Q98 6 120 3Q135 20 105 28Z"/><path d="M132 25Q147 7 166 13Q164 30 132 25Z"/></g><g fill="var(--cg-botanical-gold,#b69a57)" opacity=".85"><circle cx="73" cy="13" r="2.7"/><circle cx="87" cy="50" r="2.4"/><circle cx="174" cy="4" r="2.8"/><circle cx="167" cy="8" r="1.6"/></g>`;
 const fallbackLogo="/Header/logonamehero.png";
 const lightLogo=asset("/Header/logonamehero.onocra-optimized.webp")?"/Header/logonamehero.onocra-optimized.webp":fallbackLogo;
 const darkLogo=asset("/Header/logonamehero-dark.onocra-optimized.webp")?"/Header/logonamehero-dark.onocra-optimized.webp":"/Header/logonamehero-dark.png";
@@ -71,6 +75,8 @@ const darkLogo=asset("/Header/logonamehero-dark.onocra-optimized.webp")?"/Header
 <Layout title="Computers & Laptops Galleries | ONOCRA" description="Explore six computer brands, compare independently and choose with confidence. Model research integration is pending.">
 <main id="main-content" class="cg" data-computer-gallery>
   <header class="cg-hero">
+    <svg class="cg-botanical cg-botanical-header-left" viewBox="0 0 180 88" aria-hidden="true" focusable="false" set:html={botanicalSprig}></svg>
+    <svg class="cg-botanical cg-botanical-header-right" viewBox="0 0 180 88" aria-hidden="true" focusable="false" set:html={botanicalSprig}></svg>
     <div class="cg-head-row">
       <a href="/" data-astro-reload aria-label="ONOCRA Home"><img class="cg-logo-light" src={lightLogo} alt="ONOCRA — TechnoNavigation Made Easy" width="2048" height="682"/><img class="cg-logo-dark" src={darkLogo} alt="" width="2172" height="724"/></a>
       <div class="cg-head-tools"><form action="/search/" role="search" method="get" data-astro-reload><input type="search" name="q" aria-label="Search ONOCRA" placeholder="Search ONOCRA…" required/><button type="submit" aria-label="Search">⌕</button></form><button id="theme-btn" type="button" title="Change appearance" aria-label="Change appearance">◐</button></div>
@@ -79,10 +85,10 @@ const darkLogo=asset("/Header/logonamehero-dark.onocra-optimized.webp")?"/Header
   </header>
   <nav class="cg-language" aria-label="Language and help"><button type="button" data-lang="en" aria-pressed="true" title="English">EN</button><button type="button" data-lang="de" aria-pressed="false" title="Deutsch">DE</button><button type="button" class="cg-ask" data-open="cg-help" title="Ask ONOCRA" aria-label="Ask ONOCRA"><img src="/computers/useful-computers.webp" alt=""/><span>Ask</span></button></nav>
   <div class="cg-layout">
-    <aside class="cg-side"><div class="cg-side-nav-zone"><nav aria-label="Gallery sections">{side.map(([icon,en,de,href])=>href==="#policy"?<button type="button" data-open="cg-policy-dialog"><i aria-hidden="true">{icon}</i><span {...copy(en,de)}>{en}</span></button>:<a href={href} data-astro-reload={href.startsWith("/")?true:undefined}><i aria-hidden="true">{icon}</i><span {...copy(en,de)}>{en}</span></a>)}<button type="button" data-track-jump="new"><i aria-hidden="true">▯</i><span {...copy("New models","Neue Modelle")}>New models</span></button><button type="button" data-track-jump="refurbished"><i aria-hidden="true">♻</i><span {...copy("Refurbished","Generalüberholt")}>Refurbished</span></button><div class="cg-side-rule"></div>{brandList.map(b=><button type="button" data-jump={b.name}>{b.logo?<img src={b.logo} alt="" width="38" height="24"/>:<i aria-hidden="true">▦</i>}<span>{b.name}</span></button>)}<button type="button" data-open="cg-method" {...copy("How comparison works","So funktioniert der Vergleich")}>How comparison works</button></nav></div><article class="cg-panel cg-month" data-rail="month"><p class="cg-kicker">ONOCRA.TECH</p><h3 {...copy("Model of the Month","Modell des Monats")}>Model of the Month</h3><p {...copy("Coming soon","In Kürze")}>Coming soon</p></article>{["models","sellers"].map(slot=><div class="cg-ad cg-side-ad" data-rail={slot} aria-label="Advertising space"><span aria-hidden="true">⚑</span><strong {...copy("ADVERTISEMENT","WERBUNG")}>ADVERTISEMENT</strong><small {...copy("Reserved space","Reservierter Platz")}>Reserved space</small><a href="/contact/" {...copy("Advertising enquiries ↗","Werbeanfragen ↗")}>Advertising enquiries ↗</a></div>)}</aside>
+    <aside class="cg-side"><div class="cg-side-nav-zone"><div class="cg-botanical-side" aria-hidden="true"><svg class="cg-botanical" viewBox="0 0 180 88" focusable="false" set:html={botanicalSprig}></svg><span></span><svg class="cg-botanical" viewBox="0 0 180 88" focusable="false" set:html={botanicalSprig}></svg></div><nav aria-label="Gallery sections">{side.map(([icon,en,de,href])=>href==="#policy"?<button type="button" data-open="cg-policy-dialog"><i aria-hidden="true">{icon}</i><span {...copy(en,de)}>{en}</span></button>:<a href={href} data-astro-reload={href.startsWith("/")?true:undefined}><i aria-hidden="true">{icon}</i><span {...copy(en,de)}>{en}</span></a>)}<button type="button" data-track-jump="new"><i aria-hidden="true">▯</i><span {...copy("New models","Neue Modelle")}>New models</span></button><button type="button" data-track-jump="refurbished"><i aria-hidden="true">♻</i><span {...copy("Refurbished","Generalüberholt")}>Refurbished</span></button><div class="cg-side-rule"></div>{brandList.map(b=><button type="button" data-jump={b.name}>{b.logo?<img src={b.logo} alt="" width="38" height="24"/>:<i aria-hidden="true">▦</i>}<span>{b.name}</span></button>)}<button type="button" data-open="cg-method" {...copy("How comparison works","So funktioniert der Vergleich")}>How comparison works</button></nav></div><article class="cg-panel cg-month" data-rail="month"><p class="cg-kicker">ONOCRA.TECH</p><h3 {...copy("Model of the Month","Modell des Monats")}>Model of the Month</h3><p {...copy("Coming soon","In Kürze")}>Coming soon</p></article>{["models","sellers"].map(slot=><div class="cg-ad cg-side-ad" data-rail={slot} aria-label="Advertising space"><span aria-hidden="true">⚑</span><strong {...copy("ADVERTISEMENT","WERBUNG")}>ADVERTISEMENT</strong><small {...copy("Reserved space","Reservierter Platz")}>Reserved space</small><a href="/contact/" {...copy("Advertising enquiries ↗","Werbeanfragen ↗")}>Advertising enquiries ↗</a></div>)}</aside>
     <div class="cg-content">
       <nav class="cg-crumb" aria-label="Breadcrumb"><a href="/" {...copy("Home","Startseite")}>Home</a> › <a href="/computers/" {...copy("Computers & Laptops","Computer & Laptops")}>Computers &amp; Laptops</a> › <span data-device-title>Computers Gallery</span></nav>
-      <div class="cg-intro"><div><p class="cg-kicker">ONOCRA · CHOOSE WITH CONFIDENCE</p><h1 {...copy("Gallery","Galerie")}>Gallery</h1></div><nav class="cg-switch" aria-label="Choose device type"><a href="?device=computers" data-device="computers" data-astro-reload aria-current="page" {...copy("Computers","Computer")}>Computers</a><a href="?device=laptops" data-device="laptops" data-astro-reload {...copy("Laptops","Laptops")}>Laptops</a></nav><p {...copy("Compare independently. Choose with confidence.","Unabhängig vergleichen. Sicher entscheiden.")}>Compare independently. Choose with confidence.</p></div>
+      <div class="cg-intro"><svg class="cg-botanical cg-botanical-intro-left" viewBox="0 0 180 88" aria-hidden="true" focusable="false" set:html={botanicalSprig}></svg><svg class="cg-botanical cg-botanical-intro-right" viewBox="0 0 180 88" aria-hidden="true" focusable="false" set:html={botanicalSprig}></svg><div><p class="cg-kicker" {...copy("ONOCRA · CHOOSE WITH CONFIDENCE","ONOCRA · SICHER ENTSCHEIDEN")}>ONOCRA · CHOOSE WITH CONFIDENCE</p><h1 {...copy("Gallery","Galerie")}>Gallery</h1></div><nav class="cg-switch" aria-label="Choose device type"><a href="?device=computers" data-device="computers" data-astro-reload aria-current="page" {...copy("Computers","Computer")}>Computers</a><a href="?device=laptops" data-device="laptops" data-astro-reload {...copy("Laptops","Laptops")}>Laptops</a></nav><p {...copy("Compare independently. Choose with confidence.","Unabhängig vergleichen. Sicher entscheiden.")}>Compare independently. Choose with confidence.</p></div>
       <div class="cg-opening">
         <section id="motion" class="cg-panel"><div class="cg-heading"><div><h2 {...copy("Motion in Action","Technik in Bewegung")}>Motion in Action</h2><p {...copy("Experience technology in motion.","Erleben Sie Technik in Bewegung.")}>Experience technology in motion.</p></div><label><span {...copy("Brand","Marke")}>Brand</span> <select data-motion-brand>{brandList.map(b=><option value={b.name} data-video={b.video} data-poster={b.poster}>{b.name}</option>)}</select></label></div>
           <div class="cg-cinema"><video data-motion-video controls muted playsinline preload="none" hidden aria-label="ONOCRA brand feature"></video><div class="cg-cover" data-cover><img data-poster hidden alt=""/><div class="cg-cover-text" data-cover-text><strong>ONOCRA.TECH</strong><span data-motion-name>Apple</span><small {...copy("Motion in Action","Technik in Bewegung")}>Motion in Action</small></div><button data-play type="button" aria-label="Play or replay" hidden>▶</button></div></div><p data-motion-status role="status" class="cg-small"></p>
@@ -95,7 +101,14 @@ const darkLogo=asset("/Header/logonamehero-dark.onocra-optimized.webp")?"/Header
         <section id="popular" class="cg-panel cg-rankings" aria-label="Popularity rankings">{rankSections.map(r=><section class="cg-rank-panel" id={`popular-${r.id}`}><header class="cg-rank-header"><h2 {...copy(r.en,r.de)}>{r.en}</h2><button type="button" data-insights={r.id} data-open="cg-insights" {...copy("Regional insights ↗","Regionale Einblicke ↗")}>Regional insights ↗</button><small {...copy("Coming soon","In Kürze")}>Coming soon</small></header><div class="cg-rank-scroll"><table><thead><tr><th scope="col">#</th><th scope="col" {...copy(r.column,r.columnDe)}>{r.column}</th><th scope="col" {...copy(r.metric,r.metricDe)}>{r.metric}</th></tr></thead><tbody>{Array.from({length:10},(_,i)=><tr><td>{String(i+1).padStart(2,"0")}</td><td>—</td><td>—</td></tr>)}</tbody></table></div></section>)}<p class="cg-small" {...copy("Rankings are awaiting verified popularity data. No simulated counts or positions.","Ranglisten warten auf geprüfte Nutzungsdaten. Keine simulierten Zahlen oder Platzierungen.")}>Rankings are awaiting verified popularity data. No simulated counts or positions.</p></section>
       </div>
       <section id="shelves"><div class="cg-heading"><div><h2 {...copy("Explore the Gallery","Galerie entdecken")}>Explore the Gallery</h2><p {...copy("New and refurbished shelves for each brand.","Neue und generalüberholte Geräte je Marke.")}>New and refurbished shelves for each brand.</p></div></div><p class="cg-notice" {...copy("Design preview: model identities, prices and specifications will appear after the computer and laptop catalogue is approved. No model availability is implied.","Designvorschau: Modelle, Preise und Daten erscheinen nach Freigabe des Katalogs. Keine Aussage zur Verfügbarkeit.")}>Design preview: model identities, prices and specifications will appear after the computer and laptop catalogue is approved. No model availability is implied.</p>
-        {brandList.map(b=><article class="cg-brand" data-brand={b.name} id={`brand-${b.slug}`}><header class="cg-brand-head">{b.logo&&<img src={b.logo} width="92" height="48" alt=""/>}<h2>{b.name}</h2><a href={b.url} target="_blank" rel="noopener noreferrer" {...copy("Official manufacturer ↗","Offizieller Hersteller ↗")}>Official manufacturer ↗</a></header>{(["new","refurbished"] as const).map(track=><div class="cg-shelf" data-track={track}><h3 {...copy(track==="new"?"New models":"Refurbished models",track==="new"?"Neue Modelle":"Generalüberholte Modelle")}>{track==="new"?"New models":"Refurbished models"}</h3><div class="cg-placeholder-card"><div class="cg-model-photo"><svg viewBox="0 0 100 70" width="100" height="70" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="14" y="8" width="72" height="44" rx="3"/><path d="M40 52v8h20v-8M28 62h44"/><path d="M7 67h86"/></svg><span {...copy("Model image pending","Modellbild ausstehend")}>Model image pending</span></div><div class="cg-model-body"><strong {...copy("Model catalogue pending","Modellkatalog ausstehend")}>Model catalogue pending</strong><small {...copy("Price: not verified · Year: pending","Preis: nicht geprüft · Jahr: ausstehend")}>Price: not verified · Year: pending</small><details><summary {...copy("Specifications","Technische Daten")}>Specifications</summary><dl class="cg-spec-list">{specFilters.filter(f=>f.key!=="price"&&f.key!=="year").map(f=><div data-laptop-only={f.laptop?"yes":undefined}><dt {...copy(f.en,f.de)}>{f.en}</dt><dd {...copy("Not verified","Nicht geprüft")}>Not verified</dd></div>)}</dl><p {...copy("No approved model specification is published yet.","Noch keine freigegebenen Modelldaten veröffentlicht.")}>No approved model specification is published yet.</p></details><button disabled type="button" {...copy("Select for comparison","Zum Vergleich auswählen")}>Select for comparison</button><button disabled type="button" {...copy("Select to buy","Zum Kauf auswählen")}>Select to buy</button></div></div></div>)}</article>)}
+        {brandList.map(b=><article class="cg-brand" data-brand={b.name} id={`brand-${b.slug}`}><header class="cg-brand-head">{b.logo&&<img src={b.logo} width="92" height="48" alt=""/>}<h2>{b.name}</h2><a href={b.url} target="_blank" rel="noopener noreferrer" {...copy("Official manufacturer ↗","Offizieller Hersteller ↗")}>Official manufacturer ↗</a></header>{(["new","refurbished"] as const).map(track=><div class="cg-shelf" data-track={track}><h3 {...copy(track==="new"?"New models":"Refurbished models",track==="new"?"Neue Modelle":"Generalüberholte Modelle")}>{track==="new"?"New models":"Refurbished models"}</h3><div class="cg-placeholder-card"><div class="cg-model-photo"><svg viewBox="0 0 100 70" width="100" height="70" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="14" y="8" width="72" height="44" rx="3"/><path d="M40 52v8h20v-8M28 62h44"/><path d="M7 67h86"/></svg><span {...copy("Model image pending","Modellbild ausstehend")}>Model image pending</span></div><div class="cg-model-body"><strong {...copy("Model catalogue pending","Modellkatalog ausstehend")}>Model catalogue pending</strong><small {...copy("Price: not verified · Year: pending","Preis: nicht geprüft · Jahr: ausstehend")}>Price: not verified · Year: pending</small><details><summary {...copy("Specifications","Technische Daten")}>Specifications</summary><dl class="cg-spec-list">{specFilters.filter(f=>f.key!=="price"&&f.key!=="year").map(f=><div data-laptop-only={f.laptop?"yes":undefined}><dt {...copy(f.en,f.de)}>{f.en}</dt><dd {...copy("Not verified","Nicht geprüft")}>Not verified</dd></div>)}</dl><p {...copy("No approved model specification is published yet.","Noch keine freigegebenen Modelldaten veröffentlicht.")}>No approved model specification is published yet.</p></details><button disabled type="button" {...copy("Select for comparison","Zum Vergleich auswählen")}>Select for comparison</button><button disabled type="button" {...copy("Select to buy","Zum Kauf auswählen")}>Select to buy</button></div></div></div>)}
+          <aside class="cg-ad cg-brand-ad" data-rail={`brand-${b.slug}`} data-brand-ad={b.name} aria-label={`${b.name} advertising space`}>
+            <strong {...copy("ADVERTISEMENT","WERBUNG")}>ADVERTISEMENT</strong>
+            <span class="cg-brand-ad-name">{b.name}</span>
+            {b.banner ? <img class="cg-brand-ad-creative" src={b.banner} alt={`${b.name} advertisement`} loading="lazy" decoding="async"/> : <div class="cg-brand-ad-placeholder"><span aria-hidden="true">⚑</span><small {...copy("Reserved brand advertising space","Reservierter Markenwerbeplatz")}>Reserved brand advertising space</small></div>}
+            <a href="/contact/" data-astro-reload {...copy(`Enquire about ${b.name} advertising ↗`,`Werbung für ${b.name} anfragen ↗`)}>Enquire about {b.name} advertising ↗</a>
+          </aside>
+        </article>)}
         <p data-empty hidden class="cg-notice" {...copy("No brand shelf matches this search. Verified model search is not yet available. Reset the filters.","Kein passendes Markenregal. Geprüfte Modellsuche noch nicht verfügbar. Filter zurücksetzen.")}>No brand shelf matches this search. Verified model search is not yet available. Reset the filters.</p>
       </section>
       <section class="cg-ad" id="advertising-sellers" aria-label="Advertising space"><span aria-hidden="true">⚑</span><strong {...copy("ADVERTISEMENT · RESERVED SPACE","WERBUNG · RESERVIERTER PLATZ")}>ADVERTISEMENT · RESERVED SPACE</strong><p {...copy("Brand campaigns & selected advertising partners","Markenkampagnen & ausgewählte Werbepartner")}>Brand campaigns &amp; selected advertising partners</p><a href="/contact/" {...copy("Advertising enquiries ↗","Werbeanfragen ↗")}>Advertising enquiries ↗</a></section>
@@ -132,7 +145,48 @@ const darkLogo=asset("/Header/logonamehero-dark.onocra-optimized.webp")?"/Header
    function budgetOptions(){const region=filters.region.value;const old=priceSelect.value;const currency={US:'USD',UK:'GBP',DE:'EUR'}[region]||'USD';const symbol={USD:'$',GBP:'£',EUR:'€'}[currency];const bounds=[0,300,500,750,1000,1500,2000,3000];priceSelect.replaceChildren(new Option(txt('Any price','Beliebiger Preis'),''));bounds.forEach((n,i)=>{const next=bounds[i+1];const label=next?(n===0?txt('Under ','Unter ')+symbol+next:symbol+n+' – '+symbol+(next-1)):symbol+n+'+';priceSelect.add(new Option(label,String(n)));});if(Array.from(priceSelect.options).some(o=>o.value===old))priceSelect.value=old;}
    function insights(){const metric=$('[data-insight-metric]').value;const market=$('[data-insight-market]').value;$('[data-insight-note]').textContent=txt(`${metric==='hits'?'Model hits':'Comparisons'} · ${market==='all'?'All regions':market} · no verified records yet.`,`${metric==='hits'?'Modellaufrufe':'Vergleiche'} · ${market==='all'?'Alle Regionen':market} · noch keine geprüften Daten.`);}
    const rail=$('.cg-side'),content=$('.cg-content');let railFrame=0;
-   function alignRail(){railFrame=0;if(!root.isConnected)return;root.style.setProperty('--cg-header-height',Math.ceil($('.cg-hero').getBoundingClientRect().height)+'px');const month=$('[data-rail=month]');if(!matchMedia('(min-width:1001px)').matches){if(month.parentElement!==content)content.insertBefore(month,$('.cg-upper'));rail.removeAttribute('data-rail-ready');return;}if(month.parentElement!==rail)rail.insertBefore(month,$('[data-rail=models]'));const top=rail.getBoundingClientRect().top;const panels=[['month',$('#find')],['models',all('[data-brand]').find(b=>!b.hidden)||$('#shelves')],['sellers',$('#sellers')]];let last=rail.querySelector('nav').offsetHeight+12;for(const [key,anchor] of panels){const panel=$(`[data-rail=${key}]`);if(!panel||!anchor)continue;const y=Math.max(last,Math.round(anchor.getBoundingClientRect().top-top));panel.style.top=y+'px';last=y+panel.offsetHeight+12;}rail.style.setProperty('--cg-nav-zone-height',Math.max(0,parseInt(month.style.top,10)-10)+'px');rail.dataset.railReady='yes';}
+   function alignRail(){
+     railFrame=0;if(!root.isConnected)return;
+     root.style.setProperty('--cg-header-height',Math.ceil($('.cg-hero').getBoundingClientRect().height)+'px');
+     const month=$('[data-rail=month]'), brands=all('[data-brand]'), brandAds=all('[data-brand-ad]');
+     const desktop=matchMedia('(min-width:1001px)').matches;
+     // Match each creative to its brand article, including when filters hide a brand.
+     const byBrand=new Map(brandAds.map(ad=>[ad.dataset.brandAd,ad]));
+     brands.forEach(brand=>{
+       const ad=byBrand.get(brand.dataset.brand);if(!ad)return;
+       brand.style.removeProperty('min-height');ad.hidden=brand.hidden;
+       const parent=desktop?rail:brand;
+       if(ad.parentElement!==parent)parent.appendChild(ad);
+       if(!desktop)ad.style.removeProperty('top');
+     });
+     if(!desktop){
+       if(month.parentElement!==content)content.insertBefore(month,$('.cg-upper'));
+       rail.removeAttribute('data-rail-ready');return;
+     }
+     if(month.parentElement!==rail)rail.insertBefore(month,$('[data-rail=models]'));
+     const top=rail.getBoundingClientRect().top,nav=rail.querySelector('nav');
+     // Keep the original general slots, then align brand slots beside their shelves.
+     // The navigation is sticky; use normal-flow heights rather than its scrolled position.
+     let last=rail.querySelector('.cg-botanical-side').offsetHeight+nav.offsetHeight+18;
+     function place(panel,anchor){
+       if(!panel||!anchor||panel.hidden)return 0;
+       const y=Math.max(last,Math.round(anchor.getBoundingClientRect().top-top));
+       panel.style.top=y+'px';last=y+panel.offsetHeight+12;return last;
+     }
+     const visible=brands.filter(b=>!b.hidden);
+     place(month,$('#find'));
+     place($('[data-rail=models]'),visible[0]||$('#shelves'));
+     for(const brand of visible){
+       const ad=byBrand.get(brand.dataset.brand);if(!ad)continue;
+       const end=place(ad,brand);
+       // A single filtered shelf or a tall creative must not collide with the next brand.
+       const needed=Math.ceil(end-(brand.getBoundingClientRect().top-top));
+       if(needed>brand.offsetHeight)brand.style.minHeight=needed+'px';
+     }
+     place($('[data-rail=sellers]'),$('#sellers'));
+     rail.style.setProperty('--cg-nav-zone-height',Math.max(0,parseInt(month.style.top,10)-10)+'px');
+     rail.dataset.railReady='yes';
+   }
    function queueRail(){if(!railFrame)railFrame=requestAnimationFrame(alignRail);}
 
   const video=$('[data-motion-video]'),select=$('[data-motion-brand]'),cover=$('[data-cover]'),poster=$('[data-poster]'),coverText=$('[data-cover-text]'),play=$('[data-play]'),status=$('[data-motion-status]');
@@ -149,7 +203,7 @@ const darkLogo=asset("/Header/logonamehero-dark.onocra-optimized.webp")?"/Header
   all('[data-jump]').forEach(b=>b.addEventListener('click',()=>{filters.brand.value=b.dataset.jump;filters.search.value='';filter();const item=all('[data-brand]').find(x=>x.dataset.brand===b.dataset.jump);item?.scrollIntoView({block:'start',behavior:reduced.matches?'auto':'smooth'});}));
   all('[data-open]').forEach(b=>b.addEventListener('click',()=>{const dlg=root.querySelector('#'+b.dataset.open);if(dlg&&!dlg.open)dlg.showModal();}));all('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));all('dialog').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d)d.close();});});$('[data-help-query]').addEventListener('input',help);all('#cg-help a[href^="#"]').forEach(a=>a.addEventListener('click',()=>a.closest('dialog').close()));
   select.addEventListener('change',chooseMovie);play.addEventListener('click',start);video.addEventListener('ended',coverState);video.addEventListener('pause',()=>{if(!resetting&&!video.hidden&&video.src&&video.currentTime>0)coverState();});video.addEventListener('error',()=>{if(!video.hidden){coverState();status.textContent=txt('Video could not be played. Try again.','Video konnte nicht abgespielt werden. Erneut versuchen.');}});
-  chooseMovie();translate();queueRail();const ro=typeof ResizeObserver==='function'?new ResizeObserver(queueRail):null;if(ro){ro.observe(content);ro.observe($('.cg-hero'));ro.observe(rail.querySelector('nav'));}window.addEventListener('resize',queueRail);document.addEventListener('astro:before-swap',()=>{ro?.disconnect();window.removeEventListener('resize',queueRail);if(railFrame)cancelAnimationFrame(railFrame);},{once:true});
+  chooseMovie();translate();queueRail();const ro=typeof ResizeObserver==='function'?new ResizeObserver(queueRail):null;if(ro){ro.observe(content);ro.observe($('.cg-hero'));ro.observe(rail.querySelector('nav'));all('[data-brand-ad]').forEach(ad=>ro.observe(ad));}window.addEventListener('resize',queueRail);document.addEventListener('astro:before-swap',()=>{ro?.disconnect();window.removeEventListener('resize',queueRail);if(railFrame)cancelAnimationFrame(railFrame);},{once:true});
   if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{for(const e of entries){inView=e.isIntersecting&&e.intersectionRatio>=.5;if(!inView&&!video.hidden)coverState();else if(inView&&!attempted&&!reduced.matches&&activeVideo)start();}},{threshold:[0,.5]});observer.observe($('.cg-cinema'));document.addEventListener('astro:before-swap',()=>{observer.disconnect();coverState();},{once:true});}
  }
  init();if(!window.__onocraComputerGalleryInit){window.__onocraComputerGalleryInit=true;document.addEventListener('astro:page-load',init);}
@@ -190,4 +244,34 @@ const darkLogo=asset("/Header/logonamehero-dark.onocra-optimized.webp")?"/Header
 .cg .cg-language button{border:1px solid var(--edge);border-radius:7px;box-shadow:var(--bevel)}
 .cg .cg-intro{gap:7px}.cg .cg-intro h1{margin-bottom:0}.cg .cg-switch{margin:0}.cg .cg-intro>p{margin:0}
 @media(max-width:680px){.cg .cg-language{top:calc(var(--cg-header-height,110px) + 18px);gap:5px}}
+
+/* CH-GAL-04: restrained, decorative botanical details; never intercept clicks. */
+.cg{--cg-botanical-green:#557950;--cg-botanical-gold:#b69a57}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .cg{--cg-botanical-green:#a1bf91;--cg-botanical-gold:#ddbd73}
+.cg .cg-botanical{display:block;color:var(--cg-botanical-green);pointer-events:none;user-select:none;overflow:visible}
+.cg .cg-hero{isolation:isolate}
+.cg .cg-hero>.cg-botanical{position:absolute;z-index:-1;opacity:.19;width:clamp(105px,16vw,235px);height:auto}
+.cg .cg-botanical-header-left{left:29%;top:2px;transform:rotate(-8deg)}
+.cg .cg-botanical-header-right{right:3px;top:0;transform:scaleX(-1)}
+.cg .cg-botanical-side{display:flex;align-items:center;justify-content:center;height:30px;gap:4px;overflow:hidden;margin:0 0 4px;opacity:.64;pointer-events:none}
+.cg .cg-botanical-side svg{width:42%;height:28px;max-width:73px}
+.cg .cg-botanical-side svg:last-child{transform:scaleX(-1)}
+.cg .cg-botanical-side span{width:20%;height:1px;background:var(--cg-botanical-gold);opacity:.55}
+.cg .cg-intro{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--edge);border-radius:10px;padding:14px 8px;background:linear-gradient(110deg,var(--panel),var(--surface) 48%,var(--panel))}
+.cg .cg-intro>.cg-botanical{position:absolute;z-index:-1;opacity:.32;width:clamp(90px,19%,210px);height:auto;bottom:4px}
+.cg .cg-botanical-intro-left{left:7px;transform:rotate(-8deg)}
+.cg .cg-botanical-intro-right{right:7px;transform:scaleX(-1) rotate(-8deg)}
+.cg .cg-intro>.cg-switch,.cg .cg-intro>div,.cg .cg-intro>p{position:relative;z-index:1}
+/* One clearly labelled optional advertisement per brand, in addition to the original five slots. */
+.cg .cg-brand-ad{display:grid;justify-items:center;align-content:center;justify-content:stretch;text-align:center;gap:6px;min-height:155px;padding:10px 7px;border:1px dashed var(--gold);border-radius:9px;background:var(--surface);color:var(--gold);margin:8px 0 0;min-width:0;overflow-wrap:anywhere}
+.cg .cg-brand-ad>strong{font-size:9px;letter-spacing:.08em}
+.cg .cg-brand-ad-name{font:700 17px/1.2 Georgia,"Times New Roman",serif;color:var(--ink)}
+.cg .cg-brand-ad-placeholder{display:grid;gap:3px;justify-items:center;color:var(--muted);font-size:10px}
+.cg .cg-brand-ad-placeholder>span{color:var(--gold);font-size:20px;line-height:1}
+.cg .cg-brand-ad-creative{display:block;max-width:100%;width:100%;height:auto;max-height:260px;object-fit:contain;border-radius:4px}
+.cg .cg-brand-ad>a{font-size:10px;font-weight:700;color:var(--teal);text-decoration:underline;text-underline-offset:2px}
+@media(min-width:1001px){.cg .cg-side .cg-brand-ad{margin:0}.cg .cg-side [data-brand-ad][hidden]{display:none!important}}
+@media(max-width:1000px){.cg .cg-botanical-side{display:none}.cg .cg-brand .cg-brand-ad{min-height:120px;max-width:530px}.cg .cg-brand-ad-creative{max-width:220px;max-height:180px}}
+@media(max-width:680px){.cg .cg-hero>.cg-botanical{opacity:.12;width:90px}.cg .cg-botanical-header-left{left:30%}.cg .cg-intro>.cg-botanical{width:70px;opacity:.18}.cg .cg-intro{padding:12px 5px}}
+
 </style>
