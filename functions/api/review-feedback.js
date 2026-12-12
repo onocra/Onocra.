@@ -56,7 +56,11 @@ function assessment(text){
  for(const entry of answers){const m=/^(Q0[1-9]|Q10)=(Yes|No|Not sure)$/.exec(entry);if(!m||seen.has(m[1]))return null;seen.add(m[1]);}
  return {count:seen.size,freeText:rest.join('\n').trim().length>0};
 }
-const automatic=env=>env.REVIEW_AUTO_APPROVE_ENABLED==='true'&&!!env.REVIEW_TURNSTILE_SITE_KEY&&!!env.REVIEW_TURNSTILE_SECRET;
+// V12-B: security can be verified independently of moderation. Fail closed if requested but unconfigured.
+const challengeRequired=env=>env.REVIEW_TURNSTILE_ENABLED==='true'||env.REVIEW_AUTO_APPROVE_ENABLED==='true';
+const challengeConfigured=env=>typeof env.REVIEW_TURNSTILE_SITE_KEY==='string'&&!!env.REVIEW_TURNSTILE_SITE_KEY.trim()&&typeof env.REVIEW_TURNSTILE_SECRET==='string'&&!!env.REVIEW_TURNSTILE_SECRET.trim();
+// V12-B deliberately keeps all accepted submissions pending until the V12-C review.
+const automatic=env=>false;
 async function verifyChallenge(request,env,token){
  if(typeof token!=='string'||!token||token.length>2048)return false;
  try{
@@ -71,7 +75,8 @@ async function getReadiness({env}) {
     await env.REVIEW_DB.prepare("SELECT id FROM review_feedback LIMIT 1").all();
     await env.REVIEW_DB.prepare("SELECT email FROM review_subscribers LIMIT 1").all();
     await env.REVIEW_DB.prepare("SELECT feedback_id FROM review_feedback_v12 LIMIT 1").all();
-    return json({ready:true,version:"1.2",moderationVersion:"V12-A",autoApprove:automatic(env),turnstileSiteKey:automatic(env)?env.REVIEW_TURNSTILE_SITE_KEY:null,emailReady:await mailSchemaReady(env)});
+    const required=challengeRequired(env),configured=challengeConfigured(env);
+    return json({ready:true,version:"1.2",moderationVersion:"V12-A",securityVersion:"V12-B",challengeRequired:required,challengeConfigured:configured,autoApprove:automatic(env),turnstileSiteKey:required&&configured?env.REVIEW_TURNSTILE_SITE_KEY:null,emailReady:await mailSchemaReady(env)});
   } catch { return json({ready:false,version:"1.2"},503); }
 }
 async function submitFeedback({request,env}) {
@@ -99,7 +104,10 @@ async function submitFeedback({request,env}) {
     const opinion=data.kind==='comment'?assessment(comment):null;
     if(data.kind==='comment'&&(!opinion||opinion.count<5))return fail('minimum-five',422);
     const auto=automatic(env);
-    if(auto&&!await verifyChallenge(request,env,data.challenge))return fail('challenge-required',422);
+    if(challengeRequired(env)){
+      if(!challengeConfigured(env))return fail('challenge-unconfigured',503);
+      if(!await verifyChallenge(request,env,data.challenge))return fail('challenge-required',422);
+    }
     const prior=userCookie(request), token=prior||crypto.randomUUID(), participant=await hash(token);
     const cookie=prior?undefined:COOKIE+"="+token+"; Path=/api/review-feedback; Max-Age=2592000; HttpOnly; Secure; SameSite=Strict";
     const id=crypto.randomUUID();
