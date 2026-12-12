@@ -126,6 +126,30 @@ const latestTopics = [
   { label: "Buying", title: "Laptop specifications that matter more than marketing labels", description: "Processor class, usable memory, storage, display, battery, support and total price matter more than badges." },
 ];
 
+const latestArticleBody = [
+  [
+    "Start by identifying what is actually slow. Open Task Manager during normal use and check whether memory, storage or processor usage is consistently high.",
+    "An SSD may improve responsiveness on a computer that still uses a hard drive. More RAM may help if you regularly run out of memory. Confirm compatibility before purchasing parts.",
+    "Compare upgrade cost, security-update support and repair condition with a replacement. Back up your files before any hardware or software changes."
+  ],
+  [
+    "For browsing, documents and video calls, start with your normal workload rather than a maximum specification. Check memory use while the applications you usually need are open.",
+    "Heavier multitasking, large creative projects and virtual machines may need more memory. Check whether memory is replaceable or soldered before choosing a configuration.",
+    "Balance memory with processor performance, SSD capacity and the price of the complete configuration."
+  ],
+  [
+    "List your essential applications, peripherals and school or work requirements first. Confirm that they are supported on the operating system you are considering.",
+    "Consider the household’s familiarity with the interface, accessibility features, file sharing, updates and available local service.",
+    "Compare complete devices at a similar budget, not only the operating system or brand."
+  ],
+  [
+    "Check the exact processor, memory, storage, display and graphics configuration. A product family name alone does not identify the performance of every version.",
+    "For portable use, consider weight, battery evidence, charging, keyboard comfort and ports. Check independent reviews of the exact configuration where available.",
+    "Include warranty, repair options, security support and the total price in your decision."
+  ]
+];
+const archivePath = getRelativeLocaleUrl(locale, "archives/");
+
 const familyTopics = [
   { title: "Set up a family or child account on a computer", description: "Use the operating system’s family-account tools where available, review permissions and avoid giving a child an unrestricted administrator account." },
   { title: "Prepare a school laptop safely", description: "Install required school software, use a strong account password, enable updates and backups, and review webcam, microphone and browser permissions." },
@@ -511,18 +535,22 @@ const routeGroups = [
             <span>FEATURED · BUY SMARTER</span>
             <h3>Do you really need a new computer — or just the right upgrade?</h3>
             <p>Start with support status, storage, memory, battery condition and the work you actually do before replacing a usable machine.</p>
-            <a href={searchHref("upgrade computer or buy new computer")}>Explore this topic →</a>
+            <details class="latest-topic computer-featured-detail" data-computer-popup>
+              <summary><span>Read full article</span><span aria-hidden="true">↗</span></summary>
+              <div class="computer-article-body"><p>Do you really need a new computer — or just the right upgrade?</p>{latestArticleBody[0].map(paragraph => <p>{paragraph}</p>)}<div class="computer-v5-actions"><a href={archivePath}>Explore ONOCRA Archives →</a><a href={dgPlatformPath}>Diagnostics &amp; Guides →</a></div></div>
+            </details>
           </div>
         </article>
 
         <div class="latest-topic-list">
-          {latestTopics.map((topic) => (
+          {latestTopics.map((topic, index) => (
             <details class="latest-topic" data-computer-popup>
-              <summary><span><small>{topic.label}</small>{topic.title}</span><span>⌄</span></summary>
-              <div><p>{topic.description}</p><a href={searchHref(topic.title)}>Explore topic →</a></div>
+              <summary><span><small>{topic.label}</small><span data-computer-popup-title>{topic.title}</span></span><span>⌄</span></summary>
+              <div class="computer-article-body"><p>{topic.description}</p>{latestArticleBody[index].map(paragraph => <p>{paragraph}</p>)}<div class="computer-v5-actions"><a href={archivePath}>Explore ONOCRA Archives →</a><a href={dgPlatformPath}>Diagnostics &amp; Guides →</a></div></div>
             </details>
           ))}
         </div>
+        <a class="computer-v5-link" href={archivePath}>Explore ONOCRA Archives →</a>
       </aside>
     </section>
 
@@ -536,6 +564,7 @@ const routeGroups = [
         <p class="eyebrow">COMPARE WITH CONFIDENCE</p>
         <h2 id="reviews-heading">Reviews &amp; Comparisons</h2>
         <p>Clear answers, sensible comparisons and independent evidence — made for everyday households.</p>
+        <a class="computer-v5-link" href="/computers/flagship-reviews/">Computers &amp; Laptops Reviews →</a>
       </header>
 
       <div class="compare-layout" id="compare">
@@ -607,6 +636,18 @@ const routeGroups = [
         </div>
       </div>
 
+      <details class="computer-section-popup computer-methodology" id="computer-methodology-details" data-computer-popup>
+        <summary><span>Our Methodology</span><span aria-hidden="true">↗</span></summary>
+        <div class="computer-article-body computer-methodology-body">
+          <h3>Three Avenues of Comparison</h3>
+          <p><strong>GL · Generational Leap</strong></p><p>Compare relevant changes between generations using source-linked specifications and evidence. A newer model is not automatically a better choice for every household.</p>
+          <p><strong>VM · Value Matrix</strong></p><p>Assess useful performance, support and cost against the visitor’s priorities and budget. Compare like-for-like configurations and clearly label indicative prices.</p>
+          <p><strong>ISR · Independent Source Reports</strong></p><p>Use attributed independent reports and published tests where available. Distinguish manufacturer claims from third-party evidence and disclose missing evidence.</p>
+          <h3>One Balanced Verdict.</h3><p>Bring everyday use, technical performance and value together with the visitor’s preferences. Avoid a definitive model verdict when the necessary evidence is missing. ONOCRA does not claim to conduct laboratory tests.</p>
+          <div class="computer-v5-actions"><a href="/computers/reviews/?device=computers">Compare Computers →</a><a href="/computers/reviews/?device=laptops">Compare Laptops →</a><a href="/computers/flagship-reviews/">Computers &amp; Laptops Reviews →</a></div>
+        </div>
+      </details>
+
       <div class="sources">
         <div class="sources-title">
           <h3>Independent Sources</h3>
@@ -650,20 +691,9 @@ const routeGroups = [
           <h3>What would you like to choose?</h3>
           <p>Start with the device type, then narrow the choice by use, budget and practical priorities.</p>
 
-          <div class="choice-grid">
-            <a class="choice-card" href="/computers/gallery/?device=computers">
-              <span class="choice-image choice-image--desktop">
-                <svg viewBox="0 0 100 72"><rect x="14" y="10" width="72" height="43" rx="5"></rect><path d="M40 64h20M50 53v11"></path></svg>
-              </span>
-              <span><strong>Computers</strong><small>Explore desktop, all-in-one and mini-PC choices for home, work and study.</small><b>Computers Gallery →</b></span>
-            </a>
-
-            <a class="choice-card" href="/computers/gallery/?device=laptops">
-              <span class="choice-image choice-image--laptop">
-                <svg viewBox="0 0 100 72"><rect x="22" y="8" width="56" height="38" rx="5"></rect><path d="M10 55h80l-7 8H17l-7-8Z"></path></svg>
-              </span>
-              <span><strong>Laptops</strong><small>Explore portable computers for study, home, business, creative work and travel.</small><b>Laptops Gallery →</b></span>
-            </a>
+          <div class="choice-grid computer-v5-decision">
+            <article class="computer-v5-choice"><h4>Still not sure?</h4><p>Compare compatible devices before deciding.</p><div class="computer-v5-actions"><a href="/computers/reviews/?device=computers">Compare Computers →</a><a href="/computers/reviews/?device=laptops">Compare Laptops →</a></div></article>
+            <article class="computer-v5-choice"><h4>Already decided?</h4><p>Visit the relevant Gallery for your next step.</p><div class="computer-v5-actions"><a href="/computers/gallery/?device=computers">Computers Gallery →</a><a href="/computers/gallery/?device=laptops">Laptops Gallery →</a></div></article>
           </div>
 
           <p class="choice-caption">ONOCRA’s guidance remains independent of retailer links and commercial relationships.</p>
@@ -3217,7 +3247,7 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
 }
 #main-content.computer-hub.computer-phones-parity .choose-section .retailer-links > a strong {
   display:block;
-  font-size:clamp(18px,2.45vw,36px) !important;
+  font-size:clamp(13.5px,1.8375vw,27px) !important;
   font-weight:800 !important;
   line-height:1.12 !important;
   overflow-wrap:anywhere !important;
@@ -3233,7 +3263,7 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
     grid-template-columns:repeat(2,minmax(0,1fr)) !important;
   }
   #main-content.computer-hub.computer-phones-parity .choose-section .retailer-links > a strong {
-    font-size:clamp(18px,3.4vw,30px) !important;
+    font-size:clamp(13.5px,2.55vw,22.5px) !important;
   }
 }
 @media(max-width:650px) {
@@ -3245,6 +3275,36 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
 
 <script>
   const computersGerman: Record<string,string> = {
+  "Start by identifying what is actually slow. Open Task Manager during normal use and check whether memory, storage or processor usage is consistently high.": "Prüfen Sie zunächst, was tatsächlich langsam ist. Öffnen Sie den Task-Manager während der normalen Nutzung und prüfen Sie, ob Arbeitsspeicher, Speicherlaufwerk oder Prozessor dauerhaft stark ausgelastet sind.",
+  "An SSD may improve responsiveness on a computer that still uses a hard drive. More RAM may help if you regularly run out of memory. Confirm compatibility before purchasing parts.": "Eine SSD kann einen Computer mit Festplatte reaktionsschneller machen. Mehr RAM kann helfen, wenn der Arbeitsspeicher regelmäßig knapp wird. Prüfen Sie vor dem Kauf die Kompatibilität.",
+  "Compare upgrade cost, security-update support and repair condition with a replacement. Back up your files before any hardware or software changes.": "Vergleichen Sie Aufrüstungskosten, Sicherheitsupdate-Support und Reparaturzustand mit einem Ersatzgerät. Sichern Sie Ihre Dateien vor Hardware- oder Softwareänderungen.",
+  "For browsing, documents and video calls, start with your normal workload rather than a maximum specification. Check memory use while the applications you usually need are open.": "Orientieren Sie sich beim Surfen, bei Dokumenten und Videoanrufen an Ihrer normalen Nutzung statt an Maximalwerten. Prüfen Sie die RAM-Auslastung bei geöffneten Alltagsanwendungen.",
+  "Heavier multitasking, large creative projects and virtual machines may need more memory. Check whether memory is replaceable or soldered before choosing a configuration.": "Intensives Multitasking, große Kreativprojekte und virtuelle Maschinen können mehr RAM benötigen. Prüfen Sie, ob der Arbeitsspeicher austauschbar oder verlötet ist.",
+  "Balance memory with processor performance, SSD capacity and the price of the complete configuration.": "Wägen Sie RAM, Prozessorleistung, SSD-Kapazität und den Preis der vollständigen Konfiguration gegeneinander ab.",
+  "List your essential applications, peripherals and school or work requirements first. Confirm that they are supported on the operating system you are considering.": "Listen Sie zuerst Ihre wichtigen Programme, Peripheriegeräte sowie Schul- oder Arbeitsanforderungen auf. Prüfen Sie deren Unterstützung im gewünschten Betriebssystem.",
+  "Consider the household’s familiarity with the interface, accessibility features, file sharing, updates and available local service.": "Berücksichtigen Sie die Vertrautheit des Haushalts mit der Oberfläche, Barrierefreiheit, Dateifreigabe, Updates und lokale Servicemöglichkeiten.",
+  "Compare complete devices at a similar budget, not only the operating system or brand.": "Vergleichen Sie vollständige Geräte mit ähnlichem Budget, nicht nur Betriebssystem oder Marke.",
+  "Check the exact processor, memory, storage, display and graphics configuration. A product family name alone does not identify the performance of every version.": "Prüfen Sie die genaue Konfiguration von Prozessor, RAM, Speicher, Bildschirm und Grafik. Der Produktfamilienname allein bestimmt nicht die Leistung jeder Variante.",
+  "For portable use, consider weight, battery evidence, charging, keyboard comfort and ports. Check independent reviews of the exact configuration where available.": "Berücksichtigen Sie bei mobiler Nutzung Gewicht, Akku-Nachweise, Laden, Tastaturkomfort und Anschlüsse. Prüfen Sie möglichst unabhängige Tests der genauen Konfiguration.",
+  "Include warranty, repair options, security support and the total price in your decision.": "Beziehen Sie Garantie, Reparaturmöglichkeiten, Sicherheitsunterstützung und Gesamtpreis in Ihre Entscheidung ein.",
+  "Read full article": "Vollständigen Artikel lesen",
+  "Explore ONOCRA Archives →": "ONOCRA-Archiv entdecken →",
+  "Diagnostics & Guides →": "Diagnose & Ratgeber →",
+  "Computers & Laptops Reviews →": "Computer- & Laptop-Tests →",
+  "Computers & Laptops Reviews": "Computer- & Laptop-Tests",
+  "Our Methodology": "Unsere Methodik",
+  "Three Avenues of Comparison": "Drei Vergleichswege",
+  "Compare relevant changes between generations using source-linked specifications and evidence. A newer model is not automatically a better choice for every household.": "Vergleichen Sie relevante Änderungen zwischen Generationen anhand belegter Spezifikationen. Ein neueres Modell ist nicht automatisch für jeden Haushalt besser.",
+  "Assess useful performance, support and cost against the visitor’s priorities and budget. Compare like-for-like configurations and clearly label indicative prices.": "Bewerten Sie Leistung, Support und Kosten anhand der Prioritäten und des Budgets. Vergleichen Sie gleichartige Konfigurationen und kennzeichnen Sie Richtpreise.",
+  "Use attributed independent reports and published tests where available. Distinguish manufacturer claims from third-party evidence and disclose missing evidence.": "Nutzen Sie unabhängige Berichte und veröffentlichte Tests mit Quellenangabe. Unterscheiden Sie Herstellerangaben von unabhängigen Nachweisen und nennen Sie fehlende Belege.",
+  "Bring everyday use, technical performance and value together with the visitor’s preferences. Avoid a definitive model verdict when the necessary evidence is missing. ONOCRA does not claim to conduct laboratory tests.": "Verbinden Sie Alltagsnutzung, technische Leistung und Preis-Leistung mit den Präferenzen der Besucher. Verzichten Sie bei fehlenden Belegen auf ein endgültiges Modellurteil. ONOCRA führt keine eigenen Labortests durch.",
+  "Compare Computers →": "Computer vergleichen →",
+  "Compare Laptops →": "Laptops vergleichen →",
+  "Still not sure?": "Noch unsicher?",
+  "Compare compatible devices before deciding.": "Vergleichen Sie passende Geräte vor der Entscheidung.",
+  "Already decided?": "Schon entschieden?",
+  "Visit the relevant Gallery for your next step.": "Besuchen Sie die passende Galerie für den nächsten Schritt.",
+  "Our Methodology →": "Unsere Methodik →",
     "Explore Digital Parenting": "Digitale Erziehung entdecken",
     "Explore ONOCRA Routes": "ONOCRA-Routen entdecken",
     "Computers Gallery →": "Computer-Galerie →",
@@ -3796,7 +3856,7 @@ html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-cont
       if (!active) return;
       for (const item of expanded) item.el.open = item.was;
       for (const node of moved) active.append(node);
-      moved = []; expanded = []; active = null;
+      moved = []; expanded = []; active = null; delete dialog.dataset.topic;
       if (focusBack?.isConnected) focusBack.focus({preventScroll:true});
       focusBack = null;
     }
@@ -3804,9 +3864,9 @@ html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-cont
       if (!details || dialog.open) return;
       const summary = details.querySelector(':scope > summary');
       if (!summary) return;
-      active = details; focusBack = trigger || summary;
+      active = details; focusBack = trigger || summary; dialog.dataset.topic = details.id || "article";
       const heading = details.closest('.device-card')?.querySelector('h3')?.textContent?.trim();
-      const text = summary.querySelector('span')?.textContent?.trim() || summary.textContent.trim();
+      const text = summary.querySelector('[data-computer-popup-title]')?.textContent?.trim() || (details.classList.contains("computer-featured-detail") ? details.closest("article")?.querySelector("h3")?.textContent?.trim() : null) || summary.querySelector('span')?.textContent?.trim() || summary.textContent.trim();
       title.textContent = heading ? heading + ' · ' + text : text;
       details.open = false;
       moved = Array.from(details.children).filter(el => el !== summary);
@@ -3821,7 +3881,7 @@ html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-cont
       summary.setAttribute('aria-controls','computer-detail-dialog');
     });
     // Event delegation covers the header/sidebar, device cards and details.
-    const destinations = {'#family-heading':'computer-parenting-details','#family-computing':'computer-parenting-details','#onocra-route':'computer-routes-details','#routes-heading':'computer-routes-details'};
+    const destinations = {'#family-heading':'computer-parenting-details','#family-computing':'computer-parenting-details','#onocra-route':'computer-routes-details','#routes-heading':'computer-routes-details','#evaluation':'computer-methodology-details','#computer-methodology-details':'computer-methodology-details'};
     document.addEventListener('click', event => {
       if (!main.isConnected || event.defaultPrevented || !(event.target instanceof Element) || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const summary = event.target.closest('summary');
@@ -3837,6 +3897,7 @@ html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-cont
       if (dialog.open && dialog.contains(a)) { dialog.close(); restore(); }
       if (id) { event.preventDefault(); openDetails(main.querySelector('#'+id),a); }
     });
+    if (location.hash === '#computer-methodology-details') openDetails(main.querySelector('#computer-methodology-details'));
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close',()=>{ if(!dialog.open) restore(); });
     dialog.addEventListener('click',event=>{ if(event.target!==dialog) return; const r=dialog.getBoundingClientRect(); if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) dialog.close(); });
@@ -3892,4 +3953,23 @@ html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers
 html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language .computer-ask-rail:is(:hover,:focus-visible) img{width:40px!important;height:44px!important;}
 html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language .computer-ask-rail:is(:hover,:focus-visible) span{display:block;}
 @media(prefers-reduced-motion:reduce){.computers-sticky-language .computer-ask-rail{transition:none!important;}}
+</style>
+
+<style is:global>
+/* CH5 — editorial details, decision routes and dark-mode hierarchy. */
+#main-content.computer-hub .computer-v5-link {display:inline-block;margin:12px 0 0;padding:8px 14px;border:1px solid var(--chs-edge);border-radius:8px;background:var(--chs-rise);color:var(--chs-heading);font-weight:800;text-decoration:none;}
+#main-content.computer-hub .computer-article-body {display:grid;gap:12px;padding:12px;line-height:1.6;}
+#main-content.computer-hub .computer-article-body p {margin:0;}
+#main-content.computer-hub .computer-v5-actions {display:flex;flex-wrap:wrap;gap:8px;}
+#main-content.computer-hub .computer-v5-actions a {display:inline-flex;align-items:center;min-height:38px;padding:8px 12px;border:1px solid var(--chs-edge);border-radius:8px;background:var(--chs-rise);color:var(--chs-heading);font-weight:700;text-decoration:none;}
+#main-content.computer-hub .computer-v5-choice {display:grid;align-content:start;gap:10px;padding:14px;border:1px solid var(--chs-edge);border-radius:10px;background:var(--chs-canvas);color:var(--chs-ink);}
+#main-content.computer-hub .computer-v5-choice h4 {margin:0;font-size:18px;color:var(--chs-heading);}
+#main-content.computer-hub .computer-v5-choice p {margin:0;line-height:1.5;color:var(--chs-muted);}
+#main-content.computer-hub .computer-v5-decision .computer-v5-actions {flex-direction:column;align-items:stretch;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) body #main-content.computer-hub.computer-phones-parity .reviews-section .five-steps ol li > strong {color:#efd080!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) body #main-content.computer-hub.computer-phones-parity .reviews-section .five-steps ol li > span {color:#f2f2ed!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) body #main-content.computer-hub.computer-phones-parity #computer-detail-dialog[data-topic="computer-routes-details"] :is(.route-category>summary strong,.route-brand>summary>span:first-child,.route-brand a) {color:#efd080!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) body #main-content.computer-hub.computer-phones-parity #computer-detail-dialog[data-topic="computer-routes-details"] :is(.route-category>summary small,.route-brand p) {color:#f2f2ed!important;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) body #main-content.computer-hub .computer-methodology-body strong {color:#efd080!important;}
+@media(max-width:650px){#main-content.computer-hub .computer-v5-decision{grid-template-columns:1fr!important;}}
 </style>
