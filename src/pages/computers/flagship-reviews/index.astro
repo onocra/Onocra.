@@ -30,12 +30,17 @@ const questions = [
  t("An older adult could use its display and controls comfortably.","Ältere Menschen könnten Anzeige und Bedienelemente bequem nutzen."),
  t("It supports a child's study needs with appropriate adult supervision.","Es unterstützt das Lernen eines Kindes unter angemessener Aufsicht."),
  t("I can understand and manage privacy and security settings.","Ich kann Datenschutz- und Sicherheitseinstellungen verstehen und verwalten."),
- t("Its improvements over the preceding generation are meaningful to me.","Die Verbesserungen gegenüber der Vorgängergeneration sind für mich sinnvoll."),
- t("Its price and long-term ownership costs offer useful value.","Preis und langfristige Nutzungskosten bieten einen sinnvollen Nutzen."),
+ t("Generational Leap (GL): its improvements over the preceding generation are meaningful to me.","Generationssprung (GL): Die Verbesserungen gegenüber der Vorgängergeneration sind für mich sinnvoll."),
+ t("Value Matrix (VM): its price and long-term ownership costs offer good value for my needs.","Wertmatrix (VM): Preis und langfristige Nutzungskosten bieten einen guten Nutzen für meine Bedürfnisse."),
  t("The keyboard, mouse or touchpad is comfortable for my needs.","Tastatur, Maus oder Touchpad entsprechen meinen Komfortanforderungen."),
  t("Its performance is suitable for my everyday work or study.","Die Leistung eignet sich für meine alltägliche Arbeit oder mein Lernen."),
  t("Its support, reliability and repair options meet my needs.","Support, Zuverlässigkeit und Reparaturmöglichkeiten entsprechen meinen Bedürfnissen."),
  t("Its power use or battery life fits how I use the device.","Stromverbrauch oder Akkulaufzeit passen zu meiner Nutzung.")
+];
+const statementOptions = [
+  {value:"Yes",label:t("Yes","Ja")},
+  {value:"No",label:t("No","Nein")},
+  {value:"Not sure",label:t("Not sure","Nicht sicher")},
 ];
 const socials = [
  {name:"YouTube",image:"/homepage/youtube.png",url:"https://www.youtube.com/@OnocraTech"},
@@ -73,6 +78,7 @@ const hub = link("computers/");
   <nav class="fr-language-rail" data-fr-language aria-label={t("Select language","Sprache auswählen")}>
     <a href="/computers/flagship-reviews/" lang="en" aria-current={!de?"page":undefined} data-astro-reload>EN</a>
     <a href="/de/computers/flagship-reviews/" lang="de" aria-current={de?"page":undefined} data-astro-reload>DE</a>
+    <button type="button" class="ch8-ask-rail" data-cr-ask-open aria-haspopup="dialog" aria-controls="cr-ask-dialog" aria-label={t("Ask ONOCRA","ONOCRA fragen")} title={t("Ask ONOCRA","ONOCRA fragen")}><img src="/contact/contact-welcome.webp" alt="" width="22" height="29"/><span>{t("Ask ONOCRA","ONOCRA fragen")}</span></button>
   </nav>
   <main id="main-content" class="fr-review" data-review-studio data-computer-review-studio data-fr-locale={locale}>
     <section class="fr-card fr-method ch7-review-cycle" id="review-cycle" aria-labelledby="ch7-cycle-heading"><div class="fr-card-body"><p class="fr-kicker">{t("Review policy · alternating monthly cycle","Testrichtlinie · monatlicher Wechsel")}</p><h2 id="ch7-cycle-heading">{t("One month computers. One month laptops.","Ein Monat Computer. Ein Monat Laptops.")}</h2><p>{t("Our two-month cycle alternates categories. Each receives a dedicated month of coverage, with its own comparisons and monthly community recognition.","Unser zweimonatiger Zyklus wechselt zwischen den Kategorien. Jede erhält einen eigenen Berichtsmonat mit Vergleichen und einer monatlichen Publikumsauszeichnung.")}</p><div class="ch7-cycle-grid"><div><strong>{t("Month 1 · Computers","Monat 1 · Computer")}</strong><p>{t("Desktop PCs and all-in-one computers: everyday performance, upgradeability, accessibility and value.","Desktop-PCs und All-in-One-Computer: Alltagsleistung, Aufrüstbarkeit, Barrierefreiheit und Nutzen.")}</p></div><div><strong>{t("Month 2 · Laptops","Monat 2 · Laptops")}</strong><p>{t("Portable computers: everyday performance, mobility, battery life, comfort and value.","Tragbare Computer: Alltagsleistung, Mobilität, Akkulaufzeit, Komfort und Nutzen.")}</p></div></div><p class="fr-note">{t("The cycle repeats every two months for each category. Opening dates and nominees will be announced once approved; no active round is implied.","Der Zyklus wiederholt sich für jede Kategorie alle zwei Monate. Starttermine und Nominierungen werden nach Freigabe bekannt gegeben; dies bedeutet keine laufende Runde.")}</p></div></section>
@@ -117,7 +123,37 @@ const hub = link("computers/");
         </div>
       </article>)}</div>
     </section>
-    <section id="discussion"><div class="fr-section-heading"><div><p class="fr-kicker">{t("Community voice","Meinungen der Gemeinschaft")}</p><h2>{t("What is ONOCRA asking you?","Was möchte ONOCRA von Ihnen wissen?")}</h2></div><p>{t("Real experience matters more than marketing.","Echte Erfahrungen zählen mehr als Werbung.")}</p></div><div class="fr-pair">{slots.map(n=><article class="fr-card fr-question-card"><header class="fr-card-head"><span>{t("Nominee position","Nominierungsplatz")} 0{n}</span><strong>{t("Community feedback","Feedback")}</strong></header><div class="fr-card-body"><h3>{t("Your everyday experience","Ihre Alltagserfahrung")}</h3><p>{t("The following ten statements will be used when the nominated model and its feedback round are approved.","Die folgenden zehn Aussagen werden nach Freigabe des Modells und der Feedbackrunde verwendet.")}</p><details class="fr-details"><summary>{t("10 statements · Preview","10 Aussagen · Vorschau")}</summary><div class="fr-detail-body"><ol class="fr-question-list">{questions.map(q=><li>{q}</li>)}</ol><p class="fr-note">{t("Answer options will be Yes, No and Not sure. This preview does not collect responses.","Antwortmöglichkeiten werden Ja, Nein und Nicht sicher sein. Diese Vorschau erfasst keine Antworten.")}</p></div></details><button class="fr-btn fr-teal" type="button" disabled>{t("Feedback not yet open","Feedback noch nicht geöffnet")}</button></div></article>)}</div></section>
+    <section id="discussion" aria-labelledby="fr-discussion-title">
+      <div class="fr-section-heading"><div><p class="fr-kicker">{t("Community voice","Meinungen der Gemeinschaft")}</p><h2 id="fr-discussion-title">{t("What is ONOCRA asking you?","Was möchte ONOCRA von Ihnen wissen?")}</h2></div><p>{t("Real experience matters more than marketing.","Echte Erfahrungen zählen mehr als Werbung.")}</p></div>
+      <div class="fr-pair">{slots.map(n=>(
+        <article class="fr-card fr-question-card">
+          <header class="fr-card-head"><span>{t("Nominee position","Nominierungsplatz")} 0{n}</span><strong>{t("Community feedback","Feedback")}</strong></header>
+          <div class="fr-card-body">
+            <h3>{t("Your everyday experience","Ihre Alltagserfahrung")}</h3>
+            <p>{t("Tell us what a model genuinely makes easier for your household, older relatives or children under your care. You do not need to be an expert.","Berichten Sie, was ein Modell im Haushalt, für ältere Angehörige oder betreute Kinder tatsächlich erleichtert. Sie müssen kein Experte sein.")}</p>
+            <form id={"fr-computer-feedback-"+n} class="fr-feedback fr-statement-feedback" data-cr-feedback>
+              <details class="fr-details fr-statement-details">
+                <summary><span>{t("10 statements · tap your opinion","10 Aussagen · Ihre Meinung auswählen")}</span><span class="fr-statement-count" data-fr-count aria-live="polite">0/10</span></summary>
+                <div class="fr-detail-body">
+                  <p class="fr-question-intro">{t("Choose Yes, No or Not sure for each statement you wish to answer. If you have not used the model or cannot judge, select Not sure. No typing required.","Wählen Sie Ja, Nein oder Nicht sicher für jede Aussage, die Sie beantworten möchten. Wenn Sie das Modell nicht kennen oder nicht beurteilen können, wählen Sie Nicht sicher. Keine Texteingabe nötig.")}</p>
+                  <div class="fr-statement-list">{questions.map((q,index)=>(
+                    <fieldset class="fr-statement" data-fr-statement={String(index+1).padStart(2,"0")}>
+                      <legend><b>{String(index+1).padStart(2,"0")}</b><span>{q}</span></legend>
+                      <div class="fr-answer-options">{statementOptions.map(option=><label class="fr-answer"><input type="radio" name={"q"+String(index+1).padStart(2,"0")} form={"fr-computer-feedback-"+n} value={option.value}/><span>{option.label}</span></label>)}</div>
+                    </fieldset>
+                  ))}</div>
+                  <p class="fr-question-note">{t("Selections stay with this form while this page is open. Unanswered statements are not counted as No or Not sure.","Ihre Auswahl bleibt erhalten, solange diese Seite geöffnet ist. Unbeantwortete Aussagen zählen weder als Nein noch als Nicht sicher.")}</p>
+                </div>
+              </details>
+              <details class="fr-details"><summary>{t("How your feedback is assessed","Wie Ihr Feedback bewertet wird")}</summary><div class="fr-detail-body"><p>{t("Answers help identify everyday strengths, accessibility barriers and unmet needs. GL and VM responses describe personal perceptions, not verified scores.","Antworten helfen, Alltagsstärken, Barrieren und offene Bedürfnisse zu erkennen. GL- und VM-Antworten sind persönliche Einschätzungen, keine geprüften Bewertungen.")}</p><a href="#methodology">{t("Full assessment methodology","Vollständige Bewertungsmethode")} →</a></div></details>
+              <p class="fr-note">{t("Interactive preview only. No answers are submitted or stored. Feedback opens when nominees and the computer-specific service are approved.","Nur interaktive Vorschau. Antworten werden weder übermittelt noch gespeichert. Feedback beginnt nach Freigabe der Modelle und des Computer-Dienstes.")}</p>
+              <div class="fr-form-actions"><button type="button" class="fr-btn" data-cr-preview>{t("Preview feedback","Feedback ansehen")}</button><button type="button" class="fr-btn" data-cr-clear>{t("Clear selections","Auswahl löschen")}</button><button class="fr-btn fr-teal" type="button" disabled>{t("Submit feedback · not yet open","Feedback senden · noch nicht geöffnet")}</button></div>
+              <output class="fr-output" aria-live="polite" hidden></output>
+            </form>
+          </div>
+        </article>
+      ))}</div>
+    </section>
     <section class="fr-card fr-poll" id="opinion-poll"><div class="fr-card-head"><span>ONOCRA.TECH</span><strong>{t("People’s Choice","Publikumswahl")}</strong></div><div class="fr-card-body"><p class="fr-kicker">{t("Your valuable opinion poll","Ihre wertvolle Meinung")}</p><h2>{t("Which model best serves everyday people?","Welches Modell hilft Menschen im Alltag am meisten?")}</h2><p>{t("Voting opens after the models and the computer-specific moderation service are ready. No ballot is currently accepted or counted.","Die Abstimmung beginnt nach Freigabe der Modelle und des Moderationsdienstes für Computer. Derzeit werden keine Stimmen angenommen oder gezählt.")}</p><fieldset disabled class="cr-poll-field"><legend>{t("Select your preference","Wählen Sie Ihre Präferenz")}</legend><div class="fr-options">{slots.map(n=><label class="fr-option"><input type="radio" name="preview-nominee"/><span>{t("Nominee","Nominiert")} 0{n}</span></label>)}<label class="fr-option"><input type="radio" name="preview-nominee"/><span>{t("Not sure","Nicht sicher")}</span></label></div></fieldset><button type="button" class="fr-btn fr-gold" disabled>{t("Voting not yet open","Abstimmung noch nicht geöffnet")}</button></div></section>
     <section class="fr-card fr-method" id="methodology"><div class="fr-card-body"><p class="fr-kicker">{t("Transparent methodology","Transparente Methodik")}</p><h2>{t("Evidence first. Inclusion always.","Evidenz zuerst. Teilhabe immer.")}</h2>
       <details class="fr-details"><summary>{t("Editorial assessment framework","Redaktioneller Bewertungsrahmen")}</summary><div class="fr-detail-body"><div class="fr-features fr-engraved-features">{features.map(([label,copy])=><div><strong>{label}</strong><small>{copy}</small></div>)}</div><p>{t("The editorial rubric and its weights must be approved before numerical assessments are published.","Bewertungsregeln und Gewichtungen müssen vor Veröffentlichung numerischer Bewertungen freigegeben werden.")}</p></div></details>
@@ -127,6 +163,13 @@ const hub = link("computers/");
     </div></section>
     <aside class="fr-ad fr-ad-bottom">{t("ADVERTISEMENT · RESERVED SPACE","WERBUNG · RESERVIERTER PLATZ")}</aside>
     <section class="fr-card fr-loop" id="stay-in-loop"><div class="fr-card-head"><span>ONOCRA.TECH</span><strong>{t("Stay in the loop","Auf dem Laufenden bleiben")}</strong></div><div class="fr-card-body fr-loop-grid"><div><p class="fr-kicker">{t("Subscribe to our updates","Updates abonnieren")}</p><h2 id="fr-loop-title">{t("Useful technology, without the noise.","Nützliche Technik, ohne Ablenkung.")}</h2><p>{t("Follow weekly computer and laptop discussions, monthly recognition and practical guidance. Dedicated subscriptions and RSS will be enabled after service validation.","Verfolgen Sie wöchentliche Diskussionen, monatliche Auszeichnungen und praktische Tipps. Abonnements und RSS werden nach Prüfung des Dienstes aktiviert.")}</p><button type="button" class="fr-btn fr-teal" disabled>{t("Subscriptions coming soon","Abonnements folgen")}</button></div><div class="fr-follow"><p class="fr-kicker">{t("FOLLOW ONOCRA","ONOCRA FOLGEN")}</p><h3>{t("Let's stay connected","In Verbindung bleiben")}</h3><nav class="fr-socials" aria-label={t("Social channels","Soziale Kanäle")}>{socials.map(s=><a href={s.url} class:list={["fr-social-link",{"fr-social-youtube":s.name==="YouTube"}]} target="_blank" rel="noopener noreferrer"><img src={s.image} alt="" loading="lazy"/><span>{s.name}</span></a>)}</nav><p class="fr-note"><a href={link("policies/")}>{t("Privacy and site policies","Datenschutz und Richtlinien")}</a></p></div></div></section>
+    <dialog id="cr-ask-dialog" class="fr-dialog ch8-ask-dialog" aria-labelledby="cr-ask-title">
+      <div class="fr-dialog-head"><h2 id="cr-ask-title">{t("Ask ONOCRA","ONOCRA fragen")}</h2><button class="fr-dialog-close" type="button" data-cr-ask-close>{t("Close","Schließen")} ×</button></div>
+      <div class="fr-dialog-content"><p>{t("Describe the problem, product or question. We’ll help you find the clearest route.","Beschreiben Sie das Problem, Produkt oder Ihre Frage. Wir helfen Ihnen, den klarsten Weg zu finden.")}</p>
+        <form action={link("search/")} method="get" role="search" class="fr-feedback"><label for="cr-ask-query">{t("Ask ONOCRA","ONOCRA fragen")}</label><div class="ch8-ask-row"><input id="cr-ask-query" name="q" type="search" maxlength="250" required placeholder={t("Ask about your computer or laptop...","Fragen Sie zu Ihrem Computer oder Laptop...")}/><button type="submit" class="fr-btn fr-teal">{t("Search","Suchen")}</button></div></form>
+        <p class="fr-note">{t("Search our published guidance. This is not a live AI chat.","Durchsuchen Sie unsere veröffentlichten Ratgeber. Dies ist kein Live-KI-Chat.")}</p><a href={link("guides/")} data-astro-reload>{t("Start ONOCRA Interactive Diagnostics & Guidance","Interaktive ONOCRA-Diagnose und Ratgeber starten")} →</a>
+      </div>
+    </dialog>
     <dialog class="fr-dialog" data-fr-dialog aria-labelledby="fr-dialog-title"><div class="fr-dialog-head"><h2 id="fr-dialog-title"></h2><button class="fr-dialog-close" type="button" data-fr-close>{t("Close","Schließen")} ×</button></div><div class="fr-dialog-content" data-fr-dialog-content></div><div class="fr-dialog-foot"><button class="fr-btn fr-teal" type="button" data-fr-close>{t("Done · return to page","Fertig · zurück zur Seite")}</button></div></dialog>
   </main>
   <Footer />
@@ -153,6 +196,24 @@ const hub = link("computers/");
       if(!summary||!content||!dialog||!body||!title||typeof dialog.showModal!=="function")return;
       summary.addEventListener("click",event=>{if(dialog.open)return;title.textContent=summary.textContent?.trim()||"ONOCRA";body.append(content);details.open=false;restore=()=>{details.append(content);summary.focus({preventScroll:true});};try{dialog.showModal();event.preventDefault();}catch{reset();}},{signal});
     });
+    const isDE=root.dataset.frLocale==="de";
+    const msg=(en:string,german:string)=>isDE?german:en;
+    const validAnswers=["Yes","No","Not sure"];
+    const answers=(form:HTMLFormElement)=>[...new FormData(form).entries()].filter(([key,value])=>/^q\d\d$/.test(key)&&validAnswers.includes(String(value))).sort(([a],[b])=>a.localeCompare(b));
+    const updateCounts=()=>{for(const form of root.querySelectorAll<HTMLFormElement>("[data-cr-feedback]")){const count=form.querySelector<HTMLElement>("[data-fr-count]");if(count)count.textContent=answers(form).length+"/10";}};
+    root.addEventListener("change",updateCounts,{signal});updateCounts();
+    for(const form of root.querySelectorAll<HTMLFormElement>("[data-cr-feedback]")){
+      form.addEventListener("submit",event=>event.preventDefault(),{signal});
+      const output=form.querySelector<HTMLOutputElement>("output");
+      form.querySelector("[data-cr-preview]")?.addEventListener("click",()=>{if(!output)return;const selected=answers(form);const labels:Record<string,string>={Yes:msg("Yes","Ja"),No:msg("No","Nein"),"Not sure":msg("Not sure","Nicht sicher")};output.textContent=selected.length?[msg("Preview only — not submitted or saved.","Nur Vorschau — nicht übermittelt oder gespeichert."),...selected.map(([key,value])=>key.toUpperCase()+": "+labels[String(value)])].join("\n"):msg("Select at least one statement.","Wählen Sie mindestens eine Aussage.");output.hidden=false;},{signal});
+      form.querySelector("[data-cr-clear]")?.addEventListener("click",()=>{form.reset();updateCounts();if(output){output.hidden=true;output.textContent="";}},{signal});
+    }
+    const ask=root.querySelector<HTMLDialogElement>("#cr-ask-dialog");
+    const askTrigger=document.querySelector<HTMLButtonElement>("[data-cr-ask-open]");
+    askTrigger?.addEventListener("click",()=>{if(ask&&!ask.open){ask.showModal();ask.querySelector<HTMLInputElement>("input")?.focus();}},{signal});
+    ask?.querySelector("[data-cr-ask-close]")?.addEventListener("click",()=>ask.close(),{signal});
+    ask?.addEventListener("close",()=>askTrigger?.focus({preventScroll:true}),{signal});
+    ask?.addEventListener("click",event=>{if(event.target!==ask)return;const bounds=ask.getBoundingClientRect();if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)ask.close();},{signal});
     const updateNav=()=>{const hash=location.hash||"#award";document.querySelectorAll<HTMLAnchorElement>("[data-fr-section]").forEach(a=>{if(a.hash===hash)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current");});};
     window.addEventListener("hashchange",updateNav,{signal});updateNav();
     const header=document.querySelector<HTMLElement>(".computer-hub-header");
@@ -174,7 +235,7 @@ const hub = link("computers/");
     const duplicates:Array<{el:HTMLElement;hidden:HTMLElement["hidden"];display:string}>=[];
     for(const el of document.querySelectorAll<HTMLElement>('nav,[data-language-switcher],[class*="sticky-language"],[class*="language-switch"],[class*="lang-switch"]')){if(el.closest("[data-fr-language]")||el.contains(root)||root.contains(el))continue;const controls=[...el.querySelectorAll("a,button")];if(controls.length===2&&controls.map(c=>c.textContent?.trim().toUpperCase()).sort().join(",")==="DE,EN"){duplicates.push({el,hidden:el.hidden,display:el.style.display});el.hidden=true;el.style.display="none";}}
     for(const a of document.querySelectorAll<HTMLAnchorElement>("[data-fr-language] a"))a.addEventListener("click",()=>{if(location.hash)a.hash=location.hash;},{signal});
-    cleanup=()=>{if(dialog?.open){dialog.close();reset();}observer?.disconnect();controller.abort();mobileLinks?.remove();header?.classList.remove("fr-review-header-ready");if(headerLinks&&navHome&&headerLinks.parentElement!==navHome)navHome.insertBefore(headerLinks,originalNext);for(const d of duplicates){d.el.hidden=d.hidden;d.el.style.display=d.display;}};
+    cleanup=()=>{if(ask?.open)ask.close();if(dialog?.open){dialog.close();reset();}observer?.disconnect();controller.abort();mobileLinks?.remove();header?.classList.remove("fr-review-header-ready");if(headerLinks&&navHome&&headerLinks.parentElement!==navHome)navHome.insertBefore(headerLinks,originalNext);for(const d of duplicates){d.el.hidden=d.hidden;d.el.style.display=d.display;}};
   }
   document.addEventListener("astro:before-swap",()=>cleanup());
   document.addEventListener("astro:page-load",bindComputerStudio);
@@ -453,4 +514,17 @@ const hub = link("computers/");
 .ch7-cycle-grid>div{padding:14px;border:1px solid currentColor;border-radius:9px;}
 .ch7-cycle-grid p{margin:6px 0 0;}
 @media(max-width:600px){.ch7-cycle-grid{grid-template-columns:1fr;}}
+</style>
+
+<style>
+.fr-language-rail .ch8-ask-rail{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:30px;min-height:110px;padding:5px 2px;border:1px solid #a7b9a7;border-radius:7px;background:linear-gradient(#fafbf2,#e6ebdf);color:#174b3a;cursor:pointer;}
+.fr-language-rail .ch8-ask-rail img{width:22px;height:29px;object-fit:contain;}
+.fr-language-rail .ch8-ask-rail span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;font-weight:800;white-space:nowrap;}
+.fr-language-rail .ch8-ask-rail:focus-visible{outline:2px solid #c69c4c;outline-offset:2px;}
+:global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-language-rail .ch8-ask-rail{background:linear-gradient(#374a40,#1c302a);color:#f4f3e7;border-color:#496158;}
+.ch8-ask-dialog{width:min(620px,94vw);}
+.ch8-ask-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;}
+.ch8-ask-row input{width:100%;min-width:0;border:1px solid var(--edge);border-radius:8px;background:var(--surface);color:var(--ink);padding:10px;font:inherit;}
+.fr-statement-feedback output{white-space:pre-line;}
+@media(max-width:420px){.ch8-ask-row{grid-template-columns:1fr;}.fr-language-rail .ch8-ask-rail{width:26px;}}
 </style>
