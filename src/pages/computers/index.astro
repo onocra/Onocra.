@@ -237,11 +237,27 @@ const routeGroups = [
     <!-- =========================================================
          ASK ONOCRA
     ========================================================== -->
+    <dialog id="computer-ask-dialog" class="computer-ask-dialog" aria-labelledby="computer-ask-title">
+      <div class="computer-ask-dialog-head"><h2 id="computer-ask-title">Ask ONOCRA</h2><button type="button" data-computer-ask-close aria-label="Close">×</button></div>
+      <p>Describe the problem, product or question. We’ll help you find the clearest route.</p>
+      <form action={searchPath} method="get" role="search" data-computer-ask-form>
+        <label for="computer-ask-query">Ask ONOCRA</label>
+        <div class="computer-ask-input-row"><input id="computer-ask-query" type="search" name="q" placeholder="Ask about your computer or laptop..." required maxlength="250"/><button type="submit">Search</button></div>
+      </form>
+      <p class="computer-ask-note">Search our published guidance. This is not a live AI chat.</p>
+      <div data-computer-ask-results aria-live="polite"></div>
+      <a data-computer-ask-site href={searchPath}>Search all ONOCRA guidance →</a>
+      <a href={dgPlatformPath}>Start ONOCRA Interactive Diagnostics &amp; Guidance →</a>
+    </dialog>
     <section class="ask-section" aria-labelledby="ask-heading">
+      <div class="computer-ask-intro">
+      <img class="computer-ask-mascot" src="/contact/contact-welcome.webp" alt="" loading="lazy" width="92" height="115" />
       <div class="ask-heading">
         <p class="eyebrow">START HERE</p>
         <h2 id="ask-heading">How can ONOCRA help you today?</h2>
         <p>Describe the problem, product or question. We’ll help you find the clearest route.</p>
+        <button class="computer-ask-open" type="button" data-computer-ask-open aria-haspopup="dialog" aria-controls="computer-ask-dialog">Ask ONOCRA</button>
+      </div>
       </div>
 
       <div class="ask-tools-row">
@@ -309,7 +325,7 @@ const routeGroups = [
               <li>Are you deciding whether to upgrade, repair or buy?</li>
             </ul>
 
-            <details class="device-dropdown">
+            <details class="device-dropdown" data-computer-popup>
               <summary><span class="service-label"><strong>EXPLORE</strong><small>Our Complimentary Services</small></span><span class="service-chevron" aria-hidden="true"></span></summary>
               <div class="device-menu">
                 {deviceServiceGroups.map((group) => (
@@ -318,6 +334,7 @@ const routeGroups = [
                     <nav>
                       {group.links.map((link) => <a href={link.href}>{link.title} <span>↗</span></a>)}
                       {group.title === "Fix" && <a href={dgPlatformPath}>Computer Quick Help · D&G Platform <span>↗</span></a>}
+                      {group.title === "Choose" && <a href="/computers/gallery/?device=computers">Computers Gallery <span>↗</span></a>}
                     </nav>
                   </details>
                 ))}
@@ -347,7 +364,7 @@ const routeGroups = [
               <li>Are you choosing a laptop for home, study, work or gaming?</li>
             </ul>
 
-            <details class="device-dropdown">
+            <details class="device-dropdown" data-computer-popup>
               <summary><span class="service-label"><strong>EXPLORE</strong><small>Our Complimentary Services</small></span><span class="service-chevron" aria-hidden="true"></span></summary>
               <div class="device-menu">
                 {deviceServiceGroups.map((group) => (
@@ -356,6 +373,7 @@ const routeGroups = [
                     <nav>
                       {group.links.map((link) => <a href={link.href}>{link.title} <span>↗</span></a>)}
                       {group.title === "Fix" && <a href={dgPlatformPath}>Laptop Quick Help · D&G Platform <span>↗</span></a>}
+                      {group.title === "Choose" && <a href="/computers/gallery/?device=laptops">Laptops Gallery <span>↗</span></a>}
                     </nav>
                   </details>
                 ))}
@@ -424,7 +442,7 @@ const routeGroups = [
 
               <div class="guide-questions">
                 {guideTopics.map((guide) => (
-                  <details class="guide-item">
+                  <details class="guide-item" data-computer-popup>
                     <summary><span>{guide.title}</span><span>+</span></summary>
                     <div class="guide-detail">
                       <p>{guide.description}</p>
@@ -465,15 +483,16 @@ const routeGroups = [
             />
           </div>
 
-          <div class="family-topics">
+          <details class="computer-section-popup" id="computer-parenting-details" data-computer-popup data-computer-expand><summary><span>Explore Digital Parenting</span><span aria-hidden="true">↗</span></summary><div class="family-topics">
             {familyTopics.map((topic) => (
-              <details class="guide-item">
+              <details class="guide-item" data-computer-popup>
                 <summary><span>{topic.title}</span><span>+</span></summary>
                 <div class="guide-detail"><p>{topic.description}</p><a href={searchHref(topic.title)}>Explore guidance →</a></div>
               </details>
             ))}
           </div>
 
+          </details>
           <div class="family-partner">
             <img src="/seed%20and%20sapling.png.onocra-optimized.webp" alt="Seed & Sapling" loading="lazy" />
             <span>In collaboration with <strong>Seed &amp; Sapling</strong></span>
@@ -498,7 +517,7 @@ const routeGroups = [
 
         <div class="latest-topic-list">
           {latestTopics.map((topic) => (
-            <details class="latest-topic">
+            <details class="latest-topic" data-computer-popup>
               <summary><span><small>{topic.label}</small>{topic.title}</span><span>⌄</span></summary>
               <div><p>{topic.description}</p><a href={searchHref(topic.title)}>Explore topic →</a></div>
             </details>
@@ -632,18 +651,18 @@ const routeGroups = [
           <p>Start with the device type, then narrow the choice by use, budget and practical priorities.</p>
 
           <div class="choice-grid">
-            <a class="choice-card" href={searchHref("best desktop computer for home work study")}>
+            <a class="choice-card" href="/computers/gallery/?device=computers">
               <span class="choice-image choice-image--desktop">
                 <svg viewBox="0 0 100 72"><rect x="14" y="10" width="72" height="43" rx="5"></rect><path d="M40 64h20M50 53v11"></path></svg>
               </span>
-              <span><strong>Computers</strong><small>Explore desktop, all-in-one and mini-PC choices for home, work and study.</small><b>Explore computers →</b></span>
+              <span><strong>Computers</strong><small>Explore desktop, all-in-one and mini-PC choices for home, work and study.</small><b>Computers Gallery →</b></span>
             </a>
 
-            <a class="choice-card" href={searchHref("best laptop for home work study")}>
+            <a class="choice-card" href="/computers/gallery/?device=laptops">
               <span class="choice-image choice-image--laptop">
                 <svg viewBox="0 0 100 72"><rect x="22" y="8" width="56" height="38" rx="5"></rect><path d="M10 55h80l-7 8H17l-7-8Z"></path></svg>
               </span>
-              <span><strong>Laptops</strong><small>Explore portable computers for study, home, business, creative work and travel.</small><b>Explore laptops →</b></span>
+              <span><strong>Laptops</strong><small>Explore portable computers for study, home, business, creative work and travel.</small><b>Laptops Gallery →</b></span>
             </a>
           </div>
 
@@ -707,7 +726,7 @@ const routeGroups = [
         </div>
       </div>
 
-      <div class="route-directories">
+      <details class="computer-section-popup" id="computer-routes-details" data-computer-popup data-computer-expand><summary><span>Explore ONOCRA Routes</span><span aria-hidden="true">↗</span></summary><div class="route-directories">
         {routeGroups.map((group) => (
           <details class="route-category">
             <summary><span><strong>{group.title}</strong><small>{group.description}</small></span><span>+</span></summary>
@@ -723,6 +742,7 @@ const routeGroups = [
         ))}
       </div>
 
+      </details>
       <p class="route-disclaimer">External links open in a new tab. Product ranges and support pages vary by country. ONOCRA is independent of these brands and platforms.</p>
     </section>
 
@@ -731,7 +751,7 @@ const routeGroups = [
     ========================================================== -->
     <section class="useful-section useful-v2" id="useful-now" aria-labelledby="useful-heading">
       <div class="useful-visual useful-mascot-column">
-        <img src="/phones/phonesusefulnow.png.onocra-optimized.webp" alt="Friendly ONOCRA pelican giving a thumbs-up" loading="lazy" />
+        <img src="/computers/useful-computers.webp" alt="ONOCRA Computers & Laptops: better computer guidance for every home" loading="lazy" />
       </div>
 
       <div class="useful-feedback-column">
@@ -806,7 +826,11 @@ const routeGroups = [
         </nav>
       </aside>
     </section>
-    <section class="mid-ad footer-ad" aria-label="Reserved advertisement space"><span>ADVERTISEMENT · RESERVED SPACE</span></section>
+    <section id="computers-advertising" class="mid-ad footer-ad" aria-label="Reserved advertisement space"><span>ADVERTISEMENT · RESERVED SPACE</span></section>
+    <dialog id="computer-detail-dialog" class="computer-detail-dialog" aria-labelledby="computer-detail-title">
+      <header class="computer-detail-head"><h2 id="computer-detail-title">ONOCRA</h2><button type="button" data-computer-detail-close aria-label="Close details">×</button></header>
+      <div data-computer-detail-body></div>
+    </dialog>
   </main>
 
   <Footer />
@@ -3221,6 +3245,24 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
 
 <script>
   const computersGerman: Record<string,string> = {
+    "Explore Digital Parenting": "Digitale Erziehung entdecken",
+    "Explore ONOCRA Routes": "ONOCRA-Routen entdecken",
+    "Computers Gallery →": "Computer-Galerie →",
+    "Laptops Gallery →": "Laptop-Galerie →",
+    "Computers Gallery": "Computer-Galerie",
+    "Laptops Gallery": "Laptop-Galerie",
+    "Galleries": "Galerien",
+    "Close details": "Details schließen",
+    "ONOCRA Computers & Laptops: better computer guidance for every home": "ONOCRA Computer & Laptops: bessere Computerberatung für jedes Zuhause",
+
+  "Advertising": "Werbung",
+  "ONOCRA Routes": "ONOCRA-Routen",
+  "Close": "Schließen",
+  "Search our published guidance. This is not a live AI chat.": "Durchsuchen Sie unsere veröffentlichten Ratgeber. Dies ist kein Live-KI-Chat.",
+  "Search all ONOCRA guidance →": "Alle ONOCRA-Ratgeber durchsuchen →",
+  "No matching quick answers. Try the full site search or Diagnostics & Guides.": "Keine passenden Kurzantworten. Nutzen Sie die vollständige Suche oder Diagnose & Ratgeber.",
+  "Related quick answers": "Passende Kurzantworten",
+
   "ONOCRA DEVICE HUB": "ONOCRA GERÄTE-HUB",
   "Computers & Laptops": "Computer & Laptops",
   "We focus on 6 trusted brands in": "Wir konzentrieren uns auf 6 bewährte Marken in",
@@ -3385,7 +3427,6 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
   "ONOCRA Routes for computer and laptop brands beyond ONOCRA's selected core brands": "ONOCRA-Wegweiser für weitere Computer- und Laptopmarken",
   "Visit official website ↗": "Offizielle Website besuchen ↗",
   "External links open in a new tab. Product ranges and support pages vary by country. ONOCRA is independent of these brands and platforms.": "Externe Links öffnen sich in einem neuen Tab. Angebote und Supportseiten unterscheiden sich nach Land. ONOCRA ist unabhängig von diesen Marken und Plattformen.",
-  "Friendly ONOCRA pelican giving a thumbs-up": "Freundlicher ONOCRA-Pelikan mit Daumen nach oben",
   "USEFUL NOW": "JETZT HILFREICH",
   "Did ONOCRA help you today?": "Hat ONOCRA Ihnen heute geholfen?",
   "Tell us how helpful you found ONOCRA. Your feedback helps us improve.": "Sagen Sie uns, wie hilfreich ONOCRA war. Ihr Feedback hilft uns, besser zu werden.",
@@ -3568,6 +3609,7 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
       main,
       document.querySelector<HTMLElement>(".computer-hub-header"),
       document.querySelector<HTMLElement>(".computer-sidebar"),
+      document.querySelector<HTMLElement>(".computers-sticky-language"),
       main.parentElement?.querySelector<HTMLElement>(":scope > footer") || null,
     ];
     for (const scope of roots) {
@@ -3638,3 +3680,216 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) #main-conte
   window.addEventListener("popstate",mountComputersLanguage);
   mountComputersLanguage();
 </script>
+<script>
+  function mountComputerAsk() {
+    const main = document.querySelector<HTMLElement>("#main-content.computer-hub");
+    const dialog = main?.querySelector<HTMLDialogElement>("#computer-ask-dialog");
+    if (!main || !dialog || dialog.dataset.bound) return;
+    dialog.dataset.bound = "true";
+    const input = dialog.querySelector<HTMLInputElement>("#computer-ask-query");
+    const form = dialog.querySelector<HTMLFormElement>("[data-computer-ask-form]");
+    const results = dialog.querySelector<HTMLElement>("[data-computer-ask-results]");
+    const site = dialog.querySelector<HTMLAnchorElement>("[data-computer-ask-site]");
+    if (!input || !form || !results || !site) return;
+    const searchBase = new URL(site.href, location.origin);
+    let trigger: HTMLElement | null = null;
+    document.querySelectorAll<HTMLButtonElement>("[data-computer-ask-open]").forEach(button => {
+      button.addEventListener("click", () => { trigger = button; if (!dialog.open) dialog.showModal(); input.focus(); });
+    });
+    dialog.querySelector("[data-computer-ask-close]")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => trigger?.focus());
+    dialog.addEventListener("click", (e) => { if (e.target === dialog) { const r = dialog.getBoundingClientRect(); if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close(); } });
+    const searchUrl = () => {
+      const next = new URL(searchBase);
+      const lang = main.dataset.computersLang || "en";
+      next.pathname = lang === "de" ? "/de/search/" : "/search/";
+      if (input.value.trim()) next.searchParams.set("q", input.value.trim());
+      site.href = next.href;
+    };
+    input.addEventListener("input", searchUrl);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault(); searchUrl();
+      const tokens = Array.from(new Set(input.value.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [])).filter(t=>!["the","and","how","why","what","with","does","can","my","und","wie","warum","was","ist","mein","meine","der","die","das"].includes(t));
+      const answers = Array.from(main.querySelectorAll<HTMLDetailsElement>(".quick-question")).map(q=>{
+        const title = q.querySelector("summary")?.textContent?.replace(/\s*\+\s*$/, "").trim() || "";
+        const body = q.querySelector(".quick-answer")?.textContent?.trim() || "";
+        const score = tokens.reduce((n,t)=>n+(title.toLocaleLowerCase().includes(t)?3:0)+(body.toLocaleLowerCase().includes(t)?1:0),0);
+        return {title,body,score};
+      }).filter(x=>x.score>0 && x.body).sort((a,b)=>b.score-a.score).slice(0,3);
+      results.replaceChildren();
+      const label=document.createElement("strong"); label.textContent=answers.length?"Related quick answers":"No matching quick answers. Try the full site search or Diagnostics & Guides."; results.append(label);
+      for(const answer of answers){ const card=document.createElement("article");const title=document.createElement("h3");title.textContent=answer.title;const body=document.createElement("p");body.textContent=answer.body;card.append(title,body);results.append(card); }
+      document.dispatchEvent(new Event("onocra:computers-content-updated"));
+    });
+  }
+  document.addEventListener("astro:page-load", mountComputerAsk);
+  mountComputerAsk();
+</script>
+
+<style is:inline id="onocra-computers-standard-canvas">
+html:root:has(#main-content.computer-hub.computer-phones-parity) {--chs-canvas:#fffdf5;--chs-sheet:#f2eee2;--chs-edge:#c9c5b2;--chs-ink:#062c22;--chs-muted:#4e6259;--chs-heading:#184b3a;--chs-gold:#79591c;--chs-accent:#d9540f;--chs-rise:linear-gradient(180deg,#fffdf6,#f3eee1 47%,#e8e0cc);--chs-cta:linear-gradient(180deg,#218a8c,#0d5c63 48%,#063d41);--chs-shadow:inset 0 1px 1px #fffc,0 1px 0 #b0a58b,0 2px 4px #062c2214;}
+html:root:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.computer-hub.computer-phones-parity) {--chs-canvas:#1c302a;--chs-sheet:#253a32;--chs-edge:#526b60;--chs-ink:#f4f3e7;--chs-muted:#d6e1d9;--chs-heading:#f2d28a;--chs-gold:#e1be76;--chs-accent:#d99a51;--chs-rise:linear-gradient(180deg,#374a40,#263b34 50%,#1c302a);--chs-shadow:inset 0 1px 1px #a4b8a740,0 1px 0 #111c18,0 2px 4px #0005;}
+
+html:root:has(#main-content.computer-hub.computer-phones-parity) body , html:root:has(#main-content.computer-hub.computer-phones-parity) body :is(.onocra-site-shell,.onocra-site-content,.computer-hub-header,.computer-sidebar,.computer-sidebar .onocra-sidebar-inner,footer.onocra-brand-footer) {background:var(--chs-canvas)!important;background-image:none!important;border-color:var(--chs-edge)!important;color:var(--chs-ink)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity {background:var(--chs-canvas)!important;color:var(--chs-ink)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity :is(.computer-hero,.ask-section,.device-section,.popular-section,.guides-panel,.family-panel,.editorial-latest,.reviews-section,.choose-section,.route-section,.useful-section){background:var(--chs-sheet)!important;background-image:none!important;border:1px solid var(--chs-edge)!important;border-radius:12px!important;box-shadow:0 2px 5px #062c221d!important;color:var(--chs-ink)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity :is(.hero-tagline,.hero-guide-card,.device-card,.device-menu,.device-service-group,.quick-layout,.quick-content,.featured-article,.compare-copy,.evaluation,.sources,.choose-categories,.retailers,.retailer-row,.route-category,.route-brand,.video-browser,.useful-feedback-column,.useful-loop-column){background:var(--chs-canvas)!important;background-image:none!important;border-color:var(--chs-edge)!important;color:var(--chs-ink)!important;box-shadow:none!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity :is(h1,h2,h3,h4){font-family:Georgia,"Times New Roman",serif!important;color:var(--chs-heading)!important;line-height:1.16!important;text-shadow:none!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity :is(.eyebrow,.regional-focus,.hero-tagline-kicker,.computer-method-heading,.computer-method-verdict,.loop-follow-label){color:var(--chs-gold)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity :is(.device-description,.device-questions,.hero-note,.hero-tagline-sub,.quick-answer,.choice-caption,.route-disclaimer,.useful-intro,.loop-description){color:var(--chs-muted)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity :is(.device-dropdown>summary,.device-service-group>summary,.quick-tab,.quick-question,.guide-item,.latest-topic,.route-category>summary,.route-brand>summary,.useful-question,.video-browser>summary,.try-chip,.journey-card,.choice-card,.retailer-links>a){background:var(--chs-rise)!important;border-color:var(--chs-edge)!important;color:var(--chs-ink)!important;box-shadow:var(--chs-shadow)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity :is(.quick-tab.is-active,.quick-tab[aria-pressed="true"],.search-button,#computers-feedback-submit,.loop-subscribe button,.computer-ask-open,.computer-ask-dialog button[type="submit"]){background:linear-gradient(180deg,#316c51,#184b3a)!important;color:#fffdf6!important;border:1px solid #32654f!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-hero{align-items:center!important;gap:clamp(12px,2vw,28px)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-hero .hero-art{align-self:center!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;background:var(--chs-sheet)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-hero .hero-art>img{position:static!important;inset:auto!important;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;transform:none!important;filter:none!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .hero-tagline{padding:clamp(14px,1.5vw,24px)!important;margin-top:14px!important;border:1px solid var(--chs-edge)!important;border-radius:12px!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .hero-tagline .hero-tagline-main{font:700 clamp(20px,1.65vw,26px)/1.2 Georgia,serif!important;color:var(--chs-heading)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-method-avenues{display:grid!important;grid-template-columns:1fr!important;gap:6px!important;padding:0!important;list-style:none!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-method-avenues li{padding:8px 10px!important;border:1px solid var(--chs-edge)!important;border-left:3px solid #77977e!important;border-radius:8px!important;background:var(--chs-sheet)!important;color:var(--chs-ink)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-method-verdict{font:italic 700 clamp(19px,1.7vw,26px)/1.25 Georgia,serif!important;text-align:center;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-method-motto{text-align:center;color:var(--chs-muted)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .brand-logo-chip{background:#fffdf5!important;border-color:#c9c5b2!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .brand-logo-chip>span{color:#062c22!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity :is(.brand-logo-chip img,.retailer-links img){object-fit:contain!important;filter:none!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .mid-ad{background:var(--chs-canvas)!important;border-color:var(--chs-edge)!important;color:var(--chs-gold)!important;border-radius:12px!important;box-shadow:none!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .mid-ad span{color:var(--chs-gold)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-sidebar .ph-flat-sidebar>a, html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-hub-header :is(.ph-journey-button,.ph-header-home){background:var(--chs-rise)!important;border:1px solid var(--chs-edge)!important;color:var(--chs-ink)!important;box-shadow:var(--chs-shadow)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-sidebar .ph-flat-sidebar>a{min-height:34px!important;padding:5px 7px!important;gap:6px!important;border-radius:8px!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-sidebar .ph-flat-sidebar>a:hover{border-color:#77977e!important;color:var(--chs-gold)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language{background:var(--chs-canvas)!important;border-color:var(--chs-edge)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language .computer-ask-rail{display:flex;flex-direction:column;align-items:center;gap:3px;width:24px;padding:5px 1px;border:1px solid var(--chs-edge);border-radius:6px;background:var(--chs-rise);color:var(--chs-ink);cursor:pointer;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-ask-rail img{width:20px;height:26px;object-fit:contain;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-ask-rail span{writing-mode:vertical-rl;transform:rotate(180deg);font:700 9px/1.2 var(--font-manrope),Arial,sans-serif;white-space:nowrap;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-intro{display:flex;align-items:center;gap:16px;padding:12px;border:1px solid var(--chs-edge);border-radius:12px;background:var(--chs-canvas);margin-bottom:12px;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-mascot{width:clamp(58px,8vw,92px);height:auto;object-fit:contain;flex:none;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-open{padding:8px 14px;border-radius:8px;margin-top:10px;cursor:pointer;font-weight:700;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-dialog{position:fixed;inset:0;margin:auto;width:min(92vw,590px);max-height:85dvh;overflow:auto;padding:clamp(14px,3vw,24px);border:1px solid var(--chs-edge);border-radius:16px;background:var(--chs-canvas)!important;color:var(--chs-ink)!important;box-shadow:0 18px 60px #0005;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-dialog::backdrop{background:#081c17a8;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-dialog-head button{width:36px;height:36px;border:1px solid var(--chs-edge);border-radius:8px;background:var(--chs-rise);color:var(--chs-ink);cursor:pointer;font-size:24px;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-dialog form{display:grid;gap:6px;margin:16px 0;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-input-row{display:flex;gap:6px;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-input-row input{min-width:0;flex:1;background:var(--chs-sheet)!important;color:var(--chs-ink)!important;border:1px solid var(--chs-edge);padding:10px;border-radius:8px;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-input-row button{padding:8px 12px;border-radius:8px;cursor:pointer;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-dialog a{display:block;margin-top:12px;text-decoration:underline;color:var(--chs-heading)!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-dialog article{border:1px solid var(--chs-edge);border-radius:8px;padding:10px;margin-top:8px;background:var(--chs-sheet);}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-note{font-size:12px;color:var(--chs-muted)!important;}
+@media(max-width:600px){html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-intro{gap:10px;}html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .computer-ask-dialog{width:92vw;}}
+
+</style>
+
+<script is:inline>
+(() => {
+  function mountComputerDetailDialogs() {
+    const main = document.querySelector('#main-content.computer-hub');
+    const dialog = main?.querySelector('#computer-detail-dialog');
+    if (!main || !dialog || dialog.dataset.bound || typeof dialog.showModal !== 'function') return;
+    dialog.dataset.bound = 'true';
+    const body = dialog.querySelector('[data-computer-detail-body]');
+    const title = dialog.querySelector('#computer-detail-title');
+    const close = dialog.querySelector('[data-computer-detail-close]');
+    let active = null;
+    let focusBack = null;
+    let moved = [];
+    let expanded = [];
+    function restore() {
+      if (!active) return;
+      for (const item of expanded) item.el.open = item.was;
+      for (const node of moved) active.append(node);
+      moved = []; expanded = []; active = null;
+      if (focusBack?.isConnected) focusBack.focus({preventScroll:true});
+      focusBack = null;
+    }
+    function openDetails(details, trigger) {
+      if (!details || dialog.open) return;
+      const summary = details.querySelector(':scope > summary');
+      if (!summary) return;
+      active = details; focusBack = trigger || summary;
+      const heading = details.closest('.device-card')?.querySelector('h3')?.textContent?.trim();
+      const text = summary.querySelector('span')?.textContent?.trim() || summary.textContent.trim();
+      title.textContent = heading ? heading + ' · ' + text : text;
+      details.open = false;
+      moved = Array.from(details.children).filter(el => el !== summary);
+      moved.forEach(node => body.append(node));
+      if (details.hasAttribute('data-computer-expand')) {
+        body.querySelectorAll('details').forEach(el => { expanded.push({el,was:el.open}); el.open = true; });
+      }
+      dialog.showModal(); close.focus();
+    }
+    main.querySelectorAll('details[data-computer-popup] > summary').forEach(summary => {
+      summary.setAttribute('aria-haspopup','dialog');
+      summary.setAttribute('aria-controls','computer-detail-dialog');
+    });
+    // Event delegation covers the header/sidebar, device cards and details.
+    const destinations = {'#family-heading':'computer-parenting-details','#family-computing':'computer-parenting-details','#onocra-route':'computer-routes-details','#routes-heading':'computer-routes-details'};
+    document.addEventListener('click', event => {
+      if (!main.isConnected || event.defaultPrevented || !(event.target instanceof Element) || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const summary = event.target.closest('summary');
+      const details = summary?.parentElement;
+      if (details?.matches('details[data-computer-popup]') && main.contains(details) && !dialog.open) {
+        event.preventDefault(); openDetails(details,summary); return;
+      }
+      const a = event.target.closest('a[href]');
+      if (!a || a.target === '_blank') return;
+      const url = new URL(a.href,location.href);
+      if (url.origin !== location.origin || url.pathname.replace(/\/$/,'') !== location.pathname.replace(/\/$/,'')) { if(dialog.open && dialog.contains(a)) dialog.close(); return; }
+      const id = destinations[url.hash];
+      if (dialog.open && dialog.contains(a)) { dialog.close(); restore(); }
+      if (id) { event.preventDefault(); openDetails(main.querySelector('#'+id),a); }
+    });
+    close.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close',()=>{ if(!dialog.open) restore(); });
+    dialog.addEventListener('click',event=>{ if(event.target!==dialog) return; const r=dialog.getBoundingClientRect(); if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) dialog.close(); });
+  }
+  document.addEventListener('astro:page-load',mountComputerDetailDialogs);
+  mountComputerDetailDialogs();
+})();
+</script>
+<style is:global>
+/* CH4: dialogs and retailer logo sizing, scoped to this hub. */
+#main-content.computer-hub .computer-section-popup {margin-top:12px;}
+#main-content.computer-hub .computer-section-popup > summary {display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:10px 14px;border:1px solid var(--chs-edge);border-radius:9px;background:var(--chs-rise);color:var(--chs-ink);font-weight:800;box-shadow:var(--chs-shadow);}
+#main-content.computer-hub .computer-section-popup > summary::-webkit-details-marker {display:none;}
+#main-content.computer-hub .computer-section-popup > summary:is(:hover,:focus-visible){border-color:#759981;}
+#main-content.computer-hub .computer-detail-dialog {position:fixed;inset:0;margin:auto;width:min(92vw,760px);max-height:85dvh;overflow:auto;padding:clamp(16px,3vw,28px);border:1px solid var(--chs-edge);border-radius:16px;background:var(--chs-canvas);color:var(--chs-ink);box-shadow:0 18px 60px #0006;}
+#main-content.computer-hub .computer-detail-dialog::backdrop {background:#081c17a8;}
+#main-content.computer-hub .computer-detail-head {display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--chs-edge);padding-bottom:12px;margin-bottom:14px;}
+#main-content.computer-hub .computer-detail-head h2 {margin:0;font:700 clamp(20px,3vw,28px)/1.2 Georgia,serif;color:var(--chs-heading);}
+#main-content.computer-hub .computer-detail-head button {flex:none;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;border:1px solid var(--chs-edge);border-radius:8px;background:var(--chs-rise);color:var(--chs-ink);font-size:26px;}
+#main-content.computer-hub .computer-detail-dialog [data-computer-detail-body] {font-size:14px;line-height:1.5;}
+#main-content.computer-hub .computer-detail-dialog :is(.device-menu,.family-topics,.route-directories) {display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;gap:12px!important;width:100%!important;}
+#main-content.computer-hub .computer-detail-dialog :is(.guide-detail,.device-menu,.route-brand-list,.route-brand>div){padding:10px!important;}
+#main-content.computer-hub .computer-detail-dialog :is(p,small,a,summary,strong){font-size:14px!important;line-height:1.45!important;}
+#main-content.computer-hub .computer-detail-dialog a {color:var(--chs-heading)!important;text-decoration:underline;text-underline-offset:3px;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .choose-section .retailer-links > a > img {width:96px!important;height:70px!important;max-width:100%!important;object-fit:contain!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body #main-content.computer-hub.computer-phones-parity .choose-section .retailer-links > a {min-height:145px!important;}
+</style>
+
+<style is:global>
+/* CH4 — same green/ivory raised navigation family as Phones. */
+@media(min-width:900px){
+  html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-hub-header[data-computers-master="true"] .hb-nav-row{gap:7px!important;}
+  html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-hub-header[data-computers-master="true"] .ph-journey-button{min-width:82px;height:31px;padding:0 10px 0 12px;border-radius:9px;border:1px solid #b7c9ba!important;background:linear-gradient(180deg,#fffdf6 0%,#e5ebdd 100%)!important;color:#245542!important;box-shadow:0 3px 0 #c8b98e,0 7px 12px -8px #183f31aa,inset 0 1px 0 #fff!important;font:800 10.5px/1 var(--font-manrope),Arial,sans-serif;}
+  html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-hub-header[data-computers-master="true"] .ph-journey-button:is(:hover,:focus-visible){transform:translateY(-1px);border-color:#7fa78d!important;color:#bd581d!important;}
+}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-sidebar .ph-flat-sidebar{gap:5px!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-sidebar .ph-flat-sidebar > a,
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computer-sidebar .computer-gallery-menu > summary{display:flex;align-items:center;gap:7px;min-height:34px!important;padding:6px 8px!important;border-radius:8px!important;background:linear-gradient(180deg,#fffdf6,#e5ebdd)!important;border:1px solid #b7c9ba!important;color:#31594a!important;box-shadow:0 2px 0 #c8b98e,0 5px 10px -8px #183f31aa!important;font-size:11.5px;font-weight:700;line-height:1.22;cursor:pointer;}
+.computer-gallery-menu>summary{list-style:none;}
+.computer-gallery-menu>summary::-webkit-details-marker{display:none;}
+.computer-gallery-menu>div{display:grid;gap:4px;padding:5px;}
+.computer-gallery-menu>div>a{display:block;padding:7px 8px;border-radius:6px;font-size:11px;color:var(--on-forest-strong);background:var(--on-surface-2);}
+.computer-gallery-menu>div>a:is(:hover,:focus-visible){color:var(--on-accent-text);}
+html:root:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.computer-hub.computer-phones-parity) body .computer-hub-header[data-computers-master="true"] .ph-journey-button,
+html:root:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.computer-hub.computer-phones-parity) body .computer-sidebar .ph-flat-sidebar>a,
+html:root:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]):has(#main-content.computer-hub.computer-phones-parity) body .computer-sidebar .computer-gallery-menu>summary{background:linear-gradient(180deg,#30483f,#263b34)!important;border-color:#60766b!important;color:#edf4ec!important;box-shadow:0 2px 0 #6e6347,0 7px 12px -8px #000!important;}
+/* Pelican remains in the EN/DE column; enlarges leftward, not off-screen. */
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language{overflow:visible!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language .computer-ask-rail{position:relative;align-self:flex-end;display:flex;justify-content:center;flex-direction:column;align-items:center;width:24px!important;height:44px;padding:3px 1px;gap:4px;overflow:hidden;transform-origin:right center;transition:width .16s,height .16s;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language .computer-ask-rail img{width:22px!important;height:34px!important;object-fit:cover!important;object-position:22% 42%;border-radius:4px;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language .computer-ask-rail span{display:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;white-space:nowrap;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language .computer-ask-rail:is(:hover,:focus-visible){width:48px!important;height:142px!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language .computer-ask-rail:is(:hover,:focus-visible) img{width:40px!important;height:44px!important;}
+html:root:has(#main-content.computer-hub.computer-phones-parity) body .computers-sticky-language .computer-ask-rail:is(:hover,:focus-visible) span{display:block;}
+@media(prefers-reduced-motion:reduce){.computers-sticky-language .computer-ask-rail{transition:none!important;}}
+</style>
