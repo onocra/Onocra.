@@ -1,6 +1,12 @@
 name: TG-V2B-09 tablet preview validation
 on:
   workflow_dispatch:
+    inputs:
+      preview_branch:
+        description: "Existing branch containing all four tablet preview files"
+        required: true
+        type: string
+        default: "onocra/tablets-tg-v2b-09-preview"
 permissions:
   contents: read
 jobs:
@@ -12,6 +18,43 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Recover tablet preview sources into runner only
+        shell: bash
+        env:
+          PREVIEW_BRANCH: ${{ inputs.preview_branch }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tablet-preview09-report"
+          report="$RUNNER_TEMP/tablet-preview09-report/recovery.log"
+          {
+            echo "Baseline commit: $(git rev-parse HEAD)"
+            git check-ref-format "refs/heads/$PREVIEW_BRANCH"
+            echo "Preview source branch: $PREVIEW_BRANCH"
+            git fetch --no-tags --depth=1 origin "refs/heads/$PREVIEW_BRANCH"
+            source_commit=$(git rev-parse FETCH_HEAD)
+            echo "Preview source commit: $source_commit"
+            files=(src/data/tablets/preview-feed.json src/pages/tablets/gallery/preview/index.astro src/pages/tablets/compare-preview/index.astro src/components/Tablets/TabletsGalleryPreview09.astro)
+            missing=0
+            for file in "${files[@]}"; do
+              if [[ $(git cat-file -t "$source_commit:$file" 2>/dev/null || true) == blob ]]; then
+                echo "FOUND $file"
+              else
+                echo "MISSING FROM PREVIEW BRANCH $file"
+                missing=1
+              fi
+            done
+            if [[ "$missing" != 0 ]]; then
+              echo "Preview source branch is incomplete; no source files copied."
+              exit 1
+            fi
+            for file in "${files[@]}"; do
+              mkdir -p "$(dirname "$file")"
+              git show "$source_commit:$file" > "$file"
+              echo "RECOVERED $file"
+              sha256sum "$file"
+            done
+            echo "Recovery is runner-local only; no Git commit, push or deployment."
+          } 2>&1 | tee "$report"
       - name: Prepare embedded validators and check source files
         shell: bash
         run: |
