@@ -16,6 +16,7 @@ const isGermanHub = Astro.url.searchParams.get("lang") === "de" || (hubPathname 
 const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentLocale ?? config.site.lang);
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
 const homeURL = url("");
+const reviewURL = isGermanHub || locale === "de" ? "/de/computers/flagship-reviews/" : "/computers/flagship-reviews/";
 const searchURL = url("search");
 const hubSectionLink = (path: string) => {
   if (!isComputersHub || !path.startsWith("/computers/#")) return path;
@@ -56,7 +57,7 @@ const journeyGroups = [
       { label: "Reviews & Comparisons", path: "/computers/#reviews" },
       { label: "Compare Computers", path: "/computers/reviews/?device=computers" },
       { label: "Compare Laptops", path: "/computers/reviews/?device=laptops" },
-      { label: "Computers & Laptops Reviews", path: "/computers/#computer-award-details" },
+      { label: "Computers & Laptops Reviews", path: reviewURL },
       { label: "Our Methodology", path: "/computers/#computer-methodology-details" },
     ],
   },
@@ -80,7 +81,7 @@ const hubSidebarLinks = [
   { icon: "＋", label: "Diagnostics & Guides", path: "/computers/#guides-heading" },
   { icon: "◷", label: "Latest from ONOCRA", path: "/computers/#latest-heading" },
   { icon: "♧", label: "Digital Parenting", path: "/computers/#family-heading" },
-  { icon: "★", label: "Reviews", path: "/computers/#computer-award-details" },
+  { icon: "★", label: "Reviews", path: reviewURL },
   { icon: "▦", label: "Galleries", path: "/computers/gallery/" },
   { icon: "↝", label: "ONOCRA Routes", path: "/computers/#onocra-route" },
   { icon: "◌", label: "Stay in the Loop", path: "/computers/#computers-loop-heading" },
@@ -292,7 +293,7 @@ const sidebarLinks = [
             <strong>{group.title}</strong>
             <small>{group.summary}</small>
             <div class="ph-journey-links">
-              {group.links.map((item) => <a href={hubSectionLink(item.path)}>{item.label}<span aria-hidden="true">→</span></a>)}
+              {group.links.map((item) => <a href={hubSectionLink(item.path)} data-astro-reload={item.path===reviewURL ? true : undefined}>{item.label}<span aria-hidden="true">→</span></a>)}
             </div>
           </div>
         </details>
@@ -306,12 +307,12 @@ const sidebarLinks = [
       <div class="ph-mobile-group">
         <strong>{group.label}</strong>
         <span>{group.title}</span>
-        {group.links.map((item) => <a href={hubSectionLink(item.path)}>{item.label}</a>)}
+        {group.links.map((item) => <a href={hubSectionLink(item.path)} data-astro-reload={item.path===reviewURL ? true : undefined}>{item.label}</a>)}
       </div>
     ))}
     {isComputersHub && <div class="ph-mobile-group computer-mobile-sections">
       <strong>Explore Your Devices</strong>
-      {hubSidebarLinks.slice(1).map(item => item.label === "Galleries" ? <details class="computer-gallery-menu"><summary>Galleries</summary><a href="/computers/gallery/?device=computers">Computers Gallery</a><a href="/computers/gallery/?device=laptops">Laptops Gallery</a></details> : <a href={hubSectionLink(item.path)}>{item.label}</a>)}
+      {hubSidebarLinks.slice(1).map(item => item.label === "Galleries" ? <details class="computer-gallery-menu"><summary>Galleries</summary><a href="/computers/gallery/?device=computers">Computers Gallery</a><a href="/computers/gallery/?device=laptops">Laptops Gallery</a></details> : <a href={hubSectionLink(item.path)} data-astro-reload={item.path===reviewURL ? true : undefined}>{item.label}</a>)}
     </div>}
   </nav>
 </header>
@@ -339,7 +340,7 @@ const sidebarLinks = [
   <div class="onocra-sidebar-inner">
     <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label="Computers and Laptops section navigation">
       {(isComputersHub ? hubSidebarLinks : sidebarLinks).map((item) => (
-        isComputersHub && item.label === "Galleries" ? <details class="computer-gallery-menu"><summary><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>Galleries</span><span aria-hidden="true">⌄</span></summary><div><a href="/computers/gallery/?device=computers">Computers Gallery</a><a href="/computers/gallery/?device=laptops">Laptops Gallery</a></div></details> : <a href={hubSectionLink(item.path)} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span></a>
+        isComputersHub && item.label === "Galleries" ? <details class="computer-gallery-menu"><summary><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>Galleries</span><span aria-hidden="true">⌄</span></summary><div><a href="/computers/gallery/?device=computers">Computers Gallery</a><a href="/computers/gallery/?device=laptops">Laptops Gallery</a></div></details> : <a href={hubSectionLink(item.path)} data-ph-side-link data-astro-reload={item.path===reviewURL ? true : undefined}><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span></a>
       ))}
     </nav>
   </div>
@@ -352,6 +353,7 @@ const sidebarLinks = [
     <a href="/computers/?lang=en" data-astro-reload data-computers-language="en" lang="en" title="English" data-language-name="English" aria-label="Switch to English" aria-current={!isGermanHub ? "page" : undefined}>EN</a>
     <a href="/computers/?lang=de" data-astro-reload data-computers-language="de" lang="de" title="Deutsch" data-language-name="Deutsch (German)" aria-label="Zu Deutsch wechseln" aria-current={isGermanHub ? "page" : undefined}>DE</a>
     <button class="computer-ask-rail" type="button" data-computer-ask-open aria-haspopup="dialog" aria-controls="computer-ask-dialog" aria-label="Ask ONOCRA" title="Ask ONOCRA"><img src="/contact/contact-welcome.webp" width="22" height="29" alt=""/><span>Ask ONOCRA</span></button>
+    <a class="computer-review-rail" href={reviewURL} data-astro-reload title="Reviews" aria-label="Reviews"><span aria-hidden="true">★</span><span>Reviews</span></a>
   </nav>
 )}
 
@@ -2101,4 +2103,12 @@ html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .computer-h
 .computer-hub-header :is(.computer-v6-breadcrumb,.computer-v6-mobile-crumb) a{color:inherit!important;background:none!important;border:0!important;box-shadow:none!important;text-decoration:underline;text-underline-offset:3px;padding:0!important;}
 html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .computer-hub-header .computer-v6-breadcrumb{color:#efd080!important;}
 @media(max-width:899px){.computer-hub-header .computer-v6-breadcrumb{display:none!important;}.computer-hub-header .computer-v6-mobile-crumb{pointer-events:auto!important;}}
+</style>
+
+<style is:global>
+/* CH7: vertical review shortcut next to Ask ONOCRA. */
+.computers-sticky-language a.computer-review-rail{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:24px!important;height:auto!important;min-height:68px;padding:6px 1px;box-sizing:border-box;background:linear-gradient(155deg,#f7f1db,#e9dbb3);border:1px solid #bda164;color:#264b3d;font-size:11px!important;text-decoration:none;}
+.computers-sticky-language a.computer-review-rail span:last-child{writing-mode:vertical-rl;transform:rotate(180deg);font:800 10px/1.2 var(--font-manrope),Arial,sans-serif;white-space:nowrap;}
+.computers-sticky-language a.computer-review-rail::after{display:none;}
+html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"]) .computers-sticky-language a.computer-review-rail{background:linear-gradient(145deg,#354a40,#23372f);border-color:#a18b55;color:#efd080;}
 </style>
