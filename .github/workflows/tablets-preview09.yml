@@ -1,0 +1,50 @@
+name: TG-V2B-09 tablet preview validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate staging feed
+        run: node scripts/validate-tablets-preview09.mjs
+      - name: Install and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f pnpm-lock.yaml ]]; then
+            corepack enable
+            pnpm install --frozen-lockfile
+            pnpm run build
+          elif [[ -f yarn.lock ]]; then
+            corepack enable
+            yarn install --immutable
+            yarn build
+          else
+            npm ci
+            npm run build
+          fi
+      - name: Install independent browser test harness
+        shell: bash
+        run: |
+          mkdir -p /tmp/tablet-browser
+          npm install --prefix /tmp/tablet-browser --no-save playwright
+          /tmp/tablet-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Test built preview pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --directory dist > /tmp/tablets-preview-server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/tablets/gallery/preview/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/tablets/gallery/preview/ >/dev/null
+          NODE_PATH=/tmp/tablet-browser/node_modules node scripts/test-tablets-preview09.cjs
