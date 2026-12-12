@@ -17,6 +17,10 @@ const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname) ? "de" : (Astro.currentL
 const url = (path: string) => getRelativeLocaleUrl(locale, path);
 const homeURL = url("");
 const searchURL = url("search");
+const hubSectionLink = (path: string) => {
+  if (!isComputersHub || !path.startsWith("/computers/#")) return path;
+  return path.slice(path.indexOf("#"));
+};
 
 const journeyGroups = [
   {
@@ -68,6 +72,18 @@ const journeyGroups = [
   },
 ];
 
+const hubSidebarLinks = [
+  { icon: "⌂", label: "Home", path: homeURL },
+  { icon: "◎", label: "Explore Your Devices", path: "/computers/#device-heading" },
+  { icon: "＋", label: "Diagnostics & Guides", path: "/computers/#guides-heading" },
+  { icon: "◷", label: "Latest from ONOCRA", path: "/computers/#latest-heading" },
+  { icon: "♧", label: "Digital Parenting", path: "/computers/#family-heading" },
+  { icon: "★", label: "Reviews & Comparisons", path: "/computers/#reviews" },
+  { icon: "▦", label: "Choose with Confidence", path: "/computers/#choose" },
+  { icon: "↝", label: "ONOCRA Routes", path: "/computers/#onocra-route" },
+  { icon: "◌", label: "Stay in the Loop", path: "/computers/#computers-loop-heading" },
+  { icon: "◇", label: "Advertising", path: "/computers/#computers-advertising" },
+];
 const sidebarLinks = [
   { icon: "⌂", label: "Home", path: homeURL },
   { icon: "◎", label: "Computers & Laptops Hub", path: "/computers/" },
@@ -274,7 +290,7 @@ const sidebarLinks = [
             <strong>{group.title}</strong>
             <small>{group.summary}</small>
             <div class="ph-journey-links">
-              {group.links.map((item) => <a href={item.path}>{item.label}<span aria-hidden="true">→</span></a>)}
+              {group.links.map((item) => <a href={hubSectionLink(item.path)}>{item.label}<span aria-hidden="true">→</span></a>)}
             </div>
           </div>
         </details>
@@ -287,9 +303,13 @@ const sidebarLinks = [
       <div class="ph-mobile-group">
         <strong>{group.label}</strong>
         <span>{group.title}</span>
-        {group.links.map((item) => <a href={item.path}>{item.label}</a>)}
+        {group.links.map((item) => <a href={hubSectionLink(item.path)}>{item.label}</a>)}
       </div>
     ))}
+    {isComputersHub && <div class="ph-mobile-group computer-mobile-sections">
+      <strong>Explore Your Devices</strong>
+      {hubSidebarLinks.slice(1).map(item => <a href={hubSectionLink(item.path)}>{item.label}</a>)}
+    </div>}
   </nav>
 </header>
 
@@ -315,8 +335,8 @@ const sidebarLinks = [
   </svg>
   <div class="onocra-sidebar-inner">
     <nav class="onocra-sidebar-nav ph-flat-sidebar" aria-label="Computers and Laptops section navigation">
-      {sidebarLinks.map((item) => (
-        <a href={item.path} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span></a>
+      {(isComputersHub ? hubSidebarLinks : sidebarLinks).map((item) => (
+        <a href={hubSectionLink(item.path)} data-ph-side-link><span class="ph-side-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span></a>
       ))}
     </nav>
   </div>
@@ -328,6 +348,7 @@ const sidebarLinks = [
   <nav class="computers-sticky-language" aria-label={isGermanHub ? "Sprache auswählen" : "Select language"}>
     <a href="/computers/?lang=en" data-astro-reload data-computers-language="en" lang="en" title="English" data-language-name="English" aria-label="Switch to English" aria-current={!isGermanHub ? "page" : undefined}>EN</a>
     <a href="/computers/?lang=de" data-astro-reload data-computers-language="de" lang="de" title="Deutsch" data-language-name="Deutsch (German)" aria-label="Zu Deutsch wechseln" aria-current={isGermanHub ? "page" : undefined}>DE</a>
+    <button class="computer-ask-rail" type="button" data-computer-ask-open aria-haspopup="dialog" aria-controls="computer-ask-dialog" aria-label="Ask ONOCRA" title="Ask ONOCRA"><img src="/contact/contact-welcome.webp" width="22" height="29" alt=""/><span>Ask ONOCRA</span></button>
   </nav>
 )}
 
