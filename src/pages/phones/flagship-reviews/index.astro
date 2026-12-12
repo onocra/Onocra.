@@ -412,29 +412,46 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
       </div>
     </section>
 
-    <!-- FR-CV-01: aggregate community results, separate from the editorial verdict. -->
+    <!-- V12-A1: dedicated results dialog; submission forms and eligibility unchanged. -->
     <section class="fr-card fr-community" id="community-results" aria-labelledby="fr-cv-title" data-fr-community>
       <div class="fr-card-head"><span>ONOCRA.TECH</span><strong>{t("Community Voice","Stimme der Gemeinschaft")}</strong></div>
-      <div class="fr-card-body">
-        <p class="fr-kicker">{t("APPROVED COMMUNITY FEEDBACK","GEPRÜFTE RÜCKMELDUNGEN")}</p>
-        <div class="fr-cv-heading"><h2 id="fr-cv-title">{t("ONOCRA Community Voice","ONOCRA · Stimme der Gemeinschaft")}</h2><button class="fr-btn" type="button" data-cv-refresh>{t("Refresh results","Ergebnisse aktualisieren")} ↻</button></div>
-        <p>{t("Your voices, presented independently of ONOCRA's technical verdict. Only approved, non-test contributions count. These are self-selected browser-based responses, not representative market research or verified unique people.","Ihre Stimmen, unabhängig vom technischen ONOCRA-Urteil. Nur genehmigte Beiträge ohne Testdaten zählen. Die freiwilligen browserbasierten Antworten sind weder repräsentative Marktforschung noch nachweislich eindeutige Personen.")}</p>
-        <p class="fr-note" role="status" data-cv-status>{t("Checking approved results…","Geprüfte Ergebnisse werden geladen…")}</p>
-        <div data-cv-results hidden>
+      <div class="fr-card-body fr-cv-launch">
+        <div><p class="fr-kicker">{t("APPROVED COMMUNITY FEEDBACK","GEPRÜFTE RÜCKMELDUNGEN")}</p><h2 id="fr-cv-title">{t("ONOCRA Community Voice","ONOCRA · Stimme der Gemeinschaft")}</h2><p>{t("Community preferences, ten-statement analysis and regional participation — together in one results window.","Präferenzen, zehn Aussagen und regionale Beteiligung – gemeinsam in einem Ergebnisfenster.")}</p></div>
+        <button class="fr-btn fr-teal fr-cv-open" type="button" data-cv-open aria-haspopup="dialog" aria-controls="fr-cv-dialog">{t("View community results","Gemeinschaftsergebnisse ansehen")} ↗</button>
+        <p class="fr-note fr-cv-launch-note">{t("Only qualified, approved non-test feedback counts. Community results are independent of ONOCRA’s technical verdict.","Nur qualifizierte, genehmigte Beiträge ohne Testdaten zählen. Die Ergebnisse sind unabhängig vom technischen ONOCRA-Urteil.")}</p>
+      </div>
+      <dialog id="fr-cv-dialog" class="fr-dialog fr-cv-dialog" aria-labelledby="fr-cv-dialog-title" data-cv-dialog>
+        <div class="fr-dialog-head"><div><p class="fr-kicker">ONOCRA.TECH · {t("Community Voice","Stimme der Gemeinschaft")}</p><h2 id="fr-cv-dialog-title">{t("Community results","Gemeinschaftsergebnisse")}</h2></div><button class="fr-dialog-close" type="button" data-cv-close autofocus>{t("Close","Schließen")} ×</button></div>
+        <div class="fr-cv-body">
+          <p class="fr-cv-intro">{t("Meaningful opinions. Informed decisions. These self-selected browser-based responses are not representative market research or verified unique people.","Aussagekräftige Meinungen. Fundierte Entscheidungen. Diese freiwilligen browserbasierten Antworten sind weder repräsentative Marktforschung noch nachweislich eindeutige Personen.")}</p>
+          <div class="fr-cv-statusline"><p class="fr-note" role="status" data-cv-status>{t("Open to check approved results.","Öffnen, um genehmigte Ergebnisse zu prüfen.")}</p><button class="fr-btn" type="button" data-cv-refresh>{t("Refresh results","Ergebnisse aktualisieren")} ↻</button></div>
+          <div data-cv-results hidden>
+            <nav class="fr-cv-tabs" aria-label={t("Result categories","Ergebniskategorien")}>
+              {[["ballots",t("Model preference","Modellpräferenz")],["opinions",t("Ten statements","Zehn Aussagen")],["regions",t("Regions","Regionen")]].map(([key,label],i)=><button type="button" data-cv-tab={key} aria-pressed={i===0?"true":"false"} aria-controls={"fr-cv-panel-"+key}>{label}</button>)}
+            </nav>
+            <div id="fr-cv-panel-ballots" data-cv-panel="ballots">
           <h3>{t("Community preference · approved ballots","Präferenz · genehmigte Stimmen")}</h3>
           <p class="fr-note" data-cv-ballot-note></p>
           <div class="fr-cv-bars" data-cv-ballot>
-            {pair.map(({candidate})=><div class="fr-cv-bar" data-cv-choice={candidate.key}><div><strong>{candidate.name}</strong><span data-cv-number>—</span></div><progress max="100" value="0" aria-label={candidate.name}></progress></div>)}
-            <div class="fr-cv-bar" data-cv-choice="unsure"><div><strong>{t("Not sure","Nicht sicher")}</strong><span data-cv-number>—</span></div><progress max="100" value="0" aria-label={t("Not sure","Nicht sicher")}></progress></div>
+            {pair.map(({candidate})=><div class="fr-cv-bar" data-cv-choice={candidate.key}><div><strong>{candidate.name}</strong><span class="fr-cv-metric"><strong data-cv-number>—</strong><small data-cv-count></small></span></div><progress max="100" value="0" aria-label={candidate.name}></progress></div>)}
+            <div class="fr-cv-bar" data-cv-choice="unsure"><div><strong>{t("Not sure","Nicht sicher")}</strong><span class="fr-cv-metric"><strong data-cv-number>—</strong><small data-cv-count></small></span></div><progress max="100" value="0" aria-label={t("Not sure","Nicht sicher")}></progress></div>
           </div>
+            </div>
+            <div id="fr-cv-panel-opinions" data-cv-panel="opinions" hidden>
           <h3>{t("Community opinions · ten statements","Meinungen · zehn Aussagen")}</h3>
           <p class="fr-note">{t("Select a nominee to read the results. Each statement needs at least five distinct contributing browsers. The latest approved answer per browser, model and statement counts. Missing answers are omitted.","Wählen Sie ein Modell. Jede Aussage benötigt mindestens fünf unterschiedliche teilnehmende Browser. Je Browser, Modell und Aussage zählt die letzte genehmigte Antwort. Fehlende Antworten werden ausgelassen.")}</p>
-          {pair.map(({candidate},i)=><details class="fr-details fr-cv-table" open={i===0}><summary>{candidate.name}</summary><div class="fr-cv-scroll"><table><thead><tr><th scope="col">{t("Statement","Aussage")}</th><th scope="col">{t("Yes","Ja")}</th><th scope="col">{t("No","Nein")}</th><th scope="col">{t("Not sure","Nicht sicher")}</th><th scope="col">{t("Total","Gesamt")}</th></tr></thead><tbody>{[...commonQuestions,...(getProfile(candidate.key)?.questions??[])].map((q,j)=><tr data-cv-model={candidate.key} data-cv-q={"Q"+String(j+1).padStart(2,"0")}><th scope="row"><small>{"Q"+String(j+1).padStart(2,"0")}</small> {q}</th><td data-cv-cell="yes">—</td><td data-cv-cell="no">—</td><td data-cv-cell="unsure">—</td><td data-cv-cell="total">—</td></tr>)}</tbody></table></div></details>)}
+          {pair.map(({candidate})=><details class="fr-details fr-cv-table"><summary><span>{candidate.name}</span><small data-cv-model-note={candidate.key}></small></summary><div class="fr-cv-scroll"><table><thead><tr><th scope="col">{t("Statement","Aussage")}</th><th scope="col">{t("Yes","Ja")}</th><th scope="col">{t("No","Nein")}</th><th scope="col">{t("Not sure","Nicht sicher")}</th><th scope="col">{t("Total","Gesamt")}</th></tr></thead><tbody>{[...commonQuestions,...(getProfile(candidate.key)?.questions??[])].map((q,j)=><tr data-cv-model={candidate.key} data-cv-q={"Q"+String(j+1).padStart(2,"0")}><th scope="row"><small>{"Q"+String(j+1).padStart(2,"0")}</small> {q}</th><td data-cv-cell="yes"><strong data-cv-pct>—</strong><small data-cv-count></small></td><td data-cv-cell="no"><strong data-cv-pct>—</strong><small data-cv-count></small></td><td data-cv-cell="unsure"><strong data-cv-pct>—</strong><small data-cv-count></small></td><td data-cv-cell="total"><strong data-cv-pct>—</strong><small data-cv-count></small></td></tr>)}</tbody></table></div></details>)}
+              <p class="fr-note">{t("Percentages use each statement’s own valid response total; rounded to one decimal place. The smaller figure is the actual response count.","Prozentwerte beziehen sich auf die gültigen Antworten je Aussage; auf eine Dezimalstelle gerundet. Die kleinere Zahl ist die tatsächliche Anzahl.")}</p>
+            </div>
+            <div id="fr-cv-panel-regions" data-cv-panel="regions" hidden>
           <h3>{t("Regional participation","Regionale Beteiligung")}</h3><p class="fr-note" data-cv-region-note></p>
-          <div class="fr-cv-regions" data-cv-regions hidden>{[["usa","US"],["uk","UK"],["germany",t("Germany","Deutschland")],["others",t("Other regions","Andere Regionen")]].map(([key,label])=><div data-cv-region={key}><span>{label}</span><strong>—</strong></div>)}</div>
-          <h3>{t("Visitor comments","Kommentare")}</h3><p class="fr-note">{t("Individual comments remain private for moderation. Public quotations require separate explicit permission and a dedicated publication workflow; they are not enabled here.","Einzelne Kommentare bleiben zur Moderation privat. Öffentliche Zitate erfordern eine gesonderte ausdrückliche Einwilligung und einen eigenen Veröffentlichungsprozess; dies ist hier nicht aktiviert.")}</p>
+          <div class="fr-cv-regions" data-cv-regions hidden>{[["usa","US"],["uk","UK"],["germany",t("Germany","Deutschland")],["others",t("Other regions","Andere Regionen")]].map(([key,label])=><div data-cv-region={key}><span>{label}</span><strong data-cv-region-pct>—</strong><small data-cv-count></small></div>)}</div>
+            </div>
+            <p class="fr-note fr-cv-privacy">{t("Individual written comments remain private. A dash means the publication threshold has not been reached. ","Einzelne schriftliche Kommentare bleiben privat. Ein Strich bedeutet, dass die Veröffentlichungsschwelle nicht erreicht wurde. ")}<a href={link("policies/")+"#commercial"}>{t("Participation & editorial policy","Teilnahme- und Redaktionsrichtlinien")}</a></p>
+          </div>
         </div>
-      </div>
+        <div class="fr-dialog-foot"><button class="fr-btn fr-teal" type="button" data-cv-close>{t("Return to reviews","Zurück zu den Reviews")}</button></div>
+      </dialog>
     </section>
 
     <section class="fr-card fr-method" id="methodology">
@@ -493,9 +510,36 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
       const status=cv.querySelector<HTMLElement>("[data-cv-status]")!;
       const view=cv.querySelector<HTMLElement>("[data-cv-results]")!;
       const refresh=cv.querySelector<HTMLButtonElement>("[data-cv-refresh]")!;
+      refresh.disabled=false;
       const fmt=new Intl.NumberFormat(de?"de-DE":"en-GB");
+      const percent=new Intl.NumberFormat(de?"de-DE":"en-GB",{style:"percent",maximumFractionDigits:1});
+      const cvDialog=cv.querySelector<HTMLDialogElement>("[data-cv-dialog]")!;
+      const cvOpen=cv.querySelector<HTMLButtonElement>("[data-cv-open]")!;
+      let cvTrigger:HTMLElement=cvOpen;
+      const selectCvTab=(key:string)=>{
+        for(const tab of cv.querySelectorAll<HTMLButtonElement>("[data-cv-tab]"))tab.setAttribute("aria-pressed",String(tab.dataset.cvTab===key));
+        for(const panel of cv.querySelectorAll<HTMLElement>("[data-cv-panel]"))panel.hidden=panel.dataset.cvPanel!==key;
+      };
+      for(const tab of cv.querySelectorAll<HTMLButtonElement>("[data-cv-tab]"))tab.addEventListener("click",()=>selectCvTab(tab.dataset.cvTab||"ballots"),{signal});
+      const openCv=(from:HTMLElement)=>{
+        if(cvDialog.open||typeof cvDialog.showModal!=="function")return false;
+        cvTrigger=from; selectCvTab("ballots");
+        for(const d of cv.querySelectorAll<HTMLDetailsElement>(".fr-cv-table"))d.open=false;
+        try{cvDialog.showModal();}catch{return false;}
+        if(!refresh.disabled)void loadCommunity();return true;
+      };
+      cvOpen.addEventListener("click",()=>openCv(cvOpen),{signal});
+      for(const btn of cv.querySelectorAll<HTMLButtonElement>("[data-cv-close]"))btn.addEventListener("click",()=>cvDialog.close(),{signal});
+      cvDialog.addEventListener("close",()=>{if(cvTrigger.isConnected)cvTrigger.focus({preventScroll:true});},{signal});
+      cvDialog.addEventListener("click",e=>{if(e.target===cvDialog){const r=cvDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cvDialog.close();}},{signal});
+      document.addEventListener("click",e=>{
+        if(!(e.target instanceof Element))return;
+        const a=e.target.closest<HTMLAnchorElement>('a[href="#community-results"]');
+        if(a&&!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0&&openCv(a)){e.preventDefault();}
+      },{signal});
       const n=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
       const loadCommunity=async()=>{
+        if(refresh.disabled)return;
         refresh.disabled=true; view.hidden=true; status.textContent=msg("Checking approved results…","Geprüfte Ergebnisse werden geladen…");
         try{
           const response=await fetch("/api/review-community?round="+encodeURIComponent(root.dataset.frRound||""),{credentials:"omit",cache:"no-store",signal});
@@ -508,29 +552,45 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
           for(const bar of bars.querySelectorAll<HTMLElement>("[data-cv-choice]")){
             const row=ballotReady?ballot.choices.find((r:any)=>r.key===bar.dataset.cvChoice):null;
             const pct=row?row.count/ballot.total*100:0;
-            bar.querySelector<HTMLElement>("[data-cv-number]")!.textContent=row?`${fmt.format(row.count)} · ${fmt.format(Math.round(pct*10)/10)}%`:"—";
+            bar.querySelector<HTMLElement>("[data-cv-number]")!.textContent=row?percent.format(row.count/ballot.total):"—";
+            bar.querySelector<HTMLElement>("[data-cv-count]")!.textContent=row?msg(`${fmt.format(row.count)} votes`,`${fmt.format(row.count)} Stimmen`):"";
             bar.querySelector<HTMLProgressElement>("progress")!.value=pct;
           }
+          const published=new Map<string,number>();
           for(const tr of cv.querySelectorAll<HTMLElement>("[data-cv-model][data-cv-q]")){
             const model=Array.isArray(d.statements)?d.statements.find((r:any)=>r.key===tr.dataset.cvModel):null;
             const counts=Array.isArray(model?.rows)?model.rows.find((r:any)=>r.id===tr.dataset.cvQ)?.counts:null;
             const valid=counts&&["yes","no","unsure","total"].every(k=>n(counts[k]))&&counts.total>=5&&counts.yes+counts.no+counts.unsure===counts.total;
-            for(const cell of tr.querySelectorAll<HTMLElement>("[data-cv-cell]"))cell.textContent=valid?fmt.format(counts[cell.dataset.cvCell!]):"—";
+            if(valid)published.set(tr.dataset.cvModel!, (published.get(tr.dataset.cvModel!)||0)+1);
+            for(const cell of tr.querySelectorAll<HTMLElement>("[data-cv-cell]")){
+              const key=cell.dataset.cvCell!;
+              cell.querySelector<HTMLElement>("[data-cv-pct]")!.textContent=valid?(key==="total"?fmt.format(counts.total):percent.format(counts[key]/counts.total)):"—";
+              cell.querySelector<HTMLElement>("[data-cv-count]")!.textContent=valid&&key!=="total"?fmt.format(counts[key]):"";
+            }
+          }
+          for(const note of cv.querySelectorAll<HTMLElement>("[data-cv-model-note]")){
+            const ready=published.get(note.dataset.cvModelNote!)||0;
+            note.textContent=ready?msg(`${ready}/10 statements available`,`${ready}/10 Aussagen verfügbar`):msg("Awaiting sufficient responses","Noch zu wenige Antworten");
           }
           const reg=cv.querySelector<HTMLElement>("[data-cv-regions]")!;
           const regional=Array.isArray(d.regions)&&d.regions.length===4&&ballotReady&&["usa","uk","germany","others"].every(key=>d.regions.filter((r:any)=>r.key===key&&n(r.count)&&(r.count===0||r.count>=5)).length===1)&&d.regions.reduce((s:number,r:any)=>s+r.count,0)===ballot.total;
           reg.hidden=!regional;
           cv.querySelector<HTMLElement>("[data-cv-region-note]")!.textContent=regional?msg("Approved ballots by region; no model or gender cross-tabulation.","Genehmigte Stimmen nach Region; keine Aufteilung nach Modell oder Geschlecht."):msg("Regional figures are withheld until every non-empty group has at least five approved ballots.","Regionale Zahlen werden erst angezeigt, wenn jede nicht leere Gruppe mindestens fünf genehmigte Stimmen hat.");
-          for(const el of reg.querySelectorAll<HTMLElement>("[data-cv-region]"))el.querySelector("strong")!.textContent=regional?fmt.format(d.regions.find((r:any)=>r.key===el.dataset.cvRegion).count):"—";
+          for(const el of reg.querySelectorAll<HTMLElement>("[data-cv-region]")){
+            const row=regional?d.regions.find((r:any)=>r.key===el.dataset.cvRegion):null;
+            el.querySelector<HTMLElement>("[data-cv-region-pct]")!.textContent=row?percent.format(row.count/ballot.total):"—";
+            el.querySelector<HTMLElement>("[data-cv-count]")!.textContent=row?msg(`${fmt.format(row.count)} votes`,`${fmt.format(row.count)} Stimmen`):"";
+          }
           view.hidden=false; status.textContent=msg("Approved results · current review round. Dash = insufficient approved responses.","Genehmigte Ergebnisse · aktuelle Runde. Strich = zu wenige genehmigte Antworten.");
         }catch{if(!signal.aborted)status.textContent=msg("Community results are not yet available. Please check again later.","Ergebnisse sind noch nicht verfügbar. Bitte später erneut prüfen.");}
         finally{if(!signal.aborted)refresh.disabled=false;}
       };
-      refresh.addEventListener("click",loadCommunity,{signal});void loadCommunity();
+      refresh.addEventListener("click",loadCommunity,{signal});
     }
     const duplicates: {el: HTMLElement; hidden: HTMLElement["hidden"]; display: string}[] = [];
     cleanup = () => {
       controller.abort();
+      const cvDialog=root.querySelector<HTMLDialogElement>("[data-cv-dialog]");if(cvDialog?.open)cvDialog.close();
       for (const {el,hidden,display} of duplicates) { el.hidden=hidden; el.style.display=display; }
     };
     // Keep the shared header and scroll rail; retire only standalone duplicate EN/DE controls.
@@ -893,6 +953,34 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
   .fr-review .fr-award-image>img,.fr-review .fr-model-visual>img{object-fit:contain!important}
 
   .fr-social-placeholder{color:var(--muted);opacity:.76}.fr-social-placeholder small{font-size:9px}
+
+
+  /* V12-A1: compact, accessible results modal. Existing review palette inherited. */
+  .fr-cv-launch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center}
+  .fr-cv-launch-note{grid-column:1/-1;border-top:1px solid var(--edge);padding-top:8px}
+  .fr-cv-open{min-height:46px;font-size:13px;padding:10px 16px}
+  .fr-community .fr-cv-dialog{width:min(880px,94vw);max-width:94vw;max-height:88dvh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--edge);font:14px/1.5 var(--font-manrope,system-ui,sans-serif)}
+  .fr-cv-body{padding:14px 20px 20px}
+  .fr-cv-dialog .fr-cv-intro{color:var(--muted);font-size:13px;margin:0 0 8px}
+  .fr-cv-statusline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--edge);padding:9px 0}
+  .fr-cv-statusline .fr-btn{min-height:38px}
+  .fr-cv-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border-radius:10px;border:1px solid var(--edge);background:var(--panel);margin:5px 0 14px}
+  .fr-cv-tabs button{border:1px solid transparent;border-radius:7px;background:transparent;color:var(--ink);font:700 13px/1.25 var(--font-manrope,system-ui,sans-serif);min-height:42px;padding:6px;cursor:pointer}
+  .fr-cv-tabs button[aria-pressed="true"]{background:var(--teal-rise);color:var(--button);border-color:var(--gold)}
+  .fr-cv-dialog h3{font-size:19px;margin:8px 0;color:var(--ink)}
+  .fr-cv-metric{display:grid;text-align:right;gap:1px;font-variant-numeric:tabular-nums}
+  .fr-cv-metric strong{font-size:21px;color:var(--teal);line-height:1.1}
+  .fr-cv-metric small,.fr-cv-scroll td small,.fr-cv-regions small{font-size:11px;color:var(--muted);display:block;line-height:1.3}
+  .fr-cv-table summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;padding:12px}
+  .fr-cv-table summary small{font-size:11px;font-weight:500;color:var(--muted)}
+  .fr-cv-scroll table{font-size:12px;min-width:460px;font-variant-numeric:tabular-nums}
+  .fr-cv-scroll td strong{font-size:15px;white-space:nowrap;display:block}
+  .fr-cv-scroll td[data-cv-cell="yes"] strong{color:var(--cv-yes,#226047)}
+  .fr-cv-scroll td[data-cv-cell="no"] strong{color:var(--cv-no,#a43e3a)}
+  .fr-cv-scroll td[data-cv-cell="unsure"] strong{color:var(--cv-unsure,#80601e)}
+  :global(html:is(.dark,[data-theme="dark"],[data-onocra-appearance="darker"])) .fr-cv-dialog{--cv-yes:#9cd8ae;--cv-no:#f0a5a1;--cv-unsure:#e4c785}
+  .fr-cv-privacy{border-top:1px solid var(--edge);padding-top:12px;margin-top:16px!important}
+  @media(max-width:600px){.fr-cv-launch{grid-template-columns:1fr}.fr-cv-open{width:100%}.fr-cv-body{padding:10px 12px 14px}.fr-cv-tabs button{font-size:11px}.fr-cv-dialog .fr-dialog-head h2{font-size:20px}.fr-cv-scroll table{min-width:460px}.fr-cv-table summary{font-size:13px}}
 
 </style>
 
