@@ -734,7 +734,8 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
     const forms=[...root.querySelectorAll<HTMLFormElement>("[data-fr-form]")];
     const endpoint="/api/review-feedback";
     let ready=false;
-    let autoMode=false;
+    let challengeMode=false;
+    let challengeReady=true;
     type ChallengeApi={render:(element:HTMLElement,options:Record<string,unknown>)=>string;reset:(id:string)=>void;remove:(id:string)=>void;getResponse:(id:string)=>string};
     const widgets=new Map<HTMLFormElement,string>();
     const getChallenge=()=> (window as Window & {turnstile?:ChallengeApi}).turnstile;
@@ -750,7 +751,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
       }
       if(signal.aborted)return;
       const api=getChallenge();if(!api)throw Error("challenge-unavailable");
-      for(const form of forms){if(form.dataset.frKind==="subscribe")continue;const host=form.querySelector<HTMLElement>("[data-fr-challenge]");if(!host)throw Error("challenge-host");host.hidden=false;widgets.set(form,api.render(host,{sitekey,action:"onocra-review",theme:"auto",language:de?"de":"en"}));}
+      for(const form of forms){if(form.dataset.frKind==="subscribe")continue;const host=form.querySelector<HTMLElement>("[data-fr-challenge]");if(!host)throw Error("challenge-host");host.hidden=false;widgets.set(form,api.render(host,{sitekey,action:"onocra-review",theme:"auto",language:de?"de":"en",size:"flexible","refresh-expired":"auto","response-field":false}));}
     }
     const previousCleanup=cleanup;cleanup=()=>{for(const id of widgets.values()){try{getChallenge()?.remove(id);}catch{}}widgets.clear();previousCleanup();};
     const getOutput=(form: HTMLFormElement)=>form.querySelector<HTMLOutputElement>("output");
@@ -771,7 +772,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
       },{signal});
       form.addEventListener("submit",async event=>{
         event.preventDefault();
-        if(!ready||!submit||submit.disabled||!form.reportValidity())return;
+        if(!ready||!submit||submit.disabled||(!challengeReady&&form.dataset.frKind!=="subscribe")||!form.reportValidity())return;
         submit.disabled=true;
         const fd=new FormData(form);
         const kind=form.dataset.frKind;
@@ -779,7 +780,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
         if(collected===null){submit.disabled=!ready;show(form,msg("Please answer at least five distinct statements.","Bitte beantworten Sie mindestens fünf verschiedene Aussagen."));return;}
         const payload=kind==="subscribe"?{kind,email:fd.get("email"),consent:fd.get("consent")==="on",locale:root.dataset.frLocale}:{kind,round:root.dataset.frRound,choice:form.dataset.frChoice||fd.get("choice"),gender:fd.get("gender"),residency:fd.get("residency"),comment:collected,consent:fd.get("consent")==="on",locale:root.dataset.frLocale};
         const widget=widgets.get(form);
-        if(autoMode&&kind!=="subscribe"){
+        if(challengeMode&&kind!=="subscribe"){
           const challenge=widget===undefined?"":getChallenge()?.getResponse(widget)||"";
           if(!challenge){show(form,msg("Please complete the security check before submitting.","Bitte schließen Sie vor dem Absenden die Sicherheitsprüfung ab."));submit.disabled=!ready;return;}
           Object.assign(payload,{challenge});
@@ -793,6 +794,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
             if(data.code==="assessment-required"){show(form,msg("Submit an eligible assessment for the selected nominee in this browser first.","Senden Sie zuerst in diesem Browser eine gültige Bewertung zum gewählten Modell."));return;}
             if(data.code==="assessment-already-saved"){show(form,msg("An assessment for this model is already recorded, or the submission limit has been reached.","Für dieses Modell liegt bereits eine Bewertung vor oder das Beitragslimit wurde erreicht."));return;}
             if(data.code==="ballot-not-saved"){show(form,msg("The ballot could not be saved: a ballot may already exist or your assessment is no longer eligible.","Die Stimme konnte nicht gespeichert werden: Möglicherweise besteht bereits eine Stimme oder Ihre Bewertung ist nicht mehr gültig."));return;}
+            if(data.code==="challenge-unconfigured"){show(form,msg("Security service is not configured. Please try again later.","Die Sicherheitsprüfung ist nicht eingerichtet. Bitte versuchen Sie es später erneut."));return;}
             if(data.code==="challenge-required"){show(form,msg("Security check failed or expired. Complete it again.","Sicherheitsprüfung fehlgeschlagen oder abgelaufen. Bitte erneut durchführen."));return;}
             if(data.code==="already-voted"){show(form,msg("A vote for this round is already recorded on this browser.","Für diese Runde wurde in diesem Browser bereits abgestimmt."));return;}
             if(data.code==="comment-limit"){show(form,msg("The comment limit for this round has been reached.","Das Kommentarlimit für diese Runde wurde erreicht."));return;}
@@ -812,15 +814,20 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
       const response=await fetch(endpoint,{credentials:"same-origin",cache:"no-store",signal});
       const data=await response.json().catch(()=>({}));
       ready=response.ok&&data.ready===true&&data.moderationVersion==="V12-A";
-      autoMode=ready&&data.autoApprove===true;
-      if(autoMode){if(typeof data.turnstileSiteKey!=="string"||!data.turnstileSiteKey)throw Error("challenge-key");await setupChallenge(data.turnstileSiteKey);}
+      challengeMode=ready&&(data.challengeRequired===true||data.autoApprove===true);
+      if(challengeMode){
+        challengeReady=false;
+        try{if(typeof data.turnstileSiteKey!=="string"||!data.turnstileSiteKey)throw Error("challenge-key");await setupChallenge(data.turnstileSiteKey);challengeReady=!signal.aborted;}catch{challengeReady=false;}
+      }
     }catch{ready=false;}
     if(signal.aborted)return;
     for(const form of forms){
       const button=form.querySelector<HTMLButtonElement>("[data-fr-submit]");
       const status=form.querySelector<HTMLElement>("[data-fr-ready]");
-      if(button)button.disabled=!ready;
-      if(status)status.textContent=ready?(autoMode&&form.dataset.frKind!=="subscribe"?msg("Automatic validation active. Complete the security check.","Automatische Prüfung aktiv. Bitte Sicherheitsprüfung abschließen."):msg("Submission service is ready.","Übermittlungsdienst ist bereit.")):msg("Submission service is not yet active. You can still preview feedback.","Übermittlungsdienst ist noch nicht aktiv. Vorschau ist möglich.");
+      const protectedForm=form.dataset.frKind!=="subscribe";
+      const formReady=ready&&(!protectedForm||challengeReady);
+      if(button)button.disabled=!formReady;
+      if(status)status.textContent=formReady?(challengeMode&&protectedForm?msg("Security check active. Eligible feedback is saved for moderation.","Sicherheitsprüfung aktiv. Gültiges Feedback wird zur Moderation gespeichert."):msg("Submission service is ready.","Übermittlungsdienst ist bereit.")):ready&&protectedForm?msg("Security check unavailable. Please reload or try later.","Sicherheitsprüfung nicht verfügbar. Bitte laden Sie die Seite neu oder versuchen Sie es später."):msg("Submission service is not yet active. You can still preview feedback.","Übermittlungsdienst ist noch nicht aktiv. Vorschau ist möglich.");
     }
   }
   document.addEventListener("astro:before-swap",()=>cleanup());
