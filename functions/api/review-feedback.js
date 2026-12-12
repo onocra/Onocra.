@@ -1,287 +1,40 @@
-// Production email configuration refresh — 2026-12-08
-// CREATE: functions/api/review-feedback.js
-// Cloudflare Pages Function V1.2 — verified email confirmation + unsubscribe.
-// Replace the existing API file; requires the additive email D1 migration before enabling email delivery.
-// Bind D1 as REVIEW_DB. Set REVIEW_FEEDBACK_ENABLED=true only after the
-// database migration, privacy notice and moderation workflow are ready.
-const ROUND = "opening-2026-12-a1-s1";
-const MODELS = new Set(["a1", "s1"]);
-const COOKIE = "__Secure-onocra-review-participant";
-const MAX_BYTES = 8192;
-const headers = {
-  "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "no-store",
-  "X-Content-Type-Options": "nosniff",
-  "X-ONOCRA-Review-API": "1.2",
-};
-function json(body, status = 200, cookie) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...headers, ...(cookie ? { "Set-Cookie": cookie } : {}) },
-  });
+// CREATE functions/api/computer-review-feedback.js
+// Additive endpoint using REVIEW_DB; existing phones API and tables unchanged.
+const COOKIE='__Secure-onocra-computer-review';
+const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+const reply=(body,status=200,cookie)=>new Response(JSON.stringify(body),{status,headers:{...headers,...(cookie?{'Set-Cookie':cookie}:{})}});
+const fail=(code,status=400)=>reply({ok:false,code},status);
+const validId=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9-]{0,100}$/.test(s);
+function config(env){
+ if(env.COMPUTER_REVIEW_FEEDBACK_ENABLED!=='true'||!env.REVIEW_DB||!validId(env.COMPUTER_REVIEW_ROUND))return null;
+ try{const nominees=JSON.parse(env.COMPUTER_REVIEW_NOMINEES||'[]');if(!Array.isArray(nominees)||nominees.length!==2||nominees.some(n=>!n||!validId(n.id)||n.id==='unsure'||typeof n.name!=='string'||!n.name.trim()||n.name.length>150)||nominees[0].id===nominees[1].id)return null;return {round:env.COMPUTER_REVIEW_ROUND,nominees:nominees.map(n=>({id:n.id,name:n.name.trim()}))};}catch{return null;}
 }
-const enabled = env => env.REVIEW_FEEDBACK_ENABLED === "true" && !!env.REVIEW_DB;
-const localeOk = locale => locale === "en" || locale === "de";
-const fail = (code, status = 400) => json({ok:false,code},status);
-function userCookie(request) {
-  const match = (request.headers.get("Cookie") || "").split(";").map(v=>v.trim()).find(v=>v.startsWith(COOKIE+"="));
-  const value = match?.slice(COOKIE.length+1);
-  return value && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : undefined;
-}
-async function hash(value) {
-  return [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))].map(n=>n.toString(16).padStart(2,"0")).join("");
-}
-async function safeRead(request) {
-  const reader = request.body?.getReader();
-  if (!reader) throw new Error("empty");
-  const chunks = [];
-  let count = 0;
-  for (;;) {
-    const {done,value} = await reader.read();
-    if (done) break;
-    count += value.byteLength;
-    if (count > MAX_BYTES) { await reader.cancel(); throw new Error("large"); }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(count);
-  let offset = 0;
-  for (const chunk of chunks) {bytes.set(chunk,offset);offset+=chunk.byteLength;}
-  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
-}
-async function getReadiness({env}) {
-  if (!enabled(env)) return json({ready:false,version:"1.2"},503);
-  try {
-    await env.REVIEW_DB.prepare("SELECT id FROM review_feedback LIMIT 1").all();
-    await env.REVIEW_DB.prepare("SELECT email FROM review_subscribers LIMIT 1").all();
-    return json({ready:true,version:"1.2",emailReady:await mailSchemaReady(env)});
-  } catch { return json({ready:false,version:"1.2"},503); }
-}
-async function submitFeedback({request,env}) {
-  if (!enabled(env)) return fail("unavailable",503);
-  // Require same-origin browser submissions. No cross-origin data collection.
-  if (request.headers.get("Origin") !== new URL(request.url).origin) return fail("origin",403);
-  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type") || "")) return fail("content-type",415);
-  if (Number(request.headers.get("Content-Length")) > MAX_BYTES) return fail("too-large",413);
-  let data;
-  try { data=await safeRead(request); } catch {return fail("invalid-body");}
-  if (!data || typeof data !== "object" || Array.isArray(data) || data.consent !== true || !localeOk(data.locale)) return fail("invalid-consent");
-  const db=env.REVIEW_DB;
-  try {
-    if (data.kind === "subscribe") {
-      const email=typeof data.email==="string" ? data.email.trim().toLowerCase() : "";
-      if (!email || email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("invalid-email");
-      return await requestEmail({request,env},email,data.locale);
-    }
-    if (!["poll","comment"].includes(data.kind) || data.round!==ROUND ||
-        !["male","female","prefer-not-to-say"].includes(data.gender) ||
-        !["uk","usa","germany","others"].includes(data.residency)) return fail("invalid-fields");
-    if (!MODELS.has(data.choice) && !(data.kind==="poll"&&data.choice==="unsure")) return fail("invalid-choice");
-    const comment=typeof data.comment==="string"?data.comment.trim():"";
-    if (comment.length>700 || data.kind==="comment"&&!comment) return fail("invalid-comment");
-
-    // Random browser identifier, generated only after active consent.
-    // Raw IP addresses and email addresses are not stored with review feedback.
-    // This controls repeat votes in one browser, not unique real-world persons.
-    const prior=userCookie(request);
-    const token=prior || crypto.randomUUID();
-    const participant=await hash(token);
-    const cookie=prior?undefined:COOKIE+"="+token+"; Path=/api/review-feedback; Max-Age=2592000; HttpOnly; Secure; SameSite=Strict";
-    const id=crypto.randomUUID();
-    if(data.kind==="poll"){
-      const inserted=await db.prepare("INSERT OR IGNORE INTO review_feedback(id,round_id,participant_hash,kind,choice,gender,residency,comment,locale,status,consent_version) VALUES(?,?,?,?,?,?,?,?,?,'pending','v1')")
-        .bind(id,ROUND,participant,data.kind,data.choice,data.gender,data.residency,comment,data.locale).run();
-      if(inserted.meta?.changes!==1) return json({ok:false,code:"already-voted"},409,cookie);
-    } else {
-      // Atomic conditional insert limits one browser to three comments per round.
-      const inserted=await db.prepare("INSERT INTO review_feedback(id,round_id,participant_hash,kind,choice,gender,residency,comment,locale,status,consent_version) SELECT ?,?,?,?,?,?,?,?,?,'pending','v1' WHERE (SELECT COUNT(*) FROM review_feedback WHERE round_id=? AND participant_hash=? AND kind='comment') < 3")
-        .bind(id,ROUND,participant,data.kind,data.choice,data.gender,data.residency,comment,data.locale,ROUND,participant).run();
-      if(inserted.meta?.changes!==1) return json({ok:false,code:"comment-limit"},429,cookie);
-    }
-    return json({ok:true,status:"pending",id},201,cookie);
-  } catch {
-    // Do not leak raw database errors or submitted data.
-    return fail("storage-unavailable",503);
-  }
-}
-
-
-// A single method-agnostic Pages Function export makes HTTP dispatch explicit.
-// Do not export separate onRequestGet/onRequestPost handlers alongside this.
-export async function onRequest(context) {
-  const method=context.request.method.toUpperCase(), url=new URL(context.request.url);
-  if((method==="GET"||method==="HEAD")&&url.searchParams.has("subscription"))return subscriptionAction(context);
-  if(method==="POST"&&/^application\/x-www-form-urlencoded(?:;|$)/i.test(context.request.headers.get("Content-Type")||""))return subscriptionAction(context);
-  switch (context.request.method.toUpperCase()) {
-    case "GET": return getReadiness(context);
-    case "POST": return submitFeedback(context);
-    case "HEAD": {
-      const result = await getReadiness(context);
-      return new Response(null, { status: result.status, headers: result.headers });
-    }
-    default:
-      return new Response(JSON.stringify({ok:false,code:"method-not-allowed"}), {
-        status: 405,
-        headers: {...headers, "Allow":"GET, HEAD, POST"},
-      });
-  }
-}
-
-// Email confirmation V1.0. Outbound only on explicit new/resubmitted consent.
-// No marketing sends, bulk jobs, subscriber exports, or inferred opt-ins.
-const MAIL_ORIGIN = "https://onocra.com";
-const MAIL_PATH = "/api/review-feedback";
-const MAIL_FROM = "ONOCRA.TECH <reviews@updates.onocra.com>";
-const EMAIL_ENABLED = env => env.REVIEW_EMAIL_ENABLED === "true";
-const emailConfigured = env => EMAIL_ENABLED(env) &&
-  typeof env.REVIEW_EMAIL_API_KEY === "string" && env.REVIEW_EMAIL_API_KEY.length > 15 &&
-  typeof env.REVIEW_EMAIL_TOKEN_SECRET === "string" && env.REVIEW_EMAIL_TOKEN_SECRET.length >= 32;
-const timeNow = () => Math.floor(Date.now()/1000);
-const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
-const mailQ = (db,sql,...params) => db.prepare(sql).bind(...params);
-const excluded = "NOT EXISTS (SELECT 1 FROM review_admin_subscriber_exclusions x WHERE x.email=s.email)";
-const hmacKey = secret => crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
-async function signMail(secret,value) {
-  const key=await hmacKey(secret);
-  return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value))),x=>x.toString(16).padStart(2,"0")).join("");
-}
-async function verifyMail(secret,value,signature) {
-  if(!/^[a-f0-9]{64}$/.test(signature))return false;
-  const key=await hmacKey(secret);
-  return crypto.subtle.verify("HMAC",key,Uint8Array.from(signature.match(/../g),v=>parseInt(v,16)),new TextEncoder().encode(value));
-}
-function mailLink(action,token,locale) {
-  const url=new URL(MAIL_PATH,MAIL_ORIGIN);
-  url.searchParams.set("subscription",action);url.searchParams.set("token",token);url.searchParams.set("lang",locale);
-  return url.toString();
-}
-async function mailSchemaReady(env) {
-  if(!emailConfigured(env))return false;
-  try {
-    await env.REVIEW_DB.prepare("SELECT email,confirm_hash,unsubscribe_id FROM review_subscription_delivery LIMIT 1").all();
-    await env.REVIEW_DB.prepare("SELECT bucket FROM review_subscription_rate LIMIT 1").all();
-    await env.REVIEW_DB.prepare("SELECT email FROM review_admin_subscriber_exclusions LIMIT 1").all();
-    return true;
-  }catch{return false;}
-}
-async function reserveQuota(db,bucket,window,limit) {
-  return !!(await mailQ(db,"INSERT INTO review_subscription_rate(bucket,window_start,attempts) VALUES(?,?,1) ON CONFLICT(bucket,window_start) DO UPDATE SET attempts=attempts+1 WHERE attempts<? RETURNING attempts",bucket,window,limit).first());
-}
-async function requestEmail({request,env},email,locale) {
-  const db=env.REVIEW_DB;
-  if(!EMAIL_ENABLED(env)){
-    await mailQ(db,"INSERT OR IGNORE INTO review_subscribers(email,locale,status,consent_version) VALUES(?,?,'pending_confirmation','v1')",email,locale).run();
-    return json({ok:true,status:"pending_confirmation",emailDelivery:"disabled"},201);
-  }
-  if(!emailConfigured(env))return fail("subscription-unavailable",503);
-  // No corresponding message is sent and no old pending request is processed in bulk.
-  // Same response for duplicates, rate-limited requests, excluded QA and accepted requests.
-  const neutral=()=>json({ok:true,status:"pending_confirmation",emailDelivery:"available"},201);
-  if(new URL(request.url).origin!==MAIL_ORIGIN)return fail("subscription-unavailable",503);
-  const now=timeNow();
-  if(await mailQ(db,"SELECT 1 AS excluded FROM review_admin_subscriber_exclusions WHERE email=?",email).first())return neutral();
-  const existing=await mailQ(db,"SELECT s.status,d.last_attempt_at FROM review_subscribers s LEFT JOIN review_subscription_delivery d ON s.email=d.email WHERE s.email=? AND "+excluded,email).first();
-  if(existing?.status==="confirmed"||(existing?.last_attempt_at!=null&&existing.last_attempt_at>now-900))return neutral();
-  // Do not store raw IPs. Rate counters are limited and expire logically per window.
-  const rawIp=request.headers.get("CF-Connecting-IP")||"unknown";
-  const source=await signMail(env.REVIEW_EMAIL_TOKEN_SECRET,"rate:"+rawIp);
-  if(!await reserveQuota(db,"ip:"+source,Math.floor(now/3600)*3600,5))return neutral();
-  if(!await reserveQuota(db,"global",Math.floor(now/86400)*86400,80))return neutral();
-  await mailQ(db,"DELETE FROM review_subscription_rate WHERE window_start<?",now-172800).run();
-  const token=randomToken(),confirmHash=await hash(token),unsubId=crypto.randomUUID();
-  // Claim a request atomically. 15-minute address cooldown; pending only,
-  // including a fresh explicit request after an earlier unsubscribe.
-  const claim=await db.batch([
-    mailQ(db,"INSERT OR IGNORE INTO review_subscribers(email,locale,status,consent_version) VALUES(?,?,'pending_confirmation','v1')",email,locale),
-    mailQ(db,`INSERT INTO review_subscription_delivery(email,confirm_hash,confirm_expires,unsubscribe_id,requested_at,last_attempt_at,accepted_at,delivery_state)
-      SELECT s.email,?,?,?,?,?,NULL,'queued' FROM review_subscribers s WHERE s.email=? AND s.status!='confirmed' AND ${excluded}
-      ON CONFLICT(email) DO UPDATE SET confirm_hash=excluded.confirm_hash,confirm_expires=excluded.confirm_expires,
-      unsubscribe_id=CASE WHEN (SELECT status FROM review_subscribers WHERE email=excluded.email)='unsubscribed' THEN excluded.unsubscribe_id ELSE review_subscription_delivery.unsubscribe_id END,
-      requested_at=excluded.requested_at,last_attempt_at=excluded.last_attempt_at,accepted_at=NULL,confirmed_at=NULL,unsubscribed_at=NULL,delivery_state='queued'
-      WHERE review_subscription_delivery.last_attempt_at<=?`,confirmHash,now+86400,unsubId,now,now,email,now-900),
-    mailQ(db,"UPDATE review_subscribers SET status='pending_confirmation',locale=?,consent_version='v2-email-double-opt-in' WHERE email=? AND EXISTS (SELECT 1 FROM review_subscription_delivery d WHERE d.email=review_subscribers.email AND d.confirm_hash=?)",locale,email,confirmHash)
-  ]);
-  if(claim[1].meta?.changes!==1)return neutral();
-  // Recheck current status and exclusions immediately before starting delivery.
-  const link=await mailQ(db,"SELECT d.unsubscribe_id FROM review_subscription_delivery d JOIN review_subscribers s ON s.email=d.email WHERE d.email=? AND d.confirm_hash=? AND s.status='pending_confirmation' AND "+excluded,email,confirmHash).first();
-  if(!link)return neutral();
-  const unsubToken=link.unsubscribe_id+"."+await signMail(env.REVIEW_EMAIL_TOKEN_SECRET,"unsubscribe:"+link.unsubscribe_id);
-  const confirmUrl=mailLink("confirm",token,locale), cancelUrl=mailLink("unsubscribe",unsubToken,locale);
-  const subject=locale==="de"?"Bitte bestätigen Sie Ihre ONOCRA.TECH-Updates":"Please confirm your ONOCRA.TECH updates";
-  const message=locale==="de"?
-    "Sie haben ONOCRA.TECH-Updates angefragt. Bitte bestätigen Sie Ihre E-Mail-Adresse über den folgenden Link und die Schaltfläche auf der Seite. Der Link ist 24 Stunden gültig.\n\n"+confirmUrl+"\n\nOhne Bestätigung erhalten Sie keine Updates. Wenn Sie diese Anfrage nicht gestellt haben, können Sie sie ignorieren oder hier stornieren:\n"+cancelUrl+"\n\nONOCRA.TECH":
-    "You requested ONOCRA.TECH review and practical technology updates. Please open the link below and click Confirm subscription on the page. This link expires in 24 hours.\n\n"+confirmUrl+"\n\nYou will not receive updates unless you confirm. If you did not request this, ignore this email or cancel the request here:\n"+cancelUrl+"\n\nONOCRA.TECH";
-  let accepted=false;
-  try {
-    const sent=await fetch("https://api.resend.com/emails",{
-      method:"POST",headers:{"Authorization":"Bearer "+env.REVIEW_EMAIL_API_KEY,"Content-Type":"application/json","Idempotency-Key":"onocra-confirm-"+confirmHash},
-      body:JSON.stringify({from:MAIL_FROM,to:[email],subject,text:message}),
-      signal:AbortSignal.timeout(10000)
-    });
-    accepted=sent.ok;
-    await sent.body?.cancel().catch(()=>{});
-  }catch{}
-  // "Accepted" means provider accepted the request, not inbox delivery.
-  // A failed/uncertain delivery never activates the subscriber.
-  await mailQ(db,"UPDATE review_subscription_delivery SET delivery_state=?,accepted_at=? WHERE email=? AND confirm_hash=? AND delivery_state='queued'",accepted?"accepted":"failed",accepted?timeNow():null,email,confirmHash).run();
-  return neutral();
-}
-
-const mailEsc = v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-const mailHeaders={
-  "Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store, private, max-age=0",
-  "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-  "Referrer-Policy":"same-origin","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","X-Robots-Tag":"noindex, nofollow, noarchive"
-};
-function mailPage(locale,title,message,action="",token="",status=200){
-  const de=locale==="de", button=action==="confirm"?(de?"Abonnement bestätigen":"Confirm subscription"):(de?"Abonnement beenden":"Cancel / unsubscribe");
-  return new Response('<!doctype html><html lang="'+locale+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+mailEsc(title)+' | ONOCRA.TECH</title><style>body{margin:0;background:#f2f6f1;color:#20362c;font:17px/1.6 system-ui,sans-serif}header{padding:22px;background:#123529;color:#fff;border-bottom:3px solid #b38c43;font:bold 25px Georgia,serif}main{max-width:620px;margin:8vh auto;padding:24px;background:#fff;border:1px solid #dae6dc;border-radius:14px}h1{font:700 30px Georgia,serif}button{font:inherit;font-weight:600;background:#194c3a;color:white;border:0;border-radius:8px;padding:12px 18px;cursor:pointer}a{color:#194c3a}small{display:block;margin-top:24px;color:#53685d}button:focus-visible,a:focus-visible{outline:3px solid #b38c43;outline-offset:3px}</style><body><header>ONOCRA.TECH</header><main><h1>'+mailEsc(title)+'</h1><p>'+mailEsc(message)+'</p>'+(action?'<form method="post" action="'+MAIL_PATH+'"><input type="hidden" name="subscription" value="'+mailEsc(action)+'"><input type="hidden" name="token" value="'+mailEsc(token)+'"><input type="hidden" name="lang" value="'+locale+'"><button>'+button+'</button></form>':'')+'<small><a rel="noreferrer" href="/phones/flagship-reviews/?lang='+locale+'">'+(de?"Zurück zu den Reviews":"Back to flagship reviews")+'</a></small></main></body></html>',{status,headers:mailHeaders});
-}
-const validMailToken=(action,token)=>action==="confirm"?/^[a-f0-9]{64}$/.test(token):action==="unsubscribe"?/^[a-f0-9-]{36}\.[a-f0-9]{64}$/.test(token):false;
-async function mailForm(request) {
-  const reader=request.body?.getReader();if(!reader)throw Error("body");
-  const decoder=new TextDecoder("utf-8",{fatal:true});let data="",count=0;
-  for(;;){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>4096){await reader.cancel();throw Error("size");}data+=decoder.decode(value,{stream:true});}data+=decoder.decode();
-  return new URLSearchParams(data);
-}
-async function subscriptionAction({request,env}) {
-  const url=new URL(request.url);
-  if(url.origin!==MAIL_ORIGIN||!env.REVIEW_DB)return new Response("Not available",{status:404,headers:mailHeaders});
-  const db=env.REVIEW_DB;
-  let params;
-  if(request.method==="GET"||request.method==="HEAD")params=url.searchParams;
-  else{
-    if(request.headers.get("Origin")!==MAIL_ORIGIN)return new Response("Forbidden",{status:403,headers:mailHeaders});
-    try{params=await mailForm(request);}catch{return new Response("Invalid request",{status:400,headers:mailHeaders});}
-  }
-  const action=params.get("subscription")||"",token=params.get("token")||"",locale=params.get("lang")==="de"?"de":"en",de=locale==="de";
-  const invalid=()=>mailPage(locale,de?"Link nicht gültig":"Link unavailable",de?"Der Link ist abgelaufen, bereits verwendet oder ungültig. Bitte senden Sie bei Bedarf eine neue Anfrage.":"This link is expired, already used or invalid. Submit a fresh request if needed.","","",400);
-  if(!validMailToken(action,token))return invalid();
-  // GET/HEAD never changes subscription state. This avoids scanner activation.
-  if(request.method==="GET"||request.method==="HEAD"){
-    const res=mailPage(locale,action==="confirm"?(de?"E-Mail bestätigen":"Confirm your email"):(de?"Updates abbestellen":"Cancel ONOCRA updates"),action==="confirm"?(de?"Bestätigen Sie Ihre Anfrage für ONOCRA.TECH-Updates.":"Confirm that you requested ONOCRA.TECH email updates."):(de?"Beenden Sie Ihre Anfrage oder Ihr Abonnement.":"Cancel your pending request or unsubscribe from ONOCRA.TECH updates."),action,token);
-    return request.method==="HEAD"?new Response(null,{status:res.status,headers:res.headers}):res;
-  }
-  const now=timeNow();
-  try{
-    if(action==="confirm"){
-      const h=await hash(token);
-      const result=await db.batch([
-        mailQ(db,"UPDATE review_subscribers AS s SET status='confirmed' WHERE status='pending_confirmation' AND "+excluded+" AND EXISTS(SELECT 1 FROM review_subscription_delivery d WHERE d.email=s.email AND d.confirm_hash=? AND d.confirm_expires>?)",h,now),
-        mailQ(db,"UPDATE review_subscription_delivery SET confirmed_at=?,confirm_hash=NULL,confirm_expires=0,delivery_state='confirmed' WHERE confirm_hash=? AND confirm_expires>? AND EXISTS(SELECT 1 FROM review_subscribers s WHERE s.email=review_subscription_delivery.email AND s.status='confirmed' AND "+excluded+")",now,h,now)
-      ]);
-      if(result[0].meta?.changes!==1)return invalid();
-      return mailPage(locale,de?"Abonnement bestätigt":"Subscription confirmed",de?"Danke. Sie haben Ihre E-Mail-Adresse bestätigt.":"Thank you. Your email address has been confirmed.");
-    }
-    const [id,sig]=token.split(".");
-    if(typeof env.REVIEW_EMAIL_TOKEN_SECRET!=="string"||env.REVIEW_EMAIL_TOKEN_SECRET.length<32||!await verifyMail(env.REVIEW_EMAIL_TOKEN_SECRET,"unsubscribe:"+id,sig))return invalid();
-    // Unsubscribe remains available even if email sending is turned off.
-    const row=await mailQ(db,"SELECT email FROM review_subscription_delivery WHERE unsubscribe_id=?",id).first();
-    if(!row)return invalid();
-    const cancelled=await db.batch([
-      mailQ(db,"UPDATE review_subscribers SET status='unsubscribed' WHERE email=? AND EXISTS(SELECT 1 FROM review_subscription_delivery WHERE email=? AND unsubscribe_id=?)",row.email,row.email,id),
-      mailQ(db,"UPDATE review_subscription_delivery SET unsubscribed_at=COALESCE(unsubscribed_at,?),confirm_hash=NULL,confirm_expires=0,delivery_state='unsubscribed' WHERE email=? AND unsubscribe_id=?",now,row.email,id)
-    ]);
-    if(cancelled[0].meta?.changes!==1)return invalid();
-    return mailPage(locale,de?"Abonnement beendet":"Unsubscribed",de?"Ihre Anfrage oder Ihr Abonnement wurde beendet.":"Your request or subscription has been cancelled.");
-  }catch{return mailPage(locale,de?"Vorübergehend nicht verfügbar":"Temporarily unavailable",de?"Bitte versuchen Sie es später erneut.":"Please try again later.","","",503);}
+const tokenOf=req=>{const raw=req.headers.get('Cookie')||'';const match=raw.split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE+'='));const token=match?.slice(COOKIE.length+1);return token&&/^[a-f0-9]{64}$/.test(token)?token:null;};
+const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+async function limitedJson(request){const reader=request.body?.getReader();if(!reader)throw Error('body');const decoder=new TextDecoder();let total=0,text='';while(true){const {value,done}=await reader.read();if(done)break;total+=value.byteLength;if(total>8192){await reader.cancel();throw Error('size');}text+=decoder.decode(value,{stream:true});}return JSON.parse(text+decoder.decode());}
+export async function onRequest({request,env}){
+ const cfg=config(env);const db=env.REVIEW_DB;
+ if(request.method==='GET'){
+  if(!cfg)return reply({ready:false,version:'computer-1.0'});
+  try{await db.prepare('SELECT id FROM computer_review_feedback LIMIT 1').first();return reply({ready:true,version:'computer-1.0',...cfg});}catch{return reply({ready:false,version:'computer-1.0'});}
+ }
+ if(request.method!=='POST')return fail('method',405);
+ if(!cfg)return fail('not-ready',503);
+ if(request.headers.get('Origin')!==new URL(request.url).origin)return fail('origin',403);
+ if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return fail('content-type',415);
+ let data;try{data=await limitedJson(request);}catch{return fail('invalid-body');}
+ if(!data||typeof data!=='object'||Array.isArray(data)||data.round!==cfg.round||data.consent!==true||!['comment','poll'].includes(data.kind)||!['en','de'].includes(data.locale)||!['male','female','prefer-not-to-say'].includes(data.gender)||!['uk','usa','germany','others'].includes(data.residency))return fail('invalid-fields');
+ const allowed=cfg.nominees.map(n=>n.id);if(!allowed.includes(data.choice)&&!(data.kind==='poll'&&data.choice==='unsure'))return fail('invalid-choice');
+ if(typeof data.comment!=='string'||data.comment.length>470||!data.answers||typeof data.answers!=='object'||Array.isArray(data.answers))return fail('invalid-feedback');
+ const entries=Object.entries(data.answers);if(entries.length>10||entries.some(([k,v])=>!/^q(?:0[1-9]|10)$/.test(k)||!['Yes','No','Not sure'].includes(v))||(data.kind==='poll'&&entries.length)||(data.kind==='comment'&&!entries.length&&!data.comment.trim()))return fail('invalid-answers');
+ // Cookie is issued only following explicit consent. No raw IP or email stored.
+ const existing=tokenOf(request),token=existing||hex(crypto.getRandomValues(new Uint8Array(32)));
+ const cookie=existing?undefined:`${COOKIE}=${token}; Path=/api/computer-review-feedback; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000`;
+ const hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
+ try{
+  const result=await db.prepare(`INSERT INTO computer_review_feedback(id,round_id,participant_hash,kind,choice,answers_json,comment,gender,residency,locale,consent_version) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`).bind(crypto.randomUUID(),cfg.round,hash,data.kind,data.choice,JSON.stringify(Object.fromEntries(entries.sort(([a],[b])=>a.localeCompare(b)))),data.comment.trim(),data.gender,data.residency,data.locale,'computer-review-v1').run();
+  if(result.success!==true)return fail('database',503);
+  if(result.meta?.changes!==1)return reply({ok:false,code:'duplicate'},409,cookie);
+  return reply({ok:true,status:'pending'},201,cookie);
+ }catch{return fail('database',503);}
 }
