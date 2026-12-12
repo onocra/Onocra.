@@ -352,7 +352,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
                 <details class="fr-details fr-statement-details">
                   <summary><span>{t("10 statements · tap your opinion","10 Aussagen · Ihre Meinung auswählen")}</span><span class="fr-statement-count" data-fr-count>0/10</span></summary>
                   <div class="fr-detail-body">
-                    <p class="fr-question-intro">{t("Choose Yes, No or Not sure for each statement you wish to answer. If you have not used the model or cannot judge, select Not sure. No typing required.","Wählen Sie Ja, Nein oder Nicht sicher für jede Aussage, die Sie beantworten möchten. Wenn Sie das Modell nicht kennen oder nicht beurteilen können, wählen Sie Nicht sicher. Keine Texteingabe nötig.")}</p>
+                    <p class="fr-question-intro">{t("Answer at least five of the ten statements. Yes, No and Not sure count equally. If you cannot judge, choose Not sure. No typing required.","Beantworten Sie mindestens fünf der zehn Aussagen. Ja, Nein und Nicht sicher zählen gleich. Wenn Sie etwas nicht beurteilen können, wählen Sie Nicht sicher. Keine Texteingabe nötig.")}</p>
                     <div class="fr-statement-list">
                       {[...commonQuestions,...(getProfile(candidate.key)?.questions ?? [])].map((q,index) => (
                         <fieldset class="fr-statement" data-fr-statement={String(index+1).padStart(2,"0")}>
@@ -376,8 +376,8 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
                   {demographics.map(field => <label>{field.label}<select name={field.name} required><option value="">{field.placeholder}</option>{field.options.map(([value,label]) => <option value={value}>{label}</option>)}</select></label>)}
                 </div>
                 <label class="fr-consent"><input type="checkbox" name="consent" required/><span>{t("I am 18 or older and agree to the processing of my feedback and demographic selections for moderation and aggregate review statistics, including public aggregate results. I understand a random browser cookie helps prevent duplicate votes.","Ich bin mindestens 18 Jahre alt und stimme der Verarbeitung meines Beitrags und meiner demografischen Angaben für Moderation und zusammengefasste Teststatistiken einschließlich öffentlich zugänglicher Gesamtergebnisse zu. Ein zufälliges Browser-Cookie hilft, doppelte Stimmen zu vermeiden.")}</span></label>
-                <p class="fr-note">{t("Do not include personal information. Contributions are held for moderation; demographic selections are for aggregate analysis, not public display.","Keine persönlichen Informationen angeben. Beiträge werden vor Veröffentlichung moderiert; demografische Angaben dienen nur der zusammengefassten Analyse.")} <a href={link("policies/")}>{t("Privacy and policies","Datenschutz und Richtlinien")}</a></p>
-                <div class="fr-form-actions"><button type="button" class="fr-btn" data-fr-preview>{t("Preview feedback","Feedback ansehen")}</button><button type="submit" class="fr-btn fr-teal" data-fr-submit disabled>{t("Submit feedback","Feedback senden")}</button></div>
+                <p class="fr-note">{t("Do not include personal information. Eligible structured contributions may be approved automatically after verification. Optional written comments require manual review; demographic information is used only for aggregate analysis.","Keine persönlichen Informationen angeben. Geeignete strukturierte Beiträge können nach Prüfung automatisch genehmigt werden. Freitext wird manuell geprüft; demografische Angaben dienen nur der zusammengefassten Analyse.")} <a href={link("policies/")}>{t("Privacy and policies","Datenschutz und Richtlinien")}</a></p>
+                <div data-fr-challenge hidden></div><div class="fr-form-actions"><button type="button" class="fr-btn" data-fr-preview>{t("Preview feedback","Feedback ansehen")}</button><button type="submit" class="fr-btn fr-teal" data-fr-submit disabled>{t("Submit feedback","Feedback senden")}</button></div>
                 <p class="fr-note" data-fr-ready role="status">{t("Checking submission service…","Übermittlungsdienst wird geprüft…")}</p>
                 <output class="fr-output" aria-live="polite" hidden></output>
               </form>
@@ -391,8 +391,8 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
       <div class="fr-card-head"><span>ONOCRA.TECH</span><strong>{t("People’s Choice","Publikumswahl")}</strong></div>
       <div class="fr-card-body">
         <p class="fr-kicker">{t("Your valuable opinion poll","Ihre wertvolle Meinung")}</p>
-        <h2 id="fr-poll-title">{t("Which model best serves everyday people?","Welches Modell hilft Menschen im Alltag am meisten?")}</h2>
-        <p>{t("Consider real-life usefulness, not only specifications or brand preference. Choose one option.","Denken Sie an den Nutzen im Alltag, nicht nur an technische Daten oder Markenpräferenzen. Wählen Sie eine Option.")}</p>
+        <p class="fr-note"><a href="#discussion">{t("Complete your assessment first ↑","Zuerst die Bewertung ausfüllen ↑")}</a> · <a href={link("policies/")+"#community-participation"}>{t("Participation policy","Teilnahmerichtlinie")}</a></p><h2 id="fr-poll-title">{t("Which model best serves everyday people?","Welches Modell hilft Menschen im Alltag am meisten?")}</h2>
+        <p>{t("First submit an assessment of at least five statements for your chosen model in this review round. For Not sure, either nominee’s assessment qualifies. One ballot per browser per round.","Senden Sie zuerst eine Bewertung mit mindestens fünf Aussagen zum gewählten Modell in dieser Runde. Bei Nicht sicher genügt die Bewertung eines der beiden Modelle. Eine Stimme pro Browser und Runde.")}</p>
         <form class="fr-feedback" method="post" action="/api/review-feedback" data-fr-form data-fr-kind="poll">
           <fieldset><legend>{t("Select your preference","Wählen Sie Ihre Präferenz")}</legend><div class="fr-options">
             {pair.map(({candidate}) => <label class="fr-option"><input type="radio" name="choice" value={candidate.key} required data-label={candidate.name}/><span>{candidate.name}</span></label>)}
@@ -404,8 +404,8 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
                   {demographics.map(field => <label>{field.label}<select name={field.name} required><option value="">{field.placeholder}</option>{field.options.map(([value,label]) => <option value={value}>{label}</option>)}</select></label>)}
                 </div>
                 <label class="fr-consent"><input type="checkbox" name="consent" required/><span>{t("I am 18 or older and agree to the processing of my feedback and demographic selections for moderation and aggregate review statistics, including public aggregate results. I understand a random browser cookie helps prevent duplicate votes.","Ich bin mindestens 18 Jahre alt und stimme der Verarbeitung meines Beitrags und meiner demografischen Angaben für Moderation und zusammengefasste Teststatistiken einschließlich öffentlich zugänglicher Gesamtergebnisse zu. Ein zufälliges Browser-Cookie hilft, doppelte Stimmen zu vermeiden.")}</span></label>
-                <p class="fr-note">{t("Do not include personal information. Contributions are held for moderation; demographic selections are for aggregate analysis, not public display.","Keine persönlichen Informationen angeben. Beiträge werden vor Veröffentlichung moderiert; demografische Angaben dienen nur der zusammengefassten Analyse.")} <a href={link("policies/")}>{t("Privacy and policies","Datenschutz und Richtlinien")}</a></p>
-          <div class="fr-form-actions"><button type="button" class="fr-btn" data-fr-preview>{t("Preview my vote","Meine Stimme ansehen")}</button><button type="submit" class="fr-btn fr-gold" data-fr-submit disabled>{t("Submit my vote","Meine Stimme abgeben")}</button></div>
+                <p class="fr-note">{t("Do not include personal information. Eligible structured contributions may be approved automatically after verification. Optional written comments require manual review; demographic information is used only for aggregate analysis.","Keine persönlichen Informationen angeben. Geeignete strukturierte Beiträge können nach Prüfung automatisch genehmigt werden. Freitext wird manuell geprüft; demografische Angaben dienen nur der zusammengefassten Analyse.")} <a href={link("policies/")}>{t("Privacy and policies","Datenschutz und Richtlinien")}</a></p>
+          <div data-fr-challenge hidden></div><div class="fr-form-actions"><button type="button" class="fr-btn" data-fr-preview>{t("Preview my vote","Meine Stimme ansehen")}</button><button type="submit" class="fr-btn fr-gold" data-fr-submit disabled>{t("Submit my vote","Meine Stimme abgeben")}</button></div>
           <p class="fr-note" data-fr-ready role="status">{t("Checking submission service…","Übermittlungsdienst wird geprüft…")}</p>
           <output class="fr-output" aria-live="polite" hidden></output>
         </form>
@@ -659,7 +659,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
         const value=String(fd.get("q"+id)??"");
         return ["Yes","No","Not sure"].includes(value)?["Q"+id+"="+value]:[];
       });
-      if(!selected.length&&!comment)return null;
+      if(selected.length<5)return null;
       return [selected.length?"[ONOCRA statements v1] "+selected.join("; "):"",comment].filter(Boolean).join("\n");
     };
     const earlierCleanup=cleanup;
@@ -674,6 +674,25 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
     const forms=[...root.querySelectorAll<HTMLFormElement>("[data-fr-form]")];
     const endpoint="/api/review-feedback";
     let ready=false;
+    let autoMode=false;
+    type ChallengeApi={render:(element:HTMLElement,options:Record<string,unknown>)=>string;reset:(id:string)=>void;remove:(id:string)=>void;getResponse:(id:string)=>string};
+    const widgets=new Map<HTMLFormElement,string>();
+    const getChallenge=()=> (window as Window & {turnstile?:ChallengeApi}).turnstile;
+    async function setupChallenge(sitekey:string){
+      if(!getChallenge()){
+        await new Promise<void>((resolve,reject)=>{
+          let script=document.querySelector<HTMLScriptElement>("script[data-fr-turnstile]");
+          if(!script){script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";script.async=true;script.defer=true;script.dataset.frTurnstile="1";document.head.append(script);}
+          const timeout=window.setTimeout(()=>{window.clearInterval(timer);reject(Error("challenge-timeout"));},10000);
+          const timer=window.setInterval(()=>{if(getChallenge()||signal.aborted){window.clearInterval(timer);window.clearTimeout(timeout);resolve();}},100);
+          script.addEventListener("error",()=>{window.clearInterval(timer);window.clearTimeout(timeout);script?.remove();reject(Error("challenge-load"));},{once:true,signal});
+        });
+      }
+      if(signal.aborted)return;
+      const api=getChallenge();if(!api)throw Error("challenge-unavailable");
+      for(const form of forms){if(form.dataset.frKind==="subscribe")continue;const host=form.querySelector<HTMLElement>("[data-fr-challenge]");if(!host)throw Error("challenge-host");host.hidden=false;widgets.set(form,api.render(host,{sitekey,action:"onocra-review",theme:"auto",language:de?"de":"en"}));}
+    }
+    const previousCleanup=cleanup;cleanup=()=>{for(const id of widgets.values()){try{getChallenge()?.remove(id);}catch{}}widgets.clear();previousCleanup();};
     const getOutput=(form: HTMLFormElement)=>form.querySelector<HTMLOutputElement>("output");
     const show=(form: HTMLFormElement,message:string)=>{
       const output=getOutput(form); if(output){output.textContent=message;output.hidden=false;}
@@ -685,7 +704,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
         if(!form.reportValidity())return;
         const data=new FormData(form);
         const collected=collectFeedback(form,data);
-        if(collected===null){show(form,msg("Select at least one statement or add a comment.","Wählen Sie mindestens eine Aussage oder schreiben Sie einen Kommentar."));return;}
+        if(collected===null){show(form,msg("Please answer at least five distinct statements.","Bitte beantworten Sie mindestens fünf verschiedene Aussagen."));return;}
         const choice=form.querySelector<HTMLInputElement>("input[name=choice]:checked");
         const demographics=[...form.querySelectorAll<HTMLSelectElement>("select")].map(s=>s.selectedOptions[0]?.textContent);
         show(form,[msg("Preview only — not submitted or saved.","Nur Vorschau — nicht übermittelt oder gespeichert."),choice?.dataset.label,...demographics,collected].filter(Boolean).join("\n"));
@@ -697,37 +716,51 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
         const fd=new FormData(form);
         const kind=form.dataset.frKind;
         const collected=collectFeedback(form,fd);
-        if(collected===null){submit.disabled=!ready;show(form,msg("Select at least one statement or add a comment.","Wählen Sie mindestens eine Aussage oder schreiben Sie einen Kommentar."));return;}
+        if(collected===null){submit.disabled=!ready;show(form,msg("Please answer at least five distinct statements.","Bitte beantworten Sie mindestens fünf verschiedene Aussagen."));return;}
         const payload=kind==="subscribe"?{kind,email:fd.get("email"),consent:fd.get("consent")==="on",locale:root.dataset.frLocale}:{kind,round:root.dataset.frRound,choice:form.dataset.frChoice||fd.get("choice"),gender:fd.get("gender"),residency:fd.get("residency"),comment:collected,consent:fd.get("consent")==="on",locale:root.dataset.frLocale};
+        const widget=widgets.get(form);
+        if(autoMode&&kind!=="subscribe"){
+          const challenge=widget===undefined?"":getChallenge()?.getResponse(widget)||"";
+          if(!challenge){show(form,msg("Please complete the security check before submitting.","Bitte schließen Sie vor dem Absenden die Sicherheitsprüfung ab."));submit.disabled=!ready;return;}
+          Object.assign(payload,{challenge});
+        }
         show(form,msg("Submitting…","Wird gesendet…"));
         try{
           const response=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal});
           const data=await response.json().catch(()=>({}));
           if(!response.ok||data.ok!==true){
+            if(data.code==="minimum-five"){show(form,msg("Please answer at least five distinct statements.","Bitte beantworten Sie mindestens fünf verschiedene Aussagen."));return;}
+            if(data.code==="assessment-required"){show(form,msg("Submit an eligible assessment for the selected nominee in this browser first.","Senden Sie zuerst in diesem Browser eine gültige Bewertung zum gewählten Modell."));return;}
+            if(data.code==="assessment-already-saved"){show(form,msg("An assessment for this model is already recorded, or the submission limit has been reached.","Für dieses Modell liegt bereits eine Bewertung vor oder das Beitragslimit wurde erreicht."));return;}
+            if(data.code==="ballot-not-saved"){show(form,msg("The ballot could not be saved: a ballot may already exist or your assessment is no longer eligible.","Die Stimme konnte nicht gespeichert werden: Möglicherweise besteht bereits eine Stimme oder Ihre Bewertung ist nicht mehr gültig."));return;}
+            if(data.code==="challenge-required"){show(form,msg("Security check failed or expired. Complete it again.","Sicherheitsprüfung fehlgeschlagen oder abgelaufen. Bitte erneut durchführen."));return;}
             if(data.code==="already-voted"){show(form,msg("A vote for this round is already recorded on this browser.","Für diese Runde wurde in diesem Browser bereits abgestimmt."));return;}
             if(data.code==="comment-limit"){show(form,msg("The comment limit for this round has been reached.","Das Kommentarlimit für diese Runde wurde erreicht."));return;}
             throw new Error("Submission failed");
           }
           form.reset();
           updateCounts();
-          show(form,kind==="subscribe"?(data.emailDelivery==="available"?msg("If eligible, check your inbox and spam folder for a confirmation email. No updates until you confirm. If necessary, retry after 15 minutes.","Falls möglich, prüfen Sie Ihren Posteingang und Spam-Ordner auf eine Bestätigungs-E-Mail. Updates erhalten Sie erst nach Bestätigung. Bei Bedarf versuchen Sie es nach 15 Minuten erneut."):msg("Subscription request recorded. Email confirmation is not yet available.","Abonnementanfrage gespeichert. Die E-Mail-Bestätigung ist noch nicht verfügbar.")):kind==="poll"?msg("Thank you — your vote has been saved pending validation.","Danke — Ihre Stimme wurde zur Prüfung gespeichert."):msg("Thank you — your feedback has been saved for moderation.","Danke — Ihr Feedback wurde zur Moderation gespeichert."));
+          show(form,kind==="subscribe"?(data.emailDelivery==="available"?msg("If eligible, check your inbox and spam folder for a confirmation email. No updates until you confirm. If necessary, retry after 15 minutes.","Falls möglich, prüfen Sie Ihren Posteingang und Spam-Ordner auf eine Bestätigungs-E-Mail. Updates erhalten Sie erst nach Bestätigung. Bei Bedarf versuchen Sie es nach 15 Minuten erneut."):msg("Subscription request recorded. Email confirmation is not yet available.","Abonnementanfrage gespeichert. Die E-Mail-Bestätigung ist noch nicht verfügbar.")):data.status==="approved"?msg("Thank you — your eligible contribution has been automatically approved.","Danke — Ihr gültiger Beitrag wurde automatisch genehmigt."):msg("Thank you — your eligible contribution is saved for moderation.","Danke — Ihr gültiger Beitrag wurde zur Moderation gespeichert."));
+          if(kind!=="subscribe")root.querySelector<HTMLButtonElement>("[data-cv-refresh]")?.click();
         }catch{
           if(!signal.aborted)show(form,msg("We could not confirm that your submission was saved. Please try again later.","Die Speicherung konnte nicht bestätigt werden. Bitte versuchen Sie es später erneut."));
-        }finally{if(!signal.aborted)submit.disabled=!ready;}
+        }finally{if(!signal.aborted){submit.disabled=!ready;if(widget!==undefined){try{getChallenge()?.reset(widget);}catch{}}}}
       },{signal});
     }
     try{
       // No participant cookie is set on this readiness check. A cookie is issued after consent on POST.
       const response=await fetch(endpoint,{credentials:"same-origin",cache:"no-store",signal});
       const data=await response.json().catch(()=>({}));
-      ready=response.ok&&data.ready===true;
+      ready=response.ok&&data.ready===true&&data.moderationVersion==="V12-A";
+      autoMode=ready&&data.autoApprove===true;
+      if(autoMode){if(typeof data.turnstileSiteKey!=="string"||!data.turnstileSiteKey)throw Error("challenge-key");await setupChallenge(data.turnstileSiteKey);}
     }catch{ready=false;}
     if(signal.aborted)return;
     for(const form of forms){
       const button=form.querySelector<HTMLButtonElement>("[data-fr-submit]");
       const status=form.querySelector<HTMLElement>("[data-fr-ready]");
       if(button)button.disabled=!ready;
-      if(status)status.textContent=ready?msg("Submission service is ready.","Übermittlungsdienst ist bereit."):msg("Submission service is not yet active. You can still preview feedback.","Übermittlungsdienst ist noch nicht aktiv. Vorschau ist möglich.");
+      if(status)status.textContent=ready?(autoMode&&form.dataset.frKind!=="subscribe"?msg("Automatic validation active. Complete the security check.","Automatische Prüfung aktiv. Bitte Sicherheitsprüfung abschließen."):msg("Submission service is ready.","Übermittlungsdienst ist bereit.")):msg("Submission service is not yet active. You can still preview feedback.","Übermittlungsdienst ist noch nicht aktiv. Vorschau ist möglich.");
     }
   }
   document.addEventListener("astro:before-swap",()=>cleanup());
