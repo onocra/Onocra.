@@ -1,0 +1,34 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Computers/Header.astro";
+import Footer from "@/components/Footer.astro";
+const brands = [
+  {name:"Apple",image:"/computers/apple.png.onocra-optimized.webp",url:"https://www.apple.com/mac/"},
+  {name:"Dell",image:"/computers/dell.png.onocra-optimized.webp",url:"https://www.dell.com/"},
+  {name:"HP",image:"/computers/hp.png.onocra-optimized.webp",url:"https://www.hp.com/"},
+  {name:"Lenovo",image:"/computers/lenovo.png.onocra-optimized.webp",url:"https://www.lenovo.com/"},
+  {name:"ASUS",image:"/computers/asus.png.onocra-optimized.webp",url:"https://www.asus.com/"},
+  {name:"Acer",image:"/computers/acer.png.onocra-optimized.webp",url:"https://www.acer.com/"},
+];
+---
+<Layout title="Computers & Laptops Galleries | ONOCRA" description="Browse ONOCRA's six selected computer brands. Model catalogue integration is pending.">
+  <Header />
+  <main id="main-content" class="computer-gallery-starter">
+    <a href="/computers/#choose">← Computers &amp; Laptops Hub</a>
+    <p class="cg-kicker">ONOCRA · GALLERIES</p>
+    <h1 data-cg-title>Computers Gallery</h1>
+    <nav aria-label="Select gallery" class="cg-switch"><a href="?device=computers" data-cg="computers">Computers</a><a href="?device=laptops" data-cg="laptops">Laptops</a></nav>
+    <p>Explore our six selected brands. Model listings, specifications and comparison prices will be added after research and validation. No indicative prices are published here yet.</p>
+    <div class="cg-grid">{brands.map(brand=><article><img src={brand.image} alt="" width="96" height="60" loading="lazy"/><h2>{brand.name}</h2><p>New models · Refurbished models</p><small>Catalogue pending validation</small><a href={brand.url} target="_blank" rel="noopener noreferrer">Official manufacturer ↗</a></article>)}</div>
+    <a class="cg-back" href="/computers/#choose-stores">Browse retailer platforms →</a>
+  </main>
+  <Footer />
+</Layout>
+<script is:inline>
+(()=>{function render(){const main=document.querySelector('.computer-gallery-starter');if(!main)return;const device=new URLSearchParams(location.search).get('device')==='laptops'?'laptops':'computers';main.querySelector('[data-cg-title]').textContent=device==='laptops'?'Laptops Gallery':'Computers Gallery';main.querySelectorAll('[data-cg]').forEach(a=>{if(a.dataset.cg===device)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}render();document.addEventListener('astro:page-load',render);window.addEventListener('popstate',render);})();
+</script>
+<style>
+.computer-gallery-starter{width:min(100% - 32px,1200px);margin:24px auto;padding:24px;color:var(--on-ink);background:var(--on-surface-2);border:1px solid var(--on-line);border-radius:18px;font-family:var(--on-sans);}
+.cg-kicker{font-size:11px;letter-spacing:.12em;color:var(--on-accent-text);font-weight:800;margin-top:20px;}.computer-gallery-starter h1{font:700 clamp(26px,4vw,40px)/1.2 var(--on-display);color:var(--on-forest-strong);}.cg-switch{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap;}.cg-switch a,.cg-back{padding:10px 16px;border:1px solid var(--on-line);border-radius:8px;background:var(--on-surface);text-decoration:none;color:var(--on-forest-strong);font-weight:700;}.cg-switch a[aria-current=page]{background:var(--on-forest);color:var(--on-brand-ink);}.cg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:20px 0;}.cg-grid article{display:grid;gap:8px;padding:16px;border:1px solid var(--on-line);border-radius:12px;background:var(--on-surface);}.cg-grid img{width:96px;height:60px;object-fit:contain;background:#fff;border-radius:6px;}.cg-grid h2{font:700 22px var(--on-display);margin:0;}.cg-grid small{color:var(--on-muted);}.cg-grid a{color:var(--on-forest-strong);text-decoration:underline;}.cg-back{display:inline-block;}
+@media(max-width:600px){.computer-gallery-starter{width:calc(100% - 20px);padding:14px;}}
+</style>
