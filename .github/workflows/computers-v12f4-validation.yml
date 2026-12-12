@@ -1,0 +1,65 @@
+name: V12F4 computer review validation (isolated)
+on:
+  push:
+    branches: [computers-v12f4-preview]
+    paths:
+      - ONOCRA_V12F4_Validation_Candidate.zip
+      - .github/workflows/computers-v12f4-validation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/computers-v12f4-preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '10.11.1'
+          run_install: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unpack preview and record baseline
+        run: |
+          mkdir -p "$RUNNER_TEMP/v12f4" "$RUNNER_TEMP/f4-report"
+          git rev-parse HEAD > "$RUNNER_TEMP/f4-report/commit.txt"
+          unzip -q ONOCRA_V12F4_Validation_Candidate.zip -d "$RUNNER_TEMP/v12f4"
+          python "$RUNNER_TEMP/v12f4/tests/overlay-f4.py" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/f4-report"
+      - name: Local regression suite
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/v12f4"
+          for t in verify admin security community; do
+            node --experimental-sqlite "tests/$t.mjs" 2>&1 | tee "$RUNNER_TEMP/f4-report/$t.log"
+          done
+          python tests/nominee-preview.py | tee "$RUNNER_TEMP/f4-report/nominees.log"
+      - name: Build actual Astro repository
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm run build 2>&1 | tee "$RUNNER_TEMP/f4-report/astro-build.log"
+      - name: Desktop and mobile browser smoke tests
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 4173 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/f4-report/server.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:4173/computers/flagship-reviews/ >/dev/null && break; sleep 1; done
+          F4_REPORT="$RUNNER_TEMP/f4-report" python "$RUNNER_TEMP/v12f4/tests/browser-f4.py" 2>&1 | tee "$RUNNER_TEMP/f4-report/browser.log"
+      - name: Shared admin conflict gate
+        run: |
+          grep -Fx 'Match: True' "$RUNNER_TEMP/f4-report/admin-baseline.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: V12F4-validation-report
+          path: ${{ runner.temp }}/f4-report/
+          if-no-files-found: warn
