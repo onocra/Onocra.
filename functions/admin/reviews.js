@@ -1,4 +1,4 @@
-// ONOCRA.Tech private Review Administration V1.2
+// ONOCRA.Tech private Review Administration V11 (phones V1.2 preserved)
 // CREATE functions/admin/reviews.js (repository root, NOT public or src).
 // Production only: https://onocra.com/admin/reviews
 // Requires REVIEW_DB, additive Admin D1 V1 migration, and encrypted
@@ -28,7 +28,7 @@ const HEADERS = {
   'X-Frame-Options':'DENY', 'X-Content-Type-Options':'nosniff',
   'Referrer-Policy':'same-origin', 'X-Robots-Tag':'noindex, nofollow, noarchive',
   'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
-  'X-ONOCRA-Admin':'1.1'
+  'X-ONOCRA-Admin':'11.0'
 };
 const enc = new TextEncoder();
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -201,7 +201,7 @@ async function dashboard(db,url,session,env) {
   const pageLinks=(key,n,hasNext,anchor)=>'<div class="pages">'+(n>0?'<a href="'+esc(roundLink(round,'&filter='+filter+'&'+key+'='+(n-1))+'#'+anchor)+'">Previous</a>':'')+(hasNext?'<a href="'+esc(roundLink(round,'&filter='+filter+'&'+key+'='+(n+1))+'#'+anchor)+'">Next</a>':'')+'</div>';
   const notice=Object.hasOwn(messages,url.searchParams.get('notice'))?messages[url.searchParams.get('notice')]:'';
   const voteRows=Object.entries(MODELS).map(([k,label])=>[label,count(a.choices,'choice',k)]);
-  const body='<h1>Review administration</h1><p class="muted">Moderate participation, protect editorial independence and track the evidence behind future awards.</p>'+
+  const body=sectionNav('phones')+'<h1>Review administration · Phones</h1><p class="muted">Moderate participation, protect editorial independence and track the evidence behind future awards.</p>'+
     (notice?'<p class="ok">'+esc(notice)+'</p>':'')+
     '<nav><a href="#moderation">Moderation</a><a href="#statistics">Regional statistics</a><a href="#award">Award readiness</a><a href="#subscriptions">Subscriptions</a><a href="#audit">Audit history</a></nav>'+
     '<form class="filter" method="get" action="'+ROUTE+'"><label for="round">Review round<select id="round" name="round">'+[...available].map(r=>'<option value="'+esc(r)+'"'+(round===r?' selected':'')+'>'+esc(r)+'</option>').join('')+'</select></label><button>View round</button>'+(round===ROUND?'<a class="button secondary" href="'+esc(roundLink(round,'&export=csv'))+'">Download aggregate CSV</a>':'')+'</form>'+
@@ -252,6 +252,65 @@ async function mutate(db,form,password) {
   }
   return false;
 }
+// V11: computer moderation stays isolated from phones and subscriptions.
+const computerActive="NOT EXISTS (SELECT 1 FROM computer_review_admin_exclusions x WHERE x.feedback_id=f.id)";
+const computerLink=(round='',extra='')=>ROUTE+'?section=computers'+(round?'&round='+encodeURIComponent(round):'')+extra;
+const sectionNav=selected=>'<nav aria-label="Review programmes"><a href="'+ROUTE+'"'+(selected==='phones'?' aria-current="page"':'')+'>Phones reviews</a><a href="'+computerLink()+'"'+(selected==='computers'?' aria-current="page"':'')+'>Computers &amp; laptops reviews</a></nav>';
+function computerNames(env,round){
+  const names=new Map([['unsure','Not sure']]);
+  if(round===env.COMPUTER_REVIEW_ROUND){try{const entries=JSON.parse(env.COMPUTER_REVIEW_NOMINEES||'[]');if(Array.isArray(entries))for(const n of entries)if(n&&typeof n.id==='string'&&typeof n.name==='string'&&n.id!=='unsure')names.set(n.id,n.name);}catch{}}
+  return k=>names.get(k)||k;
+}
+function computerAnswerText(raw){try{const a=JSON.parse(raw);if(!a||typeof a!=='object'||Array.isArray(a))return 'Invalid stored answers';return Object.entries(a).filter(([k,v])=>/^q(?:0[1-9]|10)$/.test(k)&&['Yes','No','Not sure'].includes(v)).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k.toUpperCase()+': '+(v==='Not sure'?'Say nothing / not sure':v)).join('\n')||'—';}catch{return 'Invalid stored answers';}}
+function computerButton(session,action,r,label,cls=''){
+ return '<form class="inline" method="post" action="'+ROUTE+'">'+hidden('section','computers')+hidden('action',action)+hidden('id',r.id)+hidden('status',r.status)+hidden('excluded',r.excluded?'1':'0')+hidden('round',r.round_id)+hidden('csrf',session.csrf)+'<button class="'+esc(cls)+'">'+esc(label)+'</button></form>';
+}
+async function computerDashboard(db,url,session,env){
+ const rounds=await all(db,'SELECT DISTINCT round_id FROM computer_review_feedback ORDER BY round_id DESC LIMIT 100');
+ const configured=typeof env.COMPUTER_REVIEW_ROUND==='string'&&/^[a-z0-9][a-z0-9-]{0,100}$/.test(env.COMPUTER_REVIEW_ROUND)?env.COMPUTER_REVIEW_ROUND:'';
+ const available=[...new Set([configured,...rounds.map(r=>r.round_id)].filter(Boolean))];
+ const requested=url.searchParams.get('round');const round=available.includes(requested)?requested:(available[0]||'');
+ const name=computerNames(env,round),filter=['pending','approved','rejected','test','all'].includes(url.searchParams.get('filter'))?url.searchParams.get('filter'):'pending';
+ const pn=Math.min(100000,Math.max(0,Math.floor(Number(url.searchParams.get('page'))||0)));
+ const where=filter==='test'?'NOT ('+computerActive+')':filter==='all'?'1=1':computerActive+' AND f.status=?';
+ const args=[round,...(['pending','approved','rejected'].includes(filter)?[filter]:[])];
+ const summary=await all(db,'SELECT f.kind,f.status,COUNT(*) AS n FROM computer_review_feedback f WHERE f.round_id=? AND '+computerActive+' GROUP BY f.kind,f.status',round);
+ const excluded=await one(db,'SELECT COUNT(*) AS n FROM computer_review_feedback f WHERE f.round_id=? AND NOT ('+computerActive+')',round);
+ const choices=await all(db,"SELECT f.choice,COUNT(*) AS n FROM computer_review_feedback f WHERE f.round_id=? AND f.kind='poll' AND f.status='approved' AND "+computerActive+' GROUP BY f.choice',round);
+ const answerCounts=await all(db,"SELECT f.choice,f.statement_version,j.key AS question,j.value AS answer,COUNT(*) AS n FROM computer_review_feedback f JOIN json_each(CASE WHEN json_valid(f.answers_json) THEN f.answers_json ELSE '{}' END) j WHERE f.round_id=? AND f.kind='comment' AND f.status='approved' AND "+computerActive+" AND j.key IN ('q01','q02','q03','q04','q05','q06','q07','q08','q09','q10') AND j.value IN ('Yes','No','Not sure') GROUP BY f.choice,f.statement_version,j.key,j.value ORDER BY f.choice,f.statement_version,j.key,j.value",round);
+ const demographics=await Promise.all(['residency','gender'].map(field=>all(db,'SELECT f.'+field+" AS group_key,COUNT(*) AS n FROM computer_review_feedback f WHERE f.round_id=? AND f.kind='poll' AND f.status='approved' AND "+computerActive+' GROUP BY f.'+field,round)));
+ const audit=await all(db,'SELECT action,previous_status,new_status,created_at FROM computer_review_admin_audit WHERE round_id=? ORDER BY created_at DESC,rowid DESC LIMIT 20',round);
+ const statC=(kind,status)=>stat({summary},kind,status);
+ const grouped=new Map();for(const a of answerCounts){const key=JSON.stringify([a.choice,a.statement_version,a.question]);if(!grouped.has(key))grouped.set(key,{choice:a.choice,version:a.statement_version,question:a.question,Yes:0,No:0,'Not sure':0});grouped.get(key)[a.answer]=Number(a.n);}
+ const opinionRows=[...grouped.values()].map(a=>[name(a.choice),a.version,a.question.toUpperCase(),a.Yes,a.No,a['Not sure']]);
+ if(url.searchParams.get('export')==='csv'){
+   const lines=[['Programme','Computers & laptops'],['Round',round],['Scope','Approved non-test counts; not a representative sample'],['Model','Approved ballots'],...choices.map(a=>[name(a.choice),a.n]),['Model','Statement version','Question','Yes','No','Say nothing / not sure'],...opinionRows,['Residency','Approved ballots'],...privateGroups(demographics[0],REGIONS),['Gender','Approved ballots'],...privateGroups(demographics[1],GENDERS)];
+   return response('\uFEFF'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n',200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="onocra-computer-review-aggregate.csv"'});
+ }
+ const rows=await all(db,'SELECT f.id,f.round_id,f.kind,f.choice,f.answers_json,f.statement_version,f.comment,f.locale,f.status,f.created_at,CASE WHEN '+computerActive+' THEN 0 ELSE 1 END AS excluded FROM computer_review_feedback f WHERE f.round_id=? AND '+where+' ORDER BY f.created_at DESC,f.id DESC LIMIT ? OFFSET ?',...args,LIMIT+1,pn*LIMIT);
+ const items=rows.slice(0,LIMIT).map(r=>row(esc(r.kind)+'<br><small>'+esc(r.created_at)+' · '+esc(r.locale)+'</small>',esc(name(r.choice)), '<div class="comment">'+esc(computerAnswerText(r.answers_json))+'</div><small>'+esc(r.statement_version)+'</small>','<div class="comment">'+esc(r.comment)+'</div>',esc(r.status)+(r.excluded?' · TEST':''),'<div class="actions">'+(r.excluded?computerButton(session,'computer_restore',r,'Restore to pending','secondary'):computerButton(session,'computer_approve',r,'Approve')+computerButton(session,'computer_reject',r,'Reject','warn')+computerButton(session,'computer_pending',r,'Pending','secondary')+computerButton(session,'computer_exclude',r,'Exclude test','warn'))+'</div>'));
+ const notice=Object.hasOwn(messages,url.searchParams.get('notice'))?messages[url.searchParams.get('notice')]:'';
+ const body='<h1>Computers &amp; laptops · Review administration</h1>'+sectionNav('computers')+(notice?'<p class="ok">'+esc(notice)+'</p>':'')+'<p class="muted">Separate moderation, approved opinion counts and audit history. Phone votes and subscriptions are unchanged.</p><p class="notice">Feedback switch: '+(env.COMPUTER_REVIEW_FEEDBACK_ENABLED==='true'?'On (API readiness must still be verified)':'Off')+'. No official award score or winner is calculated.</p>'+
+ (!round?'<p class="notice">No round configured or recorded yet. The console is ready for the opening round.</p>':'')+
+ '<form class="filter" method="get" action="'+ROUTE+'">'+hidden('section','computers')+'<label>Review round<select name="round">'+(available.length?available.map(r=>'<option value="'+esc(r)+'"'+(r===round?' selected':'')+'>'+esc(r)+'</option>').join(''):'<option value="">Awaiting opening round</option>')+'</select></label><label>Status<select name="filter">'+['pending','approved','rejected','test','all'].map(k=>'<option'+(k===filter?' selected':'')+'>'+k+'</option>').join('')+'</select></label><button>View</button><a class="button secondary" href="'+esc(computerLink(round,'&export=csv'))+'">Aggregate CSV</a></form>'+
+ '<section><h2>Activity overview</h2><div class="grid">'+tile('Pending',statC('comment','pending')+statC('poll','pending'))+tile('Approved opinions',statC('comment','approved'))+tile('Approved ballots',statC('poll','approved'))+tile('Excluded test records',Number(excluded?.n||0))+'</div></section>'+
+ '<section><h2>Moderation queue</h2><p>Approval is internal only. Exclude trial records to keep them out of all statistics.</p>'+(items.length?table(['Type / time','Nominee','Statement answers','Comment','Status','Actions'],items):'<p>No records for this filter.</p>')+'<div class="pages">'+(pn?'<a href="'+esc(computerLink(round,'&filter='+filter+'&page='+(pn-1)))+'">Previous</a>':'')+(rows.length>LIMIT?'<a href="'+esc(computerLink(round,'&filter='+filter+'&page='+(pn+1)))+'">Next</a>':'')+'</div></section>'+
+ '<section><h2>Approved community results</h2><p>Self-selected browser-limited feedback, not verified unique individuals. Pending, rejected and excluded test records are omitted.</p>'+simpleTable(['Nominee','Approved ballots'],choices.map(a=>[name(a.choice),a.n]))+'<h3>Ten-statement opinion results</h3>'+simpleTable(['Nominee','Statement version','Question','Yes','No','Say nothing / not sure'],opinionRows)+'<div class="split"><div><h3>Residency</h3>'+simpleTable(['Region','Approved ballots'],privateGroups(demographics[0],REGIONS))+'</div><div><h3>Gender</h3>'+simpleTable(['Gender','Approved ballots'],privateGroups(demographics[1],GENDERS))+'</div></div><p class="muted">Demographic splits withheld if any nonempty subgroup has fewer than five votes.</p></section>'+
+ '<section><h2>Computer moderation audit</h2>'+simpleTable(['UTC time','Action','Previous','New'],audit.map(a=>[a.created_at,a.action,a.previous_status,a.new_status]))+'</section>';
+ return response(page('Computers review administration',body,session));
+}
+async function computerMutate(db,form){
+ const action=form.get('action'),id=form.get('id')||'',round=form.get('round')||'',old=form.get('status');
+ if(!['computer_approve','computer_reject','computer_pending','computer_exclude','computer_restore'].includes(action)||! /^[a-f0-9-]{36}$/i.test(id)||! /^[a-z0-9][a-z0-9-]{0,100}$/.test(round)||!['pending','approved','rejected'].includes(old))return false;
+ const restore=action==='computer_restore',exclude=action==='computer_exclude';if((form.get('excluded')==='1')!==restore)return false;
+ const next=action==='computer_approve'?'approved':action==='computer_reject'||exclude?'rejected':'pending';
+ const aid=crypto.randomUUID(),condition='f.id=? AND f.round_id=? AND f.status=? AND '+(restore?'NOT ('+computerActive+')':computerActive);
+ const stmts=[q(db,'INSERT INTO computer_review_admin_audit(id,feedback_id,round_id,action,previous_status,new_status) SELECT ?,f.id,f.round_id,?,?,? FROM computer_review_feedback f WHERE '+condition,aid,action,restore?'test_excluded':old,exclude?'test_excluded':next,id,round,old),q(db,'UPDATE computer_review_feedback SET status=? WHERE id=? AND EXISTS (SELECT 1 FROM computer_review_admin_audit WHERE id=?)',next,id,aid)];
+ if(exclude)stmts.push(q(db,'INSERT INTO computer_review_admin_exclusions(feedback_id) SELECT ? WHERE EXISTS (SELECT 1 FROM computer_review_admin_audit WHERE id=?)',id,aid));
+ if(restore)stmts.push(q(db,'DELETE FROM computer_review_admin_exclusions WHERE feedback_id=? AND EXISTS (SELECT 1 FROM computer_review_admin_audit WHERE id=?)',id,aid));
+ const results=await db.batch(stmts);return results[0].meta?.changes===1;
+}
+
 export async function onRequest({request,env}) {
   const url=new URL(request.url);
   if(url.protocol!=='https:'||url.hostname!==HOST||url.port||![ROUTE,ROUTE+'/'].includes(url.pathname))return response('Not found',404);
@@ -260,7 +319,7 @@ export async function onRequest({request,env}) {
   try {
     if(request.method==='GET'||request.method==='HEAD'){
       const session=await sessionFor(request,db,password);
-      const result=session?await dashboard(db,url,session,env):(url.searchParams.has('export')?response('Authentication required',401):login());
+      const result=session?await (url.searchParams.get('section')==='computers'?computerDashboard(db,url,session,env):dashboard(db,url,session,env)):(url.searchParams.has('export')?response('Authentication required',401):login());
       return request.method==='HEAD'?new Response(null,{status:result.status,headers:result.headers}):result;
     }
     if(request.method!=='POST')return response('Method not allowed',405,{Allow:'GET, HEAD, POST'});
@@ -273,6 +332,7 @@ export async function onRequest({request,env}) {
       await run(db,'DELETE FROM review_admin_sessions WHERE token_hash=?',session.key);
       return redirect(ROUTE,cookie('',0));
     }
+    if(form.get('section')==='computers'){const ok=await computerMutate(db,form);return redirect(computerLink(form.get('round')||'','&notice='+(ok?'saved':'stale')));}
     const ok=await mutate(db,form,password);
     return redirect(roundLink(form.get('round')||ROUND,'&notice='+(ok?'saved':'stale')));
   }catch{
