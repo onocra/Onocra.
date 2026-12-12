@@ -1,4 +1,4 @@
-// NEW: functions/api/review-community.js — FR-CV-01
+// REPLACE: functions/api/review-community.js — FR-CV-01A
 // Public read-only aggregate endpoint. No cookies, raw comments or identifiers.
 const ROUND = 'opening-2026-12-a1-s1';
 const MIN = 5;
@@ -37,7 +37,8 @@ export async function onRequest({request,env}) {
   const method=request.method.toUpperCase(),head=method==='HEAD';
   if(method!=='GET'&&!head)return json({ok:false,code:'method'},405,false,{Allow:'GET, HEAD'});
   if(new URL(request.url).searchParams.get('round')!==ROUND)return json({ok:false,code:'unknown-round'},400,head);
-  if(env.REVIEW_COMMUNITY_ENABLED!=='true'||env.REVIEW_FEEDBACK_ENABLED!=='true'||!env.REVIEW_DB)return json({ready:false,round:ROUND},200,head);
+  const checks={communityEnabled:env.REVIEW_COMMUNITY_ENABLED==='true',feedbackEnabled:env.REVIEW_FEEDBACK_ENABLED==='true',databaseBound:!!env.REVIEW_DB};
+  if(!Object.values(checks).every(Boolean))return json({ready:false,round:ROUND,code:'activation-incomplete',version:'FR-CV-01A',checks},200,head);
   if(head)return json(null,200,true);
   try {
     const results=await env.REVIEW_DB.batch([POLL,OPINIONS,REGIONS].map(sql=>env.REVIEW_DB.prepare(sql).bind(ROUND)));
