@@ -131,3 +131,12 @@ assert.match(homeDe, /data-home-language="de"/);
 assert.doesNotMatch(robots(homeDe), /noindex/);
 assert.ok(actual.includes(origin + "/de/"));
 process.stdout.write("PASS C03-B2 German homepage: localized initial content and indexability.\n");
+
+// C03-C1: German gallery initial HTML; keep indexing hold until live acceptance.
+const galleryDe = page("/de/phones/gallery/");
+assert.match(title(galleryDe), /Smartphone-Galerie/);
+assert.match(galleryDe, /Unabhängig vergleichen\. Sicher entscheiden\./);
+assert.match(galleryDe, /Smartphone finden/);
+assert.match(robots(galleryDe), /noindex/);
+assert.ok(!actual.includes(origin + "/de/phones/gallery/"));
+process.stdout.write("PASS C03-C1 German phone gallery initial content and indexing hold.\n");
