@@ -1,0 +1,131 @@
+name: P17 tablet browser audit
+
+on:
+  push:
+    branches:
+      - onocra/tablets-p17-browser-audit
+    paths:
+      - .github/workflows/tablets-p17-browser-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Inspect deployed gallery and comparison journey
+        env:
+          DEPLOYMENT: https://b0203a1b.onocra.pages.dev
+        run: |
+          mkdir -p p17-report
+          python - <<'PY'
+          import json, os, pathlib, traceback
+          from collections import Counter
+          from playwright.sync_api import sync_playwright
+          report = pathlib.Path("p17-report")
+          expected = json.loads(pathlib.Path("src/data/tablets/cts-v2-preview.json").read_text())["models"]
+          known = {m["id"]: m for m in expected}
+          results = []
+          def test(name, fn):
+              try:
+                  result = fn()
+                  results.append({"test": name, "status": "pass", "details": result})
+              except Exception as exc:
+                  results.append({"test": name, "status": "fail", "details": str(exc)})
+                  print(traceback.format_exc())
+              print(json.dumps(results[-1], ensure_ascii=False))
+          def require(condition, message):
+              if not condition:
+                  raise AssertionError(message)
+          base = os.environ["DEPLOYMENT"]
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              for width, height, device in [(1440, 1000, "desktop"), (390, 844, "mobile")]:
+                  page = browser.new_page(viewport={"width": width, "height": height}, is_mobile=(device == "mobile"), has_touch=(device == "mobile"))
+                  errors = []
+                  page.on("pageerror", lambda exc: errors.append(str(exc)))
+                  page.set_default_timeout(10000)
+                  def gallery():
+                      response = page.goto(base + "/tablets/gallery/?region=US&lang=en", wait_until="domcontentloaded", timeout=60000)
+                      require(response and response.ok, "Gallery HTTP failure")
+                      page.locator("[data-card][data-model]").first.wait_for(state="attached")
+                      page.wait_for_timeout(1500)
+                      rows = page.locator("[data-card][data-model]").evaluate_all("""cards => cards.map(c => ({id:c.dataset.model,brand:c.dataset.brand,fields:[...new Set([...c.querySelectorAll('[data-cts-field]')].map(x=>x.dataset.ctsField))],sections:c.querySelectorAll('.cts-preview-section').length,hasImage:!!c.querySelector('[data-gallery-photo]'),price:c.querySelector('[data-price-display]')?.textContent.trim(),reviewLinks:[...c.querySelectorAll('a[href*="/tablets/reviews/"]')].map(a=>a.getAttribute('href'))}))""")
+                      seen = {r["id"] for r in rows}
+                      missing = sorted(set(known) - seen)
+                      no_spec = [r["id"] for r in rows if r["id"] in known and not r["fields"]]
+                      coverage = {"catalogue_count":len(known),"gallery_unique_models":len(seen),"brand_counts":dict(Counter(known[i]["brand"] for i in seen if i in known)),"missing_catalogue_models":missing,"no_cts_rows":no_spec,"missing_image_candidates":[r["id"] for r in rows if not r["hasImage"]],"cards":rows}
+                      (report / (device + "-coverage.json")).write_text(json.dumps(coverage, indent=2, ensure_ascii=False))
+                      page.screenshot(path=str(report / (device + "-gallery.png")))
+                      visible = page.locator("[data-card][data-model]:visible").first
+                      visible.locator("[data-spec-box] > summary").click()
+                      require(visible.locator("[data-spec-box]").get_attribute("open") is not None, "Specifications control did not open")
+                      page.screenshot(path=str(report / (device + "-specs.png")))
+                      region = page.locator("select[data-region]").first
+                      for market in ["UK","DE","US"]:
+                          region.select_option(market)
+                          require(region.input_value() == market, "Market selector failed")
+                      require(not missing, "Catalogue models missing: " + str(missing))
+                      require(not no_spec, "Catalogue models without CTS fields: " + str(no_spec))
+                      return {k:v for k,v in coverage.items() if k != "cards"}
+                  test(device + " gallery coverage, specs and markets", gallery)
+                  for lang, market, route, profile in [("en","US","new","adult"),("de","DE","explore","student"),("en","UK","upgrade","adult")]:
+                      def journey():
+                          model = next(m for m in expected if m["brand"] == "Apple")
+                          response = page.goto(base + "/tablets/reviews/?region=" + market + "&lang=" + lang + "&model=" + model["id"], wait_until="domcontentloaded", timeout=60000)
+                          require(response and response.ok, "Review HTTP failure")
+                          root = page.locator("[data-tablet-journey][data-ready=yes]")
+                          root.wait_for()
+                          def act(action, value=None):
+                              sel = '[data-act="' + action + '"]'
+                              if value is not None:
+                                  sel += '[data-value=' + json.dumps(value) + ']'
+                              root.locator(sel).first.click()
+                          def progress(step):
+                              require(root.locator('[role=progressbar]').get_attribute("aria-valuenow") == str(step), "Expected step " + str(step))
+                          payload = json.loads(page.locator("#tablet-journey-data").text_content())
+                          require(len({m["id"] for m in payload["models"]}) == len(known), "Journey catalogue count differs")
+                          require(root.get_attribute("lang") == lang, "Language not preserved")
+                          progress(1)
+                          require(root.locator('[data-act=next]').is_disabled(), "Step 1 gate not active")
+                          act("journey",route); act("next"); progress(2)
+                          act("profile",profile); act("next"); progress(3)
+                          act("priority","price"); act("priority","battery"); act("next"); progress(4)
+                          require(root.locator('[data-filter=region]').input_value() == market, "Market not preserved")
+                          act("scope","same")
+                          root.locator('[data-act=alternative]').first.click()
+                          act("next"); progress(5)
+                          require(root.locator(".tj-report").count() == 4, "Four evidence sections missing")
+                          text = root.inner_text()
+                          require(("No overall winner or numerical score is approved" in text) if lang=="en" else ("Kein Gesamtsieger" in text), "Scoring gate disclosure missing")
+                          require(root.locator('[data-filter=region]').input_value() == market, "Verdict market changed")
+                          for item in root.locator(".tj-report > summary").all():
+                              if item.locator("..").get_attribute("open") is None:
+                                  item.click()
+                          page.screenshot(path=str(report / (device + "-" + lang + "-" + market + "-verdict.png")), full_page=True)
+                          overflow = page.evaluate("document.documentElement.scrollWidth > innerWidth + 2")
+                          act("edit"); progress(4)
+                          require(not root.locator('[data-act=next]').is_disabled(), "Comparison state lost on edit")
+                          return {"model_count":len(payload["models"]),"market":market,"language":lang,"horizontal_overflow":overflow,"image_gaps":[m["id"] for m in payload["models"] if not m.get("image")]}
+                      test(device + " journey " + lang + "/" + market, journey)
+                  test(device + " browser errors", lambda: require(not errors, str(errors)) or [])
+                  page.close()
+              browser.close()
+          (report / "results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
+          if any(r["status"] == "fail" for r in results):
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P17-browser-audit
+          path: p17-report/
+          retention-days: 14
