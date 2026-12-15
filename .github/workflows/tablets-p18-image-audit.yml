@@ -1,0 +1,109 @@
+name: P18 final tablet image integration audit
+
+on:
+  push:
+    branches:
+      - onocra/tablets-p18-image-audit
+    paths:
+      - .github/workflows/tablets-p18-image-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "11.3.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: pip install playwright==1.51.1 Pillow
+      - run: python -m playwright install --with-deps chromium
+      - name: Audit every asset and browser integration
+        run: |
+          set -euo pipefail
+          mkdir -p p18-report
+          python -m http.server 4173 --bind 127.0.0.1 --directory dist > /tmp/p18-server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import json, pathlib, time
+          from collections import Counter
+          from PIL import Image
+          from playwright.sync_api import sync_playwright
+          report = pathlib.Path("p18-report")
+          models = json.loads(pathlib.Path("src/data/tablets/cts-v2-preview.json").read_text())["models"]
+          expected = {m["id"]: "/tablets/" + m["brand"].lower() + "/" + m["id"] + ".webp" for m in models}
+          failures, rows = [], []
+          for model, url in expected.items():
+              row = {"id":model,"expected":url}
+              try:
+                  path = pathlib.Path("dist") / url.lstrip("/")
+                  with Image.open(path) as im:
+                      row.update(format=im.format, width=im.width, height=im.height, bytes=path.stat().st_size)
+                      assert im.format == "WEBP" and im.size == (600,600)
+                      im.load()
+                  row["asset_valid"] = True
+              except Exception as exc:
+                  row["asset_valid"] = False
+                  failures.append(f"{model}: {exc}")
+              rows.append(row)
+          base = "http://127.0.0.1:4173"
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page(viewport={"width":1440,"height":1000})
+              for attempt in range(20):
+                  try:
+                      page.goto(base + "/tablets/gallery/?region=US&lang=en", wait_until="domcontentloaded", timeout=10000)
+                      break
+                  except Exception:
+                      if attempt == 19: raise
+                      time.sleep(1)
+              page.locator("[data-card][data-model]").first.wait_for(state="attached")
+              cards = page.locator("[data-card][data-model]").evaluate_all("""cards => cards.map(c => ({id:c.dataset.model, candidates:JSON.parse(c.querySelector('[data-gallery-photo]')?.dataset.candidates || '[]'), fields:[...new Set([...c.querySelectorAll('[data-cts-field]')].map(x=>x.dataset.ctsField))], categories:c.querySelectorAll('.cts-preview-section').length, priceRows:c.querySelectorAll('[data-price-row]').length}))""")
+              indexed = {c["id"]:c for c in cards}
+              page.screenshot(path=str(report / "desktop-gallery.png"))
+              page.goto(base + "/tablets/reviews/?region=US&lang=en", wait_until="domcontentloaded")
+              data = json.loads(page.locator("#tablet-journey-data").text_content())
+              journey = {m["id"]:m.get("image") for m in data["models"]}
+              for row in rows:
+                  model, path = row["id"], row["expected"]
+                  c = indexed.get(model,{})
+                  row["gallery_candidates"] = c.get("candidates",[])
+                  row["journey_image"] = journey.get(model)
+                  row["gallery_connected"] = path in row["gallery_candidates"]
+                  row["journey_connected"] = row["journey_image"] == path
+                  row["browser_decoded"] = page.evaluate("""async url => { const i = new Image(); i.src = url; try { await i.decode(); return i.naturalWidth === 600 && i.naturalHeight === 600; } catch { return false; } }""", path)
+                  row["cts_field_count"] = len(c.get("fields",[]))
+                  row["cts_category_count"] = c.get("categories",0)
+                  row["price_evidence_rows"] = c.get("priceRows",0)
+                  for key in ["gallery_connected","journey_connected","browser_decoded"]:
+                      if not row[key]: failures.append(model + ": " + key)
+              page.screenshot(path=str(report / "desktop-journey.png"))
+              mobile = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
+              mobile.goto(base + "/tablets/gallery/?region=US&lang=en",wait_until="domcontentloaded")
+              mobile.locator("[data-card][data-model]").first.wait_for(state="attached")
+              mobile.screenshot(path=str(report / "mobile-gallery.png"))
+              browser.close()
+          summary = {"models":len(rows),"brand_counts":dict(Counter(m["brand"] for m in models)), "valid_assets":sum(r["asset_valid"] for r in rows), "gallery_connected":sum(r["gallery_connected"] for r in rows), "journey_connected":sum(r["journey_connected"] for r in rows), "browser_decoded":sum(r["browser_decoded"] for r in rows), "total_bytes":sum(r.get("bytes",0) for r in rows), "failures":failures}
+          (report/"results.json").write_text(json.dumps({"summary":summary,"models":rows},indent=2))
+          print(json.dumps(summary,indent=2))
+          if len(rows) != 62 or failures:
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: P18-final-image-audit
+          path: p18-report/
+          retention-days: 14
