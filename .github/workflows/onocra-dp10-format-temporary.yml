@@ -1,0 +1,32 @@
+name: DP10 temporary root validation
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.3.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Format changed components and report patch
+        run: |
+          for pass in 1 2 3 4; do
+            pnpm exec prettier --write src/components/DigitalParenting/EthicalAIPhase1.astro src/components/DigitalParenting/DigitalParenting.astro src/components/DigitalParenting/EthicalRedLine.astro
+            if pnpm exec prettier --check src/components/DigitalParenting/EthicalAIPhase1.astro src/components/DigitalParenting/DigitalParenting.astro src/components/DigitalParenting/EthicalRedLine.astro; then break; fi
+          done
+          pnpm exec prettier --check src/components/DigitalParenting/EthicalAIPhase1.astro src/components/DigitalParenting/DigitalParenting.astro src/components/DigitalParenting/EthicalRedLine.astro
+          echo DP10_FORMAT_DIFF_BEGIN
+          git diff --no-color -- src/components/DigitalParenting/EthicalAIPhase1.astro src/components/DigitalParenting/DigitalParenting.astro src/components/DigitalParenting/EthicalRedLine.astro
+          echo DP10_FORMAT_DIFF_END
+      - run: pnpm run format:check
+      - run: pnpm run lint
+      - run: pnpm run build
