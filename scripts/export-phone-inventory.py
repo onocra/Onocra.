@@ -3,6 +3,7 @@
 import argparse
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -86,6 +87,32 @@ def raw_evidence(book, catalogue):
     ], configurations)
 
 
+def indicative_and_advancement(book, expected):
+    source = "src/data/phones/gc07IndicativePricing.json"
+    data = json.loads(Path(source).read_text(encoding="utf-8"))
+    keys = [(p["modelId"], p["region"]) for p in data]
+    if len(keys) != len(set(keys)) or set(keys) != {(m, r) for m in expected for r in audit.MARKETS}:
+        raise ValueError("Indicative pricing inventory mismatch")
+    sheet(book, "Indicative Pricing", [
+        "Model ID", "Brand", "Market", "Currency", "Low", "Stored median",
+        "High", "Observations", "Status", "Source file",
+    ], [[p.get(k) for k in ("modelId", "brand", "region", "currency", "low",
+                           "median", "high", "observations", "status")] + [source] for p in data])
+    register = json.loads(subprocess.check_output(
+        ["node", "scripts/extract-phone-advancement.mjs"], text=True))
+    rows = []
+    for field, entry in register.items():
+        for lang in ("en", "de"):
+            for item in entry[lang]:
+                rows.append([field, entry["id"], lang, item["capability"],
+                             item["model"], item.get("context"),
+                             "src/components/Phones/PhonesGalleryV2.astro"])
+    sheet(book, "Advanced Technology", [
+        "Field", "Reference ID", "Language", "Capability", "Model",
+        "Context flag", "Source file",
+    ], rows)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--html", type=Path, default=Path("dist/phones/gallery/index.html"))
@@ -130,6 +157,7 @@ def main():
     sheet(book, "Technical Specifications", ["Model ID", "Market", "Group", "Field", "Primary JSON", "References JSON", "Measurements JSON"], technical)
     sheet(book, "Displayed Prices", ["Model ID", "Market", "Storage GB", "Displayed midpoint", "Range", "Reference kind", "Observed date"], prices)
     raw_evidence(book, catalogue)
+    indicative_and_advancement(book, expected)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     book.save(args.out)
     print(f"Exported {len(inventory)} models, {len(regional)} model markets, {len(technical)} technical rows")
