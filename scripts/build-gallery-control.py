@@ -201,6 +201,8 @@ def main():
                 subprocess.run(["python3", "scripts/export-phone-inventory.py",
                                 "--html", str(args.dist / "phones/gallery/index.html"),
                                 "--out", str(output)], check=True)
+                subprocess.run(["python3", "scripts/validate-phone-inventory.py",
+                                str(output)], check=True)
                 payload = output.read_bytes()
                 if len(payload) > 750000:
                     raise ValueError("Workbook exceeds private bundle budget")
