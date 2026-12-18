@@ -5,6 +5,7 @@ import {
 import { evaluateVideoClearance } from "./videoClearance.mjs";
 import { resolveAssessment } from "./assessmentRegistry.mjs";
 import { evaluateLearningAccessibility } from "./learningAccessibility.mjs";
+import { evaluateEvidenceIntegrity } from "./learningEvidence.mjs";
 
 export const READINESS_POLICY = "LR-V1.0";
 
@@ -91,6 +92,31 @@ export function evaluateLearningReadiness(video, today, context = {}) {
   blockers.push(...accessibility.blockers.map(item => "accessibility:" + item));
   if (!accessibility.evidenceComplete) blockers.push("accessibility-not-ready");
 
+  const clearanceIntegrity =
+    learning?.ownership === "third-party"
+      ? evaluateEvidenceIntegrity(
+          video,
+          context.clearanceEvidence,
+          context.currentRevision,
+          today
+        )
+      : null;
+  const accessibilityIntegrity = evaluateEvidenceIntegrity(
+    video,
+    context.accessibilityEvidence,
+    context.currentRevision,
+    today
+  );
+  if (clearanceIntegrity)
+    blockers.push(
+      ...clearanceIntegrity.blockers.map(item => "clearance-integrity:" + item)
+    );
+  blockers.push(
+    ...accessibilityIntegrity.blockers.map(
+      item => "accessibility-integrity:" + item
+    )
+  );
+
   return {
     policy: READINESS_POLICY,
     videoId: video?.id ?? null,
@@ -98,8 +124,11 @@ export function evaluateLearningReadiness(video, today, context = {}) {
     learningReady: learningResult.ready,
     assessmentFound: assessment?.found ?? false,
     assessmentValid: assessment?.valid ?? false,
-    clearanceReady: clearance?.ready ?? false,
-    accessibilityReady: accessibility.evidenceComplete,
+    clearanceReady: Boolean(clearance?.ready && clearanceIntegrity?.valid),
+    accessibilityReady:
+      accessibility.evidenceComplete && accessibilityIntegrity.valid,
+    clearanceEvidenceValid: clearanceIntegrity?.valid ?? false,
+    accessibilityEvidenceValid: accessibilityIntegrity.valid,
     blockers: [...new Set(blockers)],
     ready: false,
     publicationAuthorized: false,

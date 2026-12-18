@@ -89,3 +89,31 @@ test("missing accessibility evidence cannot authorise publication", () => {
   assert.equal(result.ready, false);
   assert.equal(result.publicationAuthorized, false);
 });
+
+
+test("all current videos require revision-bound evidence", () => {
+  for (const video of videos) {
+    const result = evaluate(video);
+    assert.equal(result.accessibilityEvidenceValid, false);
+    assert.equal(result.clearanceEvidenceValid, false);
+  }
+});
+
+test("missing authoritative revision blocks accessibility integrity", () => {
+  const result = evaluate(videos[0]);
+  assert.ok(result.blockers.includes("accessibility-integrity:current-revision-unavailable"));
+});
+
+test("missing evidence blocks accessibility readiness", () => {
+  const result = evaluate(videos[0]);
+  assert.ok(result.blockers.includes("accessibility-integrity:evidence-unavailable"));
+  assert.equal(result.accessibilityReady, false);
+});
+
+test("revision integrity integration preserves publication hold", () => {
+  for (const video of videos) {
+    const result = evaluate(video);
+    assert.equal(result.ready, false);
+    assert.equal(result.publicationAuthorized, false);
+  }
+});
