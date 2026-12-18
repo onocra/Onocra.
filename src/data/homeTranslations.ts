@@ -1,5 +1,43 @@
 // Shared existing homepage dictionary for server and browser rendering.
 export const homeGerman: Record<string, string> = {
+  "Making technology safer, simpler and more meaningful":
+    "Technik sicherer, einfacher und sinnvoller machen",
+  "Practical technology help for seniors, parents, young adults and families — empowering every generation to navigate the digital world with confidence.":
+    "Praktische Technikhilfe für Senioren, Eltern, junge Erwachsene und Familien – damit jede Generation die digitale Welt selbstbewusst nutzen kann.",
+  "Elderly Digital Independence":
+    "Digitale Selbstständigkeit im Alter",
+  "Helping senior citizens remain digitally independent, connected and protected.":
+    "Ältere Menschen dabei unterstützen, digital selbstständig, verbunden und geschützt zu bleiben.",
+  "Household Digital Empowerment":
+    "Digitale Stärkung von Haushalten",
+  "Making everyday technology safer, simpler and more accessible for families.":
+    "Alltagstechnik für Familien sicherer, einfacher und zugänglicher machen.",
+  "Seed & Sapling":
+    "Seed & Sapling",
+  "Supporting parents and guardians in raising responsible, confident and digitally aware children.":
+    "Eltern und Erziehungsberechtigte dabei unterstützen, verantwortungsbewusste, selbstsichere und digital kompetente Kinder zu erziehen.",
+  "Catch the Leap":
+    "Catch the Leap",
+  "Helping households, parents, senior citizens and tech-curious youth aged 16 and above discover meaningful technological advances, understand their practical value and embrace innovation with confidence.":
+    "Haushalten, Eltern, Senioren und technikinteressierten jungen Menschen ab 16 Jahren helfen, wichtige technische Fortschritte zu entdecken, ihren praktischen Nutzen zu verstehen und Innovationen selbstbewusst zu nutzen.",
+  "Our technology reviews, comparisons and selected brand coverage focus on the":
+    "Unsere Techniktests, Vergleiche und ausgewählten Marken konzentrieren sich auf die",
+  ", while our digital guidance embraces a global audience. Beyond our core coverage,":
+    "; unsere digitale Beratung richtet sich jedoch an ein weltweites Publikum. Über unsere Kernbereiche hinaus",
+  "connects you with trustworthy external resources.":
+    "verbindet Sie mit vertrauenswürdigen externen Ressourcen.",
+  "Evidence-led insights into technology — its strengths, limitations and real-world value, beyond marketing claims.":
+    "Evidenzbasierte Einblicke in Technik – ihre Stärken, Grenzen und ihren praktischen Nutzen jenseits von Werbeversprechen.",
+  "Make informed choices through generational progress, value, independent reviews and your personal priorities.":
+    "Treffen Sie fundierte Entscheidungen anhand technischer Fortschritte, Preis-Leistung, unabhängiger Tests und Ihrer persönlichen Prioritäten.",
+  "Practical guidance for parents and guardians on healthy digital habits, parental controls, responsible AI use and online safety for the next generation.":
+    "Praktische Hilfe für Eltern und Erziehungsberechtigte zu gesunden digitalen Gewohnheiten, Kinderschutz, verantwortungsvoller KI-Nutzung und Online-Sicherheit der nächsten Generation.",
+  "Technology is moving forward. Everyone deserves to move forward with it.":
+    "Technik entwickelt sich weiter. Alle Menschen verdienen die Chance, mit ihr Schritt zu halten.",
+  "ONOCRA — Technology Help for Seniors, Parents & Families":
+    "ONOCRA – Technikhilfe für Senioren, Eltern und Familien",
+  "Practical technology help, digital security, parenting guidance, independent reviews and comparisons. Navigate technology confidently with ONOCRA.":
+    "Praktische Technikhilfe, digitale Sicherheit, Medienerziehung, unabhängige Tests und Vergleiche. Mit ONOCRA Technik selbstbewusst nutzen.",
   "ONOCRA Reviews": "ONOCRA-Tests",
   "Evidence-led reviews explain the strengths, limitations and real-world usefulness of technology, helping you look beyond marketing claims.":
     "Evidenzbasierte Tests erklären Stärken, Grenzen und den praktischen Nutzen von Technik und helfen Ihnen, Werbeaussagen einzuordnen.",
