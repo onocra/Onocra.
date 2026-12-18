@@ -1,3 +1,7 @@
+import { evidenceWritesEnabled } from "../_lib/wl-review-form.mjs";
+import { submitVideoEvidence } from "../_lib/wl-review-submit.mjs";
+import { renderEvidenceEntry } from "../_lib/wl-review-entry.mjs";
+
 
 import { adminNavigation } from "../_lib/admin-navigation.js";
 
@@ -167,11 +171,11 @@ export async function onRequest({ request, env }) {
   if (url.origin !== ORIGIN || url.pathname !== ROUTE)
     return respond("<h1>Not found</h1>", 404);
 
-  if (request.method !== "GET")
+  if (!["GET", "POST"].includes(request.method))
     return respond(
       "<h1>Method not allowed</h1>",
       405,
-      { Allow: "GET" }
+      { Allow: "GET, POST" }
     );
 
   try {
@@ -185,6 +189,27 @@ export async function onRequest({ request, env }) {
       return respond(
         "<h1>Private administration</h1><p>Sign in through Reviews administration.</p>",
         401
+      );
+    }
+
+    if (request.method === "POST") {
+      const result = await submitVideoEvidence(
+        request, env, session
+      );
+
+      if (result.status === 303) {
+        return new Response(null, {
+          status: 303,
+          headers: {
+            ...HEADERS,
+            Location: result.location,
+          },
+        });
+      }
+
+      return respond(
+        `<h1>Evidence recording</h1><p>${esc(result.message)}</p>`,
+        result.status
       );
     }
 
@@ -286,6 +311,15 @@ export async function onRequest({ request, env }) {
         rows
       )}
 
+      ${renderEvidenceEntry({
+        key,
+        revision,
+        today,
+        rows,
+        csrf: session.csrf,
+        enabled: evidenceWritesEnabled(env),
+      })}
+
       <section>
         <h2>Editorial and release controls</h2>
         <p><a href="${esc(recordLink(
@@ -302,8 +336,13 @@ export async function onRequest({ request, env }) {
 
       <section>
         <h2>Operational status</h2>
-        <p>Read-only evidence inspection.
-        Evidence recording will be enabled separately.</p>
+        <p>Evidence recording: ${
+          evidenceWritesEnabled(env)
+            ? "Enabled"
+            : "Disabled"
+        }.</p>
+        <p>All recorded decisions remain subject to
+        independent editorial and release controls.</p>
         <p>No automatic approval or publication.</p>
       </section>
     `);
