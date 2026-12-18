@@ -113,6 +113,45 @@ def indicative_and_advancement(book, expected):
     ], rows)
 
 
+def administrative_sheets(book, html, expected):
+    control_spec = importlib.util.spec_from_file_location(
+        "gallery_control", Path(__file__).with_name("build-gallery-control.py"))
+    control = importlib.util.module_from_spec(control_spec)
+    control_spec.loader.exec_module(control)
+    parser = control.CardParser("phones")
+    parser.feed(html)
+    parser.close()
+    if {k: v["brand"] for k, v in parser.records.items()} != expected:
+        raise ValueError("Administrative inventory differs from catalogue")
+    media, gaps = [], []
+    for model, row in sorted(parser.records.items()):
+        media.append([model, row["brand"], row["year"], row["image"],
+                      "Built markup candidate presence; not file verification"])
+        for market, fields in row["fields"].items():
+            for field in fields["missing"]:
+                gaps.append([model, row["brand"], market, "cts." + field,
+                             "conditional", "Missing descriptive evidence; review classification"])
+            if fields["measured"] < fields["measuredRequired"]:
+                gaps.append([model, row["brand"], market, "measured-coverage",
+                             "supplementary", f'{fields["measured"]}/{fields["measuredRequired"]} measured fields present'])
+            if not row["prices"][market]:
+                gaps.append([model, row["brand"], market, "displayed-price",
+                             "conditional", "No qualifying displayed price row; review indicative coverage"])
+    sheet(book, "Media Inventory", ["Model ID", "Brand", "Year",
+          "Image candidate present", "Verification scope"], media)
+    sheet(book, "Research Gap Candidates", ["Model ID", "Brand", "Market",
+          "Field ID", "Proposed classification", "Reason"], gaps)
+    controls = json.loads(Path("src/data/phones/gdm05aRegisterControls.json").read_text(encoding="utf-8"))
+    sheet(book, "Research Register Template", controls["researchRegister"]["fields"], [])
+    sheet(book, "Change Register Template", controls["changeRegister"]["fields"], [])
+    dictionary = json.loads(Path("src/data/phones/gdm05aFieldDictionary.json").read_text(encoding="utf-8"))
+    sheet(book, "Field Dictionary", ["Field ID", "Column", "Classification", "Definition JSON"],
+          [[f["id"], f.get("column"), f.get("classification"), f] for f in dictionary["fields"]])
+    book["Read me"].append(["Administrative registers", "Empty templates; no persisted task or change history claimed"])
+    book["Read me"].append(["Research gaps", "Candidates only; not launch blockers or approved tasks"])
+    book["Read me"].auto_filter.ref = book["Read me"].dimensions
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--html", type=Path, default=Path("dist/phones/gallery/index.html"))
@@ -158,6 +197,7 @@ def main():
     sheet(book, "Displayed Prices", ["Model ID", "Market", "Storage GB", "Displayed midpoint", "Range", "Reference kind", "Observed date"], prices)
     raw_evidence(book, catalogue)
     indicative_and_advancement(book, expected)
+    administrative_sheets(book, args.html.read_text(encoding="utf-8"), expected)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     book.save(args.out)
     print(f"Exported {len(inventory)} models, {len(regional)} model markets, {len(technical)} technical rows")
