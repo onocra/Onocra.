@@ -12,9 +12,9 @@ export const homeGerman: Record<string, string> = {
   "Paid placements must remain separate from our independent editorial guidance.":
     "Bezahlte Platzierungen müssen von unserer unabhängigen redaktionellen Beratung getrennt bleiben.",
   "Advertising policies": "Werberichtlinien",
-  "Practical technology help for elderly,":
-    "Praktische Technikhilfe für ältere Menschen,",
-  "youth and ordinary householders": "Jugendliche und gewöhnliche Haushalte",
+  "Caring Guidance for Every Generation": "Technikratgeber für jede Generation",
+  "Technology help for seniors, parents and families":
+    "Technikhilfe für Senioren, Eltern und Familien",
   "in US, UK & Germany": "in den USA, Großbritannien & Deutschland",
   "Stay connected with the topics that matter to your household. Subscribe to receive practical technology updates.":
     "Bleiben Sie bei den Themen auf dem Laufenden, die Ihrem Haushalt wichtig sind. Abonnieren Sie praktische Technik-Updates.",
@@ -82,8 +82,8 @@ export const homeGerman: Record<string, string> = {
   "Our Promise": "Unser Versprechen",
   "Fix · Decode · Compare · Choose":
     "Beheben · Verstehen · Vergleichen · Auswählen",
-  "ONOCRA — Practical Technology Help for Everyday Households":
-    "ONOCRA – Praktische Technikhilfe für den Alltag",
+  "ONOCRA — Technology Guidance for Every Generation":
+    "ONOCRA – Technologieratgeber für jede Generation",
   "Welcome to ONOCRA. TechnoNavigation made easy with practical technology help for ordinary householders, including Fix, Decode, Compare and Choose guidance.":
     "Willkommen bei ONOCRA. Technik einfach erklärt: praktische Hilfe für Haushalte beim Beheben, Verstehen, Vergleichen und Auswählen.",
   "Practical technology help for elderly, children":
@@ -370,8 +370,8 @@ export const homeGerman: Record<string, string> = {
     "Über ONOCRA & unsere Philosophie erfahren",
   "Open About & Philosophy": "Über uns & Philosophie öffnen",
   "Reserved space": "Reservierte Fläche",
-  "ONOCRA makes technology easier for ordinary householders with clear, practical answers, step-by-step fixes, plain-English explanations, useful comparisons and smarter buying guidance.":
-    "ONOCRA macht Technik für Haushalte einfacher – mit klaren, praktischen Antworten, Schritt-für-Schritt-Lösungen, verständlichen Erklärungen, nützlichen Vergleichen und fundierter Kaufberatung.",
+  "Independent technology guidance for seniors, families and adults: digital safety, parenting, practical help, learning and informed device choices.":
+    "Unabhängige Technikhilfe für Senioren, Familien und Erwachsene: digitale Sicherheit, Medienerziehung, praktische Anleitungen, Lernen und fundierte Gerätewahl.",
   "ONOCRA Home — TechnoNavigation Made Easy":
     "ONOCRA-Startseite – Technik einfach erklärt",
   "ONOCRA — TechnoNavigation Made Easy": "ONOCRA – Technik einfach erklärt",
