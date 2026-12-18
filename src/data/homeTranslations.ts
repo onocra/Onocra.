@@ -1,56 +1,53 @@
 // Shared existing homepage dictionary for server and browser rendering.
 export const homeGerman: Record<string, string> = {
   "Making technology safer, simpler and more meaningful":
-    "Technik sicherer, einfacher und sinnvoller machen",
+    "Technologie sicherer, einfacher und sinnvoller gestalten",
   "Practical technology help for seniors, parents, young adults and families — empowering every generation to navigate the digital world with confidence.":
-    "Praktische Technikhilfe für Senioren, Eltern, junge Erwachsene und Familien – damit jede Generation die digitale Welt selbstbewusst nutzen kann.",
-  "Elderly Digital Independence":
-    "Digitale Selbstständigkeit im Alter",
+    "Praktische Technikhilfe für Seniorinnen und Senioren, Eltern, junge Erwachsene und Familien – damit jede Generation die digitale Welt sicher und selbstbestimmt nutzen kann.",
+  "Elderly Digital Independence": "Elderly Digital Independence",
   "Helping senior citizens remain digitally independent, connected and protected.":
-    "Ältere Menschen dabei unterstützen, digital selbstständig, verbunden und geschützt zu bleiben.",
-  "Household Digital Empowerment":
-    "Digitale Stärkung von Haushalten",
+    "Wir unterstützen ältere Menschen dabei, digital selbstständig, vernetzt und geschützt zu bleiben.",
+  "Household Digital Empowerment": "Household Digital Empowerment",
   "Making everyday technology safer, simpler and more accessible for families.":
-    "Alltagstechnik für Familien sicherer, einfacher und zugänglicher machen.",
-  "Seed & Sapling":
-    "Seed & Sapling",
+    "Wir machen digitale Technologien im Familienalltag sicherer, einfacher und leichter zugänglich.",
+  "Seed & Sapling": "Seed & Sapling",
   "Supporting parents and guardians in raising responsible, confident and digitally aware children.":
-    "Eltern und Erziehungsberechtigte dabei unterstützen, verantwortungsbewusste, selbstsichere und digital kompetente Kinder zu erziehen.",
-  "Catch the Leap":
-    "Catch the Leap",
+    "Wir begleiten Eltern und Erziehungsberechtigte dabei, Kinder zu einem verantwortungsvollen, selbstbewussten und reflektierten Umgang mit digitalen Technologien zu erziehen.",
+  "Catch the Leap": "Catch the Leap",
   "Helping households, parents, senior citizens and tech-curious youth aged 16 and above discover meaningful technological advances, understand their practical value and embrace innovation with confidence.":
-    "Haushalten, Eltern, Senioren und technikinteressierten jungen Menschen ab 16 Jahren helfen, wichtige technische Fortschritte zu entdecken, ihren praktischen Nutzen zu verstehen und Innovationen selbstbewusst zu nutzen.",
+    "Wir helfen Familien, Eltern, älteren Menschen und technikbegeisterten Jugendlichen ab 16 Jahren, bedeutende technologische Fortschritte zu entdecken, ihren praktischen Nutzen zu verstehen und Innovationen bewusst zu nutzen.",
   "Our technology reviews, comparisons and selected brand coverage focus on the":
-    "Unsere Techniktests, Vergleiche und ausgewählten Marken konzentrieren sich auf die",
+    "Unsere Technologiebewertungen, Produktvergleiche und ausgewählten Marken konzentrieren sich auf die",
   ", while our digital guidance embraces a global audience. Beyond our core coverage,":
-    "; unsere digitale Beratung richtet sich jedoch an ein weltweites Publikum. Über unsere Kernbereiche hinaus",
+    ". Unsere digitalen Ratgeber richten sich hingegen an Menschen weltweit. Über unser eigenes Angebot hinaus verweist",
   "connects you with trustworthy external resources.":
-    "verbindet Sie mit vertrauenswürdigen externen Ressourcen.",
+    "auf vertrauenswürdige externe Informationsquellen.",
   "Evidence-led insights into technology — its strengths, limitations and real-world value, beyond marketing claims.":
-    "Evidenzbasierte Einblicke in Technik – ihre Stärken, Grenzen und ihren praktischen Nutzen jenseits von Werbeversprechen.",
+    "Faktenbasierte Technologiebewertungen, die Stärken, Grenzen und den tatsächlichen Alltagsnutzen aufzeigen – unabhängig von Werbeversprechen.",
   "Make informed choices through generational progress, value, independent reviews and your personal priorities.":
-    "Treffen Sie fundierte Entscheidungen anhand technischer Fortschritte, Preis-Leistung, unabhängiger Tests und Ihrer persönlichen Prioritäten.",
+    "Treffen Sie fundierte Entscheidungen anhand technologischer Fortschritte, des Preis-Leistungs-Verhältnisses, unabhängiger Bewertungen und Ihrer persönlichen Prioritäten.",
   "Practical guidance for parents and guardians on healthy digital habits, parental controls, responsible AI use and online safety for the next generation.":
-    "Praktische Hilfe für Eltern und Erziehungsberechtigte zu gesunden digitalen Gewohnheiten, Kinderschutz, verantwortungsvoller KI-Nutzung und Online-Sicherheit der nächsten Generation.",
+    "Praxisnahe Unterstützung für Eltern und Erziehungsberechtigte zu gesunden digitalen Gewohnheiten, Kindersicherung, verantwortungsvollem Umgang mit künstlicher Intelligenz und Online-Sicherheit für die nächste Generation.",
   "Technology is moving forward. Everyone deserves to move forward with it.":
-    "Technik entwickelt sich weiter. Alle Menschen verdienen die Chance, mit ihr Schritt zu halten.",
+    "Die Technologie entwickelt sich weiter. Jeder Mensch verdient die Chance, mit ihr Schritt zu halten.",
   "ONOCRA — Technology Help for Seniors, Parents & Families":
     "ONOCRA – Technikhilfe für Senioren, Eltern und Familien",
   "Practical technology help, digital security, parenting guidance, independent reviews and comparisons. Navigate technology confidently with ONOCRA.":
-    "Praktische Technikhilfe, digitale Sicherheit, Medienerziehung, unabhängige Tests und Vergleiche. Mit ONOCRA Technik selbstbewusst nutzen.",
-  "ONOCRA Reviews": "ONOCRA-Tests",
+    "Praktische Technikhilfe, digitale Sicherheit, Medienerziehung, unabhängige Technologiebewertungen und Produktvergleiche für jede Generation.",
+  "ONOCRA Reviews": "ONOCRA Reviews",
   "Evidence-led reviews explain the strengths, limitations and real-world usefulness of technology, helping you look beyond marketing claims.":
     "Evidenzbasierte Tests erklären Stärken, Grenzen und den praktischen Nutzen von Technik und helfen Ihnen, Werbeaussagen einzuordnen.",
-  "ONOCRA Comparisons": "ONOCRA-Vergleiche",
+  "ONOCRA Comparisons": "ONOCRA Comparisons",
   "Compare compatible choices through generational progress, value, independent reviews and your own priorities before making a decision.":
     "Vergleichen Sie passende Optionen anhand von Generationsfortschritt, Preis-Leistung, unabhängigen Tests und Ihren eigenen Prioritäten, bevor Sie entscheiden.",
-  "ONOCRA Digital Parenting": "ONOCRA – Digitale Erziehung",
+  "ONOCRA Digital Parenting": "ONOCRA Digital Parenting",
   "Practical guidance for parents, guardians and caregivers on healthy digital habits, parental controls and safer technology use for young people.":
     "Praktische Hinweise für Eltern, Erziehungsberechtigte und Betreuungspersonen zu gesunden digitalen Gewohnheiten, Jugendschutzeinstellungen und sicherer Techniknutzung für junge Menschen.",
   "Paid placements must remain separate from our independent editorial guidance.":
     "Bezahlte Platzierungen müssen von unserer unabhängigen redaktionellen Beratung getrennt bleiben.",
   "Advertising policies": "Werberichtlinien",
-  "Caring Guidance for Every Generation": "Technikratgeber für jede Generation",
+  "Caring Guidance for Every Generation":
+    "Fürsorgliche Orientierung für jede Generation",
   "Technology help for seniors, parents and families":
     "Technikhilfe für Senioren, Eltern und Familien",
   "in US, UK & Germany": "in den USA, Großbritannien & Deutschland",
