@@ -1,6 +1,7 @@
 import { adminNavigation } from "../_lib/admin-navigation.js";
 import { adminSessionFor, ORIGIN } from "../_lib/content-analytics.js";
 import snapshot from "../_lib/gallery-control.generated.js";
+import workbook from "../_lib/phone-inventory.generated.js";
 import { DOMAINS, TASKS, taskRows, inspectRegistry } from "../_lib/gallery-control-tasks.js";
 import { SCHEDULE, maintenanceRows, maintenanceSummary } from "../_lib/gallery-control-schedule.js";
 export { inspectRegistry };
@@ -113,6 +114,7 @@ function inventory(f) {
     return `<tr><th scope="row">${m}</th><td>${n.models}</td><td>${n.fields}</td><td>${n.prices}</td></tr>`;
   }).join("");
   return `<section id="inventory"><h2>${esc(DOMAINS[f.domain])} inventory</h2>
+    ${f.domain === "phones" ? (workbook ? '<p><a class="chip" href="/admin/gallery-control?domain=phones&amp;format=xlsx">Download full phone inventory Excel</a> · All brands and markets</p>' : '<p>Excel download pending deployment export validation.</p>') : ""}
     <div class="grid totals"><div class="scroll"><h3>Brand coverage</h3><table><thead><tr><th>Brand</th><th>Models</th><th>Specs</th><th>Prices</th></tr></thead><tbody>${brandRows}</tbody></table></div>
     <div class="scroll"><h3>Regional coverage</h3><table><thead><tr><th>Region</th><th>Models</th><th>Specs</th><th>Prices</th></tr></thead><tbody>${marketRows}</tbody></table></div></div>
     <form class="filters" method="get" action="${ROUTE}">${hidden("domain",f.domain)}${hidden("lane",f.lane)}${hidden("filter",f.filter)}
@@ -211,6 +213,11 @@ export async function onRequest({request,env}) {
     const f = filters(url.searchParams);
     if (request.method === "HEAD") return respond(null);
     if (request.method === "GET") {
+      if (url.searchParams.get("format")==="xlsx") {
+        if (f.domain !== "phones" || snapshot.domains?.phones?.status !== "audited" || !workbook) return respond("Excel export unavailable",503);
+        const bytes = Uint8Array.from(atob(workbook), c => c.charCodeAt(0));
+        return respond(bytes,200,{"Content-Type":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":'attachment; filename="onocra-phone-inventory.xlsx"'});
+      }
       if (url.searchParams.get("format")==="csv") return exportInventory(f);
       const registry = await inspectRegistry(env.REVIEW_DB);
       return respond(page(f,registry,session));

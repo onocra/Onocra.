@@ -3,6 +3,10 @@
 No source or status is inferred from task checkboxes. No public output is written.
 """
 import argparse
+import base64
+import os
+import subprocess
+import tempfile
 import json
 import re
 from datetime import datetime, timezone
@@ -187,6 +191,23 @@ def main():
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("export default " + json.dumps(result, ensure_ascii=True, separators=(",", ":")) + ";\n", encoding="utf-8")
     print("Gallery control snapshot generated (private Functions bundle).")
+    # Optional private workbook generation; never publish it under dist/public.
+    workbook_module = Path("functions/_lib/phone-inventory.generated.js")
+    workbook_module.write_text("export default null;\n", encoding="utf-8")
+    if os.environ.get("ONOCRA_PHONE_XLSX") == "1" and domains["phones"]["status"] == "audited":
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                output = Path(directory) / "inventory.xlsx"
+                subprocess.run(["python3", "scripts/export-phone-inventory.py",
+                                "--html", str(args.dist / "phones/gallery/index.html"),
+                                "--out", str(output)], check=True)
+                payload = output.read_bytes()
+                if len(payload) > 750000:
+                    raise ValueError("Workbook exceeds private bundle budget")
+                workbook_module.write_text("export default " + json.dumps(
+                    base64.b64encode(payload).decode("ascii")) + ";\n", encoding="utf-8")
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            print(f"Private phone Excel unavailable ({type(exc).__name__})")
     # Keep the private article module synchronized with its JSON source of record.
     source = Path("functions/_lib/latest-article-register.json")
     target = source.with_suffix(".generated.js")
