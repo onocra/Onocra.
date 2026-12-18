@@ -4,6 +4,7 @@ import {
 } from "./videoLearning.mjs";
 import { evaluateVideoClearance } from "./videoClearance.mjs";
 import { resolveAssessment } from "./assessmentRegistry.mjs";
+import { evaluateLearningAccessibility } from "./learningAccessibility.mjs";
 
 export const READINESS_POLICY = "LR-V1.0";
 
@@ -83,6 +84,13 @@ export function evaluateLearningReadiness(video, today, context = {}) {
     blockers.push("ownership-unclassified");
   }
 
+  const accessibility = evaluateLearningAccessibility(
+    video,
+    context.accessibilityEvidence
+  );
+  blockers.push(...accessibility.blockers.map(item => "accessibility:" + item));
+  if (!accessibility.evidenceComplete) blockers.push("accessibility-not-ready");
+
   return {
     policy: READINESS_POLICY,
     videoId: video?.id ?? null,
@@ -91,6 +99,7 @@ export function evaluateLearningReadiness(video, today, context = {}) {
     assessmentFound: assessment?.found ?? false,
     assessmentValid: assessment?.valid ?? false,
     clearanceReady: clearance?.ready ?? false,
+    accessibilityReady: accessibility.evidenceComplete,
     blockers: [...new Set(blockers)],
     ready: false,
     publicationAuthorized: false,

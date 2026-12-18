@@ -73,3 +73,19 @@ test("original content requires separate clearance", () => {
   video.learning.ownership = "onocra";
   assert.ok(evaluate(video).blockers.includes("original-content-clearance-pending"));
 });
+
+
+test("all current videos require accessibility evidence", () => {
+  for (const video of videos) {
+    const result = evaluate(video);
+    assert.equal(result.accessibilityReady, false);
+    assert.ok(result.blockers.includes("accessibility-not-ready"));
+  }
+});
+
+test("missing accessibility evidence cannot authorise publication", () => {
+  const result = evaluate(videos[0]);
+  assert.ok(result.blockers.includes("accessibility:accessibility-evidence"));
+  assert.equal(result.ready, false);
+  assert.equal(result.publicationAuthorized, false);
+});
