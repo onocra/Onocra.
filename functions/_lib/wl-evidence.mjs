@@ -200,3 +200,101 @@ export function evaluateEvidenceStatus(envelope) {
     publicationAuthorized: false,
   };
 }
+
+export async function appendEvidenceEvent(
+  db,
+  row,
+  currentRevision,
+  today,
+  expectedHead
+) {
+  const validation = validateEvidenceEvent(row, today);
+
+  if (!validation.valid) {
+    return {
+      saved: false,
+      reason: "invalid-evidence",
+      blockers: validation.blockers,
+    };
+  }
+
+  if (
+    !validRevision(currentRevision) ||
+    row.source_revision !== currentRevision
+  ) {
+    return {
+      saved: false,
+      reason: "revision-changed",
+    };
+  }
+
+  if (
+    !Number.isSafeInteger(expectedHead) ||
+    expectedHead < 0
+  ) {
+    return {
+      saved: false,
+      reason: "invalid-expected-head",
+    };
+  }
+
+  if (
+    row.decision === "pass" &&
+    row.next_review_on <= today
+  ) {
+    return {
+      saved: false,
+      reason: "review-expired",
+    };
+  }
+
+  const result = await db.prepare(`
+    INSERT INTO dg_multimedia_evidence_events (
+      record_key,
+      source_revision,
+      policy_version,
+      requirement_id,
+      decision,
+      evidence,
+      reviewed_on,
+      next_review_on,
+      actor,
+      created_at
+    )
+    SELECT ?,?,?,?,?,?,?,?,
+      'shared-onocra-admin',?
+    WHERE COALESCE((
+      SELECT MAX(event_id)
+      FROM dg_multimedia_evidence_events
+      WHERE record_key = ?
+    ),0) = ?
+  `).bind(
+    row.record_key,
+    currentRevision,
+    row.policy_version,
+    row.requirement_id,
+    row.decision,
+    row.evidence.trim(),
+    row.reviewed_on,
+    row.next_review_on,
+    Math.floor(Date.now() / 1000),
+    row.record_key,
+    expectedHead
+  ).run();
+
+  if (!result.success) {
+    throw new Error("Evidence recording failed");
+  }
+
+  if (result.meta?.changes !== 1) {
+    return {
+      saved: false,
+      reason: "concurrent-review-change",
+    };
+  }
+
+  return {
+    saved: true,
+    publicationAuthorized: false,
+  };
+}
