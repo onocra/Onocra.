@@ -1,4 +1,9 @@
 import {
+  readDashboardEvidence,
+  buildDashboardEvidence,
+} from "./wl-dashboard-evidence.mjs";
+
+import {
   buildEditorialInventory,
   editorialRevision,
 } from "../admin/diagnosticsguides.js";
@@ -7,10 +12,12 @@ import { evaluateLearningReadiness } from "../../src/lib/diagnosticsguides/learn
 import { sourceEligible } from "../admin/diagnosticsguides-release.js";
 import contentRegister from "../../src/data/diagnosticsguides/contentRegister.json";
 
-export async function buildWatchLearnInventory() {
+export async function buildWatchLearnInventory(db = null) {
   const inventory = buildEditorialInventory(true);
   const currentRevision = await editorialRevision();
   const today = new Date().toISOString().slice(0, 10);
+
+  const evidenceSnapshot = await readDashboardEvidence(db);
 
   const lessons = inventory
     .filter((row) => row.kind === "Lesson")
@@ -24,6 +31,14 @@ export async function buildWatchLearnInventory() {
     .filter((row) => row.kind === "Video")
     .map((row) => {
       const learning = row.record.learning;
+
+      const evidence = buildDashboardEvidence({
+        videoId: row.id,
+        recordKey: row.key,
+        snapshot: evidenceSnapshot,
+        currentRevision,
+        today,
+      });
       const readiness = evaluateLearningReadiness(
         row.record,
         today,
@@ -31,6 +46,8 @@ export async function buildWatchLearnInventory() {
           contentRegister,
           assessmentRegistry,
           currentRevision,
+          clearanceEvidence: evidence.clearanceEvidence,
+          accessibilityEvidence: evidence.accessibilityEvidence,
         },
       );
 
@@ -47,6 +64,13 @@ export async function buildWatchLearnInventory() {
         nextReviewOn: learning?.nextReviewOn ?? null,
         sourceEligible: sourceEligible(row),
         readiness,
+        evidence: {
+          available: evidence.available,
+          recordedRequirements: evidence.recordedRequirements,
+          clearancePassed: evidence.clearancePassed,
+          accessibilityPassed: evidence.accessibilityPassed,
+          nextEvidenceReviewOn: evidence.nextEvidenceReviewOn,
+        },
       };
     });
 
@@ -63,6 +87,16 @@ export async function buildWatchLearnInventory() {
       learningReady: videos.filter((v) => v.readiness.learningReady).length,
       clearanceReady: videos.filter((v) => v.readiness.clearanceReady).length,
       accessibilityReady: videos.filter((v) => v.readiness.accessibilityReady).length,
+      evidenceAvailable: evidenceSnapshot.available,
+      evidenceStarted: evidenceSnapshot.available
+        ? videos.filter(v => v.evidence.recordedRequirements > 0).length
+        : null,
+      clearanceEvidenceComplete: evidenceSnapshot.available
+        ? videos.filter(v => v.evidence.clearancePassed === 10).length
+        : null,
+      accessibilityEvidenceComplete: evidenceSnapshot.available
+        ? videos.filter(v => v.evidence.accessibilityPassed === 10).length
+        : null,
       publicationAuthorized: null,
     },
   };

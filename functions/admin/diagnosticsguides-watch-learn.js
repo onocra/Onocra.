@@ -87,7 +87,7 @@ export async function onRequest({ request, env }) {
       return respond("Private administration. Sign in first.", 401);
     }
 
-    const data = await buildWatchLearnInventory();
+    const data = await buildWatchLearnInventory(env.REVIEW_DB);
     const s = data.summary;
 
     const programme = url.searchParams.get("programme") || "all";
@@ -161,13 +161,25 @@ export async function onRequest({ request, env }) {
           ${esc(v.classification || "Pending")}</td>
           <td>${v.programmes.map((id) => esc(PROGRAMMES[id] || id)).join("<br>") || "Unmapped"}</td>
           <td>${v.readiness.learningReady ? "Ready" : "Held"}</td>
-          <td>${v.readiness.clearanceReady ? "Ready" : "Held"}</td>
-          <td>${v.readiness.accessibilityReady ? "Ready" : "Held"}</td>
-          <td>${esc(review)}</td>
+          <td>${v.readiness.clearanceReady ? "Ready" : "Held"}<br>
+    <small>${v.evidence.available
+      ? v.evidence.clearancePassed + "/10 evidence checks"
+      : "Evidence unavailable"}</small></td>
+          <td>${v.readiness.accessibilityReady ? "Ready" : "Held"}<br>
+    <small>${v.evidence.available
+      ? v.evidence.accessibilityPassed + "/10 evidence checks"
+      : "Evidence unavailable"}</small></td>
+          <td>${esc(review)}<br>
+    <small>Evidence review: ${esc(
+      v.evidence.available
+        ? v.evidence.nextEvidenceReviewOn ?? "Not scheduled"
+        : "Unavailable"
+    )}</small></td>
           <td><details><summary>${v.readiness.blockers.length} requirements</summary>
           <ul>${blockers}</ul></details></td>
           <td>
-          ${recordLink("/admin/diagnosticsguides-review", v.key, "Editorial")}<br>
+          ${recordLink("/admin/diagnosticsguides-video-review", v.key, "Video Evidence Review")}<br>
+    ${recordLink("/admin/diagnosticsguides-review", v.key, "Editorial")}<br>
           ${recordLink("/admin/diagnosticsguides-quality", v.key, "Quality")}<br>
           ${recordLink("/admin/diagnosticsguides-release", v.key, "Release")}
           </td>
@@ -227,6 +239,10 @@ ${metric("Assessment references", data.assessmentCount)}
 ${metric("Source eligible", s.sourceEligible)}
 ${metric("Learning ready", s.learningReady)}
 ${metric("Clearance ready", s.clearanceReady)}
+    ${metric("Evidence register", s.evidenceAvailable ? "Connected" : "Unavailable")}
+    ${metric("Evidence started", s.evidenceStarted ?? "Not assessed")}
+    ${metric("Clearance evidence complete", s.clearanceEvidenceComplete ?? "Not assessed")}
+    ${metric("Accessibility evidence complete", s.accessibilityEvidenceComplete ?? "Not assessed")}
 ${metric("Accessibility ready", s.accessibilityReady)}
 ${metric("Publication authorization", "Not assessed")}
 </div>
@@ -278,7 +294,7 @@ ${metric("Publication authorization", "Not assessed")}
 
 <section>
 <h2>Operational safeguards</h2>
-<p>Structured clearance evidence and live release decisions are not yet connected to this dashboard. Existing editorial and release controls remain authoritative.</p>
+<p>Structured multimedia evidence is retrieved from the evidence register when available. Evidence completion does not constitute publication authorization. Live release decisions are not yet assessed here. Existing editorial and release controls remain authoritative.</p>
 <p>No database writes, publication, migration or bulk approval is performed.</p>
 <p>Evaluation date: ${esc(data.today)}</p>
 <p>Editorial revision: <code>${esc(data.currentRevision)}</code></p>
