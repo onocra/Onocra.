@@ -91,8 +91,12 @@ export const homeGerman: Record<string, string> = {
   "and Ordinary householders in US, UK & Germany":
     "und Haushalte in den USA, Großbritannien und Deutschland",
   "How ONOCRA helps": "So hilft ONOCRA",
+  "Elderly Digital Independence and Household Digital Empowerment: practical help for safer, more confident everyday technology use.":
+    "Digitale Selbstständigkeit im Alter und digitale Stärkung von Haushalten: praktische Hilfe für einen sicheren und selbstbewussten Umgang mit Technik.",
   "ONOCRA makes TechnoNavigation easy with clear, practical answers for everyday technology questions.":
     "ONOCRA macht den Umgang mit Technik einfach – mit klaren, praktischen Antworten auf alltägliche Technikfragen.",
+  "Seed & Sapling and Catch the Leap: guidance for parents and guardians on digital parenting and meaningful technology advances.":
+    "Seed & Sapling und Catch the Leap: Orientierung für Eltern und Erziehungsberechtigte zur Medienerziehung und zu wichtigen technischen Fortschritten.",
   "Fix problems, understand technology, compare options and choose with confidence — without the technical jargon.":
     "Probleme beheben, Technik verstehen, Optionen vergleichen und sicher auswählen – ohne Fachjargon.",
   "We focus on selected brands and services for the":
