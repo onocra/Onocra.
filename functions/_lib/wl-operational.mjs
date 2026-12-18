@@ -67,6 +67,10 @@ export async function buildWatchLearnInventory(db = null) {
         evidence: {
           available: evidence.available,
           recordedRequirements: evidence.recordedRequirements,
+          withdrawnRequirements: evidence.withdrawnRequirements,
+          outdatedRequirements: evidence.outdatedRequirements,
+          expiredRequirements: evidence.expiredRequirements,
+
           clearancePassed: evidence.clearancePassed,
           accessibilityPassed: evidence.accessibilityPassed,
           nextEvidenceReviewOn: evidence.nextEvidenceReviewOn,

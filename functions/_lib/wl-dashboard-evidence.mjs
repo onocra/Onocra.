@@ -123,6 +123,17 @@ export function buildDashboardEvidence({
   return {
     available: snapshot.available,
     recordedRequirements: rows.length,
+    withdrawnRequirements: rows.filter(
+      row => row.decision === "withdraw"
+    ).length,
+    outdatedRequirements: rows.filter(
+      row => row.source_revision !== currentRevision
+    ).length,
+    expiredRequirements: rows.filter(
+      row => row.decision === "pass" &&
+        row.next_review_on <= today
+    ).length,
+
     clearancePassed,
     accessibilityPassed,
     clearanceEvidence,

@@ -1,3 +1,4 @@
+import { buildReviewSchedule } from "../_lib/wl-review-schedule.mjs";
 import { adminNavigation } from "../_lib/admin-navigation.js";
 import { sessionFor } from "./diagnosticsguides.js";
 import { buildWatchLearnInventory } from "../_lib/wl-operational.mjs";
@@ -88,6 +89,27 @@ export async function onRequest({ request, env }) {
     }
 
     const data = await buildWatchLearnInventory(env.REVIEW_DB);
+    const schedule = buildReviewSchedule(
+      data.videos,
+      data.today,
+      data.summary.evidenceAvailable
+    );
+
+    const alertRows = schedule.alerts.map(alert => `
+      <tr>
+        <td>${esc(alert.priority)}</td>
+        <td>${esc(alert.title)}</td>
+        <td>${esc(alert.message)}</td>
+        <td>${esc(alert.date ?? "Not scheduled")}</td>
+        <td>${alert.key
+          ? recordLink(
+              "/admin/diagnosticsguides-video-review",
+              alert.key,
+              "Review"
+            )
+          : "Check configuration"}</td>
+      </tr>
+    `).join("");
     const s = data.summary;
 
     const programme = url.searchParams.get("programme") || "all";
@@ -249,6 +271,30 @@ ${metric("Publication authorization", "Not assessed")}
 <h3>Learning profile preparation — ${percent}%</h3>
 <progress value="${s.classified}" max="${Math.max(1, s.total)}"></progress>
 <p>Classification progress is not publication readiness.</p>
+</section>
+
+<section>
+<h2>Review schedule and internal alerts</h2>
+<div class="metrics">
+${metric("Critical alerts", schedule.summary.critical)}
+${metric("High priority", schedule.summary.high)}
+${metric("Planning tasks", schedule.summary.planning)}
+${metric("Evidence work queue", schedule.summary.workQueue)}
+${metric("Total outstanding alerts", schedule.summary.total)}
+</div>
+<p>Counts represent tasks and alerts, not unique videos.</p>
+<details>
+<summary>Open prioritised review schedule</summary>
+<div class="scroll">
+<table>
+<thead><tr>
+<th>Priority</th><th>Resource</th><th>Required action</th>
+<th>Review date</th><th>Action</th>
+</tr></thead>
+<tbody>${alertRows || '<tr><td colspan="5">No outstanding alerts.</td></tr>'}</tbody>
+</table>
+</div>
+</details>
 </section>
 
 <section>
