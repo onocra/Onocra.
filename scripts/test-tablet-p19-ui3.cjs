@@ -87,7 +87,7 @@ async function verifyCompactRail(page, selector, width, tag) {
       waTextVisible: visible(rail.querySelector("[data-oc-wa] span")),
       waIconVisible: visible(rail.querySelector("[data-oc-wa] svg")),
       waNamed: !!rail.querySelector("[data-oc-wa]")?.getAttribute("aria-label"),
-      askNamed: !!rail.querySelector("[data-oc-ask]").getAttribute("aria-label"),
+      askNamed: !!rail.querySelector("[data-oc-ask]")?.getAttribute("aria-label"),
     };
   }, selector);
   assert.ok(metrics.count > 0, tag + " content boxes missing");
