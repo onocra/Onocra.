@@ -2,6 +2,7 @@ import register from "../../src/data/diagnosticsguides/contentRegister.json";
 import { adminNavigation } from "../_lib/admin-navigation.js";
 import { selectIndexedResourceIds } from "../../src/lib/diagnosticsguides/contentIndex.mjs";
 import { buildOperationalContentIndex, buildContentReconciliation } from "../_lib/ccr-operational.mjs";
+import { buildOperationalLaunchReadiness } from "../_lib/ccr-readiness.mjs";
 import { sessionFor } from "./diagnosticsguides.js";
 
 const ROUTE = "/admin/diagnosticsguides-content";
@@ -34,6 +35,13 @@ export async function onRequest({ request, env }) {
       return respond("Private administration. Sign in first.", 401);
     const data = buildContentReconciliation();
     if (!data.valid) return respond("Content reconciliation unavailable.", 503);
+    const readiness = await buildOperationalLaunchReadiness(env.REVIEW_DB);
+    const gateRows = readiness.gates.map(gate => {
+      const title = register.programmes.find(row => row.id === gate.programmeId)?.title ?? gate.programmeId;
+      const owner = gate.ownership === "onocra-original" ? "ONOCRA Original" : "Third-party Recommended";
+      const percent = gate.percent === null ? "Not assessed" : gate.percent.toFixed(1) + "%";
+      return `<tr><td>${esc(title)}</td><td>${esc(owner)}</td><td>${esc(gate.required)}</td><td>${esc(gate.covered ?? "Not assessed")}</td><td>${esc(percent)}</td><td>${esc(gate.status)}</td></tr>`;
+    }).join("");
     const selected = url.searchParams.get("programme");
     const programme = register.programmes.find(row => row.id === selected);
     if (selected !== null && !programme) return respond("Invalid programme", 400);
@@ -94,7 +102,8 @@ export async function onRequest({ request, env }) {
     </style></head><body><header>ONOCRA.TECH · ORPMS</header><main>
     ${adminNavigation("content-management")}
     <h1>Content &amp; Knowledge Management</h1><p>Private administration · Read-only · Publication held</p>
-    <section><h2>Executive overview</h2><p>${data.rows.length} reconciled inventory records · ${pending} content candidates awaiting mapping.</p><p>Classification is not approval. Launch readiness is not assessed on this screen.</p></section>
+    <section><h2>Executive overview</h2><p>${data.rows.length} reconciled inventory records · ${pending} content candidates awaiting mapping.</p><p>Classification is not approval. Launch readiness is measured separately below.</p></section>
+    <section><h2>Independent launch-readiness gates</h2><p>Target: 40% of approved resource requirements in each programme and ownership category. All eight gates must meet the target; no averaging.</p><p>${readiness.valid ? (readiness.launchReady ? "All readiness targets met" : "Launch readiness not established") : "Readiness calculation unavailable"}. Evidence: ${readiness.evidenceAvailable ? "Available for assessment" : "Unavailable or held"}.</p><div class="scroll"><table><thead><tr><th>Programme</th><th>Ownership</th><th>Required</th><th>Covered</th><th>Coverage</th><th>Status</th></tr></thead><tbody>${gateRows || '<tr><td colspan="6">Not assessed.</td></tr>'}</tbody></table></div><p>Multimedia launch credit remains held. Readiness does not authorize publication.</p></section>
     <section><h2>Programmes</h2><div class="grid">${cards}</div><p>Programme counts may overlap.</p></section>
     ${programme ? `<section><h2>${esc(programme.title)}</h2><ul>${routes}</ul><a href="${ROUTE}">All programmes</a></section>` : ""}
     ${results}
