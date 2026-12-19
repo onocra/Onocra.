@@ -25,6 +25,8 @@ const lang = isGerman ? 1 : 0;
     ))}
   </div>
   <p>{isGerman ? "Die Auswahl dient nur der Orientierung und ist kein Altersnachweis. Angebote für Kinder unter 16 richten sich an Eltern und Erziehungsberechtigte." : "These choices are guidance preferences, not proof of age. Guidance concerning children under 16 is directed to parents and guardians."}</p>
+  <button type="button" data-profile-reset>{isGerman ? "Präferenzen zurücksetzen" : "Reset preferences"}</button>
+  <p role="status" data-profile-status data-reset-message={isGerman ? "Präferenzen zurückgesetzt." : "Preferences reset."}></p>
 </section>
 <style>
   .visitor-profile {
@@ -44,11 +46,12 @@ const lang = isGerman ? 1 : 0;
   }
   label { display: block; font-weight: 700; margin-bottom: .5rem; }
   select { width: 100%; min-height: 44px; padding: .5rem; border: 1px solid var(--dg-line, currentColor); border-radius: 6px; background: var(--dg-surface); color: var(--dg-ink); font: inherit; }
-  select:focus-visible { outline: 2px solid var(--dg-action, currentColor); outline-offset: 3px; }
+  button { min-height: 44px; padding: .5rem 1rem; border: 1px solid var(--dg-line, currentColor); border-radius: 6px; color: inherit; font: inherit; }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--dg-action, currentColor); outline-offset: 3px; }
 </style>
 
 <script>
-  import { readVisitorProfile, persistVisitorProfile } from "@/lib/diagnosticsguides/visitorProfile.mjs";
+  import { DEFAULT_PROFILE, clearVisitorProfile, readVisitorProfile, persistVisitorProfile } from "@/lib/diagnosticsguides/visitorProfile.mjs";
 
   function initializeVisitorProfile() {
     const panel = document.querySelector<HTMLElement>("[data-visitor-profile]");
@@ -66,6 +69,15 @@ const lang = isGerman ? 1 : 0;
       const profile = Object.fromEntries(controls.map(control => [control.dataset.profileKey, control.value]));
       persistVisitorProfile(storage, profile);
     };
+    panel.querySelector("[data-profile-reset]")?.addEventListener("click", () => {
+      clearVisitorProfile(storage);
+      for (const control of controls) {
+        const key = control.dataset.profileKey as keyof typeof DEFAULT_PROFILE;
+        control.value = DEFAULT_PROFILE[key];
+      }
+      const status = panel.querySelector<HTMLElement>("[data-profile-status]");
+      if (status) status.textContent = status.dataset.resetMessage ?? "";
+    });
     panel.addEventListener("change", save);
     panel.closest("form")?.addEventListener("submit", save);
   }
