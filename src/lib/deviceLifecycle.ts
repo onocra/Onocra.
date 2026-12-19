@@ -32,10 +32,7 @@ export function classifyRegionalDevice(
   if (evidence.condition === "used") return "Used";
   if (evidence.condition === "new") {
     if (evidence.lifecycle === "active-supply") return "New";
-    if (
-      evidence.lifecycle === "remaining-stock" &&
-      evidence.stockConfirmed
-    )
+    if (evidence.lifecycle === "remaining-stock" && evidence.stockConfirmed)
       return "New — Conditional";
   }
   return "Pending Verification";
