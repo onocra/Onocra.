@@ -104,6 +104,28 @@ export function validateContentRegister(register, context = {}) {
     );
     refs(row.topicIds, topicIds, p + ".topicIds");
     refs(row.routeIds, routes, p + ".routeIds");
+    if (row.placements !== undefined) {
+      const placements = rows(row.placements, p + ".placements");
+      const seen = new Set();
+      if (!placements.length) fail(p + ".placements", "empty-selection");
+      for (const placement of placements) {
+        const key = JSON.stringify([
+          placement.programmeId,
+          placement.topicId,
+          placement.routeId,
+        ]);
+        if (
+          seen.has(key) ||
+          !programmesForRow.has(placement.programmeId) ||
+          !Array.isArray(row.topicIds) ||
+          !row.topicIds.includes(placement.topicId) ||
+          !Array.isArray(row.routeIds) ||
+          !row.routeIds.includes(placement.routeId)
+        )
+          fail(p + ".placements", "invalid-or-duplicate-placement");
+        seen.add(key);
+      }
+    }
     if (!ownership.has(row.ownership)) fail(p + ".ownership", "unknown-id");
     if (!levels.has(row.contentLevel)) fail(p + ".contentLevel", "unknown-id");
     if (!priorities.has(row.priority)) fail(p + ".priority", "unknown-id");
@@ -120,17 +142,35 @@ export function validateContentRegister(register, context = {}) {
     )
       fail(p + ".targetAudiences", "parent-facing-required");
     refs(row.learningModes, modes, p + ".learningModes", false);
-    if (row.languages !== undefined)
-      refs(row.languages, languages, p + ".languages");
-    if (row.markets !== undefined) refs(row.markets, markets, p + ".markets");
+    refs(row.languages, languages, p + ".languages");
+    refs(row.markets, markets, p + ".markets");
     for (const field of ["prerequisiteResourceIds", "nextResourceIds"]) {
       if (row[field] !== undefined) {
         const linked = refs(row[field], resourceIds, p + "." + field, false);
         if (linked.has(row.resourceId)) fail(p + "." + field, "self-reference");
       }
     }
-    if (row.requirementIds !== undefined)
-      refs(row.requirementIds, requirementIds, p + ".requirementIds", false);
+    if (row.requirementIds !== undefined) {
+      const linked = refs(
+        row.requirementIds,
+        requirementIds,
+        p + ".requirementIds",
+        false
+      );
+      for (const requirement of requirements.filter(item =>
+        linked.has(item.id)
+      )) {
+        if (
+          !programmesForRow.has(requirement.programmeId) ||
+          row.ownership !== requirement.ownership ||
+          !Array.isArray(row.topicIds) ||
+          !row.topicIds.includes(requirement.topicId) ||
+          !Array.isArray(row.routeIds) ||
+          !row.routeIds.includes(requirement.routeId)
+        )
+          fail(p + ".requirementIds", "requirement-context-mismatch");
+      }
+    }
     if (row.seo !== undefined) {
       if (!object(row.seo)) fail(p + ".seo", "expected-record");
       else {

@@ -18,6 +18,8 @@ function fixture() {
     targetAudiences: ["households"],
     learningModes: ["read"],
     priority: "launch-mandatory",
+    languages: ["en"],
+    markets: ["global"],
   });
   return register;
 }
@@ -37,6 +39,8 @@ test("valid mapping requires independent source reconciliation", () => {
 
 for (const [name, mutate] of [
   ["duplicate resource", r => r.resourceMappings.push({ ...r.resourceMappings[0] })],
+  ["missing language", r => { delete r.resourceMappings[0].languages; }],
+  ["missing market", r => { delete r.resourceMappings[0].markets; }],
   ["unknown topic", r => { r.resourceMappings[0].topicIds = ["missing"]; }],
   ["unknown ownership", r => { r.resourceMappings[0].ownership = "unknown"; }],
   ["mixed all audience", r => { r.resourceMappings[0].targetAudiences = ["all", "households"]; }],
