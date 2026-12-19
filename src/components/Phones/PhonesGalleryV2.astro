@@ -9287,13 +9287,16 @@ const pgSideItems: {
       }
       const nav = make("nav", "pg-cts-nav");
       nav.setAttribute("aria-label", ui.heading);
+      const showSupplementarySpecs = false;
       const toggleLabel = make("label", "pg-cts-toggle");
       const toggle = make("input", "");
       toggle.type = "checkbox";
       toggle.checked =
-        list.querySelector(".pg-cts-toggle input")?.checked || false;
+        showSupplementarySpecs &&
+        (list.querySelector(".pg-cts-toggle input")?.checked || false);
       list.classList.toggle("pg-show-supplement", toggle.checked);
       toggle.addEventListener("change", () => {
+        if (!showSupplementarySpecs) toggle.checked = false;
         list.classList.toggle("pg-show-supplement", toggle.checked);
         for (const section of list.querySelectorAll(".pg-cts-section")) {
           section.hidden =
@@ -9313,7 +9316,9 @@ const pgSideItems: {
       });
       toggleLabel.append(toggle, document.createTextNode(ui.supplementary));
       const fixed = make("div", "pg-cts-fixed");
-      fixed.append(modelHead, toggleLabel, nav);
+      fixed.append(modelHead);
+      if (showSupplementarySpecs) fixed.append(toggleLabel);
+      fixed.append(nav);
       const blocks = [fixed];
       const sourceList = new Map();
       function rememberSource(e, name) {
@@ -9668,6 +9673,7 @@ const pgSideItems: {
       blocks.push(policy);
       list.replaceChildren(...blocks);
       if (
+        showSupplementarySpecs &&
         !list.querySelector(".pg-cts-field:not(.pg-cts-supplement)") &&
         hasFacts
       )
