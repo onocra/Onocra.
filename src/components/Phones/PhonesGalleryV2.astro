@@ -8441,9 +8441,9 @@ const pgSideItems: {
       card.dataset.brand === "Apple"
         ? browsingTrack(card) === card.dataset.track
         : card.dataset.track ===
-      (Number(card.dataset.year) >= Number(safeDay().slice(0, 4)) - 1
-        ? "new"
-        : "refurbished");
+          (Number(card.dataset.year) >= Number(safeDay().slice(0, 4)) - 1
+            ? "new"
+            : "refurbished");
     function loadPhoto(card) {
       const img = card.querySelector("[data-gallery-photo]");
       if (!img || img.dataset.started === "yes") return;
@@ -9700,7 +9700,18 @@ const pgSideItems: {
               ? fallback.gc07Condition + " · " + fallback.gc07Range
               : "";
           }
-          const estimate = !current && correctTrack(card) && fallback.gc07Cash;
+          // Explicit condition-tagged indicative evidence is display-only.
+          // It must not unlock configuration prices, VM or purchase links.
+          const reviewedEstimate =
+            card.dataset.brand === "Apple" &&
+            ((fallback.gc07Condition === "Refurbished" &&
+              browsingTrack(card) === "refurbished") ||
+              (fallback.gc07Condition === "New stock reference" &&
+                browsingTrack(card) === "new"));
+          const estimate =
+            !current &&
+            (correctTrack(card) || reviewedEstimate) &&
+            fallback.gc07Cash;
           box.querySelector("[data-price-summary]").textContent = current
             ? current.dataset.summary
             : status;
