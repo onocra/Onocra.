@@ -1,0 +1,201 @@
+---
+import {
+  DEFAULT_PROFILE,
+  PROFILE_OPTIONS,
+} from "@/lib/diagnosticsguides/visitorProfile.mjs";
+
+const { isGerman = false } = Astro.props;
+const groups = [
+  {
+    key: "audience",
+    title: [
+      "Who is the guidance for?",
+      "Für wen ist die Orientierung gedacht?",
+    ],
+    labels: [
+      ["Senior citizens", "Seniorinnen und Senioren"],
+      ["Households and families", "Haushalte und Familien"],
+      ["Parents and guardians", "Eltern und Erziehungsberechtigte"],
+      ["Young people aged 16+", "Jugendliche und junge Erwachsene ab 16"],
+      ["General adults", "Erwachsene"],
+      ["No preference", "Keine Präferenz"],
+    ],
+  },
+  {
+    key: "level",
+    title: ["Knowledge level", "Kenntnisstand"],
+    labels: [
+      ["Foundation", "Grundlagen"],
+      ["Intermediate", "Fortgeschrittene Grundlagen"],
+      ["Advanced", "Vertiefung"],
+      ["Help me choose", "Bitte helfen Sie mir bei der Auswahl"],
+    ],
+  },
+  {
+    key: "learningMode",
+    title: ["Learning preference", "Lernpräferenz"],
+    labels: [
+      ["Read", "Lesen"],
+      ["Watch", "Ansehen"],
+      ["Both", "Beides"],
+    ],
+  },
+] as const;
+const lang = isGerman ? 1 : 0;
+---
+
+<section
+  class="visitor-profile"
+  aria-labelledby="visitor-profile-title"
+  data-visitor-profile
+>
+  <h2 id="visitor-profile-title">
+    {
+      isGerman
+        ? "Ihre Orientierung individuell gestalten"
+        : "Personalize your guidance"
+    }
+  </h2>
+  <p>
+    {
+      isGerman
+        ? "Freiwillige Auswahl. Keine Registrierung erforderlich."
+        : "Optional preferences. No registration required."
+    }
+  </p>
+  <div class="profile-grid">
+    {
+      groups.map(group => (
+        <div>
+          <label for={`dg-profile-${group.key}`}>{group.title[lang]}</label>
+          <select id={`dg-profile-${group.key}`} data-profile-key={group.key}>
+            {PROFILE_OPTIONS[group.key].map((value, index) => (
+              <option
+                value={value}
+                selected={DEFAULT_PROFILE[group.key] === value}
+              >
+                {group.labels[index][lang]}
+              </option>
+            ))}
+          </select>
+        </div>
+      ))
+    }
+  </div>
+  <p>
+    {
+      isGerman
+        ? "Die Auswahl dient nur der Orientierung und ist kein Altersnachweis. Angebote für Kinder unter 16 richten sich an Eltern und Erziehungsberechtigte."
+        : "These choices are guidance preferences, not proof of age. Guidance concerning children under 16 is directed to parents and guardians."
+    }
+  </p>
+  <button type="button" data-profile-reset
+    >{isGerman ? "Präferenzen zurücksetzen" : "Reset preferences"}</button
+  >
+  <p
+    role="status"
+    data-profile-status
+    data-reset-message={isGerman
+      ? "Präferenzen zurückgesetzt."
+      : "Preferences reset."}
+  >
+  </p>
+</section>
+<style>
+  .visitor-profile {
+    margin-block: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--dg-line, currentColor);
+    border-radius: 12px;
+    background: var(--dg-surface);
+    color: var(--dg-ink);
+    font-size: 1rem;
+  }
+  .profile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+    margin-block: 1rem;
+  }
+  label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+  select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem;
+    border: 1px solid var(--dg-line, currentColor);
+    border-radius: 6px;
+    background: var(--dg-surface);
+    color: var(--dg-ink);
+    font: inherit;
+  }
+  button {
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--dg-line, currentColor);
+    border-radius: 6px;
+    color: inherit;
+    font: inherit;
+  }
+  button:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--dg-action, currentColor);
+    outline-offset: 3px;
+  }
+</style>
+
+<script>
+  import {
+    DEFAULT_PROFILE,
+    clearVisitorProfile,
+    readVisitorProfile,
+    persistVisitorProfile,
+  } from "@/lib/diagnosticsguides/visitorProfile.mjs";
+
+  function initializeVisitorProfile() {
+    const panel = document.querySelector<HTMLElement>("[data-visitor-profile]");
+    if (!panel || panel.dataset.initialized === "true") return;
+    panel.dataset.initialized = "true";
+    let storage: Storage | undefined;
+    try {
+      storage = window.sessionStorage;
+    } catch {
+      /* Storage may be unavailable. */
+    }
+    const preferences = readVisitorProfile(storage);
+    const controls = Array.from(
+      panel.querySelectorAll<HTMLSelectElement>("select[data-profile-key]")
+    );
+    for (const control of controls) {
+      const key = control.dataset.profileKey as keyof typeof preferences;
+      control.value = preferences[key];
+    }
+    const save = () => {
+      const profile = Object.fromEntries(
+        controls.map(control => [control.dataset.profileKey, control.value])
+      );
+      persistVisitorProfile(storage, profile);
+    };
+    panel
+      .querySelector("[data-profile-reset]")
+      ?.addEventListener("click", () => {
+        clearVisitorProfile(storage);
+        for (const control of controls) {
+          const key = control.dataset
+            .profileKey as keyof typeof DEFAULT_PROFILE;
+          control.value = DEFAULT_PROFILE[key];
+        }
+        const status = panel.querySelector<HTMLElement>(
+          "[data-profile-status]"
+        );
+        if (status) status.textContent = status.dataset.resetMessage ?? "";
+      });
+    panel.addEventListener("change", save);
+    panel.closest("form")?.addEventListener("submit", save);
+  }
+  initializeVisitorProfile();
+  document.addEventListener("astro:page-load", initializeVisitorProfile);
+</script>
