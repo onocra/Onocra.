@@ -1392,7 +1392,7 @@ const pgSideItems: {
   { label: "Motion in Action", icon: "motion", href: "#motion" },
   { label: "New Mobiles", icon: "new", track: "new" },
   { label: "Refurbished", icon: "refurb", track: "refurbished" },
-  { label: "Top 10", icon: "top", href: "#popular" },
+  { label: "Top 10", icon: "top", href: "#popular-hits" },
   { label: "Sellers Platforms", icon: "seller", href: "#seller-platforms" },
   { label: "ONOCRA Policy", icon: "policy", href: "#gallery-policy" },
   { label: "Our Focused Areas", icon: "scope", href: "#focused-areas" },
@@ -1402,7 +1402,7 @@ const pgSideItems: {
     href: "/phones/#parenting-heading",
   },
   { label: "Digital Security", icon: "policy", href: "/safety/" },
-  { label: "Advertising", icon: "advert", href: "#advertising" },
+  { label: "Advertising", icon: "advert", href: "#advertising-sellers" },
   { label: "Contact", icon: "contact", href: "/contact/" },
 ];
 ---
@@ -2375,6 +2375,7 @@ const pgSideItems: {
                 </div>
               ))
           }
+          <div class="pg-active-filters" data-active-filters role="status" data-no-translate />
           {
             shelves.map(({ brand, tracks }) => (
               <section
@@ -2566,7 +2567,7 @@ const pgSideItems: {
                                     </button>
                                   </div>
                                   <div class="pg-condition">
-                                    <span>Regional condition</span>
+                                    <span data-card-region data-no-translate>United States · USD</span>
                                     <strong data-regional-condition>
                                       {regionalCondition(d, "US")}
                                     </strong>
@@ -4617,8 +4618,8 @@ const pgSideItems: {
   .pg-buy-results :global(.pg-seller-mark) {
     display: grid;
     place-items: center;
-    width: 49px;
-    height: 27px;
+    width: 96px;
+    height: 52px;
     border: 1px solid var(--edge);
     border-radius: 4px;
     background: #fff;
@@ -4626,8 +4627,8 @@ const pgSideItems: {
     flex: none;
   }
   .pg-buy-results :global(.pg-seller-mark img) {
-    width: 45px;
-    height: 23px;
+    width: 88px;
+    height: 44px;
     object-fit: contain;
   }
   .pg-seller-dropdown :global(.pg-micro) {
@@ -6503,6 +6504,18 @@ const pgSideItems: {
     line-height: 1.2;
   }
 
+  .pg-active-filters {
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    padding: 6px 10px;
+    margin: 8px 0;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .pg #popular-hits,
+  .pg #advertising-sellers {
+    scroll-margin-top: 100px;
+  }
   /* Double the Choose to Buy dropdown seller-logo dimensions, retaining all link behavior. */
   .pg .pg-seller-dropdown {
     width: min(286px, calc(100vw - 48px));
@@ -8308,7 +8321,18 @@ const pgSideItems: {
     function specOptions(card, key) {
       const data = cardBuy(card);
       if (key === "year") return [Number(card.dataset.year)];
-      if (key === "ram") return data.ram || [];
+      if (key === "ram") {
+        if (data.ram?.length) return data.ram;
+        const payload = jsonData(card, "ctsReading", ctsCache)[region.value];
+        const field = payload?.sections
+          ?.flatMap(section => section.fields || [])
+          .find(field => field.key === "ram");
+        return numbers(
+          field?.primary?.value || getSpec(card, "RAM"),
+          /(\d+(?:\.\d+)?)\s*GB\b/gi,
+          128
+        );
+      }
       if (key === "storage") return data.storage || [];
       if (key === "screen")
         return numbers(
@@ -9747,6 +9771,10 @@ const pgSideItems: {
           const current = rows.find(row => !row.hidden);
           const status = "Price not verified";
           const fallback = box.closest("[data-market]").dataset;
+          const regionLabel = card.querySelector("[data-card-region]");
+          if (regionLabel)
+            regionLabel.textContent =
+              region.selectedOptions[0]?.textContent.trim() || market;
           const condition = card.querySelector(
             ".pg-condition [data-regional-condition]"
           );
@@ -9880,6 +9908,7 @@ const pgSideItems: {
           (section.hidden =
             !!brand.value && section.dataset.brandSection !== brand.value)
       );
+      let totalMatches = 0;
       shelves.forEach(shelf => {
         const parentHidden =
           !!brand.value &&
@@ -9905,6 +9934,7 @@ const pgSideItems: {
             loadPhoto(card);
           }
         });
+        if (!shelf.hidden && !parentHidden) totalMatches += matches;
         shelf.querySelector("[data-shelf-count]").textContent =
           "Showing " +
           (shelf.hidden || parentHidden ? 0 : shown) +
@@ -9932,8 +9962,23 @@ const pgSideItems: {
       });
       $("[data-filter-status]").textContent = pending
         ? "Catalogue coming soon"
-        : count +
-          " models displayed · open specifications for source evidence.";
+        : "Showing " + count + " of " + totalMatches;
+      const summary = $("[data-active-filters]");
+      const labels = [
+        brand.value || brand.selectedOptions[0]?.textContent,
+        region.selectedOptions[0]?.textContent,
+        track.selectedOptions[0]?.textContent,
+        ...selectedYears(),
+        ...Object.values(fields)
+          .filter(field => field.value)
+          .map(field => field.closest("label")?.querySelector("span")?.textContent + ": " + field.selectedOptions[0]?.textContent),
+        search.value.trim(),
+        ...all("[data-brand-condition]")
+          .filter(field => field.value && !field.closest("[data-brand-section]").hidden)
+          .map(field => field.closest("[data-brand-section]").dataset.brandSection + ": " + field.selectedOptions[0]?.textContent),
+      ].filter(Boolean);
+      if (summary)
+        summary.textContent = labels.join(" · ") + " · " + count + "/" + totalMatches;
       all("[data-seller-menu][open]").forEach(menu =>
         renderSellerMenu(menu.closest("[data-card]"), menu)
       );
