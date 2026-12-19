@@ -897,7 +897,8 @@ function ctsReadingData(d: Device) {
                   ...galleryResearchDB03C(d.id, d.brand, m.id, key)
                 );
               }
-              const submittedRam = key === "ram" ? appleRamReference(d) : undefined;
+              const submittedRam =
+                key === "ram" ? appleRamReference(d) : undefined;
               if (!primary && submittedRam) {
                 references.unshift({
                   value: submittedRam + " GB",
@@ -8374,7 +8375,9 @@ const pgSideItems: {
         if (data.ram?.length) return data.ram;
         const payload = jsonData(card, "ctsReading", ctsCache)[region.value];
         const field = payload?.sections
-          ?.flatMap(section => section.groups.flatMap(group => group.fields || []))
+          ?.flatMap(section =>
+            section.groups.flatMap(group => group.fields || [])
+          )
           .find(field => field.key === "ram");
         return numbers(
           field?.primary?.value || getSpec(card, "RAM"),
@@ -9589,10 +9592,15 @@ const pgSideItems: {
         const item = make("div", "pg-cts-evidence");
         const supplementary = ["research", "lab"].includes(e.status);
         if (e.status === "submitted-ram-reference") {
-          item.append(make("small", "pg-cts-status",
-            lang === "de"
-              ? "Eingereichte Drittanbieter-Referenz; nicht unabhängig geprüft"
-              : "Submitted third-party reference; not independently checked"));
+          item.append(
+            make(
+              "small",
+              "pg-cts-status",
+              lang === "de"
+                ? "Eingereichte Drittanbieter-Referenz; nicht unabhängig geprüft"
+                : "Submitted third-party reference; not independently checked"
+            )
+          );
           item.append(make("small", "pg-cts-limit", e.scope));
         }
         if (supplementary) item.classList.add("pg-cts-supplement");
@@ -9679,7 +9687,12 @@ const pgSideItems: {
             hasFacts = true;
             const row = make("tr", "pg-cts-field");
             row.dataset.b67Field = f.key;
-            if (!f.primary && !f.references.some(ref => ref.status === "submitted-ram-reference"))
+            if (
+              !f.primary &&
+              !f.references.some(
+                ref => ref.status === "submitted-ram-reference"
+              )
+            )
               row.classList.add("pg-cts-supplement");
             const th = make("th", "", f[lang]);
             th.scope = "row";
