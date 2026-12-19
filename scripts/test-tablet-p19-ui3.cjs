@@ -85,14 +85,19 @@ async function verifyCompactRail(page, selector, width, tag) {
       count: content.length,
       overflow,
       waTextVisible: visible(rail.querySelector("[data-oc-wa] span")),
+      waIconVisible: visible(rail.querySelector("[data-oc-wa] svg")),
+      waNamed: !!rail.querySelector("[data-oc-wa]")?.getAttribute("aria-label"),
       askNamed: !!rail.querySelector("[data-oc-ask]")?.getAttribute("aria-label"),
+    };      askNamed: !!rail.querySelector("[data-oc-ask]")?.getAttribute("aria-label"),
     };
   }, selector);
   assert.ok(metrics.count > 0, tag + " content boxes missing");
-  assert.ok(metrics.width <= (width < 900 ? 24 : 26) + 0.5, tag + " rail too wide");
+  assert.ok(Math.abs(metrics.width - 28) <= 0.5, tag + " rail width differs from FCS-01 standard");
   assert.ok(metrics.gap >= 1, tag + " rail overlaps content: " + JSON.stringify(metrics));
   assert.deepEqual(metrics.overflow, [], tag + " rail icon or label overflows");
   assert.equal(metrics.waTextVisible, false, tag + " WhatsApp label visible");
+  assert.equal(metrics.waIconVisible, true, tag + " WhatsApp icon missing");
+  assert.equal(metrics.waNamed, true, tag + " WhatsApp accessible name missing");
   assert.equal(metrics.askNamed, true, tag + " Ask accessible name missing");
   process.stdout.write(tag + " rail width " + metrics.width + "px; clearance " + metrics.gap + "px\n");
 }

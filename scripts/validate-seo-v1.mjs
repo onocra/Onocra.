@@ -131,7 +131,7 @@ process.stdout.write("PASS 26 sitemap URLs, 16 bilingual documents, 23 noindex p
 // without JavaScript and be included in the approved sitemap.
 const homeEn = page("/");
 const homeDe = page("/de/");
-assert.match(title(homeEn), /Technology Help for Seniors, Parents/);
+assert.match(title(homeEn), /Technology Help for Seniors, Parents (?:&amp;|&) Families/);
 assert.match(title(homeDe), /Technikhilfe für Senioren, Eltern und Familien/);
 assert.match(homeDe, /Fürsorgliche Orientierung für jede Generation/);
 assert.match(homeDe, /Praktische Technikhilfe für Seniorinnen und Senioren/);
