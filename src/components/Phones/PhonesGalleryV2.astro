@@ -1,5 +1,6 @@
 ---
 import gc07Pricing from "@/data/phones/gc07IndicativePricing.json";
+import { classifyRegionalDevice } from "@/lib/deviceLifecycle";
 // PH-F01-R2: compact specifications, cross-brand advancement and caring guidance.
 // PH-F01: compact gallery, descriptive CTS panel and indicative historical pricing.
 // V5.6: six-brand cinema with final-frame covers and replay.
@@ -167,6 +168,22 @@ const gc07Range = (d: Device, market: Market) =>
   gc07Pricing.find(
     r => r.modelId === d.id && r.brand === d.brand && r.region === market
   );
+// Only reviewed regional evidence is classified; other records remain pending.
+const regionalCondition = (d: Device, market: Market) => {
+  if (d.id === "iphone16-e" && market === "DE")
+    return classifyRegionalDevice({
+      lifecycle: "unknown",
+      condition: "refurbished",
+      qualified: true,
+      stockConfirmed: false,
+    });
+  return classifyRegionalDevice({
+    lifecycle: "unknown",
+    condition: "unknown",
+    qualified: false,
+    stockConfirmed: false,
+  });
+};
 const country = (id: Market) => markets.find(m => m.id === id)?.label ?? id;
 // Start with profiling and preferences; a card may carry its exact model context.
 const comparisonLink = "/phones/reviews/";
@@ -2490,11 +2507,9 @@ const pgSideItems: {
                                     </button>
                                   </div>
                                   <div class="pg-condition">
-                                    <span>Condition</span>
-                                    <strong>
-                                      {shelf.id === "new"
-                                        ? "New"
-                                        : "Refurbished"}
+                                    <span>Regional condition</span>
+                                    <strong data-regional-condition>
+                                      {regionalCondition(d, "US")}
                                     </strong>
                                     <small data-price-label hidden />
                                     <small data-regional-evidence hidden />
@@ -2536,6 +2551,10 @@ const pgSideItems: {
                                           <div
                                             class="pg-market-price"
                                             data-market={m.id}
+                                            data-regional-condition={regionalCondition(
+                                              d,
+                                              m.id
+                                            )}
                                             data-gc07-condition={
                                               d.id === "iphone16-e" &&
                                               m.id === "DE"
@@ -9652,7 +9671,15 @@ const pgSideItems: {
           const current = rows.find(row => !row.hidden);
           const status = "Price not verified";
           const fallback = box.closest("[data-market]").dataset;
-          const regionalEvidence = card.querySelector("[data-regional-evidence]");
+          const condition = card.querySelector(
+            ".pg-condition [data-regional-condition]"
+          );
+          if (condition)
+            condition.textContent =
+              fallback.regionalCondition || "Pending Verification";
+          const regionalEvidence = card.querySelector(
+            "[data-regional-evidence]"
+          );
           if (regionalEvidence) {
             regionalEvidence.hidden = !fallback.gc07Condition;
             regionalEvidence.textContent = fallback.gc07Condition
@@ -11078,6 +11105,9 @@ const pgSideItems: {
         "Bisherige Vergleichsgruppen · Aufbereitungsbelege separat bewertet",
       New: "Neu",
       Condition: "Zustand",
+      "Regional condition": "Regionaler Zustand",
+      "Pending Verification": "Prüfung ausstehend",
+      "New stock reference": "Neuwaren-Referenz",
       Specifications: "Technische Daten",
       "Not verified": "Nicht verifiziert",
       "Price not verified": "Preis nicht verifiziert",
