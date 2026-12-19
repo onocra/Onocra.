@@ -269,7 +269,8 @@ function evidencePair(
           x.measuredValue > 0 &&
           date(x.validThrough) &&
           x.checkedOn <= x.validThrough &&
-          ctx.today <= x.validThrough
+          ctx.today <= x.validThrough &&
+          x.checkedOn <= ctx.today
       ) &&
       Math.abs(Date.parse(a.observedOn) - Date.parse(b.observedOn)) <=
         7 * 86400000 &&
@@ -493,8 +494,6 @@ export function b52ApprovedVerdict(
     return null;
   // In a buying journey, an approved purchase verdict must not contradict the
   // visitor's budget. The dated actual checkout value includes mandatory costs.
-  // CP-V2: the verdict must reconcile with the exact technical score reviewed.
-  if (pair.technical !== gl) return null;
   const primaryOffer = pair.categories.price.rows.offers.evidence.find(
     (e: Obj) => e.modelId === ctx.primaryId
   );
