@@ -8350,7 +8350,7 @@ const pgSideItems: {
       const base = cards.filter(
         c =>
           (!brand.value || c.dataset.brand === brand.value) &&
-          (!track.value || c.dataset.track === track.value)
+          (!track.value || browsingTrack(c) === track.value)
       );
       updateYearCounts(base);
       const scoped = base.filter(c => yearMatches(c));
@@ -9767,7 +9767,27 @@ const pgSideItems: {
         }
       });
     }
+    // Browsing placement is independent of the existing comparison track.
+    const browsingTrack = card => {
+      const market = card.querySelector(
+        '.pg-market-price[data-market="' + region.value + '"]'
+      );
+      const condition = market?.dataset.regionalCondition || "";
+      if (condition.startsWith("Refurbished")) return "refurbished";
+      if (condition.startsWith("New")) return "new";
+      return card.dataset.track;
+    };
     function render() {
+      cards.forEach(card => {
+        const destination = shelves.find(
+          shelf =>
+            shelf.dataset.track === browsingTrack(card) &&
+            shelf.closest("[data-brand-section]").dataset.brandSection ===
+              card.dataset.brand
+        );
+        const grid = destination?.querySelector(".pg-grid");
+        if (grid && card.parentElement !== grid) grid.append(card);
+      });
       const words = search.value
         .trim()
         .toLowerCase()
