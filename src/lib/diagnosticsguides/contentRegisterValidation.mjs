@@ -120,17 +120,24 @@ export function validateContentRegister(register, context = {}) {
     )
       fail(p + ".targetAudiences", "parent-facing-required");
     refs(row.learningModes, modes, p + ".learningModes", false);
-    if (row.languages !== undefined)
-      refs(row.languages, languages, p + ".languages");
-    if (row.markets !== undefined) refs(row.markets, markets, p + ".markets");
+    refs(row.languages, languages, p + ".languages");
+    refs(row.markets, markets, p + ".markets");
     for (const field of ["prerequisiteResourceIds", "nextResourceIds"]) {
       if (row[field] !== undefined) {
         const linked = refs(row[field], resourceIds, p + "." + field, false);
         if (linked.has(row.resourceId)) fail(p + "." + field, "self-reference");
       }
     }
-    if (row.requirementIds !== undefined)
-      refs(row.requirementIds, requirementIds, p + ".requirementIds", false);
+    if (row.requirementIds !== undefined) {
+      const linked = refs(row.requirementIds, requirementIds, p + ".requirementIds", false);
+      for (const requirement of requirements.filter(item => linked.has(item.id))) {
+        if (!programmesForRow.has(requirement.programmeId) ||
+            row.ownership !== requirement.ownership ||
+            !Array.isArray(row.topicIds) || !row.topicIds.includes(requirement.topicId) ||
+            !Array.isArray(row.routeIds) || !row.routeIds.includes(requirement.routeId))
+          fail(p + ".requirementIds", "requirement-context-mismatch");
+      }
+    }
     if (row.seo !== undefined) {
       if (!object(row.seo)) fail(p + ".seo", "expected-record");
       else {
