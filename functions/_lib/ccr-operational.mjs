@@ -19,6 +19,8 @@ export function buildArticleInventory(register) {
   });
 }
 
+import { buildContentIndex } from "../../src/lib/diagnosticsguides/contentIndex.mjs";
+
 // Internal administrative adapter; no public endpoint or release authority.
 export function buildContentReconciliation() {
   let inventory;
@@ -30,4 +32,9 @@ export function buildContentReconciliation() {
   const result = reconcileContentInventory(contentRegister, inventory);
   const roles = classifyInventoryRoles(result.rows);
   return { ...result, rows: roles.rows, roleSummary: roles.summary };
+}
+
+export function buildOperationalContentIndex() {
+  const reconciliation = buildContentReconciliation();
+  return buildContentIndex(contentRegister, reconciliation.valid ? reconciliation.rows : null);
 }
