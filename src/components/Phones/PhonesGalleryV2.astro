@@ -633,6 +633,33 @@ function ctsPresent(v: unknown) {
     )
   );
 }
+// GR-008: owner-submitted physical RAM references; not manufacturer or score evidence.
+const appleRamReferences: Record<string, number> = {
+  "iphone-duo": 12,
+  "iphone18-promax": 12,
+  "iphone18-pro": 12,
+  "iphone17-e": 8,
+  "iphone17-promax": 12,
+  "iphone17-pro": 12,
+  "iphone17-air": 12,
+  "iphone17-standard": 8,
+  "iphone16-e": 8,
+  "iphone16-promax": 8,
+  "iphone16-pro": 8,
+  "iphone16-plus": 8,
+  "iphone16-standard": 8,
+  "iphone15-promax": 8,
+  "iphone15-pro": 8,
+  "iphone15-plus": 6,
+  "iphone15-standard": 6,
+  "iphone14-promax": 6,
+  "iphone14-pro": 6,
+  "iphone14-plus": 6,
+  "iphone14-standard": 6,
+};
+function appleRamReference(d: Device) {
+  return d.brand === "Apple" ? appleRamReferences[d.id] : undefined;
+}
 function ctsReadingData(d: Device) {
   return Object.fromEntries(
     markets.map(m => {
@@ -870,6 +897,19 @@ function ctsReadingData(d: Device) {
                   ...galleryResearchDB03C(d.id, d.brand, m.id, key)
                 );
               }
+              const submittedRam =
+                key === "ram" ? appleRamReference(d) : undefined;
+              if (!primary && submittedRam) {
+                references.unshift({
+                  value: submittedRam + " GB",
+                  status: "submitted-ram-reference",
+                  scope: ["iphone17-pro", "iphone17-promax"].includes(d.id)
+                    ? "MacRumors"
+                    : d.id === "iphone17-e"
+                      ? "GSMArena / MacRumors"
+                      : "GSMArena",
+                });
+              }
               return {
                 key,
                 gl: ctsGLKeys.has(key),
@@ -1023,6 +1063,8 @@ const marketDirectory = markets.map(m => ({
   ),
 }));
 const ramOptions = (d: Device, m: Market) => {
+  const submitted = appleRamReference(d);
+  if (submitted) return [submitted];
   const val = spec(d, m, "ram")?.value || "";
   const simple = val.replace(/\([^)]*\)/g, "");
   const numbers: number[] = [];
@@ -8333,7 +8375,9 @@ const pgSideItems: {
         if (data.ram?.length) return data.ram;
         const payload = jsonData(card, "ctsReading", ctsCache)[region.value];
         const field = payload?.sections
-          ?.flatMap(section => section.fields || [])
+          ?.flatMap(section =>
+            section.groups.flatMap(group => group.fields || [])
+          )
           .find(field => field.key === "ram");
         return numbers(
           field?.primary?.value || getSpec(card, "RAM"),
@@ -9547,6 +9591,18 @@ const pgSideItems: {
       function showEvidence(parent, e, key, label) {
         const item = make("div", "pg-cts-evidence");
         const supplementary = ["research", "lab"].includes(e.status);
+        if (e.status === "submitted-ram-reference") {
+          item.append(
+            make(
+              "small",
+              "pg-cts-status",
+              lang === "de"
+                ? "Eingereichte Drittanbieter-Referenz; nicht unabhängig geprüft"
+                : "Submitted third-party reference; not independently checked"
+            )
+          );
+          item.append(make("small", "pg-cts-limit", e.scope));
+        }
         if (supplementary) item.classList.add("pg-cts-supplement");
         item.append(make("span", "pg-cts-value", compactSpec(key, e.value)));
         if (supplementary) {
@@ -9631,7 +9687,13 @@ const pgSideItems: {
             hasFacts = true;
             const row = make("tr", "pg-cts-field");
             row.dataset.b67Field = f.key;
-            if (!f.primary) row.classList.add("pg-cts-supplement");
+            if (
+              !f.primary &&
+              !f.references.some(
+                ref => ref.status === "submitted-ram-reference"
+              )
+            )
+              row.classList.add("pg-cts-supplement");
             const th = make("th", "", f[lang]);
             th.scope = "row";
             const value = make("td", "pg-cts-model");
