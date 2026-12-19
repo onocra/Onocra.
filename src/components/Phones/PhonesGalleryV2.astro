@@ -172,7 +172,8 @@ const gc07Range = (d: Device, market: Market) =>
 const regionalCondition = (d: Device, market: Market) => {
   if (d.brand === "Apple") {
     if (
-      (d.id === "iphone17-pro" && market === "DE") ||
+      (d.id === "iphone17-pro" &&
+        (market === "DE" || market === "US")) ||
       (d.id === "iphone17-promax" && market === "US")
     )
       return classifyRegionalDevice({
@@ -181,7 +182,7 @@ const regionalCondition = (d: Device, market: Market) => {
         qualified: true,
         stockConfirmed: true,
       });
-    if (d.id === "iphone16-e" && market === "DE")
+    if (d.id === "iphone16-e" && (market === "DE" || market === "US"))
       return classifyRegionalDevice({
         lifecycle: "unknown",
         condition: "refurbished",
@@ -2569,10 +2570,11 @@ const pgSideItems: {
                                             )}
                                             data-gc07-condition={
                                               d.id === "iphone16-e" &&
-                                              m.id === "DE"
+                                              (m.id === "DE" || m.id === "US")
                                                 ? "Refurbished"
                                                 : (d.id === "iphone17-pro" &&
-                                                      m.id === "DE") ||
+                                                      (m.id === "DE" ||
+                                                        m.id === "US")) ||
                                                     (d.id ===
                                                       "iphone17-promax" &&
                                                       m.id === "US")
