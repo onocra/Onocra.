@@ -4,6 +4,7 @@ export const ADMIN_SECTIONS = Object.freeze([
   { id: "reviews", href: "/admin/reviews", label: "Reviews", detail: "Phone and computer moderation, voting and award statistics." },
   { id: "notifications", href: "/admin/notifications", label: "Notifications", detail: "Subscriber campaigns, drafts and delivery reports." },
   { id: "analytics", href: "/admin/content-analytics", label: "Content Analytics", detail: "Regional and language-based aggregate content reports." },
+  { id: "content-management", href: "/admin/diagnosticsguides-content", label: "Content &amp; Knowledge Management", detail: "Programme navigation and common content reconciliation." },
   { id: "dg", href: "/admin/diagnosticsguides", label: "D&amp;G Editorial Inventory", detail: "Editorial inventory, record review, quality and release controls." },
 
   { id: "articles", href: "/admin/latest-articles", label: "Latest articles", detail: "D&amp;G reading inventory, scheduled editorial reviews and maintenance alerts." },
