@@ -53,6 +53,20 @@ export async function onRequest({ request, env }) {
     const pending = data.rows.filter(row =>
       row.recordRole === "content-candidate" && !row.resourceId
     ).length;
+    const queue = data.rows.filter(row =>
+      row.recordRole === "content-candidate" && !row.resourceId
+    );
+    const kind = url.searchParams.get("kind");
+    const kinds = [...new Set(queue.map(row => row.kind))].sort();
+    if (kind !== null && kind !== "" && !kinds.includes(kind))
+      return respond("Invalid inventory kind", 400);
+    const filteredQueue = queue.filter(row => !kind || row.kind === kind);
+    const queueRows = filteredQueue.map(row => {
+      const article = row.kind === "Article";
+      const link = article ? "/admin/latest-articles" : "/admin/diagnosticsguides-review?" + new URLSearchParams({ key: row.key });
+      return `<tr><td>${esc(row.id)}</td><td>${esc(row.kind)}</td><td>${esc(row.dataset)}</td><td>Pending mapping</td><td><a href="${esc(link)}">Existing editorial controls</a></td></tr>`;
+    }).join("");
+    const queueForm = `<form method="get" action="${ROUTE}"><label>Resource type<select name="kind"><option value="">All candidates</option>${kinds.map(value => `<option value="${esc(value)}"${kind === value ? " selected" : ""}>${esc(value)}</option>`).join("")}</select></label><button type="submit">Filter queue</button></form>`;
     const routes = programme ? register.routes.map(id => {
       const count = selectIndexedResourceIds(index, { programme: programme.id, route: id }).length;
       const query = new URLSearchParams({ programme: programme.id, route: id });
@@ -76,7 +90,7 @@ export async function onRequest({ request, env }) {
     const matches = route ? selectIndexedResourceIds(index, { programme: programme.id, route, ...filters }) : [];
     const results = route ? `<section><h2>${esc(labels[route])}</h2>${form}<p>${matches.length} mapped resources. Mapping does not imply approval.</p><ul>${matches.map(id => `<li>${esc(id)}</li>`).join("")}</ul>${matches.length ? "" : "<p>No mapped resources. Classification is pending.</p>"}</section>` : "";
     return respond(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Content &amp; Knowledge Management | ONOCRA</title><style>
-    *{box-sizing:border-box}body{margin:0;background:#f7f3e8;color:#20382e;font:16px/1.6 system-ui,sans-serif}header{background:#173c30;color:#fffdf5;padding:24px 5%;border-bottom:3px solid #b38c43;font:700 26px Georgia,serif}main{max-width:1200px;margin:auto;padding:24px}section{background:#fffdf8;border:1px solid #d8d4c6;border-radius:10px;padding:20px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.tile{display:grid;padding:20px;border:1px solid #bdb6a3;border-radius:8px;background:#faf8ef;color:#204b39}.tile span{font-size:14px}a{color:#194c3a}a:focus-visible{outline:3px solid #806337;outline-offset:3px}h1,h2{font-family:Georgia,serif}form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:grid;gap:4px}select,button{font:inherit;padding:8px;border:1px solid #899b90;border-radius:6px}button{background:#204b39;color:white}
+    *{box-sizing:border-box}body{margin:0;background:#f7f3e8;color:#20382e;font:16px/1.6 system-ui,sans-serif}header{background:#173c30;color:#fffdf5;padding:24px 5%;border-bottom:3px solid #b38c43;font:700 26px Georgia,serif}main{max-width:1200px;margin:auto;padding:24px}section{background:#fffdf8;border:1px solid #d8d4c6;border-radius:10px;padding:20px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.tile{display:grid;padding:20px;border:1px solid #bdb6a3;border-radius:8px;background:#faf8ef;color:#204b39}.tile span{font-size:14px}a{color:#194c3a}a:focus-visible{outline:3px solid #806337;outline-offset:3px}h1,h2{font-family:Georgia,serif}form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:grid;gap:4px}select,button{font:inherit;padding:8px;border:1px solid #899b90;border-radius:6px}button{background:#204b39;color:white}.scroll{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:10px;text-align:left;border-bottom:1px solid #d8d4c6;overflow-wrap:anywhere}summary{cursor:pointer}
     </style></head><body><header>ONOCRA.TECH · ORPMS</header><main>
     ${adminNavigation("content-management")}
     <h1>Content &amp; Knowledge Management</h1><p>Private administration · Read-only · Publication held</p>
@@ -85,6 +99,7 @@ export async function onRequest({ request, env }) {
     ${programme ? `<section><h2>${esc(programme.title)}</h2><ul>${routes}</ul><a href="${ROUTE}">All programmes</a></section>` : ""}
     ${results}
     <section><h2>Specialist controls</h2><p><a href="/admin/diagnosticsguides">Editorial inventory</a> · <a href="/admin/diagnosticsguides-watch-learn">Watch &amp; Learn</a> · <a href="/admin/latest-articles">Latest articles</a> · <a href="/admin/diagnosticsguides-readiness">Database readiness</a></p></section>
+    <section id="reconciliation"><h2>Classification queue</h2><p>Existing content candidates without common mappings. Supporting references and operational controls are excluded.</p>${queueForm}<p>${filteredQueue.length} of ${queue.length} pending candidates.</p><details${kind ? " open" : ""}><summary>Open classification queue</summary><div class="scroll"><table><thead><tr><th>Resource ID</th><th>Type</th><th>Dataset</th><th>Status</th><th>Editorial controls</th></tr></thead><tbody>${queueRows || '<tr><td colspan="5">No pending candidates.</td></tr>'}</tbody></table></div></details><p>Read-only reconciliation. Mapping proposals and approval remain separate.</p></section>
     <section><details><summary>Technical reconciliation and inventory roles</summary><ul>${roles}</ul></details></section>
     </main></body></html>`);
   } catch {
