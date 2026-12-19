@@ -3,6 +3,8 @@ import { adminNavigation } from "../_lib/admin-navigation.js";
 import { selectIndexedResourceIds } from "../../src/lib/diagnosticsguides/contentIndex.mjs";
 import { buildOperationalContentIndex, buildContentReconciliation } from "../_lib/ccr-operational.mjs";
 import { buildOperationalLaunchReadiness } from "../_lib/ccr-readiness.mjs";
+import { buildWatchLearnInventory } from "../_lib/wl-operational.mjs";
+import { buildReviewSchedule } from "../_lib/wl-review-schedule.mjs";
 import { sessionFor } from "./diagnosticsguides.js";
 
 const ROUTE = "/admin/diagnosticsguides-content";
@@ -42,6 +44,17 @@ export async function onRequest({ request, env }) {
       const percent = gate.percent === null ? "Not assessed" : gate.percent.toFixed(1) + "%";
       return `<tr><td>${esc(title)}</td><td>${esc(owner)}</td><td>${esc(gate.required)}</td><td>${esc(gate.covered ?? "Not assessed")}</td><td>${esc(percent)}</td><td>${esc(gate.status)}</td></tr>`;
     }).join("");
+    let schedule = null;
+    try {
+      const videos = await buildWatchLearnInventory(env.REVIEW_DB);
+      schedule = buildReviewSchedule(videos.videos, videos.today, videos.summary.evidenceAvailable);
+    } catch {
+      schedule = null;
+    }
+    const alertRows = schedule ? schedule.alerts.map(alert => {
+      const link = alert.key ? "/admin/diagnosticsguides-video-review?" + new URLSearchParams({ key: alert.key }) : "/admin/diagnosticsguides-readiness";
+      return `<tr><td>${esc(alert.priority)}</td><td>${esc(alert.title)}</td><td>${esc(alert.message)}</td><td>${esc(alert.date ?? "Not scheduled")}</td><td><a href="${esc(link)}">Review</a></td></tr>`;
+    }).join("") : "";
     const selected = url.searchParams.get("programme");
     const programme = register.programmes.find(row => row.id === selected);
     if (selected !== null && !programme) return respond("Invalid programme", 400);
@@ -107,6 +120,7 @@ export async function onRequest({ request, env }) {
     <section><h2>Programmes</h2><div class="grid">${cards}</div><p>Programme counts may overlap.</p></section>
     ${programme ? `<section><h2>${esc(programme.title)}</h2><ul>${routes}</ul><a href="${ROUTE}">All programmes</a></section>` : ""}
     ${results}
+    <section><h2>Editorial work queues and review alerts</h2><p><a href="#reconciliation">${pending} content candidates awaiting classification</a></p><h3>Multimedia review schedule</h3>${schedule ? `<p>Critical: ${esc(schedule.summary.critical)} · High priority: ${esc(schedule.summary.high)} · Planning: ${esc(schedule.summary.planning)} · Evidence work queue: ${esc(schedule.summary.workQueue)}</p><details><summary>Open multimedia alerts</summary><div class="scroll"><table><thead><tr><th>Priority</th><th>Resource</th><th>Action required</th><th>Review date</th><th>Action</th></tr></thead><tbody>${alertRows || '<tr><td colspan="5">No outstanding multimedia alerts.</td></tr>'}</tbody></table></div></details>` : "<p>Multimedia review schedule unavailable.</p>"}<p>Counts are tasks, not unique resources. Alerts are calculated when this dashboard is opened.</p><p><a href="/admin/latest-articles">Article review schedule</a> · <a href="/admin/diagnosticsguides">Editorial work queue</a> · <a href="/admin/diagnosticsguides-watch-learn">Multimedia specialist controls</a></p></section>
     <section><h2>Specialist controls</h2><p><a href="/admin/diagnosticsguides">Editorial inventory</a> · <a href="/admin/diagnosticsguides-watch-learn">Watch &amp; Learn</a> · <a href="/admin/latest-articles">Latest articles</a> · <a href="/admin/diagnosticsguides-readiness">Database readiness</a></p></section>
     <section id="reconciliation"><h2>Classification queue</h2><p>Existing content candidates without common mappings. Supporting references and operational controls are excluded.</p>${queueForm}<p>${filteredQueue.length} of ${queue.length} pending candidates.</p><details${kind ? " open" : ""}><summary>Open classification queue</summary><div class="scroll"><table><thead><tr><th>Resource ID</th><th>Type</th><th>Dataset</th><th>Status</th><th>Editorial controls</th></tr></thead><tbody>${queueRows || '<tr><td colspan="5">No pending candidates.</td></tr>'}</tbody></table></div></details><p>Read-only reconciliation. Mapping proposals and approval remain separate.</p></section>
     <section><details><summary>Technical reconciliation and inventory roles</summary><ul>${roles}</ul></details></section>
