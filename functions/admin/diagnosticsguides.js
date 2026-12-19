@@ -1,3 +1,6 @@
+import contentRegister from "../../src/data/diagnosticsguides/contentRegister.json";
+import { buildContentIndex } from "../../src/lib/diagnosticsguides/contentIndex.mjs";
+import { retrieveEditorialResources } from "../../src/lib/diagnosticsguides/editorialRetrieval.mjs";
 import { adminNavigation } from "../_lib/admin-navigation.js";
 import bmsRobotics from "../../src/data/diagnosticsguides/bmsRobotics.json";
 import platformScope from "../_lib/dg-platform-scope.json";
@@ -238,17 +241,36 @@ function page(body) {
 
 function dashboard(url) {
   const rows = buildEditorialInventory();
+  const taxonomy = contentRegister.editorialTaxonomy;
+  const master = contentRegister.regionalLanguageMaster;
+  const options = {
+    thematicArea: taxonomy.thematicAreas,
+    route: contentRegister.routes.map(id => ({ id, title: id })),
+    ownership: contentRegister.ownership.map(id => ({ id, title: id })),
+    region: master.regions.filter(row => row.active),
+    audience: taxonomy.audienceGroups,
+    language: master.languages.filter(row => row.active),
+  };
+  const labels = { thematicArea: "Thematic area", route: "Guidance route", ownership: "Ownership", region: "Region", audience: "Target audience", language: "Language" };
+  const filters = Object.fromEntries(Object.keys(options).map(key => [key, url.searchParams.get(key) || ""]));
+  const active = Object.values(filters).some(Boolean);
+  const index = buildContentIndex(contentRegister, rows);
+  const retrieval = retrieveEditorialResources(contentRegister, index, filters);
+  const matchedKeys = new Set(retrieval.rows.map(row => row.sourceRecordKey));
+  const controls = Object.entries(options).map(([key, values]) =>
+    `<label>${esc(labels[key])}<select name="${esc(key)}"><option value="">All</option>${values.map(row => `<option value="${esc(row.id)}"${filters[key] === row.id ? " selected" : ""}>${esc(row.title)}</option>`).join("")}</select></label>`
+  ).join("");
   const kinds = [...new Set(rows.map((r) => r.kind))].sort();
   const selected = kinds.includes(url.searchParams.get("kind")) ? url.searchParams.get("kind") : "";
   const search = (url.searchParams.get("q") || "").slice(0, 120).trim();
   const term = search.toLowerCase();
-  const filtered = rows.filter((r) => (!selected || r.kind === selected) &&
+  const filtered = rows.filter((r) => (!active || (retrieval.valid && matchedKeys.has(r.key))) && (!selected || r.kind === selected) &&
     (!term || [r.id, r.dataset, r.en, r.de, r.sourceStatus].some((v) => v.toLowerCase().includes(term))));
   const size = 50;
   const maxPage = Math.max(1, Math.ceil(filtered.length / size));
   const p = Number(url.searchParams.get("page"));
   const current = Number.isSafeInteger(p) ? Math.min(maxPage, Math.max(1, p)) : 1;
-  const link = (n) => esc(ROUTE + "?" + new URLSearchParams({ kind: selected, q: search, page: String(n) }));
+  const link = (n) => esc(ROUTE + "?" + new URLSearchParams({ ...filters, kind: selected, q: search, page: String(n) }));
   const tiles = [["Registered topics", library.topicRecords.length], ["Inventory records", rows.length], ["Publication actions enabled", 0],
     ...kinds.map((k) => [k, rows.filter((r) => r.kind === k).length])];
   const table = filtered.slice((current - 1) * size, current * size).map((r) =>
@@ -257,7 +279,7 @@ function dashboard(url) {
 <h1>D&amp;G Central Editorial Inventory</h1><p>DG-OR04A · Read-only source registry; private review history available per record. No content, advertising, counselling, payments or AI services are activated here.</p>
 <section><h2>Inventory overview</h2><div class="grid">${tiles.map(([name,n]) => `<div class="tile"><small>${esc(name)}</small><strong>${n}</strong></div>`).join("")}</div></section>
 <section><h2>Diagnostics &amp; Guidance — Programme Scope</h2><p>Guided by ONOCRA's philosophy of Caring Guidance for Every Generation, Diagnostics &amp; Guidance brings together four core thematic programmes: Elderly Digital Independence, Household Digital Empowerment, Seed &amp; Sapling — Digital Parenting, and Catch the Leap.</p><p>These programmes provide structured knowledge, practical assistance and learning through five integrated routes: Quick Help, Read &amp; Learn, Watch &amp; Learn, Peer Guidance and Build My Skills.</p><p>Initially focused on the United States, United Kingdom and Germany, with English and German language support, the platform welcomes a global audience. Guidance is inclusive, evidence-informed and adapted where regional safety, regulations or practical circumstances require it.</p></section><section><h2>Commercial &amp; Institutional Governance</h2><p>ONOCRA maintains a controlled framework for advertising, institutional learning, premium training and downloadable educational resources. Commercial activities require independent review, applicable regional and delivery readiness, quality assurance and formal authorization. Educational approval does not constitute commercial authorization. Approved complimentary guidance may operate independently of commercial readiness. Existing advertising reservations, service controls and programme handoffs remain subject to private review, quality and audit controls.</p><nav><a href="${ROUTE}?kind=Institutional+reservation">Advertising reservations</a><a href="${ROUTE}?kind=Service+control">Peer and BMS readiness</a><a href="${ROUTE}?kind=Programme+handoff">Digital Parenting and EAI handoffs</a></nav><p>Target launch 5 January 2027 is conditional. Individual product records, reviewed training assets and commercial release authorization remain with the owning workstream until handoff. Free training only if paid readiness is incomplete. Device pricing and comparisons retain their existing markets. Local policy and emergency guidance must be jurisdiction-specific. Publication gates remain unchanged; public routing and delivery implementation are pending.</p></section><section><h2>Ethical AI and Digital Parenting handoff</h2><p>Six course references (four free and two proposed paid), six product references. Two course previews and three product drafts/previews identified in the 15 December source snapshot; other materials remain planned. Working titles and source pins are not editorial approval. Existing D&amp;G training and Digital Parenting product routes remain owned by the parallel workstream. No commercial activation.</p><nav><a href="${ROUTE}?kind=External+training+reference">Training references</a><a href="${ROUTE}?kind=Digital+product+reference">Product references</a></nav></section><section><h2>BMS and Peer Guidance — priority strategy</h2><p>Cybersecurity and robotics/automation are the two priority specialist areas. The planned free foundations and institutional gateway welcome learners worldwide, initially in English and German. US, UK and Germany remain priority evidence markets, not access restrictions. External enrolment depends on official provider eligibility and local conditions. Existing AI, networking, IT support and digital skills remain supporting foundations.</p><p>Four prospective institutions: Cisco Networking Academy, Grow with Google, Universal Robots Academy and ABB Robotics Academy. No affiliation, referral agreement, accreditation or commission is established. International learning offerings are identified; individual country eligibility, fees, language and qualification recognition remain subject to verification. Four bilingual robotics foundation lessons and four source leads are now drafted and linked to the planned BMS route; the robotics Peer Guidance profile is now linked; six robotics video candidates are now registered; full viewing, independent review and live institutional routing remain pending.</p><nav><a href="${ROUTE}?kind=Priority+training+pathway">Priority pathways</a><a href="${ROUTE}?kind=Prospective+institution">Prospective institutions</a></nav></section><section><h2>Editorial queue</h2><p>Source status is not an approval. Title coverage is not translation certification. All records remain held for public delivery by this console.</p>
-<form action="${ROUTE}" method="get"><label>Content category<select name="kind"><option value="">All categories</option>${kinds.map((k) => `<option value="${esc(k)}"${k === selected ? " selected" : ""}>${esc(k)}</option>`).join("")}</select></label><label>Search<input name="q" maxlength="120" value="${esc(search)}"></label><button>Filter</button><a href="${ROUTE}">Reset</a></form>
+<p>Primary filters retrieve classified CCR resources only. Clear filters to inspect the complete source archive. Unmapped records are not inferred from titles.</p><form action="${ROUTE}" method="get">${controls}<label>Content category<select name="kind"><option value="">All categories</option>${kinds.map((k) => `<option value="${esc(k)}"${k === selected ? " selected" : ""}>${esc(k)}</option>`).join("")}</select></label><label>Search<input name="q" maxlength="120" value="${esc(search)}"></label><button>Filter</button><a href="${ROUTE}">Reset</a></form>
 <p>${filtered.length} matches · Page ${current} of ${maxPage}</p><div class="scroll"><table><thead><tr><th>Category</th><th>Title / ID</th><th>Source status</th><th>Title language coverage</th><th>Console gate</th></tr></thead><tbody>${table || '<tr><td colspan="5">No matching records.</td></tr>'}</tbody></table></div><nav>${current > 1 ? `<a href="${link(current-1)}">Previous</a>` : ""}${current < maxPage ? `<a href="${link(current+1)}">Next</a>` : ""}</nav></section>
 <section><h2>Next editorial controls</h2><p>Review decisions and D1 audit history are handled by the private review route. Quality checks and separate release decisions are available through each record. Public delivery remains disconnected. The legacy local library prototype is not a production publishing authority. Institutional reservations, service readiness and parallel programme handoffs are connected as internal review records. These are not live campaigns, product listings, or service authorizations.</p></section>`);
 }
