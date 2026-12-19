@@ -12,6 +12,10 @@ const mapping = {
   programmeIds: ["catch-the-leap", "household-digital-empowerment"],
   topicIds: ["test-topic"],
   routeIds: ["read-learn", "watch-learn"],
+  placements: [
+    { programmeId: "catch-the-leap", topicId: "test-topic", routeId: "read-learn" },
+    { programmeId: "household-digital-empowerment", topicId: "test-topic", routeId: "watch-learn" },
+  ],
   ownership: "onocra-original",
   contentLevel: "foundation",
   targetAudiences: ["households"],
@@ -28,7 +32,7 @@ test("one resource is indexed across multiple programmes and routes", () => {
   assert.equal(index.records.size, 1);
   for (const programme of mapping.programmeIds) {
     for (const route of mapping.routeIds) {
-      assert.deepEqual(selectIndexedResourceIds(index, { programme, route }), [mapping.resourceId]);
+      assert.deepEqual(selectIndexedResourceIds(index, { programme, route }), mapping.placements.some(p => p.programmeId === programme && p.routeId === route) ? [mapping.resourceId] : []);
     }
   }
 });
