@@ -170,19 +170,31 @@ const gc07Range = (d: Device, market: Market) =>
   );
 // Only reviewed regional evidence is classified; other records remain pending.
 const regionalCondition = (d: Device, market: Market) => {
-  if (d.id === "iphone16-e" && market === "DE")
-    return classifyRegionalDevice({
-      lifecycle: "unknown",
-      condition: "refurbished",
-      qualified: true,
-      stockConfirmed: false,
-    });
-  return classifyRegionalDevice({
-    lifecycle: "unknown",
-    condition: "unknown",
-    qualified: false,
-    stockConfirmed: false,
-  });
+  if (d.brand === "Apple") {
+    if (
+      (d.id === "iphone17-pro" && market === "DE") ||
+      (d.id === "iphone17-promax" && market === "US")
+    )
+      return classifyRegionalDevice({
+        lifecycle: "remaining-stock",
+        condition: "new",
+        qualified: true,
+        stockConfirmed: true,
+      });
+    if (d.id === "iphone16-e" && market === "DE")
+      return classifyRegionalDevice({
+        lifecycle: "unknown",
+        condition: "refurbished",
+        qualified: true,
+        stockConfirmed: false,
+      });
+  }
+  const refs = pricesFor(d, market);
+  if (refs.some(r => r.kind === "manufacturer-new"))
+    return "New — dated reference";
+  if (refs.some(r => r.track === "refurbished"))
+    return "Refurbished — dated reference";
+  return "Pending Verification";
 };
 const country = (id: Market) => markets.find(m => m.id === id)?.label ?? id;
 // Start with profiling and preferences; a card may carry its exact model context.
@@ -11107,6 +11119,9 @@ const pgSideItems: {
       Condition: "Zustand",
       "Regional condition": "Regionaler Zustand",
       "Pending Verification": "Prüfung ausstehend",
+      "New — Conditional": "Neu — vorbehaltlich Verfügbarkeit",
+      "New — dated reference": "Neu — datierter Referenzpreis",
+      "Refurbished — dated reference": "Aufbereitet — datierter Referenzpreis",
       "New stock reference": "Neuwaren-Referenz",
       Specifications: "Technische Daten",
       "Not verified": "Nicht verifiziert",
