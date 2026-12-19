@@ -66,7 +66,7 @@ async function verifyCompactRail(page, selector, width, tag) {
   const metrics = await page.evaluate(selector => {
     const rail = document.querySelector("#oc-site-rail");
     const bounds = rail.getBoundingClientRect();
-    const visible = el => el.getClientRects().length > 0;
+    const visible = el => !!el && el.getClientRects().length > 0;
     const buttons = [...rail.querySelectorAll("a, button")].filter(visible);
     const overflow = buttons.flatMap(button => {
       const box = button.getBoundingClientRect();
@@ -85,7 +85,7 @@ async function verifyCompactRail(page, selector, width, tag) {
       count: content.length,
       overflow,
       waTextVisible: visible(rail.querySelector("[data-oc-wa] span")),
-      askNamed: !!rail.querySelector("[data-oc-ask]").getAttribute("aria-label"),
+      askNamed: !!rail.querySelector("[data-oc-ask]")?.getAttribute("aria-label"),
     };
   }, selector);
   assert.ok(metrics.count > 0, tag + " content boxes missing");
