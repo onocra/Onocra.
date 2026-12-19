@@ -19,6 +19,7 @@ export function buildArticleInventory(register) {
   });
 }
 
+import { previewProfileMatches } from "../../src/lib/diagnosticsguides/contentProfile.mjs";
 import { buildContentIndex } from "../../src/lib/diagnosticsguides/contentIndex.mjs";
 
 // Internal administrative adapter; no public endpoint or release authority.
@@ -37,4 +38,8 @@ export function buildContentReconciliation() {
 export function buildOperationalContentIndex() {
   const reconciliation = buildContentReconciliation();
   return buildContentIndex(contentRegister, reconciliation.valid ? reconciliation.rows : null);
+}
+
+export function previewOperationalProfile(profile) {
+  return previewProfileMatches(buildOperationalContentIndex(), profile);
 }
