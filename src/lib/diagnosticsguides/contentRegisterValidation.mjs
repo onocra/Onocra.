@@ -109,10 +109,19 @@ export function validateContentRegister(register, context = {}) {
       const seen = new Set();
       if (!placements.length) fail(p + ".placements", "empty-selection");
       for (const placement of placements) {
-        const key = JSON.stringify([placement.programmeId, placement.topicId, placement.routeId]);
-        if (seen.has(key) || !programmesForRow.has(placement.programmeId) ||
-            !Array.isArray(row.topicIds) || !row.topicIds.includes(placement.topicId) ||
-            !Array.isArray(row.routeIds) || !row.routeIds.includes(placement.routeId))
+        const key = JSON.stringify([
+          placement.programmeId,
+          placement.topicId,
+          placement.routeId,
+        ]);
+        if (
+          seen.has(key) ||
+          !programmesForRow.has(placement.programmeId) ||
+          !Array.isArray(row.topicIds) ||
+          !row.topicIds.includes(placement.topicId) ||
+          !Array.isArray(row.routeIds) ||
+          !row.routeIds.includes(placement.routeId)
+        )
           fail(p + ".placements", "invalid-or-duplicate-placement");
         seen.add(key);
       }
@@ -142,12 +151,23 @@ export function validateContentRegister(register, context = {}) {
       }
     }
     if (row.requirementIds !== undefined) {
-      const linked = refs(row.requirementIds, requirementIds, p + ".requirementIds", false);
-      for (const requirement of requirements.filter(item => linked.has(item.id))) {
-        if (!programmesForRow.has(requirement.programmeId) ||
-            row.ownership !== requirement.ownership ||
-            !Array.isArray(row.topicIds) || !row.topicIds.includes(requirement.topicId) ||
-            !Array.isArray(row.routeIds) || !row.routeIds.includes(requirement.routeId))
+      const linked = refs(
+        row.requirementIds,
+        requirementIds,
+        p + ".requirementIds",
+        false
+      );
+      for (const requirement of requirements.filter(item =>
+        linked.has(item.id)
+      )) {
+        if (
+          !programmesForRow.has(requirement.programmeId) ||
+          row.ownership !== requirement.ownership ||
+          !Array.isArray(row.topicIds) ||
+          !row.topicIds.includes(requirement.topicId) ||
+          !Array.isArray(row.routeIds) ||
+          !row.routeIds.includes(requirement.routeId)
+        )
           fail(p + ".requirementIds", "requirement-context-mismatch");
       }
     }

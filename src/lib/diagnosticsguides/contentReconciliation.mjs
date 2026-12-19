@@ -10,7 +10,13 @@ export function reconcileContentInventory(register, inventory) {
     errors.push({ reason: "inventory-unavailable" });
   } else {
     for (const row of inventory) {
-      if (!row || !text(row.key) || !text(row.id) || !text(row.kind) || !text(row.dataset)) {
+      if (
+        !row ||
+        !text(row.key) ||
+        !text(row.id) ||
+        !text(row.kind) ||
+        !text(row.dataset)
+      ) {
         errors.push({ reason: "invalid-source-record" });
         continue;
       }
@@ -31,7 +37,12 @@ export function reconcileContentInventory(register, inventory) {
   });
   const valid = errors.length === 0 && validation.valid;
   const mappings = new Map(
-    valid ? register.resourceMappings.map(row => [row.sourceRecordKey, row.resourceId]) : []
+    valid
+      ? register.resourceMappings.map(row => [
+          row.sourceRecordKey,
+          row.resourceId,
+        ])
+      : []
   );
   const rows = [...sources.values()].map(row => ({
     ...row,
@@ -49,7 +60,9 @@ export function reconcileContentInventory(register, inventory) {
     summary: {
       sourceRecords: rows.length,
       mapped: rows.filter(row => row.reconciliationStatus === "mapped").length,
-      pending: rows.filter(row => row.reconciliationStatus === "pending-classification").length,
+      pending: rows.filter(
+        row => row.reconciliationStatus === "pending-classification"
+      ).length,
       held: rows.filter(row => row.reconciliationStatus === "held").length,
     },
     publicationAuthorized: false,
