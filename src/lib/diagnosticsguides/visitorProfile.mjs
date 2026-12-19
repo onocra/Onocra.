@@ -35,3 +35,33 @@ export function visitorProfileContext(input) {
     publicationAuthorized: false,
   };
 }
+
+export const PROFILE_STORAGE_KEY = "onocra-dg-visitor-profile-v1";
+
+export function readVisitorProfile(storage) {
+  try {
+    return validateVisitorProfile(JSON.parse(storage?.getItem(PROFILE_STORAGE_KEY) ?? "null")) ?? DEFAULT_PROFILE;
+  } catch {
+    return DEFAULT_PROFILE;
+  }
+}
+
+export function persistVisitorProfile(storage, input) {
+  const profile = validateVisitorProfile(input);
+  if (!profile || !storage) return false;
+  try {
+    storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearVisitorProfile(storage) {
+  try {
+    storage?.removeItem(PROFILE_STORAGE_KEY);
+    return Boolean(storage);
+  } catch {
+    return false;
+  }
+}
