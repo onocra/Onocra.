@@ -4,7 +4,7 @@ import { previewProfileMatches } from "../src/lib/diagnosticsguides/contentProfi
 import { previewOperationalProfile } from "../functions/_lib/ccr-operational.mjs";
 
 const profile = { programme: "catch-the-leap", topic: "topic", route: "read-learn", audience: "elderly", level: "foundation", language: "en", market: "UK", learningMode: "watch" };
-const base = { targetAudiences: ["elderly"], markets: ["global"], contentLevel: "foundation", learningModes: ["read"] };
+const base = { programmeIds: [profile.programme], topicIds: [profile.topic], routeIds: [profile.route], targetAudiences: ["elderly"], markets: ["global"], contentLevel: "foundation", learningModes: ["read"] };
 function index() {
   const records = new Map([
     ["read", base],
