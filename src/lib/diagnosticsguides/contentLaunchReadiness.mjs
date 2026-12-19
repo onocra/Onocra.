@@ -21,7 +21,8 @@ export function calculateContentLaunchReadiness(register, inventory, approvedRes
           for (const requirement of requirements) {
             if (mapping.requirementIds?.includes(requirement.id) &&
                 mapping.topicIds.includes(requirement.topicId) &&
-                mapping.routeIds.includes(requirement.routeId)) covered.add(requirement.id);
+                mapping.routeIds.includes(requirement.routeId) &&
+                (Array.isArray(mapping.placements) ? mapping.placements.some(p => p.programmeId === requirement.programmeId && p.topicId === requirement.topicId && p.routeId === requirement.routeId) : ["programmeIds", "topicIds", "routeIds"].every(field => mapping[field].length === 1))) covered.add(requirement.id);
           }
         }
       }
