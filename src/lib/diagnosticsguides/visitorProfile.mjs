@@ -1,7 +1,19 @@
 // Guidance preferences only; never identity, age verification or consent.
 export const PROFILE_OPTIONS = Object.freeze({
-  audience: Object.freeze(["elderly", "households", "parents-guardians", "youth-16-plus", "general-adults", "none"]),
-  level: Object.freeze(["foundation", "intermediate", "advanced", "help-me-choose"]),
+  audience: Object.freeze([
+    "elderly",
+    "households",
+    "parents-guardians",
+    "youth-16-plus",
+    "general-adults",
+    "none",
+  ]),
+  level: Object.freeze([
+    "foundation",
+    "intermediate",
+    "advanced",
+    "help-me-choose",
+  ]),
   learningMode: Object.freeze(["read", "watch", "both"]),
 });
 
@@ -14,10 +26,15 @@ export const DEFAULT_PROFILE = Object.freeze({
 export function validateVisitorProfile(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const keys = Object.keys(input);
-  if (keys.length !== 3 || keys.some(key => !Object.hasOwn(PROFILE_OPTIONS, key))) return null;
+  if (
+    keys.length !== 3 ||
+    keys.some(key => !Object.hasOwn(PROFILE_OPTIONS, key))
+  )
+    return null;
   const profile = {};
   for (const [key, options] of Object.entries(PROFILE_OPTIONS)) {
-    if (!Object.hasOwn(input, key) || !options.includes(input[key])) return null;
+    if (!Object.hasOwn(input, key) || !options.includes(input[key]))
+      return null;
     profile[key] = input[key];
   }
   return Object.freeze(profile);
@@ -40,7 +57,11 @@ export const PROFILE_STORAGE_KEY = "onocra-dg-visitor-profile-v1";
 
 export function readVisitorProfile(storage) {
   try {
-    return validateVisitorProfile(JSON.parse(storage?.getItem(PROFILE_STORAGE_KEY) ?? "null")) ?? DEFAULT_PROFILE;
+    return (
+      validateVisitorProfile(
+        JSON.parse(storage?.getItem(PROFILE_STORAGE_KEY) ?? "null")
+      ) ?? DEFAULT_PROFILE
+    );
   } catch {
     return DEFAULT_PROFILE;
   }
