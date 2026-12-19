@@ -169,7 +169,39 @@ const gc07Range = (d: Device, market: Market) =>
     r => r.modelId === d.id && r.brand === d.brand && r.region === market
   );
 // Only reviewed regional evidence is classified; other records remain pending.
+const samsungSubmittedNew = new Set([
+  "galaxy-a06-5g",
+  "galaxy-a07-lte",
+  "galaxy-a07-5g",
+  "galaxy-a08-lte",
+  "galaxy-a17-5g",
+  "galaxy-a17-lte",
+  "galaxy-a18",
+  "ONOCRA-SAMSUNG-GALAXY-A26-5G",
+  "galaxy-a27-5g",
+  "SAMSUNG-GALAXYA365G",
+  "galaxy-a37-5g",
+  "SAMSUNG-GALAXYA565G",
+  "galaxy-a57-5g",
+  "galaxy-xcover7-pro",
+  "galaxy-s25-edge",
+  "galaxy-s26",
+  "galaxy-s26-fe",
+  "SAMSUNG-GALAXYS26PLUS",
+  "SAMSUNG-GALAXYS26ULTRA",
+  "galaxy-z-flip7-fe",
+  "galaxy-z-flip8",
+  "galaxy-z-fold8",
+  "galaxy-z-fold8-ultra",
+  "galaxy-z-trifold",
+]);
 const regionalCondition = (d: Device, market: Market) => {
+  if (d.brand === "Samsung") {
+    if (d.id === "galaxy-z-fold-special-edition") return "Pending Verification";
+    return samsungSubmittedNew.has(d.id)
+      ? "New — submitted reference"
+      : "Refurbished — submitted reference";
+  }
   if (d.brand === "Apple") {
     if (d.id === "iphone17-pro" || d.id === "iphone17-promax") {
       if (market === "UK") return "New — dated reference";
@@ -2562,7 +2594,9 @@ const pgSideItems: {
                                               m.id
                                             )}
                                             data-gc07-condition={
-                                              d.brand === "Apple" &&
+                                              ["Apple", "Samsung"].includes(
+                                                d.brand
+                                              ) &&
                                               range?.status ===
                                                 "Research candidate"
                                                 ? regionalCondition(
@@ -8432,7 +8466,7 @@ const pgSideItems: {
       search.value = url.searchParams.get("q").slice(0, 120);
     const safeDay = () => new Date().toISOString().slice(0, 10);
     const correctTrack = card =>
-      card.dataset.brand === "Apple"
+      ["Apple", "Samsung"].includes(card.dataset.brand)
         ? browsingTrack(card) === card.dataset.track
         : card.dataset.track ===
           (Number(card.dataset.year) >= Number(safeDay().slice(0, 4)) - 1
@@ -9697,7 +9731,7 @@ const pgSideItems: {
           // Explicit condition-tagged indicative evidence is display-only.
           // It must not unlock configuration prices, VM or purchase links.
           const reviewedEstimate =
-            card.dataset.brand === "Apple" &&
+            ["Apple", "Samsung"].includes(card.dataset.brand) &&
             ((fallback.gc07Condition === "Refurbished" &&
               browsingTrack(card) === "refurbished") ||
               (fallback.gc07Condition === "New stock reference" &&
