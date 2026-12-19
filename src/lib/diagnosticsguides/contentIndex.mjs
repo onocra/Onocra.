@@ -59,5 +59,15 @@ export function selectIndexedResourceIds(index, filters = {}) {
     const matches = index.indexes.get(dimension).get(value);
     ids = new Set([...ids].filter(id => matches?.has(id)));
   }
-  return [...ids];
+  const placementFields = { programme: "programmeId", topic: "topicId", route: "routeId" };
+  const placementFilters = Object.entries(filters).filter(([key]) => Object.hasOwn(placementFields, key));
+  return [...ids].filter(id => {
+    const row = index.records.get(id);
+    if (!placementFilters.length) return true;
+    if (Array.isArray(row.placements)) return row.placements.some(placement =>
+      placementFilters.every(([key, value]) => placement[placementFields[key]] === value));
+    // Ambiguous legacy mappings remain discoverable only by a single dimension.
+    if (placementFilters.length < 2) return true;
+    return ["programmeIds", "topicIds", "routeIds"].every(field => row[field]?.length === 1);
+  });
 }
