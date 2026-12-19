@@ -171,24 +171,17 @@ const gc07Range = (d: Device, market: Market) =>
 // Only reviewed regional evidence is classified; other records remain pending.
 const regionalCondition = (d: Device, market: Market) => {
   if (d.brand === "Apple") {
-    if (
-      (d.id === "iphone17-pro" &&
-        (market === "DE" || market === "US")) ||
-      (d.id === "iphone17-promax" && market === "US")
-    )
+    if (d.id === "iphone17-pro" || d.id === "iphone17-promax") {
+      if (market === "UK") return "New — dated reference";
       return classifyRegionalDevice({
         lifecycle: "remaining-stock",
         condition: "new",
         qualified: true,
         stockConfirmed: true,
       });
-    if (d.id === "iphone16-e" && (market === "DE" || market === "US"))
-      return classifyRegionalDevice({
-        lifecycle: "unknown",
-        condition: "refurbished",
-        qualified: true,
-        stockConfirmed: false,
-      });
+    }
+    if (d.id === "iphone16-e" || d.year <= 2024)
+      return "Refurbished — dated reference";
   }
   const refs = pricesFor(d, market);
   if (refs.some(r => r.kind === "manufacturer-new"))
@@ -2569,17 +2562,16 @@ const pgSideItems: {
                                               m.id
                                             )}
                                             data-gc07-condition={
-                                              d.id === "iphone16-e" &&
-                                              (m.id === "DE" || m.id === "US")
-                                                ? "Refurbished"
-                                                : (d.id === "iphone17-pro" &&
-                                                      (m.id === "DE" ||
-                                                        m.id === "US")) ||
-                                                    (d.id ===
-                                                      "iphone17-promax" &&
-                                                      m.id === "US")
-                                                  ? "New stock reference"
-                                                  : undefined
+                                              d.brand === "Apple" &&
+                                              range?.status ===
+                                                "Research candidate"
+                                                ? regionalCondition(
+                                                    d,
+                                                    m.id
+                                                  ).startsWith("Refurbished")
+                                                  ? "Refurbished"
+                                                  : "New stock reference"
+                                                : undefined
                                             }
                                             data-gc07-cash={
                                               range &&
