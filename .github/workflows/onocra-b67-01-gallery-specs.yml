@@ -321,40 +321,32 @@ jobs:
                   }
                   const dialog=card.locator('dialog.pg-reader-dialog[open]');
                   await dialog.waitFor({state:'visible'});
+                  // Launch policy: supplementary evidence remains in the DOM but is not displayed.
+                  assert.equal(await panel.locator('.pg-cts-toggle input').count(),0);
+                  assert.equal(await panel.locator('.pg-cts-supplement:visible').count(),0);
+                  assert.equal(await panel.evaluate(e=>e.classList.contains('pg-show-supplement')),false);
                   const saved=panel.locator('[data-db03-recovered]');
                   const expectedSaved=expectedFields.reduce((n,f)=>n+f.references.filter(e=>e.db03Recovered===true).length,0);
                   assert.equal(await saved.count(),expectedSaved);
                   if(expectedSaved){
-                    const toggle=panel.locator('.pg-cts-toggle input');
-                    const wasChecked=await toggle.isChecked();
-                    await toggle.check();
-                    await saved.first().waitFor({state:'visible'});
+                    assert.equal(await saved.first().isVisible(),false);
                     assert.ok((await saved.first().locator('.pg-cts-status').textContent()).includes(lang==='de'?'regionale Gültigkeit unbestätigt':'local applicability unconfirmed'));
-                    if(!wasChecked)await toggle.uncheck();
                   }
                   const fresh=panel.locator('[data-db03b-recovered]');
                   const expectedFresh=expectedFields.reduce((n,f)=>n+f.references.filter(e=>e.db03bRecovered===true).length,0);
                   assert.equal(await fresh.count(),expectedFresh);
                   if(expectedFresh){
-                    const toggle=panel.locator('.pg-cts-toggle input');
-                    const wasChecked=await toggle.isChecked();
-                    await toggle.check();
-                    await fresh.first().waitFor({state:'visible'});
+                    assert.equal(await fresh.first().isVisible(),false);
                     assert.ok((await fresh.first().locator('.pg-cts-status').textContent()).includes(lang==='de'?'regionale Gültigkeit unbestätigt':'local applicability unconfirmed'));
                     assert.ok((await fresh.first().locator('.pg-cts-limit').first().textContent()).includes('2026-12-17'));
-                    if(!wasChecked)await toggle.uncheck();
                   }
                   const finalRefs=panel.locator('[data-db03c-recovered]');
                   const expectedFinal=expectedFields.reduce((n,f)=>n+f.references.filter(e=>e.db03cRecovered===true).length,0);
                   assert.equal(await finalRefs.count(),expectedFinal);
                   if(expectedFinal){
-                    const toggle=panel.locator('.pg-cts-toggle input');
-                    const wasChecked=await toggle.isChecked();
-                    await toggle.check();
-                    await finalRefs.first().waitFor({state:'visible'});
+                    assert.equal(await finalRefs.first().isVisible(),false);
                     assert.ok((await finalRefs.first().locator('.pg-cts-status').textContent()).includes(lang==='de'?'regionale Gültigkeit unbestätigt':'local applicability unconfirmed'));
                     assert.ok((await finalRefs.first().locator('.pg-cts-limit').first().textContent()).includes('2026-12-17'));
-                    if(!wasChecked)await toggle.uncheck();
                   }
                   await dialog.screenshot({path:path.join(out,lang+'-'+brand+'.png')});
                   await dialog.locator('.pg-reader-close-x').click();
