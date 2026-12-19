@@ -104,6 +104,19 @@ export function validateContentRegister(register, context = {}) {
     );
     refs(row.topicIds, topicIds, p + ".topicIds");
     refs(row.routeIds, routes, p + ".routeIds");
+    if (row.placements !== undefined) {
+      const placements = rows(row.placements, p + ".placements");
+      const seen = new Set();
+      if (!placements.length) fail(p + ".placements", "empty-selection");
+      for (const placement of placements) {
+        const key = JSON.stringify([placement.programmeId, placement.topicId, placement.routeId]);
+        if (seen.has(key) || !programmesForRow.has(placement.programmeId) ||
+            !Array.isArray(row.topicIds) || !row.topicIds.includes(placement.topicId) ||
+            !Array.isArray(row.routeIds) || !row.routeIds.includes(placement.routeId))
+          fail(p + ".placements", "invalid-or-duplicate-placement");
+        seen.add(key);
+      }
+    }
     if (!ownership.has(row.ownership)) fail(p + ".ownership", "unknown-id");
     if (!levels.has(row.contentLevel)) fail(p + ".contentLevel", "unknown-id");
     if (!priorities.has(row.priority)) fail(p + ".priority", "unknown-id");
