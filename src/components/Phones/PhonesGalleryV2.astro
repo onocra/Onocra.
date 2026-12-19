@@ -8438,7 +8438,9 @@ const pgSideItems: {
       search.value = url.searchParams.get("q").slice(0, 120);
     const safeDay = () => new Date().toISOString().slice(0, 10);
     const correctTrack = card =>
-      card.dataset.track ===
+      card.dataset.brand === "Apple"
+        ? browsingTrack(card) === card.dataset.track
+        : card.dataset.track ===
       (Number(card.dataset.year) >= Number(safeDay().slice(0, 4)) - 1
         ? "new"
         : "refurbished");
@@ -9661,7 +9663,7 @@ const pgSideItems: {
         if (comparison) {
           const url = new URL(comparison.href, location.href);
           url.searchParams.set("region", market);
-          url.searchParams.set("priceCondition", card.dataset.track);
+          url.searchParams.set("priceCondition", browsingTrack(card));
           if (/^\d{1,5}$/.test(storage) && Number(storage) > 0)
             url.searchParams.set("storageGB", storage);
           else url.searchParams.delete("storageGB");
