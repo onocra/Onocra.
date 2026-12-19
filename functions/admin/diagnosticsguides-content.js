@@ -58,10 +58,25 @@ export async function onRequest({ request, env }) {
       const query = new URLSearchParams({ programme: programme.id, route: id });
       return `<li><a href="${ROUTE}?${esc(query)}">${esc(labels[id])}</a> — ${count} mapped resources</li>`;
     }).join("") : "";
-    const matches = route ? selectIndexedResourceIds(index, { programme: programme.id, route }) : [];
-    const results = route ? `<section><h2>${esc(labels[route])}</h2><p>${matches.length} mapped resources. Mapping does not imply approval.</p><ul>${matches.map(id => `<li>${esc(id)}</li>`).join("")}</ul>${matches.length ? "" : "<p>No mapped resources. Classification is pending.</p>"}</section>` : "";
+    const dimensions = [
+      ["ownership", "Ownership", register.ownership],
+      ["level", "Content level", register.classification.contentLevels],
+      ["audience", "Target audience", register.classification.targetAudiences],
+      ["learningMode", "Learning mode", register.classification.learningModes],
+    ];
+    const filters = {};
+    for (const [key, , values] of dimensions) {
+      const value = url.searchParams.get(key);
+      if (value !== null && value !== "") {
+        if (!route || !values.includes(value)) return respond("Invalid filter", 400);
+        filters[key] = value;
+      }
+    }
+    const form = route ? `<form method="get" action="${ROUTE}"><input type="hidden" name="programme" value="${esc(programme.id)}"><input type="hidden" name="route" value="${esc(route)}">${dimensions.map(([key, label, values]) => `<label>${esc(label)} <select name="${esc(key)}"><option value="">All</option>${values.map(value => `<option value="${esc(value)}"${filters[key] === value ? " selected" : ""}>${esc(value)}</option>`).join("")}</select></label>`).join("")}<button type="submit">Apply filters</button></form>` : "";
+    const matches = route ? selectIndexedResourceIds(index, { programme: programme.id, route, ...filters }) : [];
+    const results = route ? `<section><h2>${esc(labels[route])}</h2>${form}<p>${matches.length} mapped resources. Mapping does not imply approval.</p><ul>${matches.map(id => `<li>${esc(id)}</li>`).join("")}</ul>${matches.length ? "" : "<p>No mapped resources. Classification is pending.</p>"}</section>` : "";
     return respond(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Content &amp; Knowledge Management | ONOCRA</title><style>
-    *{box-sizing:border-box}body{margin:0;background:#f7f3e8;color:#20382e;font:16px/1.6 system-ui,sans-serif}header{background:#173c30;color:#fffdf5;padding:24px 5%;border-bottom:3px solid #b38c43;font:700 26px Georgia,serif}main{max-width:1200px;margin:auto;padding:24px}section{background:#fffdf8;border:1px solid #d8d4c6;border-radius:10px;padding:20px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.tile{display:grid;padding:20px;border:1px solid #bdb6a3;border-radius:8px;background:#faf8ef;color:#204b39}.tile span{font-size:14px}a{color:#194c3a}a:focus-visible{outline:3px solid #806337;outline-offset:3px}h1,h2{font-family:Georgia,serif}
+    *{box-sizing:border-box}body{margin:0;background:#f7f3e8;color:#20382e;font:16px/1.6 system-ui,sans-serif}header{background:#173c30;color:#fffdf5;padding:24px 5%;border-bottom:3px solid #b38c43;font:700 26px Georgia,serif}main{max-width:1200px;margin:auto;padding:24px}section{background:#fffdf8;border:1px solid #d8d4c6;border-radius:10px;padding:20px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.tile{display:grid;padding:20px;border:1px solid #bdb6a3;border-radius:8px;background:#faf8ef;color:#204b39}.tile span{font-size:14px}a{color:#194c3a}a:focus-visible{outline:3px solid #806337;outline-offset:3px}h1,h2{font-family:Georgia,serif}form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:grid;gap:4px}select,button{font:inherit;padding:8px;border:1px solid #899b90;border-radius:6px}button{background:#204b39;color:white}
     </style></head><body><header>ONOCRA.TECH · ORPMS</header><main>
     ${adminNavigation("content-management")}
     <h1>Content &amp; Knowledge Management</h1><p>Private administration · Read-only · Publication held</p>
