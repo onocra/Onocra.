@@ -572,78 +572,6 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
       {sectionNav.map(([id, label]) => <a href={"#" + id}>{label}</a>)}
     </nav>
   </div>
-  <nav
-    class="fr-language-rail"
-    data-fr-language
-    aria-label={t("Select language", "Sprache auswählen")}
-  >
-    <a
-      href={getRelativeLocaleUrl("en", "phones/flagship-reviews/") + "?lang=en"}
-      lang="en"
-      aria-label="English"
-      title="English"
-      aria-current={!de ? "page" : undefined}
-      data-astro-reload>EN</a
-    >
-    <a
-      href={getRelativeLocaleUrl("de", "phones/flagship-reviews/") + "?lang=de"}
-      lang="de"
-      aria-label="Deutsch"
-      title="Deutsch"
-      aria-current={de ? "page" : undefined}
-      data-astro-reload>DE</a
-    >
-    <div class="fr-rail-divider" aria-hidden="true"></div>
-    <a
-      class="fr-ask-rail"
-      href={link("phones/") + "#ask-heading"}
-      data-astro-reload
-      aria-label={t("Ask ONOCRA", "ONOCRA fragen")}
-      title={t("Ask ONOCRA", "ONOCRA fragen")}
-    >
-      <svg
-        viewBox="0 0 24 24"
-        width="21"
-        height="21"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.7"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        ><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"></path></svg
-      >
-      <span>{t("Ask", "Frage")}</span>
-    </a>
-    <a
-      class="fr-whatsapp-rail"
-      href="https://wa.me/923192844710"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={t(
-        "Contact ONOCRA on WhatsApp",
-        "ONOCRA über WhatsApp kontaktieren"
-      )}
-      title="WhatsApp"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        width="22"
-        height="22"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.65"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        ><path
-          d="M20.5 11.5a8.5 8.5 0 0 1-12.8 7.3L3 20l1.3-4.5A8.5 8.5 0 1 1 20.5 11.5Z"
-        ></path><path
-          d="M8.4 7.4c-.4.2-.8 1-.7 1.8.4 2.8 3.4 5.5 5.9 6.1.8.2 1.8-.3 2.2-.9.2-.4.2-.8-.1-1l-1.9-1c-.3-.1-.5 0-.7.3l-.5.6a7.1 7.1 0 0 1-3.1-3.1l.6-.6c.2-.2.2-.5.1-.7l-.8-1.6c-.2-.3-.6-.3-1-.1Z"
-        ></path></svg
-      >
-    </a>
-  </nav>
   <main
     id="main-content"
     class="fr-review"
@@ -2447,55 +2375,12 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
       };
       refresh.addEventListener("click", loadCommunity, { signal });
     }
-    const duplicates: {
-      el: HTMLElement;
-      hidden: HTMLElement["hidden"];
-      display: string;
-    }[] = [];
     cleanup = () => {
       controller.abort();
       const cvDialog =
         root.querySelector<HTMLDialogElement>("[data-cv-dialog]");
       if (cvDialog?.open) cvDialog.close();
-      for (const { el, hidden, display } of duplicates) {
-        el.hidden = hidden;
-        el.style.display = display;
-      }
     };
-    // Keep the shared header and scroll rail; retire only standalone duplicate EN/DE controls.
-    for (const el of document.querySelectorAll<HTMLElement>(
-      'nav,[data-language-switcher],[class*="sticky-language"],[class*="language-switch"],[class*="lang-switch"]'
-    )) {
-      if (
-        el.closest("[data-fr-language]") ||
-        el.contains(root) ||
-        root.contains(el)
-      )
-        continue;
-      const controls = [...el.querySelectorAll("a,button")];
-      if (
-        controls.length === 2 &&
-        controls
-          .map(c => c.textContent?.trim().toUpperCase())
-          .sort()
-          .join(",") === "DE,EN"
-      ) {
-        duplicates.push({ el, hidden: el.hidden, display: el.style.display });
-        el.hidden = true;
-        el.style.display = "none";
-      }
-    }
-    for (const a of document.querySelectorAll<HTMLAnchorElement>(
-      "[data-fr-language] a[lang]"
-    )) {
-      a.addEventListener(
-        "click",
-        () => {
-          if (location.hash) a.hash = location.hash;
-        },
-        { signal }
-      );
-    }
     const updateNav = () => {
       const hash = location.hash || "#award";
       for (const a of document.querySelectorAll<HTMLAnchorElement>(
@@ -2518,7 +2403,6 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
     );
     const navHome = headerLinks?.parentElement;
     const originals = headerLinks?.nextSibling ?? null;
-    const rail = document.querySelector<HTMLElement>("[data-fr-language]");
     const sidebar = document.querySelector<HTMLElement>("[data-fr-sidebar]");
     let mobileLinks: HTMLElement | undefined;
     if (header && row && headerLinks) {
@@ -2555,8 +2439,7 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
       const h = header?.getBoundingClientRect().bottom;
       const top =
         typeof h === "number" && h > 0 ? Math.round(h) + 5 : undefined;
-      for (const el of [rail, sidebar])
-        if (el) el.style.top = top === undefined ? "" : top + "px";
+      if (sidebar) sidebar.style.top = top === undefined ? "" : top + "px";
       if (sidebar && top !== undefined)
         sidebar.style.maxHeight = "calc(100dvh - " + top + "px)";
     };
@@ -3952,10 +3835,6 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
   }
   .fr-header-tools,
   .fr-side-nav,
-  .fr-language-rail {
-    font: 13px/1.45 var(--font-manrope, system-ui, sans-serif);
-    color: #062c22;
-  }
   .fr-header-tools {
     width: min(calc(100% - 22px), 1600px);
     margin: 8px auto 9px;
@@ -3998,23 +3877,8 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
   .fr-header-links a,
   .fr-mobile-nav a,
   .fr-side-nav a,
-  .fr-language-rail a {
-    border: 1px solid #a7b9a7;
-    background: linear-gradient(#fafbf2, #e6ebdf);
-    color: #174b3a;
-    text-decoration: none;
-    font-weight: 750;
-    border-radius: 7px;
-    padding: 7px 10px;
-    line-height: 1.3;
-  }
   .fr-header-links a:last-child,
   .fr-side-nav a[aria-current="location"],
-  .fr-language-rail a[aria-current="page"] {
-    background: linear-gradient(#287b6d, #0d5447);
-    color: #fff;
-    border-color: #0d5447;
-  }
   .fr-side-nav {
     display: grid;
     gap: 6px;
@@ -4035,37 +3899,12 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
     border-top: 1px solid #c9c5b2;
     padding-top: 8px;
   }
-  .fr-language-rail {
-    position: fixed;
-    z-index: 241;
-    right: 5px;
-    top: 46%;
-    display: grid;
-    gap: 4px;
-    padding: 3px;
-    border: 1px solid #a7b9a7;
-    border-radius: 9px;
-    background: #e7eee7d9;
-    box-shadow: 0 2px 5px #173f3322;
-  }
-  .fr-language-rail a {
-    padding: 6px 3px;
-    min-width: 28px;
-    min-height: 32px;
-    display: grid;
-    place-items: center;
-    font-size: 10px;
-  }
   .fr-header-tools a:focus-visible,
   .fr-side-nav a:focus-visible,
-  .fr-language-rail a:focus-visible {
-    outline: 2px solid #c69c4c;
-    outline-offset: 2px;
-  }
   :global(
       html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
     )
-    :is(.fr-header-tools, .fr-side-nav, .fr-language-rail) {
+    :is(.fr-header-tools, .fr-side-nav) {
     color: #f4f3e7;
   }
   :global(
@@ -4084,17 +3923,10 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
   :global(
       html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
     )
-    :is(.fr-header-links, .fr-mobile-nav, .fr-side-nav, .fr-language-rail)
+    :is(.fr-header-links, .fr-mobile-nav, .fr-side-nav)
     a:not([aria-current="page"]):not([aria-current="location"]) {
     background: linear-gradient(#374a40, #1c302a);
     color: #f4f3e7;
-    border-color: #496158;
-  }
-  :global(
-      html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
-    )
-    .fr-language-rail {
-    background: #1c3033c7;
     border-color: #496158;
   }
   .fr-award-pending {
@@ -4533,11 +4365,6 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
   }
   .fr-header-tools h1 {
     font-size: clamp(21px, 2.7vw, 34px);
-  }
-  .fr-language-rail {
-    top: calc(var(--onocra-header-height, 150px) + 5px);
-    right: 5px;
-    z-index: 241;
   }
   .fr-mobile-nav {
     display: flex;
@@ -5465,75 +5292,6 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
     color: #ffdb91 !important;
     border-color: #d6b470 !important;
   }
-  /* Floating helpers are grouped beneath translation, not inside the content. */
-  .fr-language-rail {
-    box-sizing: border-box;
-    width: 38px;
-    max-height: calc(100dvh - var(--onocra-header-height, 150px) - 10px);
-    overflow-y: auto;
-    overflow-x: hidden;
-    gap: 6px;
-    padding: 3px;
-    scrollbar-width: thin;
-  }
-  .fr-language-rail > a {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    min-height: 31px;
-    padding: 4px 1px;
-    line-height: 1.1;
-  }
-  .fr-rail-divider {
-    height: 1px;
-    background: #c5bda5;
-    margin: 2px 1px;
-  }
-  .fr-language-rail .fr-ask-rail {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-height: 42px;
-    background: linear-gradient(#f8f4e7, #e8dfca);
-    color: #214e3b;
-    border-color: #b8b29a;
-    box-shadow: 0 2px 0 #b9a77e;
-    font-size: 8px;
-    font-weight: 800;
-  }
-  .fr-language-rail .fr-whatsapp-rail {
-    display: grid;
-    place-items: center;
-    min-height: 34px;
-    background: linear-gradient(#27834d, #14633a);
-    color: #fff;
-    border-color: #17643d;
-    box-shadow: 0 2px 0 #104629;
-  }
-  :global(
-      html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
-    )
-    .fr-language-rail
-    .fr-ask-rail {
-    background: linear-gradient(#30483f, #263b34);
-    color: #f1f5ed;
-    border-color: #71877a;
-    box-shadow: 0 2px 0 #6e6347;
-  }
-  :global(
-      html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
-    )
-    .fr-language-rail
-    .fr-whatsapp-rail {
-    background: linear-gradient(#27834d, #14633a);
-    color: #fff;
-    border-color: #399a64;
-  }
-  .fr-language-rail :is(.fr-ask-rail, .fr-whatsapp-rail):hover {
-    filter: brightness(1.09);
-  }
   @media (max-width: 899px) {
     :global(
       html:has([data-review-studio]) .fr-review-header-ready .ph-header-home
@@ -5542,10 +5300,6 @@ const rssPath = link("phones/flagship-reviews/rss.xml").replace(/\/+$/, "");
     }
     .fr-header-links a {
       flex: 0 0 auto;
-    }
-    .fr-language-rail {
-      right: 3px;
-      width: 36px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
