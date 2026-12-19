@@ -75,6 +75,71 @@ export function validateContentRegister(register, context = {}) {
   const priorities = ids(c.priorities, "classification.priorities");
   const languages = ids(c.languages, "classification.languages");
   const markets = ids(c.markets, "classification.markets");
+  const master = register.regionalLanguageMaster;
+  if (master !== undefined) {
+    if (!object(master)) fail("regionalLanguageMaster", "expected-record");
+    else {
+      for (const [field, allowed] of [
+        ["regions", markets],
+        ["languages", languages],
+      ]) {
+        const path = "regionalLanguageMaster." + field;
+        const entries = rows(master[field], path);
+        ids(entries.map(row => row.id), path);
+        const active = new Set(
+          entries.filter(row => row.active === true).map(row => row.id)
+        );
+        if (
+          active.size !== allowed.size ||
+          [...allowed].some(id => !active.has(id))
+        )
+          fail(path, "active-vocabulary-mismatch");
+        for (const row of entries) {
+          if (!nonempty(row.title) || typeof row.active !== "boolean")
+            fail(path, "invalid-master-entry");
+          if (
+            field === "regions" &&
+            (row.id === "global"
+              ? row.isoCode !== null
+              : typeof row.isoCode !== "string" ||
+                !/^[A-Z]{2}$/.test(row.isoCode))
+          )
+            fail(path, "invalid-region-code");
+          if (field === "languages" && !/^[a-z]{2,3}$/.test(row.id))
+            fail(path, "invalid-language-code");
+        }
+      }
+      if (
+        master.regionLanguageIndependent !== true ||
+        master.activationPolicy !== "separate-public-release-approval"
+      )
+        fail("regionalLanguageMaster", "unsafe-policy");
+    }
+  }
+  const taxonomy = register.editorialTaxonomy;
+  if (taxonomy !== undefined) {
+    if (!object(taxonomy)) fail("editorialTaxonomy", "expected-record");
+    else {
+      const areas = rows(taxonomy.thematicAreas, "editorialTaxonomy.thematicAreas");
+      ids(areas.map(row => row.id), "editorialTaxonomy.thematicAreas");
+      for (const row of areas) {
+        if (
+          !nonempty(row.title) ||
+          (row.programmeId !== null && !programmeIds.has(row.programmeId))
+        )
+          fail("editorialTaxonomy.thematicAreas", "invalid-thematic-area");
+      }
+      const groups = rows(taxonomy.audienceGroups, "editorialTaxonomy.audienceGroups");
+      ids(groups.map(row => row.id), "editorialTaxonomy.audienceGroups");
+      for (const row of groups) {
+        if (!nonempty(row.title))
+          fail("editorialTaxonomy.audienceGroups", "invalid-title");
+        refs(row.audienceIds, audiences, "editorialTaxonomy.audienceGroups");
+      }
+      if (taxonomy.pendingClassification !== "pending")
+        fail("editorialTaxonomy", "invalid-pending-classification");
+    }
+  }
   if (
     register.launchPolicy?.minimumPercent !== 40 ||
     register.launchPolicy?.measure !== "approved-resource-requirements" ||
