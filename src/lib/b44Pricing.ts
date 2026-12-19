@@ -307,7 +307,8 @@ function normalize(
   if (
     f.releaseYear < 2000 ||
     f.releaseYear > Number(c.checkedOn.slice(0, 4)) ||
-    f.priceTrack !== b44TrackFor(f.releaseYear, c.checkedOn)
+    (f.brand !== "Apple" &&
+      f.priceTrack !== b44TrackFor(f.releaseYear, c.checkedOn))
   )
     return undefined;
 
@@ -519,7 +520,11 @@ export function getB44ConfigurationRows(
   day = b44Today()
 ): B44PriceRow[] {
   const match = matchingEntry(s, day);
-  if (!match || match.f.priceTrack !== b44TrackFor(s.releaseYear, day))
+  if (
+    !match ||
+    (match.f.brand !== "Apple" &&
+      match.f.priceTrack !== b44TrackFor(s.releaseYear, day))
+  )
     return [];
   return (rowsByEntry.get(match.key) ?? []).filter(r => r.checkedOn <= day);
 }
@@ -540,7 +545,7 @@ export function isB44PriceFresh(r: B44PriceRow, day = b44Today()) {
     r.observedOn <= r.checkedOn &&
     r.checkedOn <= day &&
     day <= r.validThrough &&
-    r.track === b44TrackFor(r.releaseYear, day) &&
+    (r.brand === "Apple" || r.track === b44TrackFor(r.releaseYear, day)) &&
     r.releaseYear <= Number(day.slice(0, 4))
   );
 }

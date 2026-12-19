@@ -1,5 +1,6 @@
 ---
 import gc07Pricing from "@/data/phones/gc07IndicativePricing.json";
+import { classifyRegionalDevice } from "@/lib/deviceLifecycle";
 // PH-F01-R2: compact specifications, cross-brand advancement and caring guidance.
 // PH-F01: compact gallery, descriptive CTS panel and indicative historical pricing.
 // V5.6: six-brand cinema with final-frame covers and replay.
@@ -167,6 +168,28 @@ const gc07Range = (d: Device, market: Market) =>
   gc07Pricing.find(
     r => r.modelId === d.id && r.brand === d.brand && r.region === market
   );
+// Only reviewed regional evidence is classified; other records remain pending.
+const regionalCondition = (d: Device, market: Market) => {
+  if (d.brand === "Apple") {
+    if (d.id === "iphone17-pro" || d.id === "iphone17-promax") {
+      if (market === "UK") return "New — dated reference";
+      return classifyRegionalDevice({
+        lifecycle: "remaining-stock",
+        condition: "new",
+        qualified: true,
+        stockConfirmed: true,
+      });
+    }
+    if (d.id === "iphone16-e" || d.id.startsWith("iphone14-"))
+      return "Refurbished — dated reference";
+  }
+  const refs = pricesFor(d, market);
+  if (refs.some(r => r.kind === "manufacturer-new"))
+    return "New — dated reference";
+  if (refs.some(r => r.track === "refurbished"))
+    return "Refurbished — dated reference";
+  return "Pending Verification";
+};
 const country = (id: Market) => markets.find(m => m.id === id)?.label ?? id;
 // Start with profiling and preferences; a card may carry its exact model context.
 const comparisonLink = "/phones/reviews/";
@@ -1232,12 +1255,13 @@ const shelves = focusBrands.map(brand => ({
       id: "new" as const,
       label: "New Mobiles",
       caption:
-        "Current and previous calendar-year models · local manufacturer prices only",
+        "Legacy comparison grouping · regional condition evidence shown separately",
     },
     {
       id: "refurbished" as const,
       label: "Refurbished",
-      caption: "Older models · professionally refurbished reference pricing",
+      caption:
+        "Legacy comparison grouping · refurbished evidence assessed separately",
     },
   ].map(t => ({
     ...t,
@@ -2489,13 +2513,12 @@ const pgSideItems: {
                                     </button>
                                   </div>
                                   <div class="pg-condition">
-                                    <span>Condition</span>
-                                    <strong>
-                                      {shelf.id === "new"
-                                        ? "New"
-                                        : "Refurbished"}
+                                    <span>Regional condition</span>
+                                    <strong data-regional-condition>
+                                      {regionalCondition(d, "US")}
                                     </strong>
                                     <small data-price-label hidden />
+                                    <small data-regional-evidence hidden />
                                   </div>
                                   <details
                                     class="pg-fold pg-spec-fold"
@@ -2534,6 +2557,22 @@ const pgSideItems: {
                                           <div
                                             class="pg-market-price"
                                             data-market={m.id}
+                                            data-regional-condition={regionalCondition(
+                                              d,
+                                              m.id
+                                            )}
+                                            data-gc07-condition={
+                                              d.brand === "Apple" &&
+                                              range?.status ===
+                                                "Research candidate"
+                                                ? regionalCondition(
+                                                    d,
+                                                    m.id
+                                                  ).startsWith("Refurbished")
+                                                  ? "Refurbished"
+                                                  : "New stock reference"
+                                                : undefined
+                                            }
                                             data-gc07-cash={
                                               range &&
                                               range.status !== "Research hold"
@@ -3038,10 +3077,12 @@ const pgSideItems: {
                 ></summary
               ><div class="pg-policy-text">
                 <p>
-                  Current and previous calendar-year releases. Only dated local
-                  manufacturer cash-price references inform the new-device Value
-                  Matrix. Other selling platforms are separate purchase
-                  destinations, never alternative reference prices.
+                  New and remaining unused retailer stock are assessed by
+                  region. Earlier models may have conditional new-stock
+                  references. The comparison grouping still uses the legacy
+                  release-year rule until the evidence migration is complete.
+                  Only dated local manufacturer cash-price references inform the
+                  new-device Value Matrix.
                 </p>
               </div>
             </details>
@@ -3053,11 +3094,11 @@ const pgSideItems: {
                 ></summary
               ><div class="pg-policy-text">
                 <p>
-                  Earlier releases. Our minimum qualification is professional
-                  seller, Good or higher condition, operational functions, at
-                  least 85% included battery, minimum 12-month warranty, exact
-                  storage and regional model, known mandatory charges and dated
-                  evidence.
+                  Refurbished condition is independent of release year. Our
+                  minimum qualification is professional seller, Good or higher
+                  condition, operational functions, at least 85% included
+                  battery, minimum 12-month warranty, exact storage and regional
+                  model, known mandatory charges and dated evidence.
                 </p><p>
                   Two distinct comparable-grade qualifying sellers are needed
                   for a local midpoint. A single seller is indicative only;
@@ -8303,7 +8344,7 @@ const pgSideItems: {
       const base = cards.filter(
         c =>
           (!brand.value || c.dataset.brand === brand.value) &&
-          (!track.value || c.dataset.track === track.value)
+          (!track.value || browsingTrack(c) === track.value)
       );
       updateYearCounts(base);
       const scoped = base.filter(c => yearMatches(c));
@@ -8391,10 +8432,12 @@ const pgSideItems: {
       search.value = url.searchParams.get("q").slice(0, 120);
     const safeDay = () => new Date().toISOString().slice(0, 10);
     const correctTrack = card =>
-      card.dataset.track ===
-      (Number(card.dataset.year) >= Number(safeDay().slice(0, 4)) - 1
-        ? "new"
-        : "refurbished");
+      card.dataset.brand === "Apple"
+        ? browsingTrack(card) === card.dataset.track
+        : card.dataset.track ===
+          (Number(card.dataset.year) >= Number(safeDay().slice(0, 4)) - 1
+            ? "new"
+            : "refurbished");
     function loadPhoto(card) {
       const img = card.querySelector("[data-gallery-photo]");
       if (!img || img.dataset.started === "yes") return;
@@ -9614,7 +9657,7 @@ const pgSideItems: {
         if (comparison) {
           const url = new URL(comparison.href, location.href);
           url.searchParams.set("region", market);
-          url.searchParams.set("priceCondition", card.dataset.track);
+          url.searchParams.set("priceCondition", browsingTrack(card));
           if (/^\d{1,5}$/.test(storage) && Number(storage) > 0)
             url.searchParams.set("storageGB", storage);
           else url.searchParams.delete("storageGB");
@@ -9636,7 +9679,33 @@ const pgSideItems: {
           const current = rows.find(row => !row.hidden);
           const status = "Price not verified";
           const fallback = box.closest("[data-market]").dataset;
-          const estimate = !current && correctTrack(card) && fallback.gc07Cash;
+          const condition = card.querySelector(
+            ".pg-condition [data-regional-condition]"
+          );
+          if (condition)
+            condition.textContent =
+              fallback.regionalCondition || "Pending Verification";
+          const regionalEvidence = card.querySelector(
+            "[data-regional-evidence]"
+          );
+          if (regionalEvidence) {
+            regionalEvidence.hidden = !fallback.gc07Condition;
+            regionalEvidence.textContent = fallback.gc07Condition
+              ? fallback.gc07Condition + " · " + fallback.gc07Range
+              : "";
+          }
+          // Explicit condition-tagged indicative evidence is display-only.
+          // It must not unlock configuration prices, VM or purchase links.
+          const reviewedEstimate =
+            card.dataset.brand === "Apple" &&
+            ((fallback.gc07Condition === "Refurbished" &&
+              browsingTrack(card) === "refurbished") ||
+              (fallback.gc07Condition === "New stock reference" &&
+                browsingTrack(card) === "new"));
+          const estimate =
+            !current &&
+            (correctTrack(card) || reviewedEstimate) &&
+            fallback.gc07Cash;
           box.querySelector("[data-price-summary]").textContent = current
             ? current.dataset.summary
             : status;
@@ -9664,7 +9733,15 @@ const pgSideItems: {
             display.append(info);
           }
           if (estimate) {
-            display.append(element("span", "pg-price-label", "Model estimate"));
+            display.append(
+              element(
+                "span",
+                "pg-price-label",
+                fallback.gc07Condition
+                  ? "Model estimate · " + fallback.gc07Condition
+                  : "Model estimate"
+              )
+            );
           }
           const priceHelp = current
             ? "Indicative range: " +
@@ -9697,7 +9774,27 @@ const pgSideItems: {
         }
       });
     }
+    // Browsing placement is independent of the existing comparison track.
+    const browsingTrack = card => {
+      const market = card.querySelector(
+        '.pg-market-price[data-market="' + region.value + '"]'
+      );
+      const condition = market?.dataset.regionalCondition || "";
+      if (condition.startsWith("Refurbished")) return "refurbished";
+      if (condition.startsWith("New")) return "new";
+      return card.dataset.track;
+    };
     function render() {
+      cards.forEach(card => {
+        const destination = shelves.find(
+          shelf =>
+            shelf.dataset.track === browsingTrack(card) &&
+            shelf.closest("[data-brand-section]").dataset.brandSection ===
+              card.dataset.brand
+        );
+        const grid = destination?.querySelector(".pg-grid");
+        if (grid && card.parentElement !== grid) grid.append(card);
+      });
       const words = search.value
         .trim()
         .toLowerCase()
@@ -11041,12 +11138,18 @@ const pgSideItems: {
         "Regionale Diagramme erscheinen nach Veröffentlichung geprüfter ONOCRA-Daten.",
       "No invented statistics. Rankings are independent of advertising and paid partnerships.":
         "Keine erfundenen Statistiken. Ranglisten sind unabhängig von Werbung und bezahlten Partnerschaften.",
-      "Current and previous calendar-year models · local manufacturer prices only":
-        "Modelle des aktuellen und vorherigen Kalenderjahrs · nur lokale Herstellerpreise",
-      "Older models · professionally refurbished reference pricing":
-        "Ältere Modelle · Referenzpreise für professionell aufbereitete Geräte",
+      "Legacy comparison grouping · regional condition evidence shown separately":
+        "Bisherige Vergleichsgruppen · regionale Zustandsbelege separat angezeigt",
+      "Legacy comparison grouping · refurbished evidence assessed separately":
+        "Bisherige Vergleichsgruppen · Aufbereitungsbelege separat bewertet",
       New: "Neu",
       Condition: "Zustand",
+      "Regional condition": "Regionaler Zustand",
+      "Pending Verification": "Prüfung ausstehend",
+      "New — Conditional": "Neu — vorbehaltlich Verfügbarkeit",
+      "New — dated reference": "Neu — datierter Referenzpreis",
+      "Refurbished — dated reference": "Aufbereitet — datierter Referenzpreis",
+      "New stock reference": "Neuwaren-Referenz",
       Specifications: "Technische Daten",
       "Not verified": "Nicht verifiziert",
       "Price not verified": "Preis nicht verifiziert",
@@ -11186,10 +11289,10 @@ const pgSideItems: {
       "Our independent GL, VM, review selection and verdicts are not influenced by commercial relationships.":
         "Unsere unabhängigen GL- und VM-Bewertungen, Testauswahl und Urteile werden nicht durch Geschäftsbeziehungen beeinflusst.",
       "Read our policy ↓": "Unsere Richtlinien ↓",
-      "Current and previous calendar-year releases. Only dated local manufacturer cash-price references inform the new-device Value Matrix. Other selling platforms are separate purchase destinations, never alternative reference prices.":
-        "Modelle des aktuellen und vorherigen Kalenderjahrs. Nur datierte lokale Hersteller-Barpreise fließen in die Value Matrix für Neugeräte ein. Andere Händler sind separate Kaufziele, keine alternativen Referenzpreise.",
-      "Earlier releases. Our minimum qualification is professional seller, Good or higher condition, operational functions, at least 85% included battery, minimum 12-month warranty, exact storage and regional model, known mandatory charges and dated evidence.":
-        "Ältere Modelle. Mindestanforderungen: professioneller Händler, mindestens guter Zustand, funktionsfähiges Gerät, mindestens 85 % Akkukapazität, mindestens 12 Monate Garantie, exakter Speicher und regionale Modellversion, bekannte Pflichtkosten und datierter Beleg.",
+      "New and remaining unused retailer stock are assessed by region. Earlier models may have conditional new-stock references. The comparison grouping still uses the legacy release-year rule until the evidence migration is complete. Only dated local manufacturer cash-price references inform the new-device Value Matrix.":
+        "Neue Geräte und unbenutzte Restbestände werden regional bewertet. Frühere Modelle können bedingte Neuwarenangebote haben. Bis zur vollständigen Umstellung gelten die bisherigen Vergleichsgruppen nach Erscheinungsjahr. Nur datierte lokale Hersteller-Barpreise fließen in die Value Matrix für Neugeräte ein.",
+      "Refurbished condition is independent of release year. Our minimum qualification is professional seller, Good or higher condition, operational functions, at least 85% included battery, minimum 12-month warranty, exact storage and regional model, known mandatory charges and dated evidence.":
+        "Der aufbereitete Zustand ist unabhängig vom Erscheinungsjahr. Mindestanforderungen: professioneller Händler, mindestens guter Zustand, funktionsfähiges Gerät, mindestens 85 % Akkukapazität, mindestens 12 Monate Garantie, exakter Speicher und regionale Modellversion, bekannte Pflichtkosten und datierter Beleg.",
       "Two distinct comparable-grade qualifying sellers are needed for a local midpoint. A single seller is indicative only; unlike conditions are not averaged. B48 currently has no validated local two-seller averages.":
         "Für einen lokalen Mittelwert sind zwei unterschiedliche qualifizierte Händler mit vergleichbarem Zustand erforderlich. Ein einzelner Händler liefert lediglich einen Richtwert; unterschiedliche Zustandseinstufungen werden nicht gemittelt. B48 enthält derzeit keine validierten lokalen Zwei-Händler-Mittelwerte.",
       "The four general retailer links are browsing destinations only. Use Find exact offer for qualifying B48 references and their evidence. Not every retailer stocks professional refurbished phones.":
