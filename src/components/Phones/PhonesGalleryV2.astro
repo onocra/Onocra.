@@ -1232,12 +1232,12 @@ const shelves = focusBrands.map(brand => ({
       id: "new" as const,
       label: "New Mobiles",
       caption:
-        "Current and previous calendar-year models · local manufacturer prices only",
+        "Legacy comparison grouping · regional condition evidence shown separately",
     },
     {
       id: "refurbished" as const,
       label: "Refurbished",
-      caption: "Older models · professionally refurbished reference pricing",
+      caption: "Legacy comparison grouping · refurbished evidence assessed separately",
     },
   ].map(t => ({
     ...t,
@@ -2496,6 +2496,7 @@ const pgSideItems: {
                                         : "Refurbished"}
                                     </strong>
                                     <small data-price-label hidden />
+                                    <small data-regional-evidence hidden />
                                   </div>
                                   <details
                                     class="pg-fold pg-spec-fold"
@@ -3049,10 +3050,12 @@ const pgSideItems: {
                 ></summary
               ><div class="pg-policy-text">
                 <p>
-                  Current and previous calendar-year releases. Only dated local
-                  manufacturer cash-price references inform the new-device Value
-                  Matrix. Other selling platforms are separate purchase
-                  destinations, never alternative reference prices.
+                  New and remaining unused retailer stock are assessed by region.
+                  Earlier models may have conditional new-stock references.
+                  The comparison grouping still uses the legacy release-year
+                  rule until the evidence migration is complete. Only dated
+                  local manufacturer cash-price references inform the new-device
+                  Value Matrix.
                 </p>
               </div>
             </details>
@@ -9647,6 +9650,13 @@ const pgSideItems: {
           const current = rows.find(row => !row.hidden);
           const status = "Price not verified";
           const fallback = box.closest("[data-market]").dataset;
+          const regionalEvidence = card.querySelector("[data-regional-evidence]");
+          if (regionalEvidence) {
+            regionalEvidence.hidden = !fallback.gc07Condition;
+            regionalEvidence.textContent = fallback.gc07Condition
+              ? fallback.gc07Condition + " · " + fallback.gc07Range
+              : "";
+          }
           const estimate = !current && correctTrack(card) && fallback.gc07Cash;
           box.querySelector("[data-price-summary]").textContent = current
             ? current.dataset.summary
