@@ -46,3 +46,29 @@ const lang = isGerman ? 1 : 0;
   select { width: 100%; min-height: 44px; padding: .5rem; border: 1px solid var(--dg-line, currentColor); border-radius: 6px; background: var(--dg-surface); color: var(--dg-ink); font: inherit; }
   select:focus-visible { outline: 2px solid var(--dg-action, currentColor); outline-offset: 3px; }
 </style>
+
+<script>
+  import { readVisitorProfile, persistVisitorProfile } from "@/lib/diagnosticsguides/visitorProfile.mjs";
+
+  function initializeVisitorProfile() {
+    const panel = document.querySelector<HTMLElement>("[data-visitor-profile]");
+    if (!panel || panel.dataset.initialized === "true") return;
+    panel.dataset.initialized = "true";
+    let storage: Storage | undefined;
+    try { storage = window.sessionStorage; } catch { /* Storage may be unavailable. */ }
+    const preferences = readVisitorProfile(storage);
+    const controls = Array.from(panel.querySelectorAll<HTMLSelectElement>("select[data-profile-key]"));
+    for (const control of controls) {
+      const key = control.dataset.profileKey as keyof typeof preferences;
+      control.value = preferences[key];
+    }
+    const save = () => {
+      const profile = Object.fromEntries(controls.map(control => [control.dataset.profileKey, control.value]));
+      persistVisitorProfile(storage, profile);
+    };
+    panel.addEventListener("change", save);
+    panel.closest("form")?.addEventListener("submit", save);
+  }
+  initializeVisitorProfile();
+  document.addEventListener("astro:page-load", initializeVisitorProfile);
+</script>
