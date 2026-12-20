@@ -3233,6 +3233,24 @@ const dgT = (text: string) => (isGerman ? (dgWords[text] ?? text) : text);
             ? "Der Ressourcenstatus ist derzeit nicht verfügbar."
             : "Resource status is currently unavailable."
     );
+    if (isQuickHelp) {
+      try {
+        const diagnosticStates = JSON.parse(page.dataset.diagnosticStatus || "{}");
+        if (
+          Object.prototype.hasOwnProperty.call(diagnosticStates, knowledgeKey) &&
+          diagnosticStates[knowledgeKey] === "review-pending"
+        ) {
+          const notice = page.querySelector<HTMLElement>("#dg-knowledge-copy");
+          if (notice) {
+            notice.textContent += german
+              ? " Eine problemspezifische Diagnose befindet sich in redaktioneller Prüfung."
+              : " An issue-specific diagnostic guide is undergoing editorial review.";
+          }
+        }
+      } catch {
+        // Missing diagnostic status must never expose draft content.
+      }
+    }
     if (zone === "watch-learn") {
       const notice = page.querySelector<HTMLElement>("#dg-knowledge-copy");
       if (notice) {
