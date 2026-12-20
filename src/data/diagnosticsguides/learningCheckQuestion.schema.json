@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ONOCRA DG-LCE-V1.0 learning question",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "questionId",
+    "contentId",
+    "topicId",
+    "objective",
+    "difficulty",
+    "prompt",
+    "correctAnswer",
+    "feedback",
+    "evidence",
+    "editorialStatus",
+    "revision",
+    "reviewDate",
+    "publication"
+  ],
+  "properties": {
+    "questionId": {
+      "$ref": "#/$defs/id"
+    },
+    "contentId": {
+      "$ref": "#/$defs/id"
+    },
+    "topicId": {
+      "$ref": "#/$defs/id"
+    },
+    "objective": {
+      "$ref": "#/$defs/bilingual"
+    },
+    "difficulty": {
+      "const": "beginner"
+    },
+    "prompt": {
+      "$ref": "#/$defs/bilingual"
+    },
+    "correctAnswer": {
+      "enum": [
+        "yes",
+        "no"
+      ]
+    },
+    "feedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "yes",
+        "no"
+      ],
+      "properties": {
+        "yes": {
+          "$ref": "#/$defs/bilingual"
+        },
+        "no": {
+          "$ref": "#/$defs/bilingual"
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "editorialStatus": {
+      "enum": [
+        "draft",
+        "in-review",
+        "approved",
+        "revision-required"
+      ],
+      "default": "draft"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "reviewDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "publication": {
+      "enum": [
+        "held",
+        "released"
+      ],
+      "default": "held"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "publication": {
+            "const": "released"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "editorialStatus": {
+            "const": "approved"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    },
+    "bilingual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}
