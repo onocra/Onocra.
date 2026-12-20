@@ -134,4 +134,4 @@ const range={modelId:ctx.primaryId,brand:"Fixture",region:"DE",currency:"EUR",st
 assert.equal(step5GalleryRange(range,ctx.primaryId,"Fixture","DE","EUR").median,800);
 for (const wrong of [{status:"Research hold"},{low:810},{currency:"USD"},{region:"US"},{modelId:"other"},{median:0}])
   assert.equal(step5GalleryRange({...range,...wrong},ctx.primaryId,"Fixture","DE","EUR"),null);
-console.log("PASS: approved calculations, GL category/total, VM checkout/category/total, evidence holds, Gallery range isolation (synthetic fixtures).");
+process.stdout.write(String("PASS: approved calculations, GL category/total, VM checkout/category/total, evidence holds, Gallery range isolation (synthetic fixtures).") + "\n");

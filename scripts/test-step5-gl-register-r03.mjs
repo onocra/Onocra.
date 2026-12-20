@@ -113,7 +113,7 @@ assert.ok(category(partial,"camera"));
 assert.equal(category(partial,"performance"),null);
 assert.equal(total(partial),null);
 assert.equal(compileRegisteredGl(ctx,{...data,reviewedObservations:candidates.observations}),null);
-console.log("PASS: R03 registry draft hold, 24 weights, exact pair/reversal, ratio and support scoring, independent area holds, evidence/protocol/approval/conflict/condition gates (synthetic fixtures only).");
+process.stdout.write(String("PASS: R03 registry draft hold, 24 weights, exact pair/reversal, ratio and support scoring, independent area holds, evidence/protocol/approval/conflict/condition gates (synthetic fixtures only).") + "\n");
 
 assert.equal(prepareRegisteredGlCoverage(ctx).status,"held");
 assert.equal(prepareRegisteredGlCoverage(ctx,register).score,54);
@@ -124,4 +124,4 @@ assert.equal(prepareRegisteredGlCoverage(ctx,partialPreview).score,54.6);
 assert.equal(total(partialPreview),null);
 assert.equal(prepareRegisteredGlCoverage(ctx,alter(r=>delete r.pairApprovals[0].rows.ram)).score,null);
 assert.equal(prepareRegisteredGlCoverage(ctx,alter(r=>obs(r,"cpuTest").protocol="wrong")).status,"held");
-console.log("PASS: R05B preview coverage and core holds (synthetic only)");
+process.stdout.write(String("PASS: R05B preview coverage and core holds (synthetic only)") + "\n");
