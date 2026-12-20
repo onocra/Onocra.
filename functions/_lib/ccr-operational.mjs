@@ -1,5 +1,5 @@
-import contentRegister from "../../src/data/diagnosticsguides/contentRegister.json";
-import articleRegister from "./latest-article-register.json";
+import contentRegister from "../../src/data/diagnosticsguides/contentRegister.json" with { type: "json" };
+import articleRegister from "./latest-article-register.json" with { type: "json" };
 import { buildEditorialInventory } from "../admin/diagnosticsguides.js";
 import { reconcileContentInventory } from "../../src/lib/diagnosticsguides/contentReconciliation.mjs";
 import { classifyInventoryRoles } from "../../src/lib/diagnosticsguides/contentRecordRoles.mjs";

@@ -10,7 +10,7 @@ import {
 import { buildAssessmentRegistry } from "../../src/lib/diagnosticsguides/assessmentRegistry.mjs";
 import { evaluateLearningReadiness } from "../../src/lib/diagnosticsguides/learningReadiness.mjs";
 import { sourceEligible } from "../admin/diagnosticsguides-release.js";
-import contentRegister from "../../src/data/diagnosticsguides/contentRegister.json";
+import contentRegister from "../../src/data/diagnosticsguides/contentRegister.json" with { type: "json" };
 
 export async function buildWatchLearnInventory(db = null) {
   const inventory = buildEditorialInventory(true);

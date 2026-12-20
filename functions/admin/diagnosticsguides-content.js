@@ -1,4 +1,4 @@
-import register from "../../src/data/diagnosticsguides/contentRegister.json";
+import register from "../../src/data/diagnosticsguides/contentRegister.json" with { type: "json" };
 import { adminNavigation } from "../_lib/admin-navigation.js";
 import { selectIndexedResourceIds } from "../../src/lib/diagnosticsguides/contentIndex.mjs";
 import { buildOperationalContentIndex, buildContentReconciliation } from "../_lib/ccr-operational.mjs";

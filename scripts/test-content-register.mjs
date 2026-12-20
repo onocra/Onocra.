@@ -11,8 +11,45 @@ test("four primary programmes and eight independent launch gates", () => {
   const primary = register.programmes.filter(p => p.classification === "primary");
   assert.equal(primary.length, 4);
   assert.equal(register.ownership.length, 2);
-  assert.equal(primary.length * register.ownership.length, 8);
-  assert.ok(primary.every(p => p.launchGate));
+  const secondary = register.programmes.filter(
+    p => p.classification === "secondary"
+  );
+  const gates = register.programmes.filter(p => p.launchGate);
+
+  assert.equal(secondary.length, 2);
+  assert.equal(gates.length * register.ownership.length, 8);
+
+  assert.deepEqual(
+    primary.map(p => p.id).sort(),
+    [
+      "elderly-digital-independence",
+      "seed-sapling",
+      "catch-the-leap",
+      "technology-advancement",
+    ].sort()
+  );
+
+  assert.deepEqual(
+    gates.map(p => p.id).sort(),
+    [
+      "elderly-digital-independence",
+      "seed-sapling",
+      "catch-the-leap",
+      "household-digital-empowerment",
+    ].sort()
+  );
+
+  assert.equal(
+    secondary.find(p => p.id === "household-digital-empowerment")
+      .parentProgrammeId,
+    "catch-the-leap"
+  );
+
+  assert.equal(
+    secondary.find(p => p.id === "latest-technology-highlights")
+      .parentProgrammeId,
+    "technology-advancement"
+  );
   assert.equal(register.launchPolicy.minimumPercent, 40);
   assert.equal(register.launchPolicy.emptyBaseline, "not-assessed");
   assert.equal(register.routes.length, 5);

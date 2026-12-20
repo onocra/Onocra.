@@ -14,11 +14,12 @@ export const VIDEO_CLASSIFICATIONS = Object.freeze([
 export const FLAGSHIP_PROGRAMMES = Object.freeze([
   "elderly-digital-independence",
   "seed-sapling",
-  "household-digital-empowerment",
   "catch-the-leap",
+  "technology-advancement",
 ]);
 
 export const SECONDARY_PROGRAMMES = Object.freeze([
+  "household-digital-empowerment",
   "latest-technology-highlights",
 ]);
 

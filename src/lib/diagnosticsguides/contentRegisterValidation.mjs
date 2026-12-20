@@ -47,6 +47,58 @@ export function validateContentRegister(register, context = {}) {
     programmes.map(row => row.id),
     "programmes"
   );
+  // CCR V2.1: thematic hierarchy and launch gates are independent.
+  const primaryIds = new Set([
+    "elderly-digital-independence",
+    "seed-sapling",
+    "catch-the-leap",
+    "technology-advancement",
+  ]);
+
+  const secondaryParents = new Map([
+    ["household-digital-empowerment", "catch-the-leap"],
+    ["latest-technology-highlights", "technology-advancement"],
+  ]);
+
+  const launchGateIds = new Set([
+    "elderly-digital-independence",
+    "seed-sapling",
+    "catch-the-leap",
+    "household-digital-empowerment",
+  ]);
+
+  if (programmes.length !== 6) fail("programmes", "programme-count-mismatch");
+
+  for (const id of [...primaryIds, ...secondaryParents.keys()]) {
+    if (!programmeIds.has(id)) fail("programmes", "required-programme-missing");
+  }
+
+  for (const row of programmes) {
+    const path = "programmes." + row.id;
+
+    if (primaryIds.has(row.id)) {
+      if (row.classification !== "primary")
+        fail(path, "primary-classification-required");
+
+      if (row.parentProgrammeId !== undefined)
+        fail(path, "primary-parent-not-allowed");
+    } else if (secondaryParents.has(row.id)) {
+      if (row.classification !== "secondary")
+        fail(path, "secondary-classification-required");
+
+      if (row.parentProgrammeId !== secondaryParents.get(row.id))
+        fail(path, "invalid-parent-programme");
+    } else {
+      fail(path, "unknown-programme");
+    }
+
+    if (row.launchGate !== launchGateIds.has(row.id))
+      fail(path, "launch-gate-policy-mismatch");
+
+    if (row.id === "seed-sapling" && row.audienceScope !== "parents-guardians")
+      fail(path, "parent-facing-required");
+  }
+
   const ownership = ids(register.ownership, "ownership");
   const routes = ids(register.routes, "routes");
   const topics = rows(register.topics, "topics");

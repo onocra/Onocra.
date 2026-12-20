@@ -64,3 +64,68 @@ for (const [name, mutate] of [
 test("unknown source is rejected when source index supplied", () => {
   assert.equal(validateContentRegister(fixture(), { sourceRecordKeys: new Set() }).valid, false);
 });
+
+
+// CCR V2.1 hierarchy regression
+for (const [name, mutate] of [
+  ["missing primary programme", r => {
+    r.programmes = r.programmes.filter(
+      p => p.id !== "technology-advancement"
+    );
+  }],
+  ["unknown programme", r => {
+    r.programmes.push({
+      id: "unknown-programme",
+      classification: "primary",
+      launchGate: false,
+    });
+  }],
+  ["incorrect household parent", r => {
+    r.programmes.find(
+      p => p.id === "household-digital-empowerment"
+    ).parentProgrammeId = "seed-sapling";
+  }],
+  ["incorrect technology parent", r => {
+    r.programmes.find(
+      p => p.id === "latest-technology-highlights"
+    ).parentProgrammeId = "catch-the-leap";
+  }],
+  ["primary programme with parent", r => {
+    r.programmes.find(
+      p => p.id === "catch-the-leap"
+    ).parentProgrammeId = "technology-advancement";
+  }],
+  ["household launch obligation removed", r => {
+    r.programmes.find(
+      p => p.id === "household-digital-empowerment"
+    ).launchGate = false;
+  }],
+  ["technology launch gate added without policy amendment", r => {
+    r.programmes.find(
+      p => p.id === "technology-advancement"
+    ).launchGate = true;
+  }],
+  ["incorrect thematic classification", r => {
+    r.programmes.find(
+      p => p.id === "catch-the-leap"
+    ).classification = "secondary";
+  }],
+  ["parenting audience restriction removed", r => {
+    delete r.programmes.find(
+      p => p.id === "seed-sapling"
+    ).audienceScope;
+  }],
+  ["circular programme hierarchy", r => {
+    r.programmes.find(
+      p => p.id === "household-digital-empowerment"
+    ).parentProgrammeId = "household-digital-empowerment";
+  }],
+]) {
+  test("CCR V2.1: " + name, () => {
+    const register = baseline();
+    mutate(register);
+    const result = validateContentRegister(register);
+    assert.equal(result.valid, false);
+    assert.equal(result.publicationAuthorized, false);
+  });
+}

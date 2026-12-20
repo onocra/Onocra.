@@ -1,4 +1,4 @@
-import contentRegister from "../../src/data/diagnosticsguides/contentRegister.json";
+import contentRegister from "../../src/data/diagnosticsguides/contentRegister.json" with { type: "json" };
 import { buildContentReconciliation } from "./ccr-operational.mjs";
 import { buildEditorialInventory, editorialRevision } from "../admin/diagnosticsguides.js";
 import { snapshot } from "../admin/diagnosticsguides-quality.js";
