@@ -41,15 +41,23 @@ import dgData12 from "@/data/diagnosticsguides/videoPeerCareers.json";
 import dgData13 from "@/data/diagnosticsguides/videoHouseholdSupplement.json";
 import roboticsVideos from "@/data/diagnosticsguides/videoRobotics.json";
 
-const dgKnowledgeStatus = publicAvailability(
-  buildKnowledgeIndex(
+import {
+  buildDiagnosticMatrixIndex,
+  publicDiagnosticMatrixStatus,
+} from "@/lib/diagnosticsguides/diagnosticMatrices.mjs";
+import diagnosticPilot from "@/data/diagnosticsguides/diagnosticPilot.json";
+
+const dgKnowledgeIndex = buildKnowledgeIndex(
     dgData0,
     dgData1,
     dgData2,
     [dgData3, dgData4, dgData5, dgData6, roboticsData],
     dgData7,
     [dgData8, dgData9, dgData10, dgData11, dgData12, dgData13, roboticsVideos]
-  )
+);
+const dgKnowledgeStatus = publicAvailability(dgKnowledgeIndex);
+const dgDiagnosticStatus = publicDiagnosticMatrixStatus(
+  buildDiagnosticMatrixIndex(dgKnowledgeIndex, diagnosticPilot)
 );
 
 const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname)
@@ -163,6 +171,7 @@ const dgT = (text: string) => (isGerman ? (dgWords[text] ?? text) : text);
     data-step5-path={step5Path}
     data-dg-step="5"
     data-knowledge-status={JSON.stringify(dgKnowledgeStatus)}
+    data-diagnostic-status={JSON.stringify(dgDiagnosticStatus)}
     lang={locale}
     data-step2-path={step2Path}
     data-step1-path={step1Path}
