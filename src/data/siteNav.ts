@@ -16,6 +16,7 @@ export type SiteNavItem = {
     | "routes"
     | "loop"
     | "philosophy"
+    | "our-work"
     | "contacts"
     | "policy";
   /** English label retained for backward compatibility. */
@@ -103,6 +104,13 @@ export const SITE_NAV: SiteNavItem[] = [
     labelDe: "Unsere Philosophie",
     hash: "#our-core-philosophy",
     icon: '<path d="M12 21s-7-4.4-7-10.2A4.8 4.8 0 0 1 13.2 7 4.8 4.8 0 0 1 21 10.8C21 16.6 12 21 12 21Z"></path><path d="M12 7.5v7"></path><path d="m9.6 12 2.4 2.4 2.6-3"></path>',
+  },
+  {
+    id: "our-work",
+    label: "Our Areas of Work",
+    labelDe: "Unsere Arbeitsbereiche",
+    hash: "",
+    icon: '<rect x="3" y="6" width="18" height="15" rx="2"></rect><path d="M8 6V3h8v3M3 12h18M10 12v3h4v-3"></path>',
   },
   {
     id: "contacts",
