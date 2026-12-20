@@ -957,16 +957,19 @@ const publicDevices = devices.map(d => {
     };
 
     const verify = (d: Item, storageMin: number | null = null) => {
+      const german = document.documentElement.lang.startsWith("de");
       const exact = d.id === primary ? num(primaryStorageGB) : null;
       const p = matchingPrices(d, storageMin, exact)[0];
       if (p)
-        return `${exact !== null ? "" : "From "}${money(p.amount)} · ${storageLabel(p.storageGB)}${p.ramGB ? " / " + p.ramGB + " GB RAM" : ""} · ${priceKind(p)} · checked ${p.checkedOn}`;
+        return `${exact !== null ? "" : german ? "Ab " : "From "}${money(p.amount)} · ${storageLabel(p.storageGB)}${p.ramGB ? " / " + p.ramGB + " GB RAM" : ""} · ${german ? (p.kind === "manufacturer-new" ? "Herstellerreferenz" : p.kind === "local-single-source" ? "Indikative Einzelhändlerreferenz" : "Geschätzter Auslandspreis · nur zum Vergleich") : priceKind(p)} · ${german ? "geprüft" : "checked"} ${p.checkedOn}`;
       const indicative = indicativeFor(d);
       if (indicative) {
-        return `${money(indicative.median)} indicative · ${money(indicative.low)} – ${money(indicative.high)} · ${indicative.status} · Model-level guidance, not a configuration-specific or live offer`;
+        return `${money(indicative.median)} ${german ? "indikativ" : "indicative"} · ${money(indicative.low)} – ${money(indicative.high)} · ${indicative.status} · ${german ? "Orientierung auf Modellebene, kein konfigurationsspezifisches oder aktuelles Angebot" : "Model-level guidance, not a configuration-specific or live offer"}`;
       }
       if (d.indicativePricing?.[region]?.status === "Research hold") {
-        return "Price evidence under review";
+        return german
+          ? "Preisnachweise werden geprüft"
+          : "Price evidence under review";
       }
       const expired = (d.b44?.[region]?.rows || []).some(
         r =>
@@ -976,8 +979,12 @@ const publicDevices = devices.map(d => {
           (storageMin === null || r.storageGB >= storageMin)
       );
       return expired
-        ? "Price awaiting refresh"
-        : `Current ${regionInfo(region).currency} reference not verified`;
+        ? german
+          ? "Preisaktualisierung ausstehend"
+          : "Price awaiting refresh"
+        : german
+          ? `Aktuelle ${regionInfo(region).currency}-Referenz nicht verifiziert`
+          : `Current ${regionInfo(region).currency} reference not verified`;
     };
 
     const photoCandidates = (d: Item): string[] =>
@@ -1459,10 +1466,11 @@ const publicDevices = devices.map(d => {
     }
 
     function specificationsButton(d: Item) {
+      const german = document.documentElement.lang.startsWith("de");
       const button = el(
         "button",
         "s4-action",
-        "View specifications"
+        german ? "Technische Daten ansehen" : "View specifications"
       ) as HTMLButtonElement;
 
       button.type = "button";
@@ -1476,7 +1484,11 @@ const publicDevices = devices.map(d => {
 
         dialog.setAttribute("aria-labelledby", heading.id);
 
-        const close = el("button", "s4-action", "Close") as HTMLButtonElement;
+        const close = el(
+          "button",
+          "s4-action s4-spec-close",
+          german ? "× Schließen" : "× Close"
+        ) as HTMLButtonElement;
 
         close.type = "button";
         close.addEventListener("click", () => dialog.close());
@@ -1485,20 +1497,33 @@ const publicDevices = devices.map(d => {
         const info = el("div", "s4-gallery-spec-info");
 
         info.append(
-          heading,
-          el("p", "", `${d.year} · ${conditionFor(d)}`),
+          el(
+            "p",
+            "",
+            `${d.year} · ${
+              german
+                ? conditionFor(d)
+                    .replace(/^New/, "Neu")
+                    .replace(/^Refurbished/, "Generalüberholt")
+                    .replace("Pending Verification", "Prüfung ausstehend")
+                : conditionFor(d)
+            }`
+          ),
           el("p", "s4-price-note", verify(d)),
           miniSpecRows(d),
           el(
             "p",
             "s4-evidence-note",
-            "Documented specifications and indicative price references. Local stock and checkout prices are not confirmed."
-          ),
-          close
+            german
+              ? "Dokumentierte technische Daten und indikative Preisreferenzen. Lokaler Lagerbestand und Endpreise sind nicht bestätigt."
+              : "Documented specifications and indicative price references. Local stock and checkout prices are not confirmed."
+          )
         );
 
         layout.append(info, picture(d));
-        dialog.append(layout);
+        const header = el("header", "s4-spec-header");
+        header.append(heading, close);
+        dialog.append(header, layout);
 
         dialog.addEventListener("close", () => {
           dialog.remove();
@@ -3452,7 +3477,7 @@ const publicDevices = devices.map(d => {
     cursor: pointer;
   }
 
-  :global(.s4-gallery-spec-dialog) {
+  .s4-gallery-spec-dialog {
     width: min(920px, 94vw);
     max-height: 88vh;
     overflow: auto;
@@ -3463,85 +3488,85 @@ const publicDevices = devices.map(d => {
     color: #20372c;
   }
 
-  :global(.s4-gallery-spec-dialog::backdrop) {
+  .s4-gallery-spec-dialog::backdrop {
     background: rgba(0, 0, 0, 0.65);
   }
 
-  :global(.s4-gallery-spec-layout) {
+  .s4-gallery-spec-layout {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 24px;
     align-items: start;
   }
 
-  :global(.s4-gallery-spec-info h2) {
+  .s4-gallery-spec-info h2 {
     color: #1d6f5a;
     font-size: 1.4rem;
     font-weight: 700;
   }
 
-  :global(.s4-gallery-spec-dialog img) {
+  .s4-gallery-spec-dialog img {
     max-width: 100%;
     max-height: 420px;
     object-fit: contain;
   }
 
-  :global(.s4-gallery-spec-dialog .s4-spec-grid dt) {
+  .s4-gallery-spec-dialog .s4-spec-grid dt {
     color: #1d6f5a;
     font-weight: 600;
   }
 
-  :global(.dark .s4-gallery-spec-dialog),
-  :global([data-theme="dark"] .s4-gallery-spec-dialog) {
+  .dark .s4-gallery-spec-dialog,
+  [data-theme="dark"] .s4-gallery-spec-dialog {
     background: #192e26;
     color: #f4f0df;
   }
 
-  :global(.dark .s4-gallery-spec-dialog h2),
-  :global(.dark .s4-gallery-spec-dialog .s4-spec-grid dt),
-  :global([data-theme="dark"] .s4-gallery-spec-dialog h2),
-  :global([data-theme="dark"] .s4-gallery-spec-dialog .s4-spec-grid dt) {
+  .dark .s4-gallery-spec-dialog h2,
+  .dark .s4-gallery-spec-dialog .s4-spec-grid dt,
+  [data-theme="dark"] .s4-gallery-spec-dialog h2,
+  [data-theme="dark"] .s4-gallery-spec-dialog .s4-spec-grid dt {
     color: #e9dfbc;
   }
 
   @media (max-width: 640px) {
-    :global(.s4-gallery-spec-layout) {
+    .s4-gallery-spec-layout {
       grid-template-columns: minmax(0, 1fr);
     }
   }
 
   /* CP-B06-D: Shared critical specification presentation */
-  :global(.s4-critical-section) {
+  .s4-critical-section {
     margin-block: 1rem;
   }
-  :global(.s4-critical-section h3) {
+  .s4-critical-section h3 {
     font-size: 1rem;
     font-weight: 700;
     margin-bottom: 0.5rem;
   }
-  :global(.s4-critical-section details) {
+  .s4-critical-section details {
     border: 1px solid #89998d;
     border-radius: 8px;
     margin-bottom: 0.5rem;
     padding: 0.75rem;
   }
-  :global(.s4-critical-section summary) {
+  .s4-critical-section summary {
     cursor: pointer;
     font-weight: 600;
   }
-  :global(.s4-critical-evidence) {
+  .s4-critical-evidence {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
     margin-bottom: 0.65rem;
     overflow-wrap: anywhere;
   }
-  :global(.s4-critical-evidence small) {
+  .s4-critical-evidence small {
     font-size: 0.8rem;
   }
 
   /* CP-B06-E: Common technology advancement register */
-  :global(.s4-advancement) {
+  .s4-advancement {
     border-inline-start: 3px solid #b58a40;
     padding: 0.65rem 0.85rem;
     margin-block: 0.65rem;
@@ -3549,19 +3574,19 @@ const publicDevices = devices.map(d => {
     border-radius: 4px;
   }
 
-  :global(.s4-advancement-title) {
+  .s4-advancement-title {
     display: block;
     margin-bottom: 0.5rem;
   }
 
-  :global(.s4-advancement-reference) {
+  .s4-advancement-reference {
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
     margin-bottom: 0.6rem;
   }
 
-  :global(.s4-advancement small) {
+  .s4-advancement small {
     display: block;
     font-size: 0.8rem;
     overflow-wrap: anywhere;
@@ -3586,14 +3611,14 @@ const publicDevices = devices.map(d => {
     max-width: 100%;
   }
 
-  :global(.dark) .s4-card-condition,
-  :global([data-theme="dark"]) .s4-card-condition {
+  .dark .s4-card-condition,
+  [data-theme="dark"] .s4-card-condition {
     color: #c2e6cd;
     background: #294438;
   }
 
   /* CP-B07-E: Ranking popup */
-  :global(.s4-ranking-dialog) {
+  .s4-ranking-dialog {
     width: min(720px, 94vw);
     max-height: 85vh;
     margin: auto;
@@ -3605,45 +3630,45 @@ const publicDevices = devices.map(d => {
     color: #213c31;
   }
 
-  :global(.s4-ranking-dialog::backdrop) {
+  .s4-ranking-dialog::backdrop {
     background: rgba(10, 24, 20, 0.65);
   }
 
-  :global(.s4-ranking-header) {
+  .s4-ranking-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
   }
 
-  :global(.s4-ranking-section) {
+  .s4-ranking-section {
     margin-top: 1rem;
     padding: 0.85rem;
     border: 1px solid #a9b7a9;
     border-radius: 0.65rem;
   }
 
-  :global(.s4-ranking-section summary) {
+  .s4-ranking-section summary {
     cursor: pointer;
     font-weight: 700;
   }
 
-  :global(.s4-ranking-table) {
+  .s4-ranking-table {
     width: 100%;
     margin-top: 1rem;
     border-collapse: collapse;
     font-size: 0.85rem;
   }
 
-  :global(.s4-ranking-table td),
-  :global(.s4-ranking-table th) {
+  .s4-ranking-table td,
+  .s4-ranking-table th {
     padding: 0.6rem 0.35rem;
     text-align: left;
     border-bottom: 1px solid #a9b7a9;
     overflow-wrap: anywhere;
   }
 
-  :global(.s4-ranking-select) {
+  .s4-ranking-select {
     display: block;
     margin-top: 0.4rem;
     text-decoration: underline;
@@ -3651,29 +3676,29 @@ const publicDevices = devices.map(d => {
     font-size: 0.8rem;
   }
 
-  :global(.s4-ranking-note),
-  :global(.s4-ranking-empty) {
+  .s4-ranking-note,
+  .s4-ranking-empty {
     margin-top: 0.85rem;
     font-size: 0.8rem;
     opacity: 0.85;
   }
 
-  :global(.dark .s4-ranking-dialog),
-  :global([data-theme="dark"] .s4-ranking-dialog) {
+  .dark .s4-ranking-dialog,
+  [data-theme="dark"] .s4-ranking-dialog {
     background: #192e26;
     color: #f4f0df;
     border-color: #54705e;
   }
 
-  :global(.dark .s4-ranking-section),
-  :global([data-theme="dark"] .s4-ranking-section) {
+  .dark .s4-ranking-section,
+  [data-theme="dark"] .s4-ranking-section {
     background: #294438;
     border-color: #54705e;
   }
 
   /* CP-B08-C02: Comparison builder dialog */
 
-  :global(.s4-builder-dialog) {
+  .s4-builder-dialog {
     width: min(1120px, 95vw);
     max-height: 90vh;
     margin: auto;
@@ -3685,11 +3710,11 @@ const publicDevices = devices.map(d => {
     color: #213c31;
   }
 
-  :global(.s4-builder-dialog::backdrop) {
+  .s4-builder-dialog::backdrop {
     background: rgba(10, 24, 20, 0.65);
   }
 
-  :global(.s4-builder-header) {
+  .s4-builder-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -3698,12 +3723,12 @@ const publicDevices = devices.map(d => {
     border-bottom: 1px solid #a9b7a9;
   }
 
-  :global(.s4-builder-header h2) {
+  .s4-builder-header h2 {
     font-size: 1.3rem;
     font-weight: 700;
   }
 
-  :global(.s4-builder-footer) {
+  .s4-builder-footer {
     display: flex;
     justify-content: flex-end;
     margin-top: 1.25rem;
@@ -3711,21 +3736,128 @@ const publicDevices = devices.map(d => {
     border-top: 1px solid #a9b7a9;
   }
 
-  :global(.dark .s4-builder-dialog),
-  :global([data-theme="dark"] .s4-builder-dialog) {
+  .dark .s4-builder-dialog,
+  [data-theme="dark"] .s4-builder-dialog {
     background: #192e26;
     color: #f4f0df;
     border-color: #54705e;
   }
 
   @media (max-width: 640px) {
-    :global(.s4-builder-dialog) {
+    .s4-builder-dialog {
       width: 96vw;
       max-height: 92vh;
     }
 
-    :global(.s4-builder-footer button) {
+    .s4-builder-footer button {
       width: 100%;
+    }
+  }
+
+  /* CPV2-UI: Gallery-inspired interim presentation. */
+  .s4-gallery-spec-dialog {
+    padding: 0;
+    width: min(1100px, 94vw);
+    --spec-accent: #1d6f5a;
+    --spec-text: #20372c;
+    --spec-surface: #faf9f6;
+  }
+  .dark .s4-gallery-spec-dialog,
+  [data-theme="dark"] .s4-gallery-spec-dialog {
+    --spec-accent: #e6c480;
+    --spec-text: #e0e8df;
+    --spec-surface: #192e26;
+  }
+  .s4-spec-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--spec-surface);
+    border-bottom: 1px solid #89998d;
+  }
+  .s4-spec-header h2 {
+    color: var(--spec-accent);
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0;
+  }
+  .s4-spec-close {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    min-height: 44px;
+    border: 1px solid var(--spec-accent);
+    border-radius: 8px;
+    background: #17683f;
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dark .s4-spec-close,
+  [data-theme="dark"] .s4-spec-close {
+    background: #e6c480;
+    color: #192e26;
+  }
+  .s4-spec-close:focus-visible {
+    outline: 3px solid var(--spec-accent);
+    outline-offset: 3px;
+  }
+  .s4-gallery-spec-layout {
+    padding: clamp(12px, 3vw, 24px);
+  }
+  .s4-gallery-spec-dialog :is(h3, summary, dt) {
+    color: var(--spec-accent);
+  }
+  .s4-gallery-spec-dialog :is(p, dd, small) {
+    color: var(--spec-text);
+  }
+  .s4-gallery-spec-dialog .s4-spec-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 10px;
+  }
+  .s4-gallery-spec-dialog .s4-spec-grid dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .s4-gallery-spec-dialog .s4-advancement {
+    border-radius: 8px;
+    border: 1px solid #b58a40;
+    border-inline-start-width: 3px;
+    background: color-mix(in srgb, var(--spec-accent) 12%, var(--spec-surface));
+    box-shadow:
+      0 3px 7px #0003,
+      inset 0 1px 0 #ffffff30;
+  }
+  .s4-gallery-spec-dialog .s4-advancement :is(strong, .s4-advancement-title) {
+    color: var(--spec-accent);
+  }
+  :is(.dark, [data-theme="dark"])
+    #onocra-step4
+    :is(
+      .s4-panel-head h2,
+      .s4-field,
+      .s4-model-data h3,
+      .s4-card-title,
+      .s4-filtered-label strong
+    ) {
+    color: #e6c480;
+  }
+  :is(.dark, [data-theme="dark"]) #onocra-step4 .s4-field :is(input, select) {
+    color: #193d2b;
+    background: #fff;
+  }
+  @media (max-width: 640px) {
+    .s4-gallery-spec-dialog .s4-spec-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .s4-gallery-spec-layout > .s4-photo {
+      grid-row: 1;
     }
   }
 </style>
