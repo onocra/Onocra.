@@ -45,6 +45,8 @@ const ctsComparison = buildCTSComparisonIndex(
   // ONOCRA_PHONE_B48_ACTIVE
   // ONOCRA_B44_STEP5_V1 — dated references use the same gate as the Gallery.
   import { b44Today, b44TrackFor } from "../../../../lib/b44Pricing";
+  import { regionalCondition } from "@/lib/sharedPhoneLifecycle";
+
   import {
     b44VerdictAssessment,
     b44VerdictStorage,
@@ -385,6 +387,41 @@ const ctsComparison = buildCTSComparisonIndex(
         ? null
         : undefined;
   const b44AsOf = b44Today();
+
+  // CP-B09-B: Regional lifecycle reconciliation.
+  // URL values represent visitor context, not evidence approval.
+
+  function regionalTrack(d: any): "new" | "refurbished" | "pending" {
+    if (!d || !Number.isInteger(d.year)) return "pending";
+
+    const condition = regionalCondition(d, state.region, b44AsOf);
+
+    if (condition.startsWith("New")) return "new";
+    if (condition.startsWith("Refurbished")) return "refurbished";
+
+    return "pending";
+  }
+
+  function qualifiedTrack(d: any): "new" | "refurbished" | null {
+    const track = regionalTrack(d);
+
+    if (track === "pending") return null;
+
+    // Never treat a visitor-supplied condition as verified evidence.
+    if (
+      d.id === model?.id &&
+      state.phoneCondition &&
+      state.phoneCondition !== track
+    )
+      return null;
+
+    // Legacy B44 prices must agree with regional lifecycle classification.
+    // Withhold conflicting records until the pricing engine is reconciled.
+    if (b44TrackFor(d.year, b44AsOf) !== track) return null;
+
+    return track;
+  }
+
   const b44Alternatives =
     selected.length > 1
       ? selected.slice(1)
@@ -401,9 +438,25 @@ const ctsComparison = buildCTSComparisonIndex(
       )
     : null;
   const b44Assessment = (d: any) =>
-    b44VerdictAssessment(d, state.region, b44StorageGB, b44Today());
-  const b44Pair = (a: any, b: any) =>
-    b44VerdictPair(a, b, state.region, b44StorageGB, b44Today());
+    b44VerdictAssessment(
+      d,
+      state.region,
+      qualifiedTrack(d) ? b44StorageGB : null,
+      b44AsOf
+    );
+
+  const b44Pair = (a: any, b: any) => {
+    const trackA = qualifiedTrack(a);
+    const trackB = qualifiedTrack(b);
+
+    if (!trackA || !trackB || trackA !== trackB) return null;
+
+    const pair = b44VerdictPair(a, b, state.region, b44StorageGB, b44AsOf);
+
+    return pair && pair.a.track === trackA && pair.b.track === trackB
+      ? pair
+      : null;
+  };
 
   const b30Text = (en: string, de: string) =>
     `<span data-b30-lang="en" lang="en">${esc(en)}</span><span data-b30-lang="de" lang="de">${esc(de)}</span>`;
@@ -425,9 +478,21 @@ const ctsComparison = buildCTSComparisonIndex(
   function b44PriceLine(d: any) {
     const assessment = b44Assessment(d),
       r = assessment.reference;
-    const track = b44TrackFor(Number(d.year), b44AsOf);
-    const enTrack = track === "new" ? "New" : "Refurbished",
-      deTrack = track === "new" ? "Neu" : "Generalüberholt";
+    const track = regionalTrack(d);
+
+    const enTrack =
+      track === "new"
+        ? "New"
+        : track === "refurbished"
+          ? "Refurbished"
+          : "Condition pending verification";
+
+    const deTrack =
+      track === "new"
+        ? "Neu"
+        : track === "refurbished"
+          ? "Generalüberholt"
+          : "Zustand nicht verifiziert";
     const storage =
       b44StorageGB === null ? "" : ` · ${b44StorageLabel(b44StorageGB)}`;
     if (!r) {
@@ -598,12 +663,8 @@ const ctsComparison = buildCTSComparisonIndex(
   // exact visitor context. A separate "validated" flag cannot publish a score.
   const b52Context = (primary: any, other: any): B52Context => {
     const today = b44Today();
-    const a = Number.isInteger(primary.year)
-      ? b44TrackFor(primary.year, today)
-      : null;
-    const b = Number.isInteger(other.year)
-      ? b44TrackFor(other.year, today)
-      : null;
+    const a = qualifiedTrack(primary);
+    const b = qualifiedTrack(other);
     const modelVariant = (d: any) => {
       const v = d?.regionalVariants?.[state.region]?.modelNumber;
       return typeof v === "string" && v.trim() ? v.trim() : undefined;
@@ -616,7 +677,7 @@ const ctsComparison = buildCTSComparisonIndex(
       primaryVariant: modelVariant(primary),
       alternativeVariant: modelVariant(other),
       storageGB: b44StorageGB,
-      track: a === b ? a : null,
+      track: a && b && a === b ? a : null,
       purchaseScenario: "unspecified",
       journey: buying ? "buy" : "explore",
       priorities: vmPriorityOrder,
