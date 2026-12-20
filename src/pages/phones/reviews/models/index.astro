@@ -475,46 +475,86 @@ const publicDevices = devices.map(d => {
         </div>
         <span id="s4-selection-count" class="s4-count">0 of 2 added</span>
       </header>
-      <div id="s4-comparison-controls" class="s4-comparison-controls" hidden>
-        <fieldset class="s4-scope-fieldset">
-          <legend>Which phones would you like to compare?</legend>
-          <div class="s4-scope-choices">
-            <label class="s4-scope-choice"
-              ><input type="radio" name="s4-scope" value="same" /> Same brand</label
-            >
-            <label class="s4-scope-choice"
-              ><input type="radio" name="s4-scope" value="other" /> Other brands</label
-            >
-            <label class="s4-scope-choice"
-              ><input type="radio" name="s4-scope" value="mixed" checked /> Mixed
-              (both)</label
-            >
-          </div>
-        </fieldset>
-        <p id="s4-scope-message" class="s4-scope-message" role="status" hidden>
-        </p>
-        <details class="s4-manual-compare">
-          <summary>Choose another model or historical reference</summary>
-          <p class="s4-evidence-note">
-            Select a model from the chosen brand group. Historical and specialty
-            entries are research references, not current-retail offers.
+
+      <button
+        type="button"
+        class="s4-action"
+        id="s4-open-builder"
+        aria-haspopup="dialog">Build Your Comparison</button
+      >
+
+      <p id="s4-builder-summary" aria-live="polite"></p>
+
+      <dialog
+        id="s4-builder-dialog"
+        class="s4-builder-dialog"
+        aria-labelledby="s4-builder-title"
+      >
+        <header class="s4-builder-header">
+          <h2 id="s4-builder-title">Build Your Comparison</h2>
+
+          <button type="button" class="s4-action" id="s4-close-builder"
+            >Close</button
+          >
+        </header>
+
+        <div id="s4-comparison-controls" class="s4-comparison-controls" hidden>
+          <fieldset class="s4-scope-fieldset">
+            <legend>Which phones would you like to compare?</legend>
+            <div class="s4-scope-choices">
+              <label class="s4-scope-choice"
+                ><input type="radio" name="s4-scope" value="same" /> Same brand</label
+              >
+              <label class="s4-scope-choice"
+                ><input type="radio" name="s4-scope" value="other" /> Other brands</label
+              >
+              <label class="s4-scope-choice"
+                ><input type="radio" name="s4-scope" value="mixed" checked /> Mixed
+                (both)</label
+              >
+            </div>
+            <label class="s4-scope-choice">
+              <input type="radio" name="s4-scope" value="manual" />
+              Manual selection
+            </label>
+          </fieldset>
+          <p
+            id="s4-scope-message"
+            class="s4-scope-message"
+            role="status"
+            hidden
+          >
           </p>
-          <label class="s4-field"
-            >Comparison model<select id="s4-manual-model"
-              ><option value="">Choose a phone</option></select
-            ></label
+          <details class="s4-manual-compare">
+            <summary>Choose another model or historical reference</summary>
+            <p class="s4-evidence-note">
+              Select a model from the chosen brand group. Historical and
+              specialty entries are research references, not current-retail
+              offers.
+            </p>
+            <label class="s4-field"
+              >Comparison model<select id="s4-manual-model"
+                ><option value="">Choose a phone</option></select
+              ></label
+            >
+            <button class="s4-action" type="button" id="s4-manual-add" disabled
+              >Add to comparison</button
+            >
+          </details>
+        </div>
+        <div id="s4-comparison-content" aria-live="polite">
+          <p class="s4-empty">
+            Choose your primary phone above to see ONOCRA's shortlist.
+          </p>
+        </div>
+        <p id="s4-recommendation-note" class="s4-evidence-note" hidden></p>
+
+        <footer class="s4-builder-footer">
+          <button type="button" class="s4-action" id="s4-confirm-builder"
+            >Confirm comparison</button
           >
-          <button class="s4-action" type="button" id="s4-manual-add" disabled
-            >Add to comparison</button
-          >
-        </details>
-      </div>
-      <div id="s4-comparison-content" aria-live="polite">
-        <p class="s4-empty">
-          Choose your primary phone above to see ONOCRA's shortlist.
-        </p>
-      </div>
-      <p id="s4-recommendation-note" class="s4-evidence-note" hidden></p>
+        </footer>
+      </dialog>
     </section>
   </div>
   <div slot="nav">
@@ -719,7 +759,7 @@ const publicDevices = devices.map(d => {
     let filteredLimit = 8;
     let lastMatches: Item[] | null = null;
     let recommendationNote = "";
-    type ComparisonScope = "same" | "other" | "mixed";
+    type ComparisonScope = "same" | "other" | "mixed" | "manual";
     let comparisonScope: ComparisonScope = "mixed";
     let shortlistCache: { key: string; ids: string[] } | null = null;
     const byId = new Map(all.map(d => [d.id, d]));
@@ -1888,6 +1928,9 @@ const publicDevices = devices.map(d => {
       return "standard";
     }
     function scoredCandidates(selected: Item): Item[] {
+      recommendationNote = "";
+      if (comparisonScope === "manual") return [];
+
       const prio = [...s.prio] as PriorityId[];
       const current = price(selected);
       const budget = activeBudget();
@@ -2006,6 +2049,28 @@ const publicDevices = devices.map(d => {
           "Suggested phones are based on the available models and release information. Missing price or performance research does not mean a phone is worse.";
       return matches;
     }
+
+    function comparisonReason(d: Item, chosen: Item): string {
+      const reasons: string[] = [];
+
+      if (d.brand === chosen.brand) {
+        reasons.push("Same brand");
+
+        if (d.id === chosen.predecessorId) reasons.push("Recorded predecessor");
+
+        if (d.family && chosen.family && d.family === chosen.family)
+          reasons.push("Same product family");
+      } else {
+        reasons.push("Cross-brand alternative");
+      }
+
+      if (d.year === chosen.year) reasons.push("Same release year");
+      else if (Math.abs(d.year - chosen.year) === 1)
+        reasons.push("Adjacent release year");
+
+      return reasons.join(" · ");
+    }
+
     function summaryCard(
       d: Item,
       kind: "primary" | "alternative",
@@ -2102,6 +2167,7 @@ const publicDevices = devices.map(d => {
       const chosen = byId.get(primary);
       $<HTMLElement>("#s4-comparison-controls").hidden = !chosen;
       if (!chosen) {
+        $<HTMLElement>("#s4-builder-summary").textContent = "";
         $<HTMLElement>("#s4-selection-count").textContent = "0 of 2 added";
         box.append(
           el(
@@ -2115,27 +2181,66 @@ const publicDevices = devices.map(d => {
       additional = additional
         .filter(id => {
           const d = byId.get(id);
-          return !!d && allowedComparator(d, chosen);
+          return !!d && d.id !== chosen.id && comparisonIds.has(d.id);
         })
         .slice(0, 2);
       renderManual(chosen);
       const results = scoredCandidates(chosen);
       $<HTMLElement>("#s4-selection-count").textContent =
         `${additional.length} of 2 added`;
+
       const group = el("div", "s4-comparison-grid");
+
       group.append(summaryCard(chosen, "primary"));
-      results.forEach(d =>
-        group.append(summaryCard(d, "alternative", additional.includes(d.id)))
-      );
-      box.append(group);
-      if (!results.length)
+
+      for (const id of additional) {
+        const d = byId.get(id);
+        if (d) group.append(summaryCard(d, "alternative", true));
+      }
+
+      box.append(el("h3", "", "Your selected phones"), group);
+
+      if (comparisonScope !== "manual") {
+        const candidates = el("div", "s4-comparison-grid");
+
+        results
+          .filter(d => !additional.includes(d.id))
+          .forEach(d => {
+            const card = summaryCard(d, "alternative");
+
+            card.append(
+              el("small", "s4-evidence-note", comparisonReason(d, chosen))
+            );
+
+            candidates.append(card);
+          });
+
         box.append(
+          el("h3", "", "Suggested alternatives"),
           el(
             "p",
-            "s4-empty",
-            "No eligible phone suggestions for these settings. Try another brand group or broaden the price filter."
-          )
+            "s4-evidence-note",
+            "Suggestions are discovery references, not assessment scores or purchase recommendations."
+          ),
+          candidates
         );
+
+        if (!results.length)
+          box.append(
+            el(
+              "p",
+              "s4-empty",
+              "No eligible suggestions. Change the comparison mode or broaden your price filter."
+            )
+          );
+      }
+
+      $<HTMLElement>("#s4-builder-summary").textContent =
+        displayName(chosen) +
+        " · " +
+        additional.length +
+        " alternative(s) selected";
+
       if (recommendationNote) {
         note.hidden = false;
         note.textContent = recommendationNote;
@@ -2180,6 +2285,29 @@ const publicDevices = devices.map(d => {
       markSelectedSpecOptions();
       updateLinks();
     }
+
+    const builderDialog = $<HTMLDialogElement>("#s4-builder-dialog");
+
+    const builderOpener = $<HTMLButtonElement>("#s4-open-builder");
+
+    function openBuilder() {
+      if (!builderDialog.open) builderDialog.showModal();
+    }
+
+    builderOpener.addEventListener("click", openBuilder);
+
+    $<HTMLButtonElement>("#s4-close-builder").addEventListener("click", () =>
+      builderDialog.close()
+    );
+
+    $<HTMLButtonElement>("#s4-confirm-builder").addEventListener("click", () =>
+      builderDialog.close()
+    );
+
+    builderDialog.addEventListener("close", () => {
+      if (builderOpener.isConnected) builderOpener.focus();
+    });
+
     function setPrimary(id: string, route: DiscoveryRoute) {
       id = resolvePhoneId(id);
       if (!primaryIds.has(id)) return;
@@ -2194,10 +2322,7 @@ const publicDevices = devices.map(d => {
       expanded[route === "filters" ? "popular" : "filters"] = "";
       $<HTMLElement>("#s4-scope-message").hidden = true;
       rerender();
-      $<HTMLElement>("#s4-comparison").scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+      openBuilder();
     }
 
     // Seed only eligible primary/comparison phones from the current URL.
@@ -2296,7 +2421,11 @@ const publicDevices = devices.map(d => {
         const id = compare.dataset.compare || "";
         const chosen = byId.get(primary),
           alternative = byId.get(id);
-        if (!chosen || !alternative || !allowedComparator(alternative, chosen))
+        if (
+          !chosen ||
+          !alternative ||
+          (!additional.includes(id) && !allowedComparator(alternative, chosen))
+        )
           return;
         if (additional.includes(id)) {
           additional = additional.filter(x => x !== id);
@@ -2309,6 +2438,7 @@ const publicDevices = devices.map(d => {
         return;
       }
       if (target.closest("[data-clear-primary]")) {
+        if (builderDialog.open) builderDialog.close();
         primary = "";
         primaryStorageGB = "";
         additional = [];
@@ -2367,25 +2497,19 @@ const publicDevices = devices.map(d => {
       }
       if (t.matches('input[name="s4-scope"]')) {
         const next = t.value as ComparisonScope;
-        if (next !== "same" && next !== "other" && next !== "mixed") return;
+        if (
+          next !== "same" &&
+          next !== "other" &&
+          next !== "mixed" &&
+          next !== "manual"
+        )
+          return;
         comparisonScope = next;
         shortlistCache = null;
-        const chosen = byId.get(primary);
-        const before = additional.length;
-        if (chosen)
-          additional = additional.filter(id => {
-            const d = byId.get(id);
-            return !!d && allowedComparator(d, chosen);
-          });
+
         const message = $<HTMLElement>("#s4-scope-message");
-        for (const id of [...openComparison])
-          if (id !== primary && !additional.includes(id))
-            openComparison.delete(id);
-        const removed = before - additional.length;
-        message.hidden = removed === 0;
-        message.textContent = removed
-          ? `${removed} previously selected phone${removed === 1 ? " was" : "s were"} removed because it doesn't match your new brand choice.`
-          : "";
+        message.hidden = additional.length === 0;
+        message.textContent = "Your existing selections have been retained.";
         rerender();
         return;
       }
