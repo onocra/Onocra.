@@ -51,7 +51,7 @@ export const MODES = [
 export const WHO = [
   {
     id: "adult",
-    label: "Adult, 26 or over",
+    label: "Adult, 27 or over",
     emphasis:
       "Personal priorities, usability, productivity, accessibility and long-term value.",
     icon: "🧑",
@@ -72,7 +72,7 @@ export const WHO = [
   },
   {
     id: "young",
-    label: "Young person, 18 to 25",
+    label: "Young adult, 18 to 26",
     emphasis: "Budget, study, gaming, cameras and productivity.",
     icon: "🎓",
   },

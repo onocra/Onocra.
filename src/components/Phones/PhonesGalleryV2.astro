@@ -1,6 +1,8 @@
 ---
-import gc07Pricing from "@/data/phones/gc07IndicativePricing.json";
-import { classifyRegionalDevice } from "@/lib/deviceLifecycle";
+import { rankPayload } from "@/lib/sharedPhoneRankings";
+import { imagePaths, exists } from "@/lib/sharedPhoneImages";
+import { ctsReadingData } from "@/lib/sharedPhoneCriticalSpecs";
+import { regionalCondition as sharedRegionalCondition } from "@/lib/sharedPhoneLifecycle";
 // PH-F01-R2: compact specifications, cross-brand advancement and caring guidance.
 // PH-F01: compact gallery, descriptive CTS panel and indicative historical pricing.
 // V5.6: six-brand cinema with final-frame covers and replay.
@@ -17,6 +19,17 @@ import ComparisonIntro from "@/components/Phones/ComparisonIntro.astro";
 import CaringGuidePopup from "@/components/Phones/CaringGuidePopup.astro";
 import registryJson from "@/data/ONOCRA_B39_Source_Registry.json";
 import { devices, type Device } from "@/data/devices";
+import { appleRamReference } from "@/lib/sharedPhoneRam";
+import {
+  safeURL,
+  manufacturerURL,
+  specFields,
+  specData,
+  ramOptions,
+} from "@/lib/sharedPhoneSpecifications";
+
+import { sharedIndicativePrice } from "@/lib/sharedPhoneIndicativePricing";
+import { focusBrands, sharedPhoneCatalogue } from "@/lib/sharedPhoneCatalogue";
 import {
   getCriticalSpecsCTS,
   auditCriticalSpecsCTS,
@@ -31,7 +44,7 @@ import {
   type GalleryArchiveRow,
 } from "@/lib/galleryArchivedPricingDB04";
 import { B52_GL_SCHEMA, B52_VM_SCHEMA } from "@/lib/scoreAssessmentB52";
-import { samsungReference, samsungField } from "@/lib/samsungEvidenceBridge";
+import { samsungReference } from "@/lib/samsungEvidenceBridge";
 import { applePhones } from "@/data/applePhones";
 import { appleRegionalData } from "@/data/appleRegionalData";
 import {
@@ -48,19 +61,10 @@ import {
   type B44Track as Track,
   type B44PriceRow as Row,
 } from "@/lib/b44Pricing";
-import { existsSync, readdirSync } from "node:fs";
-import { resolve, sep } from "node:path";
 
 // V5.2: the Motion selector uses the same six focus brands as the gallery.
 // ONOCRA_PHONE_B48_ACTIVE
-const focusBrands = [
-  "Apple",
-  "Samsung",
-  "Google",
-  "Motorola",
-  "Nothing",
-  "Xiaomi",
-] as const;
+
 const brandLogo = (brand: string) =>
   brand === "Nothing"
     ? "/nothing-logo.png"
@@ -73,58 +77,8 @@ const flagPaths: Record<Market, string> = {
 const today = b44Today();
 const year = Number(today.slice(0, 4));
 const trackFor = (d: Device): Track => b44TrackFor(d.year, today);
-const seen = new Set<string>();
-const catalogue = devices
-  .filter(d => {
-    if (
-      d.category !== "phones" ||
-      !focusBrands.some(b => b === d.brand) ||
-      !d.id ||
-      !d.name ||
-      !Number.isInteger(d.year) ||
-      d.year < 2000 ||
-      d.year > year ||
-      /forecast|rumou?r|unreleased/i.test(d.catalogueRole ?? "") ||
-      seen.has(d.id)
-    )
-      return false;
-    seen.add(d.id);
-    return true;
-  })
-  .sort(
-    (a, b) =>
-      b.year - a.year || b.name.localeCompare(a.name, "en", { numeric: true })
-  );
+const catalogue = sharedPhoneCatalogue(devices, year);
 
-const safeURL = (s: unknown) => {
-  if (typeof s !== "string") return undefined;
-  try {
-    const u = new URL(s);
-    return u.protocol === "https:" && !u.username && !u.password
-      ? u.href
-      : undefined;
-  } catch {
-    return undefined;
-  }
-};
-function manufacturerURL(s: unknown, brand: string) {
-  const url = safeURL(s);
-  if (!url) return undefined;
-  const host = new URL(url).hostname;
-  const domains: Record<string, string[]> = {
-    Apple: ["apple.com"],
-    Samsung: ["samsung.com"],
-    Google: ["google.com"],
-    Motorola: ["motorola.com", "motorolanews.com"],
-    Nothing: ["nothing.tech", "nothing.community"],
-    Xiaomi: ["mi.com", "xiaomi.com"],
-  };
-  return (domains[brand] || []).some(
-    domain => host === domain || host.endsWith("." + domain)
-  )
-    ? url
-    : undefined;
-}
 const priceSelection = (d: Device, market: Market) => ({
   modelId: d.id,
   brand: d.brand,
@@ -164,85 +118,11 @@ const kindLabel = (r: GalleryRow) =>
       : r.kind === "local-single-source"
         ? "Single seller · indicative"
         : "Estimated overseas equivalent · conditional";
-const gc07Range = (d: Device, market: Market) =>
-  gc07Pricing.find(
-    r => r.modelId === d.id && r.brand === d.brand && r.region === market
-  );
+const gc07Range = sharedIndicativePrice;
 // Only reviewed regional evidence is classified; other records remain pending.
-const samsungSubmittedNew = new Set([
-  "galaxy-a06-5g",
-  "galaxy-a07-lte",
-  "galaxy-a07-5g",
-  "galaxy-a08-lte",
-  "galaxy-a17-5g",
-  "galaxy-a17-lte",
-  "galaxy-a18",
-  "ONOCRA-SAMSUNG-GALAXY-A26-5G",
-  "galaxy-a27-5g",
-  "SAMSUNG-GALAXYA365G",
-  "galaxy-a37-5g",
-  "SAMSUNG-GALAXYA565G",
-  "galaxy-a57-5g",
-  "galaxy-xcover7-pro",
-  "galaxy-s25-edge",
-  "galaxy-s26",
-  "galaxy-s26-fe",
-  "SAMSUNG-GALAXYS26PLUS",
-  "SAMSUNG-GALAXYS26ULTRA",
-  "galaxy-z-flip7-fe",
-  "galaxy-z-flip8",
-  "galaxy-z-fold8",
-  "galaxy-z-fold8-ultra",
-  "galaxy-z-trifold",
-]);
-const regionalCondition = (d: Device, market: Market) => {
-  if (d.brand === "Xiaomi" || d.brand === "Nothing") {
-    return [
-      "xiaomi-14",
-      "nothing-phone-1",
-      "nothing-phone-2",
-      "nothing-phone-2a",
-      "nothing-phone-2a-plus",
-    ].includes(d.id)
-      ? "Refurbished — submitted reference"
-      : "New — submitted reference";
-  }
-  if (d.brand === "Google" || d.brand === "Motorola") {
-    return [
-      "google-pixel-8-pro",
-      "google-pixel-8a",
-      "google-pixel-9",
-      "motorola-edge-50-neo",
-    ].includes(d.id)
-      ? "Refurbished — submitted reference"
-      : "New — submitted reference";
-  }
-  if (d.brand === "Samsung") {
-    if (d.id === "galaxy-z-fold-special-edition") return "Pending Verification";
-    return samsungSubmittedNew.has(d.id)
-      ? "New — submitted reference"
-      : "Refurbished — submitted reference";
-  }
-  if (d.brand === "Apple") {
-    if (d.id === "iphone17-pro" || d.id === "iphone17-promax") {
-      if (market === "UK") return "New — dated reference";
-      return classifyRegionalDevice({
-        lifecycle: "remaining-stock",
-        condition: "new",
-        qualified: true,
-        stockConfirmed: true,
-      });
-    }
-    if (d.id === "iphone16-e" || d.id.startsWith("iphone14-"))
-      return "Refurbished — dated reference";
-  }
-  const refs = pricesFor(d, market);
-  if (refs.some(r => r.kind === "manufacturer-new"))
-    return "New — dated reference";
-  if (refs.some(r => r.track === "refurbished"))
-    return "Refurbished — dated reference";
-  return "Pending Verification";
-};
+const regionalCondition = (d: Device, market: Market) =>
+  sharedRegionalCondition(d, market, today);
+
 const country = (id: Market) => markets.find(m => m.id === id)?.label ?? id;
 // Start with profiling and preferences; a card may carry its exact model context.
 const comparisonLink = "/phones/reviews/";
@@ -256,242 +136,6 @@ const comparisonCardLink = (d: Device) => {
   return comparisonLink + "?" + query.toString();
 };
 
-const root = resolve(process.cwd(), "public");
-const isImage = (s: unknown): s is string =>
-  typeof s === "string" &&
-  /^\/phones\/(?:apple|samsung|google|motorola|nothing|xiaomi)\/[A-Za-z0-9_.%-]+\.(?:png|jpe?g|webp|avif)$/i.test(
-    s
-  );
-function exists(s: string) {
-  try {
-    const p = resolve(root, "." + decodeURIComponent(s));
-    return p.startsWith(root + sep) && existsSync(p);
-  } catch {
-    return false;
-  }
-}
-// ONOCRA_GAL03_EXACT_IMAGES — only unique, exact model identities, never a similar model.
-const gal03Normalize = (value: string) =>
-  value
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/\+/g, "plus")
-    .replace(/[^a-z0-9]/g, "");
-function gal03Keys(d: Device): Set<string> {
-  const brand = gal03Normalize(d.brand);
-  const keys = [d.id, d.name].map(gal03Normalize);
-  return new Set(
-    keys
-      .flatMap(k => [
-        k,
-        k.startsWith(brand) ? k.slice(brand.length) : brand + k,
-      ])
-      .filter(Boolean)
-  );
-}
-const gal03Owners = new Map<string, Set<string>>();
-for (const model of catalogue) {
-  for (const key of gal03Keys(model)) {
-    const ownerKey = model.brand.toLowerCase() + ":" + key;
-    const owners = gal03Owners.get(ownerKey) ?? new Set<string>();
-    owners.add(model.id);
-    gal03Owners.set(ownerKey, owners);
-  }
-}
-const gal03Files = new Map<string, string[]>();
-function gal03ExactImages(d: Device): string[] {
-  const brand = d.brand.toLowerCase();
-  // Preserve the verified Apple/Samsung mappings; only recover the other four brands.
-  if (!["google", "motorola", "nothing", "xiaomi"].includes(brand)) return [];
-  if (!gal03Files.has(brand)) {
-    let urls: string[] = [];
-    try {
-      const dir = resolve(root, "phones", brand);
-      urls = readdirSync(dir, { withFileTypes: true })
-        .filter(entry => entry.isFile())
-        .map(
-          entry =>
-            "/phones/" +
-            brand +
-            "/" +
-            encodeURIComponent(entry.name).replace(
-              /[!'()*]/g,
-              ch => "%" + ch.charCodeAt(0).toString(16).toUpperCase()
-            )
-        )
-        .filter(path => isImage(path) && exists(path));
-    } catch {
-      /* Missing brand folder: keep honest placeholder. */
-    }
-    gal03Files.set(brand, urls);
-  }
-  const keys = gal03Keys(d);
-  const matches = (gal03Files.get(brand) ?? []).filter(path => {
-    const name = decodeURIComponent(path.split("/").pop() ?? "");
-    const stem = name
-      .replace(/\.onocra-optimized\.webp$/i, "")
-      .replace(/\.(png|jpe?g|webp|avif)$/i, "");
-    const key = gal03Normalize(stem);
-    const owners = gal03Owners.get(brand + ":" + key);
-    return keys.has(key) && owners?.size === 1 && owners.has(d.id);
-  });
-  return matches.sort(
-    (a, b) =>
-      Number(b.endsWith(".onocra-optimized.webp")) -
-        Number(a.endsWith(".onocra-optimized.webp")) || a.localeCompare(b)
-  );
-}
-
-function imagePaths(d: Device) {
-  // Explicit model slug from the source catalogue, not guessed from the name or variant.
-  const a =
-    d.brand === "Apple"
-      ? applePhones.find(p => p.slug === resolvePhoneId(d.id))
-      : undefined;
-  const s = d.brand === "Samsung" ? samsungReference(d.id) : undefined;
-  const explicit = [
-    d.image,
-    a?.image,
-    s?.slug ? "/phones/samsung/" + s.slug + ".png" : undefined,
-    a?.slug ? "/phones/apple/" + a.slug + ".png" : undefined,
-  ].filter(isImage);
-  // For every approved brand, the stable catalogue ID doubles as the upload filename.
-  // Canonical model assets are discovered only if the exact file exists in public/.
-  const folder = focusBrands.find(b => b === d.brand)?.toLowerCase();
-  const canonical =
-    folder &&
-    /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(d.id) &&
-    !d.id.includes("..")
-      ? ["png", "webp", "jpg", "jpeg", "avif"]
-          .flatMap(ext => {
-            const path = "/phones/" + folder + "/" + d.id + "." + ext;
-            return [path + ".onocra-optimized.webp", path];
-          })
-          .filter(p => isImage(p) && exists(p))
-      : [];
-  const candidates: string[] = [];
-  for (const path of [...explicit, ...canonical]) {
-    const originalPath = path.replace(/\.onocra-optimized\.webp$/i, "");
-    const base = originalPath.replace(/\.(png|jpe?g|webp|avif)$/i, "");
-    for (const p of [
-      originalPath + ".onocra-optimized.webp",
-      base + ".onocra-optimized.webp",
-      path,
-      originalPath,
-      base + ".png",
-      base + ".webp",
-      base + ".jpg",
-      base + ".jpeg",
-    ])
-      if (isImage(p) && !candidates.includes(p)) candidates.push(p);
-  }
-  const found = candidates.filter(exists);
-  // Existing verified paths always win; recover exact filename aliases only if missing.
-  if (!found.length) found.push(...gal03ExactImages(d));
-  // If a runtime cannot inspect public/, still try the exact catalogue PNG URL.
-  // Never substitute a different model photograph.
-  return found.length ? found : [...new Set([...explicit, ...candidates])];
-}
-const specFields: { key: string; label: string }[] = [
-  { key: "chipset", label: "Processor / chipset" },
-  { key: "display", label: "Display" },
-  { key: "refresh", label: "Refresh rate" },
-  { key: "ram", label: "RAM" },
-  { key: "storage", label: "Storage (ROM)" },
-  { key: "cameras", label: "Cameras" },
-  { key: "battery", label: "Battery" },
-  { key: "charging", label: "Charging" },
-  { key: "network", label: "Network / 5G" },
-  { key: "software", label: "Software at launch" },
-  { key: "support", label: "Update support" },
-  { key: "security", label: "Security" },
-  { key: "connectivity", label: "Connectivity" },
-  { key: "ipRating", label: "Water / dust rating" },
-];
-function spec(d: Device, market: Market, key: string) {
-  if (d.brand === "Samsung") {
-    const r = samsungField(d.id, key, market) ?? samsungField(d.id, key);
-    const source = manufacturerURL(r?.source, d.brand);
-    // Descriptions only; this does not unlock the research-only numeric scoring gate.
-    if (
-      r?.value &&
-      source &&
-      !/^(not verified|unknown|n\/a)$/i.test(r.value.trim())
-    )
-      return {
-        value: r.value,
-        source,
-        scope: r.scope || "Manufacturer source-market description",
-      };
-    return undefined;
-  }
-  const a = appleRegionalData[d.id];
-  const local = a?.regions?.[market];
-  for (const e of [
-    (local?.specifications as Record<string, any> | undefined)?.[key],
-    key === "network" ? local?.network : undefined,
-    (a?.common as Record<string, any> | undefined)?.[key],
-  ]) {
-    const source = manufacturerURL(e?.source, d.brand);
-    if (
-      e?.value &&
-      e.publicationApproved === true &&
-      source &&
-      !/^(not verified|unknown|n\/a)$/i.test(e.value.trim())
-    )
-      return {
-        value: e.value,
-        source,
-        scope: e.scope || "Manufacturer-listed; check local configuration",
-      };
-  }
-  for (const r of [
-    (
-      d.regionalSpecs?.[market] as
-        Record<string, Device["specs"]["ram"]> | undefined
-    )?.[key],
-    (d.specs as Record<string, Device["specs"]["ram"]>)[key],
-  ]) {
-    const source = manufacturerURL(r?.source, d.brand);
-    if (
-      r?.value &&
-      r.publicationApproved === true &&
-      r.kind === "manufacturer" &&
-      !r.researchOnly &&
-      source &&
-      !/^(not verified|unknown|n\/a)$/i.test(r.value.trim())
-    )
-      return {
-        value: r.value,
-        source,
-        scope:
-          r.sourceScope ||
-          "Manufacturer-listed specification; check local configuration",
-      };
-  }
-}
-// Details are built only when opened, avoiding thousands of initially hidden rows.
-function specData(d: Device) {
-  return Object.fromEntries(
-    markets.map(m => [
-      m.id,
-      specFields.map(({ key, label }) => {
-        const field = spec(d, m.id, key);
-        return {
-          label,
-          value:
-            field?.value ||
-            (key === "storage" && optionsFor(d, m.id).length
-              ? optionsFor(d, m.id).map(storage).join(" / ") +
-                " · published options"
-              : "Not verified"),
-          source: field?.source,
-          scope: field?.scope,
-        };
-      }),
-    ])
-  );
-}
 const ctsSections = [
   {
     en: "Performance",
@@ -634,317 +278,6 @@ function ctsPresent(v: unknown) {
   );
 }
 // GR-008: owner-submitted physical RAM references; not manufacturer or score evidence.
-const appleRamReferences: Record<string, number> = {
-  "iphone-duo": 12,
-  "iphone18-promax": 12,
-  "iphone18-pro": 12,
-  "iphone17-e": 8,
-  "iphone17-promax": 12,
-  "iphone17-pro": 12,
-  "iphone17-air": 12,
-  "iphone17-standard": 8,
-  "iphone16-e": 8,
-  "iphone16-promax": 8,
-  "iphone16-pro": 8,
-  "iphone16-plus": 8,
-  "iphone16-standard": 8,
-  "iphone15-promax": 8,
-  "iphone15-pro": 8,
-  "iphone15-plus": 6,
-  "iphone15-standard": 6,
-  "iphone14-promax": 6,
-  "iphone14-pro": 6,
-  "iphone14-plus": 6,
-  "iphone14-standard": 6,
-};
-function appleRamReference(d: Device) {
-  return d.brand === "Apple" ? appleRamReferences[d.id] : undefined;
-}
-function ctsReadingData(d: Device) {
-  return Object.fromEntries(
-    markets.map(m => {
-      const result = getCriticalSpecsCTS(d.id, m.id);
-      const existingRows = specData(d)[m.id] || [];
-      const source = manufacturerURL(d.identitySource, d.brand);
-      const groups = ctsSections.map(section => ({
-        en: section.en,
-        de: section.de,
-        groups: section.groups.map(([id, en, de]) => {
-          const group = (result?.groups || []).find((g: any) => g.id === id);
-          if (!group)
-            throw new Error("B58 missing CTS group " + id + " for " + d.id);
-          return {
-            id,
-            en,
-            de,
-            fields: (group?.fields || []).map((f: any) => {
-              const key = String(f.field),
-                label = ctsLabels[key] || [key, key];
-              const options = (f.existing || []).filter(
-                (e: any) =>
-                  ctsPresent(e.value) && manufacturerURL(e.source, d.brand)
-              );
-              const baseline =
-                options.find((e: any) => e.applicability === "local-source") ||
-                options[0];
-              const old = existingRows.find(
-                r =>
-                  r.label === specFields.find(x => x.key === key)?.label &&
-                  ctsPresent(r.value)
-              );
-              const primary = baseline
-                ? {
-                    value: ctsFieldText(key, baseline.value),
-                    source: baseline.source,
-                    scope: String(baseline.scope || ""),
-                    status:
-                      baseline.applicability === "local-source"
-                        ? "local"
-                        : "source",
-                  }
-                : old
-                  ? {
-                      value: old.value,
-                      source: old.source,
-                      scope: old.scope || "",
-                      status: old.source ? "source" : "price",
-                    }
-                  : null;
-              if (key === "storage") {
-                const published = optionsFor(d, m.id);
-                if (primary && published.length)
-                  primary.value = published.map(storage).join(" / ");
-              }
-              const references: any[] = [];
-              const seen = new Set<string>();
-              if (!primary) {
-                for (const e of f.candidates || []) {
-                  const raw = e.raw || {},
-                    value = ctsFieldText(key, e.value),
-                    url = manufacturerURL(
-                      raw.source || raw["Source URL"],
-                      d.brand
-                    );
-                  const kind = String(
-                    raw.kind ||
-                      raw.evidenceKind ||
-                      raw["Source scope"] ||
-                      raw.Scope ||
-                      ""
-                  ).toLowerCase();
-                  const status = String(
-                    raw.status || raw.originalStatus || ""
-                  ).toLowerCase();
-                  if (
-                    !url ||
-                    !ctsPresent(value) ||
-                    ctsMeasured.has(key) ||
-                    /independent|secondary|unclassified/.test(kind) ||
-                    /conflict|exception|not located|not verified|undisclosed/.test(
-                      status
-                    )
-                  )
-                    continue;
-                  if (
-                    ctsVariant.has(key) &&
-                    e.applicability !== "candidate-target-match"
-                  )
-                    continue;
-                  if (e.market && e.market !== m.id && ctsVariant.has(key))
-                    continue;
-                  if (seen.has(value.toLowerCase())) continue;
-                  seen.add(value.toLowerCase());
-                  references.push({
-                    value,
-                    source: url,
-                    scope: String(
-                      raw.sourceScope ||
-                        raw["Source scope"] ||
-                        raw.Scope ||
-                        e.market ||
-                        "Source-market reference"
-                    ),
-                    limit: String(raw.limit || raw.Limit || ""),
-                    status: "research",
-                  });
-                }
-              }
-              // Existing lab ledger is kept distinct; never convert unknown tests into zero or a rating.
-              const measurements: any[] = [];
-              const keys =
-                key === "cpuTest"
-                  ? ["single", "multi"]
-                  : key === "gpuTest"
-                    ? ["gpu"]
-                    : key === "enduranceTest"
-                      ? ["wifi", "wifi_unspecified"]
-                      : [];
-              for (const k of keys) {
-                const e = (result?.independentBenchmarkEvidence as any)
-                  ?.measurements?.[k];
-                const url = safeURL(e?.sourceUrl);
-                if (e && url && ctsPresent(e.value))
-                  measurements.push({
-                    value:
-                      (
-                        {
-                          single: "Single-core",
-                          multi: "Multi-core",
-                          gpu: "GPU",
-                          wifi: "Wi-Fi hours",
-                          wifi_unspecified: "Wi-Fi test",
-                        } as Record<string, string>
-                      )[k] +
-                      ": " +
-                      ctsText(e.value),
-                    source: url,
-                    scope: String(e.testedConfiguration || ""),
-                    status: "lab",
-                  });
-              }
-              // B67.03: retain explicitly scoped independent test-unit references
-              // for missing non-variant specifications, never as local specifications.
-              if (
-                !primary &&
-                !references.length &&
-                !measurements.length &&
-                !ctsVariant.has(key) &&
-                !ctsMeasured.has(key)
-              ) {
-                const recovered = new Set<string>();
-                for (const e of f.candidates || []) {
-                  const raw = e.raw || {};
-                  const value = ctsFieldText(key, e.value);
-                  const url = safeURL(raw.source || raw["Source URL"]);
-                  const scope = String(
-                    raw.sourceScope ||
-                      raw["Source scope"] ||
-                      raw.Scope ||
-                      raw.evidenceKind ||
-                      ""
-                  );
-                  const limit = String(raw.limit || raw.Limit || "");
-                  const status = String(raw.status || raw.originalStatus || "");
-                  if (
-                    !url ||
-                    !ctsPresent(value) ||
-                    !/test|tested|reviewed/i.test(scope + " " + limit) ||
-                    !/independent|notebookcheck/i.test(scope) ||
-                    !/unit|variant|configuration/i.test(scope + " " + limit) ||
-                    /conflict|exception|not located|not verified|undisclosed/i.test(
-                      status
-                    ) ||
-                    !limit
-                  )
-                    continue;
-                  const host = new URL(url).hostname;
-                  if (
-                    !["notebookcheck.net", "phonearena.com"].some(
-                      domain => host === domain || host.endsWith("." + domain)
-                    )
-                  )
-                    continue;
-                  const identity = value + "|" + url + "|" + scope;
-                  if (recovered.has(identity)) continue;
-                  recovered.add(identity);
-                  measurements.push({
-                    value,
-                    source: url,
-                    scope,
-                    limit,
-                    status: "lab",
-                    recoveredB6703: true,
-                  });
-                }
-              }
-              // DB03-A: only fill a genuinely empty descriptive gallery cell.
-              // Keep the original CTS evidence, local/variant gates and scores intact.
-              if (
-                !primary &&
-                !references.length &&
-                !measurements.length &&
-                !ctsMeasured.has(key)
-              ) {
-                references.push(
-                  ...gallerySavedEvidenceDB03(
-                    d.id,
-                    d.brand,
-                    m.id,
-                    key,
-                    f.candidates || []
-                  )
-                );
-              }
-              // DB03-B: only previously empty descriptive cells; never score.
-              if (
-                !primary &&
-                !references.length &&
-                !measurements.length &&
-                !ctsMeasured.has(key)
-              ) {
-                references.push(
-                  ...galleryResearchDB03B(d.id, d.brand, m.id, key)
-                );
-              }
-              // DB03-C: final sourced descriptive gaps; no scoring approvals.
-              if (
-                !primary &&
-                !references.length &&
-                !measurements.length &&
-                !ctsMeasured.has(key)
-              ) {
-                references.push(
-                  ...galleryResearchDB03C(d.id, d.brand, m.id, key)
-                );
-              }
-              const submittedRam =
-                key === "ram" ? appleRamReference(d) : undefined;
-              if (!primary && submittedRam) {
-                references.unshift({
-                  value: submittedRam + " GB",
-                  status: "submitted-ram-reference",
-                  scope: ["iphone17-pro", "iphone17-promax"].includes(d.id)
-                    ? "MacRumors"
-                    : d.id === "iphone17-e"
-                      ? "GSMArena / MacRumors"
-                      : "GSMArena",
-                });
-              }
-              return {
-                key,
-                gl: ctsGLKeys.has(key),
-                vm: (ctsVMFields[key] || []).filter(k => ctsVMKeys.has(k)),
-                en: label[0],
-                de: label[1],
-                primary,
-                references: references.slice(0, 3),
-                additional: Math.max(0, references.length - 3),
-                measurements,
-              };
-            }),
-          };
-        }),
-      }));
-      const fields = groups.flatMap(s => s.groups.flatMap(g => g.fields));
-      const gl = fields.filter(f => f.gl);
-      const vm = new Set(fields.flatMap(f => f.vm));
-      if (
-        fields.length !== 26 ||
-        new Set(fields.map(f => f.key)).size !== 26 ||
-        gl.length !== 24 ||
-        vm.size !== 11
-      )
-        throw new Error("B67 assessment mapping mismatch for " + d.id);
-      return [
-        m.id,
-        {
-          sections: groups,
-          source: existingRows.find(r => r.source)?.source || source || null,
-        },
-      ];
-    })
-  );
-}
 const ctsAudit = auditCriticalSpecsCTS();
 if (
   ctsAudit.liveModels !== 147 ||
@@ -1019,7 +352,7 @@ const rankSections = [
     metric: "Submissions",
   },
 ];
-const rankPayload = { hits: [], comparisons: [], period: "", source: "" };
+
 // Only actual B44 structurally validated local evidence sources enter this directory.
 // Expired references identify a source, never an available price or exact-offer link.
 const localEvidence = markets.flatMap(m =>
@@ -1062,20 +395,6 @@ const marketDirectory = markets.map(m => ({
       ) === index
   ),
 }));
-const ramOptions = (d: Device, m: Market) => {
-  const submitted = appleRamReference(d);
-  if (submitted) return [submitted];
-  const val = spec(d, m, "ram")?.value || "";
-  const simple = val.replace(/\([^)]*\)/g, "");
-  const numbers: number[] = [];
-  for (const match of simple.matchAll(
-    /((?:\d+(?:\.\d+)?\s*[/,]\s*)*\d+(?:\.\d+)?)\s*GB\b/gi
-  )) {
-    for (const n of match[1].split(/[/,]/).map(Number))
-      if (n > 0 && n <= 128) numbers.push(n);
-  }
-  return [...new Set(numbers)].sort((a, b) => a - b);
-};
 // Approved NEW partners are a separate destination directory, never a source
 // of B44 manufacturer-reference prices or VM evidence. No active affiliate by default.
 function hostMatch(url: string, domain: unknown) {
@@ -8191,7 +7510,15 @@ const pgSideItems: {
   })();
 </script>
 
-<script is:inline data-astro-rerun>
+<script>
+  import { glBibleRegister } from "@/lib/sharedPhoneAdvancement";
+
+  import { matchesMinimum, matchesPhoneSearch } from "@/lib/sharedPhoneFilters";
+  import {
+    sharedFilterThresholds,
+    sharedUnknownFilters,
+  } from "@/lib/sharedPhoneFilters";
+
   (() => {
     const root = document.querySelector("[data-phone-gallery]");
     if (!root || root.dataset.ready === "yes") return;
@@ -8469,13 +7796,8 @@ const pgSideItems: {
                       : n + " GB"
                     : String(n);
     // V5.4 — evidence-aware minimum filters, scoped to selected years.
-    const thresholds = {
-      ram: [2, 3, 4, 6, 8, 12, 16, 24],
-      camera: [12, 16, 24, 32, 48, 50, 64, 108, 200],
-      battery: [2000, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000],
-      endurance: [10, 15, 20, 25, 30, 35, 40, 45, 50],
-    };
-    const unknownEnabled = new Set(["ram", "camera", "battery", "endurance"]);
+    const thresholds = sharedFilterThresholds;
+    const unknownEnabled = sharedUnknownFilters;
     function updateFilterOptions() {
       const base = cards.filter(
         c =>
@@ -8534,12 +7856,7 @@ const pgSideItems: {
         const selected = fields[key].value;
         if (!selected) continue;
         const values = specOptions(card, key);
-        if (selected === "unknown") {
-          if (values.length) return false;
-          continue;
-        }
-        const n = Number(selected);
-        if (!Number.isFinite(n) || !values.some(v => v >= n)) return false;
+        if (!matchesMinimum(values, selected)) return false;
       }
       if (fields.network.value && networkStatus(card) !== fields.network.value)
         return false;
@@ -8652,543 +7969,6 @@ const pgSideItems: {
     // ONOCRA_GL_BIBLE_V1 — Central Cross-Brand Technology Reference Register (v1.0, 16 Dec 2026)
     // Authoritative cross-brand frontier anchors across Apple, Samsung, Google, Xiaomi, Motorola & Nothing.
     // Descriptive reading layer only; does not alter GL weights, VM logic, or verdict gates.
-    const glBibleRegister = {
-      chipset: {
-        id: "01GL-01",
-        en: [
-          {
-            capability: "2 nm flagship SoC",
-            model: "Xiaomi 18 Pro Max (Snapdragon 8 Elite Extreme Gen 6)",
-            context: false,
-          },
-          {
-            capability: "Dedicated hardware AI & ray tracing",
-            model: "Apple iPhone 18 Pro / Pro Max (A20 Pro)",
-            context: false,
-          },
-          {
-            capability: "Flagship on-device AI platform",
-            model: "Google Pixel 11 Pro / XL (Tensor G6)",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "2-nm-Flaggschiff-SoC",
-            model: "Xiaomi 18 Pro Max (Snapdragon 8 Elite Extreme Gen 6)",
-            context: false,
-          },
-          {
-            capability: "Dedizierte Hardware-KI & Raytracing",
-            model: "Apple iPhone 18 Pro / Pro Max (A20 Pro)",
-            context: false,
-          },
-          {
-            capability: "Flaggschiff-Plattform für On-Device-KI",
-            model: "Google Pixel 11 Pro / XL (Tensor G6)",
-            context: false,
-          },
-        ],
-      },
-      ram: {
-        id: "01GL-02",
-        en: [
-          {
-            capability: "16 GB physical LPDDR5X RAM",
-            model:
-              "Xiaomi 18 Pro Max (global) · Google Pixel 11 Pro / XL · Motorola Edge 50 Ultra",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "16 GB physischer LPDDR5X-RAM",
-            model:
-              "Xiaomi 18 Pro Max (Global) · Google Pixel 11 Pro / XL · Motorola Edge 50 Ultra",
-            context: false,
-          },
-        ],
-      },
-      storage: {
-        id: "01GL-03",
-        en: [
-          {
-            capability: "Up to 2 TB capacity",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-          {
-            capability: "Up to 1 TB with UFS 4.1 interface",
-            model: "Xiaomi 18 Pro Max (global)",
-            context: false,
-          },
-          {
-            capability: "Zoned UFS storage architecture",
-            model: "Google Pixel 11 Pro / XL",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "Bis zu 2 TB Speicherkapazität",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-          {
-            capability: "Bis zu 1 TB mit UFS-4.1-Schnittstelle",
-            model: "Xiaomi 18 Pro Max (Global)",
-            context: false,
-          },
-          {
-            capability: "Zoned-UFS-Speicherarchitektur",
-            model: "Google Pixel 11 Pro / XL",
-            context: false,
-          },
-        ],
-      },
-      cameras: {
-        id: "02GL-04",
-        en: [
-          {
-            capability: "200 MP main & 200 MP telephoto with OIS",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-          {
-            capability: "1-inch-type main sensor",
-            model: "Xiaomi 17 Ultra",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "200-MP-Haupt- & 200-MP-Telekamera mit OIS",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-          {
-            capability: "1-Zoll-Hauptsensor",
-            model: "Xiaomi 17 Ultra",
-            context: false,
-          },
-        ],
-      },
-      zoom: {
-        id: "02GL-04",
-        en: [
-          {
-            capability: "Mechanically adjustable 75–100 mm optical telephoto",
-            model: "Xiaomi 17 Ultra",
-            context: false,
-          },
-          {
-            capability: "Dedicated 3× and 5× optical telephoto lenses",
-            model: "Samsung Galaxy S26 Ultra",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "Mechanisch verstellbares 75–100-mm-Optik-Teleobjektiv",
-            model: "Xiaomi 17 Ultra",
-            context: false,
-          },
-          {
-            capability: "Dedizierte 3×- und 5×-Optik-Teleobjektive",
-            model: "Samsung Galaxy S26 Ultra",
-            context: false,
-          },
-        ],
-      },
-      frontCamera: {
-        id: "02GL-05",
-        en: [
-          {
-            capability: "50 MP autofocus front camera · 4K60",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-          {
-            capability: "42 MP autofocus front camera",
-            model: "Google Pixel 11 Pro / XL",
-            context: false,
-          },
-          {
-            capability: "18 MP Center Stage autofocus with auto-framing",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "50-MP-Autofokus-Frontkamera · 4K60",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-          {
-            capability: "42-MP-Autofokus-Frontkamera",
-            model: "Google Pixel 11 Pro / XL",
-            context: false,
-          },
-          {
-            capability:
-              "18-MP-Center-Stage-Autofokus mit automatischem Framing",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-        ],
-      },
-      videoCapability: {
-        id: "02GL-06",
-        en: [
-          {
-            capability: "8K30 & 4K120 HDR / Log recording",
-            model: "Xiaomi 18 Pro Max · Samsung Galaxy S26 Ultra",
-            context: false,
-          },
-          {
-            capability: "4K120 Dolby Vision & external ProRes workflows",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "8K30- & 4K120-HDR-/Log-Aufnahme",
-            model: "Xiaomi 18 Pro Max · Samsung Galaxy S26 Ultra",
-            context: false,
-          },
-          {
-            capability: "4K120 Dolby Vision & externe ProRes-Workflows",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-        ],
-      },
-      battery: {
-        id: "03GL-07",
-        en: [
-          {
-            capability: "7,050 mAh typical capacity (UK)",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-          {
-            capability: "Up to 45 h local video playback (US claim)",
-            model: "Apple iPhone 18 Pro Max",
-            context: false,
-          },
-          {
-            capability:
-              "8,500 mAh typical capacity (UK · wider Xiaomi-family context)",
-            model: "POCO X8 Pro Max",
-            context: true,
-          },
-        ],
-        de: [
-          {
-            capability: "7.050 mAh typische Kapazität (UK)",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-          {
-            capability: "Bis zu 45 Std. lokale Videowiedergabe (US-Angabe)",
-            model: "Apple iPhone 18 Pro Max",
-            context: false,
-          },
-          {
-            capability:
-              "8.500 mAh typische Kapazität (UK · erweiterter Xiaomi-Kontext)",
-            model: "POCO X8 Pro Max",
-            context: true,
-          },
-        ],
-      },
-      charging: {
-        id: "03GL-08",
-        en: [
-          {
-            capability: "125 W wired / 50 W proprietary wireless",
-            model: "Motorola Edge 50 Ultra",
-            context: false,
-          },
-          {
-            capability: "120 W wired / 50 W wireless",
-            model: "Xiaomi 14T Pro",
-            context: false,
-          },
-          {
-            capability: "Up to 25 W interoperable Qi2 / Qi2.2 wireless",
-            model: "Apple iPhone 18 Pro / Max · Google Pixel 11 Pro XL",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "125 W kabelgebunden / 50 W proprietär kabellos",
-            model: "Motorola Edge 50 Ultra",
-            context: false,
-          },
-          {
-            capability: "120 W kabelgebunden / 50 W kabellos",
-            model: "Xiaomi 14T Pro",
-            context: false,
-          },
-          {
-            capability: "Bis zu 25 W interoperables Qi2- / Qi2.2-Laden",
-            model: "Apple iPhone 18 Pro / Max · Google Pixel 11 Pro XL",
-            context: false,
-          },
-        ],
-      },
-      display: {
-        id: "04GL-09",
-        en: [
-          {
-            capability: "8-inch foldable inner OLED",
-            model: "Samsung Galaxy Z Fold8 Ultra",
-            context: false,
-          },
-          {
-            capability: "6.9-inch adaptive LTPO OLED",
-            model: "Xiaomi 18 Pro Max · Google Pixel 11 Pro / XL",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "8-Zoll faltbares inneres OLED-Display",
-            model: "Samsung Galaxy Z Fold8 Ultra",
-            context: false,
-          },
-          {
-            capability: "6,9-Zoll adaptives LTPO-OLED",
-            model: "Xiaomi 18 Pro Max · Google Pixel 11 Pro / XL",
-            context: false,
-          },
-        ],
-      },
-      refresh: {
-        id: "04GL-09",
-        en: [
-          {
-            capability: "1–120 Hz adaptive LTPO refresh range",
-            model: "Google Pixel 11 Pro / XL · Xiaomi 18 Pro Max",
-            context: false,
-          },
-          {
-            capability:
-              "Up to 185 Hz refresh rate (wider Xiaomi-family context)",
-            model: "POCO F9 Ultra",
-            context: true,
-          },
-        ],
-        de: [
-          {
-            capability: "1–120 Hz adaptiver LTPO-Bildwiederholbereich",
-            model: "Google Pixel 11 Pro / XL · Xiaomi 18 Pro Max",
-            context: false,
-          },
-          {
-            capability:
-              "Bis zu 185 Hz Bildwiederholrate (erweiterter Xiaomi-Kontext)",
-            model: "POCO F9 Ultra",
-            context: true,
-          },
-        ],
-      },
-      brightness: {
-        id: "04GL-09",
-        en: [
-          {
-            capability: "Up to 4,000 nits multi-scenario peak brightness",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "Bis zu 4.000 Nits Multi-Szenario-Spitzenhelligkeit",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-        ],
-      },
-      support: {
-        id: "05GL-10",
-        en: [
-          {
-            capability: "7 years OS & security update commitment",
-            model: "Google Pixel 11 Pro / XL",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "7 Jahre Betriebssystem- & Sicherheitsupdates",
-            model: "Google Pixel 11 Pro / XL",
-            context: false,
-          },
-        ],
-      },
-      security: {
-        id: "05GL-11",
-        en: [
-          {
-            capability: "Titan M3 & hardware-backed quantum-safe secure boot",
-            model: "Google Pixel 11 Pro / XL",
-            context: false,
-          },
-          {
-            capability: "3D TrueDepth facial authentication (Face ID)",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-          {
-            capability: "Ultrasonic fingerprint authentication",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability:
-              "Titan M3 & hardwaregestützter quantensicherer Secure Boot",
-            model: "Google Pixel 11 Pro / XL",
-            context: false,
-          },
-          {
-            capability: "3D-TrueDepth-Gesichtserkennung (Face ID)",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-          {
-            capability: "Ultraschall-Fingerabdruckauthentifizierung",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-        ],
-      },
-      dimensions: {
-        id: "06GL-12",
-        en: [
-          {
-            capability: "4.1 mm ultra-thin unfolded form (215 g)",
-            model: "Samsung Galaxy Z Fold8 Ultra",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "4,1 mm ultradünne aufgeklappte Bauform (215 g)",
-            model: "Samsung Galaxy Z Fold8 Ultra",
-            context: false,
-          },
-        ],
-      },
-      ipRating: {
-        id: "06GL-12",
-        en: [
-          {
-            capability: "Dual IP68 + IP69 dust & high-pressure jet protection",
-            model: "Motorola Edge 70",
-            context: false,
-          },
-          {
-            capability: "IP68 immersion tested to 6 m for 30 min",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "Dual-IP68- + IP69-Staub- & Hochdruckstrahl-Schutz",
-            model: "Motorola Edge 70",
-            context: false,
-          },
-          {
-            capability: "IP68-Eintauchprüfung bis 6 m für 30 Min.",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-        ],
-      },
-      network: {
-        id: "06GL-13",
-        en: [
-          {
-            capability: "5G (incl. mmWave in US) & satellite emergency SOS",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "5G (inkl. mmWave in USA) & Satelliten-Notruf-SOS",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-        ],
-      },
-      connectivity: {
-        id: "06GL-13",
-        en: [
-          {
-            capability:
-              "Wi-Fi 7, Bluetooth 6, UWB & satellite emergency services",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-          {
-            capability: "Wi-Fi 7 & Bluetooth 6",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-          {
-            capability: "USB-C 10 Gb/s (USB 3.1 Gen 2) & DisplayPort output",
-            model: "Apple iPhone 18 Pro / Max · Motorola Edge 50 Ultra",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability: "Wi-Fi 7, Bluetooth 6, UWB & Satelliten-Notdienste",
-            model: "Apple iPhone 18 Pro / Pro Max",
-            context: false,
-          },
-          {
-            capability: "Wi-Fi 7 & Bluetooth 6",
-            model: "Xiaomi 18 Pro Max",
-            context: false,
-          },
-          {
-            capability: "USB-C 10 Gbit/s (USB 3.1 Gen 2) & DisplayPort-Ausgabe",
-            model: "Apple iPhone 18 Pro / Max · Motorola Edge 50 Ultra",
-            context: false,
-          },
-        ],
-      },
-      sim: {
-        id: "06GL-14",
-        en: [
-          {
-            capability:
-              "Flexible Dual nano-SIM / eSIM configurations (region-dependent)",
-            model: "Xiaomi 18 Pro Max · Apple iPhone 18 Pro / Max",
-            context: false,
-          },
-        ],
-        de: [
-          {
-            capability:
-              "Flexible Dual-Nano-SIM- / eSIM-Optionen (regionsabhängig)",
-            model: "Xiaomi 18 Pro Max · Apple iPhone 18 Pro / Max",
-            context: false,
-          },
-        ],
-      },
-    };
-
     // Helper to render the Technology Advancement column from glBibleRegister
     function renderBibleAdvancement(contextCell, fieldKey, lang, make) {
       const entry = glBibleRegister[fieldKey];
@@ -9994,7 +8774,7 @@ const pgSideItems: {
           shown = 0;
         all("[data-card]", shelf).forEach(card => {
           const ok =
-            words.every(word => card.dataset.match.includes(word)) &&
+            matchesPhoneSearch(card.dataset.match || "", words.join(" ")) &&
             matchesFilters(card);
           if (ok) matches++;
           const visible = ok && matches <= visibleLimit(shelf);

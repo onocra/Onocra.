@@ -1,11 +1,19 @@
 ---
+import { rankPayload } from "@/lib/sharedPhoneRankings";
+import { imagePaths } from "@/lib/sharedPhoneImages";
+import { ctsReadingData } from "@/lib/sharedPhoneCriticalSpecs";
 // ONOCRA — Step 4 V20.1: shared optional methodology introduction; independent discovery routes, B44 market filters, selected-model specifications.
 // Replace: src/pages/phones/reviews/models/index.astro
 // No invented model data, popularity counts, prices or scoring.
 import FlowShell from "@/components/Reviews/FlowShell.astro";
 import ComparisonIntro from "@/components/Phones/ComparisonIntro.astro";
 import { devices } from "@/data/devices";
-import { primaryGallery, comparisonGallery } from "@/data/phoneSelectionV19";
+import { comparisonGallery } from "@/data/phoneSelectionV19";
+import { sharedPhoneCatalogue } from "@/lib/sharedPhoneCatalogue";
+import { specData, ramOptions } from "@/lib/sharedPhoneSpecifications";
+
+import { sharedIndicativePrice } from "@/lib/sharedPhoneIndicativePricing";
+import { regionalCondition } from "@/lib/sharedPhoneLifecycle";
 import { samsungField, samsungPredecessor } from "@/lib/samsungEvidenceBridge";
 import { appleRegionalData } from "@/data/appleRegionalData";
 import { BRANDS, readState, stepUrl } from "@/lib/reviewFlow";
@@ -24,7 +32,7 @@ const initial = readState(Astro.url.search);
 // ONOCRA_PHONE_B48_ACTIVE
 const targetBrands: string[] = [...BRANDS];
 const activeIds = new Set(
-  targetBrands.flatMap(brand => primaryGallery(brand, devices).map(d => d.id))
+  sharedPhoneCatalogue(devices, Number(buildDay.slice(0, 4))).map(d => d.id)
 );
 const referenceIds = new Set(
   targetBrands.flatMap(brand =>
@@ -147,7 +155,26 @@ const publicDevices = devices.map(d => {
     })
   );
   return {
+    gallerySpecifications: specData(d),
+    galleryCriticalSpecs: activeIds.has(d.id) ? ctsReadingData(d) : null,
+    galleryRam: Object.fromEntries(
+      B44_MARKETS.map(m => [m.id, ramOptions(d, m.id)])
+    ),
     b44,
+    indicativePricing: Object.fromEntries(
+      B44_MARKETS.map(m => {
+        const row = sharedIndicativePrice(d, m.id);
+        return [
+          m.id,
+          row?.status === "Research hold"
+            ? { status: row.status }
+            : (row ?? null),
+        ];
+      })
+    ),
+    regionalCondition: Object.fromEntries(
+      B44_MARKETS.map(m => [m.id, regionalCondition(d, m.id, buildDay)])
+    ),
     id: d.id,
     brand: d.brand,
     name: d.name,
@@ -155,8 +182,8 @@ const publicDevices = devices.map(d => {
     category: d.category,
     year: d.year,
     summary: d.summary,
-    image: raw.image,
-    images: raw.images,
+    image: activeIds.has(d.id) ? imagePaths(d)[0] : raw.image,
+    images: activeIds.has(d.id) ? imagePaths(d) : raw.images,
     status: d.status,
     releaseDate: raw.releaseDate ?? raw.releasedAt ?? raw.launchDate ?? null,
     prices: d.prices,
@@ -242,6 +269,46 @@ const publicDevices = devices.map(d => {
             >7d views</span
           ><span aria-hidden="true">⌄</span>
         </div>
+
+        <button type="button" id="s4-open-rankings" class="s4-muted-button">
+          ONOCRA Top 10
+        </button>
+
+        <dialog
+          id="s4-ranking-dialog"
+          class="s4-ranking-dialog"
+          aria-labelledby="s4-ranking-title"
+          data-rankings={JSON.stringify(rankPayload)}
+        >
+          <div class="s4-ranking-header">
+            <h2 id="s4-ranking-title">ONOCRA Top 10</h2>
+            <button
+              type="button"
+              id="s4-close-rankings"
+              class="s4-muted-button"
+              aria-label="Close">×</button
+            >
+          </div>
+
+          <p id="s4-ranking-intro">
+            Rankings based on recorded ONOCRA activity.
+          </p>
+
+          <details class="s4-ranking-section" name="s4-rankings">
+            <summary id="s4-hits-title">Top 10 by Hits</summary>
+            <div id="s4-ranking-hits"></div>
+          </details>
+
+          <details class="s4-ranking-section" name="s4-rankings">
+            <summary id="s4-comparisons-title"> Top 10 by Comparisons </summary>
+            <div id="s4-ranking-comparisons"></div>
+          </details>
+
+          <p class="s4-ranking-note" id="s4-ranking-note">
+            Rankings are independent of advertising and paid partnerships.
+          </p>
+        </dialog>
+
         <div id="s4-popular-list" aria-live="polite"></div>
         <button class="s4-muted-button" type="button" id="s4-more-popular"
           >Show next 10 phones ↓</button
@@ -297,8 +364,8 @@ const publicDevices = devices.map(d => {
           <label class="s4-field"
             >Price range <span id="s4-currency">(USD)</span><select
               id="s4-price"
-              ><option value="">Any price / awaiting refresh</option><option
-                value="verified">Current B48 references only</option
+              ><option value="">Any price / including pending prices</option
+              ><option value="verified">Current price references only</option
               ></select
             ></label
           >
@@ -352,10 +419,16 @@ const publicDevices = devices.map(d => {
             ></label
           >
           <label class="s4-field"
-            >Main rear camera (minimum MP)<select id="s4-camera"
+            >Camera resolution (minimum MP)<select id="s4-camera"
               ><option value="">Any verified camera</option></select
             ></label
           >
+          <label class="s4-field">
+            Video playback (minimum hours)
+            <select id="s4-endurance">
+              <option value="">Any</option>
+            </select>
+          </label>
           <button
             class="s4-action s4-search-button"
             type="button"
@@ -463,6 +536,19 @@ const publicDevices = devices.map(d => {
 
 <script>
   import {
+    fetchPublishedRankings,
+    type PhoneRankingEntry,
+  } from "@/lib/sharedPhoneRankings";
+
+  import { advancementFor } from "@/lib/sharedPhoneAdvancement";
+
+  import { matchesMinimum, matchesPhoneSearch } from "@/lib/sharedPhoneFilters";
+  import {
+    sharedFilterThresholds,
+    sharedUnknownFilters,
+  } from "@/lib/sharedPhoneFilters";
+
+  import {
     readState,
     stepUrl,
     regionInfo,
@@ -524,6 +610,19 @@ const publicDevices = devices.map(d => {
     >;
     specs?: Record<string, Spec>;
     regionalSpecs?: Record<string, Record<string, Spec>>;
+    regionalCondition?: Record<string, string>;
+    indicativePricing?: Record<
+      string,
+      {
+        status: string;
+        currency?: string;
+        low?: number;
+        median?: number;
+        high?: number;
+        observations?: number;
+      } | null
+    >;
+
     regionalOffers?: Record<string, Offer[]>;
     regionalVariants?: Record<
       string,
@@ -542,8 +641,8 @@ const publicDevices = devices.map(d => {
     popularity7d?: number | null;
     popularitySource?: string | null;
   };
-  type FilterKey = "ram" | "storage" | "battery" | "screen" | "camera";
-  const MIN_DATE = "2023-10-01";
+  type FilterKey =
+    "ram" | "storage" | "battery" | "screen" | "camera" | "endurance";
   const query = <T extends Element>(root: ParentNode, sel: string) =>
     root.querySelector<T>(sel);
   const el = (tag: string, cls?: string, content?: string) => {
@@ -591,9 +690,14 @@ const publicDevices = devices.map(d => {
         : "";
     const markets: Market[] = ["US", "UK", "DE"];
     const day = new Date().toISOString().slice(0, 10);
-    const thisYear = Number(day.slice(0, 4));
-    const trackFor = (d: Item): Track =>
-      d.year >= thisYear - 1 ? "new" : "refurbished";
+    const conditionFor = (d: Item) =>
+      d.regionalCondition?.[region] ?? "Pending Verification";
+    const trackFor = (d: Item): Track | "pending" => {
+      const condition = conditionFor(d);
+      if (condition.startsWith("New")) return "new";
+      if (condition.startsWith("Refurbished")) return "refurbished";
+      return "pending";
+    };
     const prior = s as typeof s & { brands?: string[]; compare?: string[] };
     // Phones only, regardless of obsolete category in an earlier URL.
     s.cat = "phones";
@@ -651,67 +755,11 @@ const publicDevices = devices.map(d => {
       return undefined;
     }
     const spec = (d: Item, keys: string[]) => rawSpec(d, keys)?.value || "";
-    function releaseDate(d: Item): string | null {
-      const raw =
-        d.releaseDate ||
-        spec(d, [
-          "releaseDate",
-          "release date",
-          "release",
-          "released",
-          "launchDate",
-          "launch date",
-          "availability date",
-        ]);
-      if (!raw) return null;
-      const iso = raw.match(/\b(20\d\d)[\/-](\d{1,2})(?:[\/-](\d{1,2}))?\b/);
-      if (iso) {
-        const [_, y, m, day] = iso;
-        const month = Number(m);
-        if (month >= 1 && month <= 12)
-          return `${y}-${m.padStart(2, "0")}-${(day || "01").padStart(2, "0")}`;
-      }
-      const months: Record<string, number> = {
-        jan: 1,
-        feb: 2,
-        mar: 3,
-        apr: 4,
-        may: 5,
-        jun: 6,
-        jul: 7,
-        aug: 8,
-        sep: 9,
-        oct: 10,
-        nov: 11,
-        dec: 12,
-      };
-      const words = raw.match(
-        /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(?:\d{1,2},?\s+)?(20\d{2})\b/i
-      );
-      if (words) {
-        const m = months[words[1].slice(0, 3).toLowerCase()];
-        return `${words[2]}-${String(m).padStart(2, "0")}-01`;
-      }
-      return null;
-    }
     function eligible(d: Item) {
-      if (
-        d.category !== "phones" ||
-        !Number.isInteger(d.year) ||
-        d.year > thisYear ||
-        /forecast|rumou?r|unreleased/i.test(d.catalogueRole || "")
-      )
-        return false;
-      if (d.v19Target) return d.v19Reference === true || d.v19Primary === true;
-      if (d.year < 2023) return false;
-      if (d.year >= 2024) return true;
-      const date = releaseDate(d);
-      return !!date && date >= MIN_DATE;
+      return d.v19Primary === true;
     }
     const inventory = all.filter(eligible);
-    const popularInventory = inventory.filter(
-      d => !d.v19Target || d.v19Primary === true
-    );
+    const popularInventory = inventory;
     const primaryIds = new Set(inventory.map(d => d.id));
     const comparisonInventory = inventory;
     const comparisonIds = new Set(comparisonInventory.map(d => d.id));
@@ -761,11 +809,43 @@ const publicDevices = devices.map(d => {
         : r.kind === "local-single-source"
           ? "Single-seller indicative reference"
           : "Estimated overseas equivalent · comparison only";
+    const indicativeFor = (d: Item) => {
+      const r = d.indicativePricing?.[region];
+      if (
+        !r ||
+        r.status === "Research hold" ||
+        r.currency !== regionInfo(region).currency ||
+        typeof r.low !== "number" ||
+        typeof r.median !== "number" ||
+        typeof r.high !== "number" ||
+        !Number.isFinite(r.low) ||
+        !Number.isFinite(r.median) ||
+        !Number.isFinite(r.high) ||
+        r.low <= 0 ||
+        r.low > r.median ||
+        r.median > r.high
+      )
+        return null;
+      return {
+        low: r.low,
+        median: r.median,
+        high: r.high,
+        status: r.status,
+      };
+    };
+
     const verify = (d: Item, storageMin: number | null = null) => {
       const exact = d.id === primary ? num(primaryStorageGB) : null;
       const p = matchingPrices(d, storageMin, exact)[0];
       if (p)
         return `${exact !== null ? "" : "From "}${money(p.amount)} · ${storageLabel(p.storageGB)}${p.ramGB ? " / " + p.ramGB + " GB RAM" : ""} · ${priceKind(p)} · checked ${p.checkedOn}`;
+      const indicative = indicativeFor(d);
+      if (indicative) {
+        return `${money(indicative.median)} indicative · ${money(indicative.low)} – ${money(indicative.high)} · ${indicative.status} · Model-level guidance, not a configuration-specific or live offer`;
+      }
+      if (d.indicativePricing?.[region]?.status === "Research hold") {
+        return "Price evidence under review";
+      }
       const expired = (d.b44?.[region]?.rows || []).some(
         r =>
           r.track === trackFor(d) &&
@@ -777,25 +857,60 @@ const publicDevices = devices.map(d => {
         ? "Price awaiting refresh"
         : `Current ${regionInfo(region).currency} reference not verified`;
     };
-    const photo = (d: Item) =>
+
+    const photoCandidates = (d: Item): string[] =>
       [
-        ...(Array.isArray(d.images) ? d.images : []),
-        ...(d.image ? [d.image] : []),
-      ].find(url => typeof url === "string" && isSafeUrl(url));
+        ...new Set([
+          ...(Array.isArray(d.images) ? d.images : []),
+          ...(d.image ? [d.image] : []),
+        ]),
+      ].filter(url => typeof url === "string" && isSafeUrl(url));
+
+    const photo = (d: Item) => photoCandidates(d)[0];
+
     function picture(d: Item, cls = "s4-photo") {
       const wrap = el("div", cls);
-      const url = photo(d);
-      if (!url) {
-        wrap.append(el("span", "s4-no-photo", "Photo pending"));
+      const candidates = photoCandidates(d);
+
+      const german = document.documentElement.lang.startsWith("de");
+
+      if (!candidates.length) {
+        wrap.append(
+          el(
+            "span",
+            "s4-no-photo",
+            german ? "Foto ausstehend" : "Photo pending"
+          )
+        );
         return wrap;
       }
+
       const img = document.createElement("img");
-      img.src = url;
-      img.alt = `${displayName(d)} product photograph`;
+      let index = 0;
+
+      img.alt = german
+        ? `${displayName(d)} Produktfoto`
+        : `${displayName(d)} product photograph`;
+
       img.loading = "lazy";
+
       img.addEventListener("error", () => {
-        wrap.replaceChildren(el("span", "s4-no-photo", "Photo unavailable"));
+        index += 1;
+
+        if (index < candidates.length) {
+          img.src = candidates[index];
+        } else {
+          wrap.replaceChildren(
+            el(
+              "span",
+              "s4-no-photo",
+              german ? "Foto nicht verfügbar" : "Photo unavailable"
+            )
+          );
+        }
       });
+
+      img.src = candidates[index];
       wrap.append(img);
       return wrap;
     }
@@ -810,13 +925,6 @@ const publicDevices = devices.map(d => {
           : f.publicationApproved !== false)
       );
     }
-    const specKeys: Record<FilterKey, string[]> = {
-      ram: ["ram", "memory", "memory ram"],
-      storage: ["storage", "rom", "internal storage", "memory storage"],
-      battery: ["battery", "batteryCapacity", "battery capacity"],
-      screen: ["display", "screen", "screen size", "display size"],
-      camera: ["cameras", "camera", "rear camera", "main camera"],
-    };
     function discoverySpec(d: Item, f: Spec | undefined): f is Spec {
       if (f && approvedSpec(d, f)) return true;
       // Samsung reference text is already shown in the Gallery. It may be used
@@ -842,71 +950,87 @@ const publicDevices = devices.map(d => {
       [...new Set(values.filter(n => Number.isFinite(n) && n > 0))].sort(
         (a, b) => a - b
       );
-    function capacityValues(text: string, ram = false): number[] {
-      // "128 / 256 / 512 GB" has a shared unit. Exclude microSD expansion and
-      // parenthetical storage in RAM fields, e.g. 8 GB (128 GB); 12 GB (...).
-      const clean = (
-        ram
-          ? text.replace(/\([^)]*\)/g, "")
-          : text.split(/(?:micro\s*sd|expandable|external storage)/i)[0]
-      ).replace(/\b([12]),(0\d{2})\s*(?=GB\b)/gi, "$1$2 ");
-      const values: number[] = [];
-      for (const m of clean.matchAll(
-        /((?:\d+(?:\.\d+)?\s*[/,]\s*)*\d+(?:\.\d+)?)\s*(GB|TB)\b/gi
-      )) {
-        const unit = m[2].toUpperCase() === "TB" ? 1024 : 1;
-        for (const n of m[1].split(/[/,]/))
-          values.push(Number(n.trim()) * unit);
-      }
-      return uniqueNumbers(values.filter(n => !ram || n <= 128));
-    }
-    function valuesFromSpec(field: Spec, key: FilterKey): number[] {
-      const value = field.value;
-      if (key === "ram" || key === "storage")
-        return capacityValues(value, key === "ram");
-      if (key === "battery") {
-        // Prefer the documented typical capacity, not the separately rated value.
-        const match = value.match(/(\d[\d,]*)\s*mAh\b/i);
-        return match ? [Number(match[1].replace(/,/g, ""))] : [];
-      }
-      if (key === "screen") {
-        const main = value.split(/;|\bcover\b|\bouter\b/i)[0];
-        const m = main.match(
-          /(\d+(?:\.\d+)?)\s*[-‑–—]?\s*(?:inches|inch|in\b|[″”"])/i
-        );
-        return m ? [Number(m[1])] : [];
-      }
-      // Main rear camera only, not a front camera or a telephoto/ultrawide
-      // value. MP is resolution, not a measure of photo quality.
-      const explicit = value.match(
-        /(\d+(?:\.\d+)?)\s*MP\s*(?:main|wide\b|fusion\b|rear\b)/i
-      );
-      if (explicit) return [Number(explicit[1])];
-      const rear = value.split(/;|\bfront\b|\bselfie\b/i)[0];
-      const first = rear.match(/(\d+(?:\.\d+)?)\s*MP\b/i);
-      return first &&
-        !/ultra\s*-?wide|telephoto|front|selfie/i.test(
-          rear.slice(0, (first.index || 0) + first[0].length)
-        )
-        ? [Number(first[1])]
-        : [];
-    }
     function dataValues(d: Item, key: FilterKey): number[] {
-      const field = rawSpec(d, specKeys[key]);
-      const observed = discoverySpec(d, field)
-        ? valuesFromSpec(field, key)
-        : [];
-      // Manufacturer-published B44 internal storage, not removable storage.
+      const shared = d as Item & {
+        gallerySpecifications?: Record<
+          string,
+          {
+            label: string;
+            value: string;
+            source?: string;
+            scope?: string;
+          }[]
+        >;
+        galleryRam?: Record<string, number[]>;
+      };
+
+      if (key === "storage")
+        return uniqueNumbers(d.b44?.[region]?.storage || []);
+
+      if (key === "ram") {
+        const ram = shared.galleryRam?.[region] || [];
+        if (ram.length) return uniqueNumbers(ram);
+      }
+
+      if (key === "endurance") {
+        const battery =
+          shared.gallerySpecifications?.[region]?.find(
+            f => f.label === "Battery"
+          )?.value || "";
+
+        return uniqueNumbers(
+          [
+            ...battery.matchAll(
+              /\bvideo\s+playback(?!\s*\(streamed\))\s*(?:estimate|time)?\s*[:–—-]?\s*(?:up\s+to\s+)?(\d+(?:\.\d+)?)\s*(?:hours?|hrs?\.?|h)\b/gi
+            ),
+          ]
+            .map(m => Number(m[1]))
+            .filter(n => n > 0 && n <= 200)
+        );
+      }
+
+      const labels: Record<string, string> = {
+        ram: "RAM",
+        screen: "Display",
+        camera: "Cameras",
+        battery: "Battery",
+      };
+
+      const field = shared.gallerySpecifications?.[region]?.find(
+        f => f.label === labels[key]
+      );
+
+      if (
+        !field ||
+        !field.value ||
+        /^(not verified|unknown|not recorded|n\/a)$/i.test(field.value.trim())
+      )
+        return [];
+
+      const patterns: Record<string, RegExp> = {
+        ram: /(\d+(?:\.\d+)?)\s*GB\b/gi,
+        screen: /(\d+(?:\.\d+)?)\s*(?:[- ]?inch(?:es)?|["″])/gi,
+        camera: /(\d+(?:\.\d+)?)\s*MP\b/gi,
+        battery: /(\d[\d, ]+)\s*mAh\b/gi,
+      };
+
+      const limits: Record<string, number> = {
+        ram: 128,
+        screen: 15,
+        camera: 500,
+        battery: 20000,
+      };
+
+      const pattern = patterns[key];
+      if (!pattern) return [];
+
       return uniqueNumbers(
-        key === "storage"
-          ? [...observed, ...(d.b44?.[region]?.storage || [])]
-          : observed
+        [...field.value.matchAll(pattern)]
+          .map(m => Number(m[1].replace(/[, ]/g, "")))
+          .filter(n => n > 0 && n <= limits[key])
       );
     }
-    function dataNumber(d: Item, key: FilterKey): number | null {
-      const values = dataValues(d, key);
-      return values.length ? Math.max(...values) : null;
-    }
+
     // Only explicitly recorded model/network evidence is sufficient for 5G filtering.
     // Source-market descriptions do not confirm a local SKU. Missing 5G is not "No".
     function supports5g(d: Item): "yes" | "no" | "unknown" {
@@ -980,68 +1104,300 @@ const publicDevices = devices.map(d => {
       }
       return "unknown";
     }
-    function miniSpecRows(d: Item) {
-      const aliases: [string, string[]][] = [
-        ["Display", ["display", "screen"]],
-        ["Chipset", ["chipset", "processor", "chip", "soc"]],
-        ["RAM", ["ram", "memory"]],
-        ["Storage", ["storage", "rom", "internal storage"]],
-        ["Camera", ["cameras", "camera", "rear camera", "main camera"]],
-        ["Battery", ["battery", "battery capacity"]],
-        ["Charging", ["charging"]],
-        ["Refresh rate", ["refresh", "refresh rate"]],
-        ["5G / network", ["5g", "network", "connectivity"]],
-      ];
-      const table = el("dl", "s4-spec-grid");
-      for (const [name, keys] of aliases) {
-        const field = rawSpec(d, keys);
-        const documented = discoverySpec(d, field);
-        const storage =
-          name === "Storage" ? d.b44?.[region]?.storage || [] : [];
-        const status =
-          documented && field.researchOnly
-            ? ` · research reference (${field.sourceScope || "source market"}); local SKU pending`
-            : "";
-        const dt = el("dt", "", name),
-          dd = el(
-            "dd",
-            "",
-            documented
-              ? field.value + status
-              : storage.length
-                ? storage.map(storageLabel).join(" / ") +
-                  " · B48 manufacturer-listed options; local stock not confirmed"
-                : "Not verified"
-          );
-        if (documented && /^https:\/\//i.test(field.source || "")) {
-          const link = el("a", "s4-spec-source", "Source") as HTMLAnchorElement;
-          link.href = field.source!;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          dd.append(" · ", link);
+
+    function criticalSpecRows(d: Item): HTMLElement | null {
+      const marketData = (
+        d as Item & {
+          galleryCriticalSpecs?: Record<string, any[]>;
         }
+      ).galleryCriticalSpecs?.[region];
+
+      if (!Array.isArray(marketData) || !marketData.length) return null;
+
+      const german = document.documentElement.lang.startsWith("de");
+      const root = el("div", "s4-critical-specs");
+
+      const statuses: Record<string, string[]> = {
+        local: ["Local manufacturer specification", "Lokale Herstellerangabe"],
+        source: ["Source-market reference", "Referenz des Quellmarktes"],
+        price: ["Documented configuration", "Dokumentierte Konfiguration"],
+        research: [
+          "Research reference — not score evidence",
+          "Recherchereferenz — kein Bewertungsnachweis",
+        ],
+        lab: ["Independent measurement", "Unabhängige Messung"],
+        "submitted-ram-reference": [
+          "Submitted third-party RAM reference",
+          "Eingereichte RAM-Drittanbieterreferenz",
+        ],
+      };
+
+      for (const section of marketData) {
+        const panel = el("section", "s4-critical-section");
+        panel.append(el("h3", "", german ? section.de : section.en));
+
+        for (const group of section.groups || []) {
+          const details = document.createElement("details");
+          const summary = document.createElement("summary");
+          summary.textContent = german ? group.de : group.en;
+          details.append(summary);
+
+          const list = document.createElement("dl");
+          list.className = "s4-spec-grid";
+
+          for (const field of group.fields || []) {
+            const label = Array.isArray(field.label)
+              ? field.label[german ? 1 : 0]
+              : german
+                ? field.de || field.label || field.key
+                : field.en || field.label || field.key;
+
+            list.append(el("dt", "", String(label || "")));
+            const value = document.createElement("dd");
+
+            const records = [
+              ...(field.primary ? [field.primary] : []),
+              ...(field.references || []),
+              ...(field.measurements || []),
+            ];
+
+            if (!records.length) {
+              value.textContent = german ? "Nicht verifiziert" : "Not verified";
+            }
+
+            for (const record of records) {
+              const item = el("div", "s4-critical-evidence");
+              item.append(el("strong", "", String(record.value || "")));
+
+              const status = statuses[String(record.status)];
+              if (status) {
+                item.append(el("small", "", status[german ? 1 : 0]));
+              }
+
+              for (const note of [record.scope, record.limit]) {
+                if (note) item.append(el("small", "", String(note)));
+              }
+
+              if (record.source) {
+                try {
+                  const url = new URL(record.source);
+                  if (
+                    url.protocol === "https:" &&
+                    !url.username &&
+                    !url.password
+                  ) {
+                    const link = document.createElement("a");
+                    link.href = url.href;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = german ? "Quelle" : "Source";
+                    item.append(link);
+                  }
+                } catch {
+                  // Do not expose invalid evidence links.
+                }
+              }
+
+              value.append(item);
+            }
+
+            const advancement = advancementFor(
+              String(field.key),
+              german ? "de" : "en"
+            );
+
+            if (advancement.length) {
+              const context = el("div", "s4-advancement");
+
+              context.append(
+                el(
+                  "strong",
+                  "s4-advancement-title",
+                  german
+                    ? "Technologischer Fortschritt"
+                    : "Technology Advancement"
+                )
+              );
+
+              for (const reference of advancement) {
+                const row = el("div", "s4-advancement-reference");
+
+                row.append(
+                  el("strong", "", reference.capability),
+                  el("small", "", reference.model)
+                );
+
+                if (reference.context) {
+                  row.append(
+                    el(
+                      "small",
+                      "",
+                      german ? "Technologiekontext" : "Technology context"
+                    )
+                  );
+                }
+
+                context.append(row);
+              }
+
+              context.append(
+                el(
+                  "small",
+                  "",
+                  german
+                    ? "Technologiereferenz — kein Bewertungsnachweis"
+                    : "Technology reference — not score evidence"
+                )
+              );
+
+              value.append(context);
+            }
+
+            list.append(value);
+          }
+
+          details.append(list);
+          panel.append(details);
+        }
+
+        root.append(panel);
+      }
+
+      return root;
+    }
+
+    function miniSpecRows(d: Item) {
+      const critical = criticalSpecRows(d);
+      if (critical) return critical;
+
+      const shared = d as Item & {
+        gallerySpecifications?: Record<
+          string,
+          {
+            label: string;
+            value: string;
+            source?: string;
+            scope?: string;
+          }[]
+        >;
+        galleryRam?: Record<string, number[]>;
+      };
+
+      const fields = shared.gallerySpecifications?.[region] || [];
+
+      const table = el("dl", "s4-spec-grid");
+
+      for (const field of fields) {
+        const ram = shared.galleryRam?.[region] || [];
+        const value =
+          field.label === "RAM" && ram.length
+            ? ram.map(n => `${n} GB`).join(" / ")
+            : field.value || "Not verified";
+
+        const dt = el("dt", "", field.label);
+        const dd = el("dd", "", value);
+
+        if (field.scope) {
+          dd.append(el("small", "", ` · ${field.scope}`));
+        }
+
+        if (field.source) {
+          try {
+            const url = new URL(field.source);
+            if (url.protocol === "https:" && !url.username && !url.password) {
+              const link = el(
+                "a",
+                "s4-spec-source",
+                "Source"
+              ) as HTMLAnchorElement;
+              link.href = url.href;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              dd.append(" · ", link);
+            }
+          } catch {
+            // Invalid source URLs are not displayed.
+          }
+        }
+
         table.append(dt, dd);
       }
-      const regionalStorage = d.b44?.[region]?.storage || [];
-      if (regionalStorage.length) {
+
+      if (!fields.length) {
         table.append(
-          el("dt", "", "B48 storage options"),
-          el(
-            "dd",
-            "",
-            regionalStorage.map(storageLabel).join(" / ") +
-              " · published options; local availability not confirmed"
-          )
+          el("dt", "", "Specifications"),
+          el("dd", "", "Not verified")
         );
       }
+
       return table;
     }
+
+    function specificationsButton(d: Item) {
+      const button = el(
+        "button",
+        "s4-action",
+        "View specifications"
+      ) as HTMLButtonElement;
+
+      button.type = "button";
+
+      button.addEventListener("click", () => {
+        const dialog = document.createElement("dialog");
+        dialog.className = "s4-gallery-spec-dialog";
+
+        const heading = el("h2", "", displayName(d));
+        heading.id = "s4-spec-dialog-heading";
+
+        dialog.setAttribute("aria-labelledby", heading.id);
+
+        const close = el("button", "s4-action", "Close") as HTMLButtonElement;
+
+        close.type = "button";
+        close.addEventListener("click", () => dialog.close());
+
+        const layout = el("div", "s4-gallery-spec-layout");
+        const info = el("div", "s4-gallery-spec-info");
+
+        info.append(
+          heading,
+          el("p", "", `${d.year} · ${conditionFor(d)}`),
+          el("p", "s4-price-note", verify(d)),
+          miniSpecRows(d),
+          el(
+            "p",
+            "s4-evidence-note",
+            "Documented specifications and indicative price references. Local stock and checkout prices are not confirmed."
+          ),
+          close
+        );
+
+        layout.append(info, picture(d));
+        dialog.append(layout);
+
+        dialog.addEventListener("close", () => {
+          dialog.remove();
+          if (button.isConnected) button.focus();
+        });
+
+        document.body.append(dialog);
+        dialog.showModal();
+        close.focus();
+      });
+
+      return button;
+    }
+
     function openDetails(d: Item, route: DiscoveryRoute) {
       const panel = el("div", "s4-expanded");
       const body = el("div", "s4-expanded-body");
       body.append(picture(d));
       const info = el("div", "s4-model-data");
-      info.append(el("h3", "", displayName(d)), miniSpecRows(d));
+      info.append(
+        el("h3", "", displayName(d)),
+        el("p", "", `${d.year} · ${conditionFor(d)}`),
+        specificationsButton(d)
+      );
       info.append(
         el(
           "p",
@@ -1112,6 +1468,167 @@ const publicDevices = devices.map(d => {
         return b.year - a.year || displayName(a).localeCompare(displayName(b));
       });
     }
+
+    // CP-B07-D03: Live Top 10 discovery popup.
+    const rankingDialog = $<HTMLDialogElement>("#s4-ranking-dialog");
+
+    const rankingOpener = $<HTMLButtonElement>("#s4-open-rankings");
+
+    const rankingGerman = document.documentElement.lang.startsWith("de");
+
+    function renderRankingList(
+      mode: "hits" | "comparisons",
+      rows: PhoneRankingEntry[],
+      period = ""
+    ) {
+      const container = $<HTMLElement>("#s4-ranking-" + mode);
+
+      container.replaceChildren();
+
+      if (!rows.length) {
+        container.append(
+          el(
+            "p",
+            "s4-ranking-empty",
+            rankingGerman
+              ? "Noch keine veröffentlichten Ranglistendaten."
+              : "No published ranking data yet."
+          )
+        );
+        return;
+      }
+
+      const table = el("table", "s4-ranking-table");
+      const head = document.createElement("thead");
+      const header = document.createElement("tr");
+
+      for (const label of [
+        "#",
+        rankingGerman ? "Modell / Vergleich" : "Model / Comparison",
+        rankingGerman ? "Anzahl" : "Total",
+      ]) {
+        header.append(el("th", "", label));
+      }
+
+      head.append(header);
+      table.append(head);
+
+      const body = document.createElement("tbody");
+
+      rows.forEach((record, index) => {
+        const tr = document.createElement("tr");
+
+        tr.append(el("td", "", String(index + 1)));
+
+        const name = document.createElement("td");
+        name.append(el("strong", "", record.label));
+
+        const ids = mode === "hits" ? [record.id] : record.id.split("|");
+
+        if (mode === "hits" || ids.length === 2) {
+          for (const id of ids) {
+            const d = byId.get(id);
+
+            if (!d || !inventory.some(item => item.id === id)) continue;
+
+            const button = el(
+              "button",
+              "s4-ranking-select",
+              rankingGerman
+                ? `${displayName(d)} auswählen`
+                : `Select ${displayName(d)}`
+            ) as HTMLButtonElement;
+
+            button.type = "button";
+
+            button.addEventListener("click", () => {
+              rankingDialog.close();
+              setPrimary(d.id, "popular");
+            });
+
+            name.append(button);
+          }
+        }
+
+        tr.append(
+          name,
+          el(
+            "td",
+            "",
+            record.total.toLocaleString(rankingGerman ? "de-DE" : "en-US")
+          )
+        );
+
+        body.append(tr);
+      });
+
+      table.append(body);
+      container.append(table);
+
+      if (period) {
+        container.append(el("small", "s4-ranking-note", period));
+      }
+    }
+
+    let rankingRequest = 0;
+
+    rankingOpener.addEventListener("click", async () => {
+      const request = ++rankingRequest;
+
+      rankingDialog.querySelectorAll("details").forEach(section => {
+        section.open = false;
+      });
+
+      renderRankingList("hits", []);
+      renderRankingList("comparisons", []);
+
+      rankingDialog.showModal();
+
+      const data = await fetchPublishedRankings();
+
+      if (
+        request !== rankingRequest ||
+        !rankingDialog.open ||
+        !rankingDialog.isConnected
+      )
+        return;
+
+      renderRankingList("hits", data?.hits ?? [], data?.period ?? "");
+
+      renderRankingList(
+        "comparisons",
+        data?.comparisons ?? [],
+        data?.period ?? ""
+      );
+    });
+
+    $<HTMLButtonElement>("#s4-close-rankings").addEventListener("click", () =>
+      rankingDialog.close()
+    );
+
+    rankingDialog.addEventListener("close", () => {
+      rankingRequest += 1;
+      rankingOpener.focus();
+    });
+
+    if (rankingGerman) {
+      $<HTMLElement>("#s4-hits-title").textContent = "Top 10 nach Aufrufen";
+
+      $<HTMLElement>("#s4-comparisons-title").textContent =
+        "Top 10 nach Vergleichen";
+
+      $<HTMLElement>("#s4-ranking-intro").textContent =
+        "Ranglisten basieren auf erfassten ONOCRA-Aktivitäten.";
+
+      $<HTMLElement>("#s4-ranking-note").textContent =
+        "Ranglisten sind unabhängig von Werbung und bezahlten Partnerschaften.";
+
+      $<HTMLElement>("#s4-close-rankings").setAttribute(
+        "aria-label",
+        "Schließen"
+      );
+    }
+
     function renderPopular() {
       const rootList = $<HTMLElement>("#s4-popular-list");
       rootList.replaceChildren();
@@ -1140,48 +1657,77 @@ const publicDevices = devices.map(d => {
       ctrl.disabled = false;
       if (preserve && options.some(o => o.value === old)) ctrl.value = old;
     }
-    function optionList(id: string, values: number[], suffix: string) {
-      setOptions(id, [
-        new Option("Any", ""),
-        ...values.map(
-          n =>
-            new Option(
-              id === "#s4-storage"
-                ? storageLabel(n)
-                : `${n.toLocaleString("en-US")}${suffix}`,
-              String(n)
-            )
-        ),
-      ]);
-    }
     function fillFilterChoices() {
-      // Stable thresholds come from the complete eligible catalogue, not the
-      // result set, the first model, the chosen brand or an applied price cap.
-      const years = [...new Set(inventory.map(d => d.year))].sort(
-        (a, b) => b - a
+      const brand = val("#s4-brand");
+      const track = val("#s4-track");
+
+      const base = inventory.filter(
+        d => (!brand || d.brand === brand) && (!track || trackFor(d) === track)
       );
+
+      const years = [...new Set(base.map(d => d.year))].sort((a, b) => b - a);
+
       setOptions("#s4-year", [
         new Option("All eligible years", ""),
         ...years.map(y => new Option(String(y), String(y))),
       ]);
-      const choices: { id: string; key: FilterKey; unit: string }[] = [
+
+      const year = val("#s4-year");
+      const scoped = base.filter(d => !year || String(d.year) === year);
+
+      const choices: {
+        id: string;
+        key: FilterKey;
+        unit: string;
+      }[] = [
         { id: "#s4-ram", key: "ram", unit: " GB" },
         { id: "#s4-storage", key: "storage", unit: " GB" },
         { id: "#s4-battery", key: "battery", unit: " mAh" },
         { id: "#s4-screen", key: "screen", unit: '"' },
         { id: "#s4-camera", key: "camera", unit: " MP" },
+        { id: "#s4-endurance", key: "endurance", unit: " h" },
       ];
+
       for (const c of choices) {
-        // All recorded capacities/thresholds from the supported regional
-        // catalogue, plus the requested 2 GB RAM minimum; missing values are not invented.
-        const options = inventory.flatMap(d => dataValues(d, c.key));
-        const fullRange = uniqueNumbers(
-          c.key === "ram" ? [2, ...options] : options
-        );
-        optionList(c.id, fullRange, c.unit);
+        const values = scoped.flatMap(d => dataValues(d, c.key));
+
+        const thresholds =
+          (sharedFilterThresholds as Record<string, number[]>)[c.key] || [];
+
+        const max = values.length ? Math.max(...values) : 0;
+
+        const fullRange = uniqueNumbers([
+          ...values,
+          ...thresholds.filter(n => n <= max),
+        ]);
+
+        const options = [
+          new Option("Any", ""),
+          ...fullRange.map(
+            n =>
+              new Option(
+                c.key === "storage"
+                  ? storageLabel(n)
+                  : n.toLocaleString("en-US") + c.unit,
+                String(n)
+              )
+          ),
+        ];
+
+        if (
+          sharedUnknownFilters.has(c.key) &&
+          scoped.some(d => !dataValues(d, c.key).length)
+        ) {
+          options.push(new Option("Not recorded", "unknown"));
+        }
+
+        setOptions(c.id, options);
+        $<HTMLSelectElement>(c.id).disabled = options.length <= 1;
       }
+
       $<HTMLSelectElement>("#s4-5g").disabled = false;
     }
+
     function markSelectedSpecOptions() {
       const selected = [primary, ...additional]
         .map(id => byId.get(id))
@@ -1192,6 +1738,7 @@ const publicDevices = devices.map(d => {
         ["#s4-battery", "battery", " mAh"],
         ["#s4-screen", "screen", '"'],
         ["#s4-camera", "camera", " MP"],
+        ["#s4-endurance", "endurance", " h"],
       ];
       for (const [id, key, suffix] of controls) {
         const ctrl = $<HTMLSelectElement>(id);
@@ -1211,25 +1758,24 @@ const publicDevices = devices.map(d => {
       const max = inventory
         .flatMap(d => matchingPrices(d))
         .reduce((m, r) => Math.max(m, r.amount), 0);
-      const caps = uniqueNumbers([
-        300,
-        600,
-        1000,
-        1500,
-        2000,
-        2500,
-        3000,
-        4000,
-        ...(max > 4000 ? [Math.ceil(max / 500) * 500] : []),
-      ]);
+      const caps =
+        max > 0
+          ? uniqueNumbers([
+              ...[
+                100, 200, 300, 400, 600, 800, 1000, 1500, 2000, 2500, 3000,
+                4000,
+              ].filter(n => n < max),
+              Math.ceil(max / 100) * 100,
+            ])
+          : [];
       setOptions(
         "#s4-price",
         [
-          new Option("Any price / awaiting refresh", ""),
+          new Option("Any price / including pending prices", ""),
           new Option(
             s.mode === "match"
               ? "Current local price references only"
-              : "Current B48 references only",
+              : "Current price references only",
             "verified"
           ),
           ...caps.map(n => new Option(`Up to ${money(n)}`, String(n))),
@@ -1239,6 +1785,22 @@ const publicDevices = devices.map(d => {
       $<HTMLElement>("#s4-currency").textContent =
         `(${regionInfo(region).currency})`;
     }
+    function browsingPrice(d: Item, storageMin: number | null): number | null {
+      const current = matchingPrices(d, storageMin)[0];
+      if (current) return current.amount;
+
+      // Indicative model-level estimates are for exploration only.
+      // They cannot establish a storage-specific or local checkout price.
+      if (
+        s.mode === "match" ||
+        storageMin !== null ||
+        trackFor(d) === "pending"
+      )
+        return null;
+
+      return indicativeFor(d)?.median ?? null;
+    }
+
     function filterMatches(): Item[] {
       const q = $<HTMLInputElement>("#s4-search").value.trim().toLowerCase();
       const brand = val("#s4-brand"),
@@ -1254,27 +1816,25 @@ const publicDevices = devices.map(d => {
         { key: "battery", control: "#s4-battery" },
         { key: "screen", control: "#s4-screen" },
         { key: "camera", control: "#s4-camera" },
+        { key: "endurance", control: "#s4-endurance" },
       ];
       return sortLatest(
         inventory.filter(d => {
-          if (q && !displayName(d).toLowerCase().includes(q)) return false;
+          if (!matchesPhoneSearch(`${d.brand} ${displayName(d)} ${d.year}`, q))
+            return false;
           if (brand && d.brand !== brand) return false;
           if (yr && d.year !== Number(yr)) return false;
           if (track && trackFor(d) !== track) return false;
-          if (pMax !== null || priceMode === "verified") {
-            const matching = matchingPrices(d, storageMin);
-            if (
-              !matching.length ||
-              (pMax !== null && matching[0].amount > pMax)
-            )
-              return false;
+          if (priceMode === "verified" && !matchingPrices(d, storageMin).length)
+            return false;
+
+          if (pMax !== null) {
+            const amount = browsingPrice(d, storageMin);
+            if (amount === null || amount > pMax) return false;
           }
           if (fiveG && supports5g(d) !== fiveG) return false;
           return thresholds.every(({ key, control }) => {
-            const min = num(val(control));
-            if (min === null) return true;
-            const actual = dataNumber(d, key);
-            return actual !== null && actual >= min;
+            return matchesMinimum(dataValues(d, key), val(control));
           });
         })
       );
@@ -1300,8 +1860,12 @@ const publicDevices = devices.map(d => {
           (fiveG === "yes" || fiveG === "no") && !known
             ? "No documented 5G classifications are currently recorded for these models. Try Any / not specified."
             : val("#s4-price") !== "" &&
-                !inventory.some(d => references(d).length)
-              ? "No current B48 price references are available in this region. Choose Any price to include models awaiting refresh."
+                !inventory.some(d =>
+                  val("#s4-price") === "verified"
+                    ? matchingPrices(d).length > 0
+                    : browsingPrice(d, null) !== null
+                )
+              ? "No current price references meet these criteria. Choose Any price to browse phones with indicative or pending prices."
               : "No phone with documented specifications and price evidence matches every selected filter. Try broadening the criteria.";
         list.append(el("p", "s4-empty", message));
       }
@@ -1481,7 +2045,9 @@ const publicDevices = devices.map(d => {
       }
       c.append(
         picture(d, "s4-card-photo"),
+        el("small", "s4-card-meta", `${d.brand} · ${d.year}`),
         el("strong", "s4-card-title", displayName(d)),
+        el("small", "s4-card-condition", conditionFor(d)),
         el("small", "s4-card-price", verify(d))
       );
       if (d.v19Target && !d.v19Primary)
@@ -1502,19 +2068,7 @@ const publicDevices = devices.map(d => {
         change.dataset.clearPrimary = "true";
         c.append(change);
       }
-      if (kind === "primary" || selected) {
-        const details = document.createElement("details");
-        details.className = "s4-comparison-specs";
-        details.open = openComparison.has(d.id);
-        const summary = el("summary", "", `Specifications · ${displayName(d)}`);
-        details.append(summary, miniSpecRows(d));
-        details.addEventListener("toggle", () => {
-          if (!details.isConnected) return;
-          if (details.open) openComparison.add(d.id);
-          else openComparison.delete(d.id);
-        });
-        wrapper.append(details);
-      }
+      wrapper.append(specificationsButton(d));
       return wrapper;
     }
     function renderManual(chosen: Item) {
@@ -1598,7 +2152,9 @@ const publicDevices = devices.map(d => {
       prior.storageGB =
         primary && primaryStorageGB ? Number(primaryStorageGB) : undefined;
       const selected = byId.get(primary);
-      prior.priceCondition = selected ? trackFor(selected) : undefined;
+      const selectedTrack = selected ? trackFor(selected) : undefined;
+      prior.priceCondition =
+        selectedTrack === "pending" ? undefined : selectedTrack;
       // Step 4 search filters must not overwrite Step 1 journey preferences.
       // Only explicitly selected models, region, and budget are carried forward.
       const chosenBudget = num(val("#s4-price"));
@@ -1608,7 +2164,11 @@ const publicDevices = devices.map(d => {
       next.href = stepUrl("verdict", prior);
       if (primary) {
         const handoff = new URL(next.href, location.origin);
-        if (selected) handoff.searchParams.set("track", trackFor(selected));
+        if (selectedTrack && selectedTrack !== "pending") {
+          handoff.searchParams.set("track", selectedTrack);
+        } else {
+          handoff.searchParams.delete("track");
+        }
         next.href = handoff.pathname + handoff.search;
       }
       next.setAttribute("aria-disabled", String(!primary));
@@ -1666,7 +2226,10 @@ const publicDevices = devices.map(d => {
           ". Choose alternatives below. Local stock and configuration remain subject to confirmation."
       );
       root.querySelector(".s4-guide")?.after(note);
-      $<HTMLSelectElement>("#s4-track").value = trackFor(initialPhone);
+      const initialTrack = trackFor(initialPhone);
+      if (initialTrack !== "pending") {
+        $<HTMLSelectElement>("#s4-track").value = initialTrack;
+      }
       // Gallery selection opens in the builder, never in either discovery list.
     }
     additional.forEach(id => openComparison.add(id));
@@ -1781,9 +2344,13 @@ const publicDevices = devices.map(d => {
       }
       if (
         t.matches(
-          "#s4-price,#s4-track,#s4-brand,#s4-year,#s4-ram,#s4-storage,#s4-battery,#s4-screen,#s4-camera,#s4-5g"
+          "#s4-price,#s4-track,#s4-brand,#s4-year,#s4-ram,#s4-storage,#s4-battery,#s4-screen,#s4-camera,#s4-endurance,#s4-5g"
         )
       ) {
+        if (t.matches("#s4-brand,#s4-track,#s4-year")) {
+          fillFilterChoices();
+          fillPrice();
+        }
         // Keep native selects mounted; never disable/rebuild them on selection.
         // Refresh an existing search, or wait for the Show matching phones button.
         if (lastMatches !== null) {
@@ -2597,4 +3164,282 @@ const publicDevices = devices.map(d => {
     line-height: 1.4;
     cursor: pointer;
   }
+
+  :global(.s4-gallery-spec-dialog) {
+    width: min(920px, 94vw);
+    max-height: 88vh;
+    overflow: auto;
+    padding: clamp(16px, 3vw, 30px);
+    border: 1px solid #89998d;
+    border-radius: 18px;
+    background: #faf9f6;
+    color: #20372c;
+  }
+
+  :global(.s4-gallery-spec-dialog::backdrop) {
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  :global(.s4-gallery-spec-layout) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  :global(.s4-gallery-spec-info h2) {
+    color: #1d6f5a;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  :global(.s4-gallery-spec-dialog img) {
+    max-width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+  }
+
+  :global(.s4-gallery-spec-dialog .s4-spec-grid dt) {
+    color: #1d6f5a;
+    font-weight: 600;
+  }
+
+  :global(.dark .s4-gallery-spec-dialog),
+  :global([data-theme="dark"] .s4-gallery-spec-dialog) {
+    background: #192e26;
+    color: #f4f0df;
+  }
+
+  :global(.dark .s4-gallery-spec-dialog h2),
+  :global(.dark .s4-gallery-spec-dialog .s4-spec-grid dt),
+  :global([data-theme="dark"] .s4-gallery-spec-dialog h2),
+  :global([data-theme="dark"] .s4-gallery-spec-dialog .s4-spec-grid dt) {
+    color: #e9dfbc;
+  }
+
+  @media (max-width: 640px) {
+    :global(.s4-gallery-spec-layout) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* CP-B06-D: Shared critical specification presentation */
+  :global(.s4-critical-section) {
+    margin-block: 1rem;
+  }
+  :global(.s4-critical-section h3) {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+  :global(.s4-critical-section details) {
+    border: 1px solid #89998d;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    padding: 0.75rem;
+  }
+  :global(.s4-critical-section summary) {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  :global(.s4-critical-evidence) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-bottom: 0.65rem;
+    overflow-wrap: anywhere;
+  }
+  :global(.s4-critical-evidence small) {
+    font-size: 0.8rem;
+  }
+
+  /* CP-B06-E: Common technology advancement register */
+  :global(.s4-advancement) {
+    border-inline-start: 3px solid #b58a40;
+    padding: 0.65rem 0.85rem;
+    margin-block: 0.65rem;
+    background: rgba(181, 138, 64, 0.08);
+    border-radius: 4px;
+  }
+
+  :global(.s4-advancement-title) {
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+
+  :global(.s4-advancement-reference) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin-bottom: 0.6rem;
+  }
+
+  :global(.s4-advancement small) {
+    display: block;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* CP-B05-D01: Common Gallery card information */
+  .s4-card-meta {
+    font-size: 0.75rem;
+    opacity: 0.85;
+    font-weight: 500;
+  }
+
+  .s4-card-condition {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #286447;
+    background: #eaf3ec;
+    border-radius: 0.35rem;
+    padding: 0.2rem 0.45rem;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  :global(.dark) .s4-card-condition,
+  :global([data-theme="dark"]) .s4-card-condition {
+    color: #c2e6cd;
+    background: #294438;
+  }
+
+  /* CP-B07-E: Ranking popup */
+  :global(.s4-ranking-dialog) {
+    width: min(720px, 94vw);
+    max-height: 85vh;
+    margin: auto;
+    padding: 1.25rem;
+    overflow: auto;
+    border: 1px solid #a9b7a9;
+    border-radius: 1rem;
+    background: #faf9f3;
+    color: #213c31;
+  }
+
+  :global(.s4-ranking-dialog::backdrop) {
+    background: rgba(10, 24, 20, 0.65);
+  }
+
+  :global(.s4-ranking-header) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  :global(.s4-ranking-section) {
+    margin-top: 1rem;
+    padding: 0.85rem;
+    border: 1px solid #a9b7a9;
+    border-radius: 0.65rem;
+  }
+
+  :global(.s4-ranking-section summary) {
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  :global(.s4-ranking-table) {
+    width: 100%;
+    margin-top: 1rem;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  :global(.s4-ranking-table td),
+  :global(.s4-ranking-table th) {
+    padding: 0.6rem 0.35rem;
+    text-align: left;
+    border-bottom: 1px solid #a9b7a9;
+    overflow-wrap: anywhere;
+  }
+
+  :global(.s4-ranking-select) {
+    display: block;
+    margin-top: 0.4rem;
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+
+  :global(.s4-ranking-note),
+  :global(.s4-ranking-empty) {
+    margin-top: 0.85rem;
+    font-size: 0.8rem;
+    opacity: 0.85;
+  }
+
+  :global(.dark .s4-ranking-dialog),
+  :global([data-theme="dark"] .s4-ranking-dialog) {
+    background: #192e26;
+    color: #f4f0df;
+    border-color: #54705e;
+  }
+
+  :global(.dark .s4-ranking-section),
+  :global([data-theme="dark"] .s4-ranking-section) {
+    background: #294438;
+    border-color: #54705e;
+  }
+
+  /* CP-B08-C02: Comparison builder dialog */
+
+  :global(.s4-builder-dialog) {
+    width: min(1120px, 95vw);
+    max-height: 90vh;
+    margin: auto;
+    padding: clamp(0.8rem, 2vw, 1.6rem);
+    overflow: auto;
+    border: 1px solid #a9b7a9;
+    border-radius: 1rem;
+    background: #faf9f3;
+    color: #213c31;
+  }
+
+  :global(.s4-builder-dialog::backdrop) {
+    background: rgba(10, 24, 20, 0.65);
+  }
+
+  :global(.s4-builder-header) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #a9b7a9;
+  }
+
+  :global(.s4-builder-header h2) {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  :global(.s4-builder-footer) {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid #a9b7a9;
+  }
+
+  :global(.dark .s4-builder-dialog),
+  :global([data-theme="dark"] .s4-builder-dialog) {
+    background: #192e26;
+    color: #f4f0df;
+    border-color: #54705e;
+  }
+
+  @media (max-width: 640px) {
+    :global(.s4-builder-dialog) {
+      width: 96vw;
+      max-height: 92vh;
+    }
+
+    :global(.s4-builder-footer button) {
+      width: 100%;
+    }
+  }
+
 </style>
