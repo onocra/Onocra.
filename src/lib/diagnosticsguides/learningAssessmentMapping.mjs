@@ -26,8 +26,32 @@ export function reconcileLearningAssessmentInventory(
       .filter(candidate => candidate.watchLearnEligible)
       .map(candidate => candidate.topicKey)
       .sort();
-    const confirmed =
-      record.mappingReviewStatus === "editorial-mapping-confirmed";
+    const reviewStatus = record.mappingReviewStatus ?? "pending";
+    const confirmed = reviewStatus === "editorial-mapping-confirmed";
+    const broaderReview = [
+      "cross-domain-reviewed",
+      "programme-led-reviewed",
+    ].includes(reviewStatus);
+
+    if (
+      ![
+        "pending",
+        "editorial-mapping-confirmed",
+        "cross-domain-reviewed",
+        "programme-led-reviewed",
+      ].includes(reviewStatus)
+    ) {
+      throw new Error(`Invalid mapping review status: ${record.contentId}`);
+    }
+
+    if (
+      broaderReview &&
+      (candidates.length < 2 ||
+        typeof record.editorialReviewReason !== "string" ||
+        !record.editorialReviewReason.trim())
+    ) {
+      throw new Error(`Invalid broader editorial review: ${record.contentId}`);
+    }
 
     const selectedTopicId = record.selectedTopicId ?? null;
 
@@ -48,11 +72,13 @@ export function reconcileLearningAssessmentInventory(
       mappingStatus:
         selectedTopicId !== null
           ? "editorial-mapping-confirmed"
-          : candidates.length === 0
-            ? "unmapped"
-            : candidates.length === 1
-              ? "single-candidate-review-required"
-              : "multiple-candidates-review-required",
+          : broaderReview
+            ? reviewStatus
+            : candidates.length === 0
+              ? "unmapped"
+              : candidates.length === 1
+                ? "single-candidate-review-required"
+                : "multiple-candidates-review-required",
       selectedTopicId,
       eligibility: "pending",
       publication: "held",

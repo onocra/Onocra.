@@ -27,6 +27,17 @@ process.stdout.write(JSON.stringify({
   inventoryRecords: rows.length,
   missing, stale,
   mappingCounts: counts,
+  editorialReconciliation: {
+    primaryConfirmed: counts["editorial-mapping-confirmed"] ?? 0,
+    crossDomainReviewed: counts["cross-domain-reviewed"] ?? 0,
+    programmeLedReviewed: counts["programme-led-reviewed"] ?? 0,
+    totalReviewed: rows.filter(row => [
+      "editorial-mapping-confirmed",
+      "cross-domain-reviewed",
+      "programme-led-reviewed"
+    ].includes(row.mappingStatus)).length,
+    totalResources: rows.length
+  },
   programmeAssociations: programmes,
   assessmentLinked: videos.filter(video => Boolean(video.learning?.assessmentId)).length,
   learningApproved: videos.filter(video => video.learning?.learningApproved === true).length,

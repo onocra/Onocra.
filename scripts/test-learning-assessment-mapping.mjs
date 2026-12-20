@@ -81,3 +81,44 @@ for (const record of [
 process.stdout.write(
   "PASS: Editorial selections, historical associations and publication safeguards\n"
 );
+
+for (const status of [
+  "cross-domain-reviewed",
+  "programme-led-reviewed",
+]) {
+  const record = {
+    contentId: "V2",
+    topicKeys: ["area/category/a"],
+    mappingReviewStatus: status,
+    selectedTopicId: null,
+    editorialReviewReason: "Broader educational coverage",
+  };
+
+  const [row] = reconcileLearningAssessmentInventory(index, {
+    records: [record],
+  });
+
+  assert.equal(row.mappingStatus, status);
+  assert.equal(row.selectedTopicId, null);
+  assert.equal(row.eligibility, "pending");
+  assert.equal(row.publication, "held");
+  assert.equal(row.candidateTopicKeys.length, 2);
+
+  for (const invalid of [
+    { ...record, selectedTopicId: "area/category/a" },
+    { ...record, editorialReviewReason: "" },
+    { ...record, contentId: "V1" },
+    { ...record, contentId: "V4" },
+    { ...record, mappingReviewStatus: "invalid-status" },
+  ]) {
+    assert.throws(() =>
+      reconcileLearningAssessmentInventory(index, {
+        records: [invalid],
+      })
+    );
+  }
+}
+
+process.stdout.write(
+  "PASS: Broader editorial reconciliation and publication safeguards\n"
+);
