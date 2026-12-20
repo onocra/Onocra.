@@ -1,6 +1,10 @@
 /** R03: controlled GL register. No Gallery headline or research candidate is a score. */
 import registerJson from "../data/phones/step5GlCalibrationRegisterR03.json";
-import { B52_GL_SCHEMA, type B52Context } from "./scoreAssessmentB52";
+import {
+  B52_GL_SCHEMA,
+  b52VerifiedGlRow,
+  type B52Context,
+} from "./scoreAssessmentB52";
 import { prepareStep5Assessment } from "./step5AssessmentEngine";
 
 type Obj = Record<string, any>;
@@ -95,9 +99,10 @@ const fullMonths = (today: string, end: string) => {
  * A model-level lab measurement is not an individual used phone's condition.
  * Research-only candidates live in a different file and are never imported here.
  */
-export function compileRegisteredGl(
+function compileGl(
   ctx: B52Context,
-  register: unknown = registerJson
+  register: unknown = registerJson,
+  retainIncomplete = false
 ): Obj | null {
   if (
     !text(ctx.primaryId) ||
@@ -288,7 +293,7 @@ export function compileRegisteredGl(
       };
     }
     // Keep incomplete areas visibly pending; do not renormalise or substitute zero.
-    if (area.keys.every(k => has(rows, k)))
+    if (retainIncomplete || area.keys.every(k => has(rows, k)))
       categories[area.key] = { validated: true, rows };
   }
   return {
@@ -317,4 +322,54 @@ export function prepareRegisteredStep5GL(
   register: unknown = registerJson
 ) {
   return prepareStep5Assessment(compileRegisteredGl(ctx, register), ctx, "gl");
+}
+
+export function compileRegisteredGl(
+  ctx: B52Context,
+  register: unknown = registerJson
+): Obj | null {
+  return compileGl(ctx, register);
+}
+
+/** R05B preview only: never feeds B52 total, VM or composite verdict. */
+export function prepareRegisteredGlCoverage(
+  ctx: B52Context,
+  register: unknown = registerJson
+) {
+  const prepared = prepareStep5Assessment(
+    compileGl(ctx, register, true),
+    ctx,
+    "gl"
+  );
+  const supplementary = new Set(["cameraTest", "videoTest", "fullChargeTest"]);
+  let coverage = 0,
+    raw = 0;
+  const missingCore: string[] = [],
+    missingSupplementary: string[] = [];
+  for (const area of B52_GL_SCHEMA) {
+    for (const field of area.keys) {
+      const weight = FIXED_WEIGHTS[field];
+      const earned = b52VerifiedGlRow(prepared, ctx, area.key, field, weight);
+      if (earned === null) {
+        (supplementary.has(field) ? missingSupplementary : missingCore).push(
+          field
+        );
+      } else {
+        coverage += weight;
+        raw += earned;
+      }
+    }
+  }
+  const status = missingCore.length
+    ? "held"
+    : coverage === 100
+      ? "full"
+      : "partial";
+  return {
+    status,
+    coverage,
+    missingCore,
+    missingSupplementary,
+    score: status === "held" ? null : Math.round((raw / coverage) * 1000) / 10,
+  };
 }

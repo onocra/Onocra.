@@ -12,7 +12,7 @@ const moduleSource=read("src/lib/step5GlCalibration.ts")
   .replace(/import registerJson from "[^"]+";/,"const registerJson="+JSON.stringify(data)+";")
   .replace('"./scoreAssessmentB52"',JSON.stringify(b52url))
   .replace('"./step5AssessmentEngine"',JSON.stringify(engineurl));
-const { prepareRegisteredStep5GL, compileRegisteredGl, GL_R03_VERSION }=await import(url(stripTypeScriptTypes(moduleSource)));
+const { prepareRegisteredStep5GL, compileRegisteredGl, prepareRegisteredGlCoverage, GL_R03_VERSION }=await import(url(stripTypeScriptTypes(moduleSource)));
 const { b52Total,b52CategoryScore,B52_GL_SCHEMA }=await import(b52url);
 const ctx={primaryId:"fixture-a",alternativeId:"fixture-b",primaryVariant:"fixture-a-DE",
   alternativeVariant:"fixture-b-DE",region:"DE",today:"2026-12-20",storageGB:256,track:"new"};
@@ -114,3 +114,14 @@ assert.equal(category(partial,"performance"),null);
 assert.equal(total(partial),null);
 assert.equal(compileRegisteredGl(ctx,{...data,reviewedObservations:candidates.observations}),null);
 console.log("PASS: R03 registry draft hold, 24 weights, exact pair/reversal, ratio and support scoring, independent area holds, evidence/protocol/approval/conflict/condition gates (synthetic fixtures only).");
+
+assert.equal(prepareRegisteredGlCoverage(ctx).status,"held");
+assert.equal(prepareRegisteredGlCoverage(ctx,register).score,54);
+const partialPreview=alter(r=>{for(const f of ["cameraTest","videoTest","fullChargeTest"])delete r.pairApprovals[0].rows[f];});
+assert.equal(prepareRegisteredGlCoverage(ctx,partialPreview).coverage,87);
+assert.equal(prepareRegisteredGlCoverage(ctx,partialPreview).status,"partial");
+assert.equal(prepareRegisteredGlCoverage(ctx,partialPreview).score,54.6);
+assert.equal(total(partialPreview),null);
+assert.equal(prepareRegisteredGlCoverage(ctx,alter(r=>delete r.pairApprovals[0].rows.ram)).score,null);
+assert.equal(prepareRegisteredGlCoverage(ctx,alter(r=>obs(r,"cpuTest").protocol="wrong")).status,"held");
+console.log("PASS: R05B preview coverage and core holds (synthetic only)");
