@@ -446,87 +446,6 @@ const promiseCards = [
   },
 ];
 
-const workPrinciples = ["FIX", "DECODE", "COMPARE", "CHOOSE"] as const;
-
-const workHubs = [
-  {
-    id: "phones",
-    icon: "▣",
-    title: "Phones & Tablets",
-    examples: [
-      ["FIX", "Why is my eSIM not working? Why is my phone battery draining?"],
-      [
-        "DECODE",
-        "Which chipset is better? What do RAM, refresh rate and nits mean?",
-      ],
-      [
-        "COMPARE",
-        "iPhone vs Samsung vs Pixel. New generation vs older generation.",
-      ],
-      ["CHOOSE", "Best phone for seniors, students, parents or budget buyers."],
-    ],
-  },
-  {
-    id: "internet",
-    icon: "⌁",
-    title: "Home Internet & Wi-Fi",
-    examples: [
-      ["FIX", "Why is my Wi-Fi slow? Why does my router keep disconnecting?"],
-      [
-        "DECODE",
-        "What is mesh Wi-Fi? What do bands, speeds and router lights mean?",
-      ],
-      [
-        "COMPARE",
-        "Routers, mesh systems, broadband options and service providers.",
-      ],
-      [
-        "CHOOSE",
-        "The right setup for home size, coverage, work and streaming.",
-      ],
-    ],
-  },
-  {
-    id: "computers",
-    icon: "▰",
-    title: "Computers & Laptops",
-    examples: [
-      [
-        "FIX",
-        "Why is my laptop slow, overheating, freezing or failing to update?",
-      ],
-      [
-        "DECODE",
-        "What do SSD, RAM, processors, generations and graphics mean?",
-      ],
-      ["COMPARE", "MacBook vs Windows laptop. Models, generations and value."],
-      [
-        "CHOOSE",
-        "Best laptop for study, work, family use or content creation.",
-      ],
-    ],
-  },
-  {
-    id: "security",
-    icon: "◈",
-    title: "Digital Safety & Security",
-    examples: [
-      [
-        "FIX",
-        "What should I do after a scam message, suspicious link or account alert?",
-      ],
-      [
-        "DECODE",
-        "What are phishing, MFA, passkeys, identity theft and online scams?",
-      ],
-      [
-        "COMPARE",
-        "Password managers, security tools and parental-control options.",
-      ],
-      ["CHOOSE", "The safest practical protection for your household."],
-    ],
-  },
-];
 ---
 
 <!-- ONOCRA About & Philosophy V3 — homepage typography, aligned media and guidance; bilingual -->
@@ -1263,102 +1182,34 @@ const workHubs = [
       </figure>
     </section>
 
-    <!-- 6. THE ONOCRA WORKING PHILOSOPHY -->
+    <!-- 6. OUR PHILOSOPHY IN ACTION — detailed architecture on /our-work/. -->
     <section
       id="four-ways"
-      class="ph-block ph-working"
+      class="ph-block ph-working ph-work-bridge"
       aria-labelledby="working-title"
     >
-      <div class="ph-working-watermark" aria-hidden="true">
-        <img
-          src="/homepage/computers.png"
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
-
       <header class="ph-section-head ph-section-head--wide">
-        <p class="ph-kicker">{tr("THE ONOCRA WORKING PHILOSOPHY")}</p>
-        <h2 id="working-title">{tr("One caring guide. Four ways to help.")}</h2>
+        <h2 id="working-title">
+          {isDe ? "Unsere Philosophie in Aktion" : "Our Philosophy in Action"}
+        </h2>
         <p>
           {
-            tr(
-              "Across the technology topics ordinary households use every day."
-            )
+            isDe
+              ? "Fürsorge wird durch Handeln greifbar. Wir möchten schutzbedürftige Menschen unterstützen, die nächste Generation begleiten, Haushalte stärken und technologische Weiterentwicklung fördern."
+              : "Care becomes meaningful through action. We seek to protect those who may feel vulnerable, nurture the next generation, empower households and inspire technological advancement."
           }
         </p>
+        <p>
+          {
+            isDe
+              ? "Vier Themenprogramme und fünf Lernwege verbinden unser Wissen mit den Bedürfnissen jedes Menschen."
+              : "Four thematic programmes and five guidance routes connect our knowledge with the needs of every individual."
+          }
+        </p>
+        <a href={getRelativeLocaleUrl(locale, "our-work/")} class="ph-work-link">
+          {isDe ? "Unsere Arbeitsbereiche entdecken" : "Explore Our Areas of Work"} →
+        </a>
       </header>
-
-      <div class="ph-work-matrix">
-        <table
-          class="ph-principles-table"
-          aria-label={isDe
-            ? "Grundprinzipien nach Technikbereich"
-            : "Core principles by technology domain"}
-        >
-          <colgroup>
-            <col class="ph-principle-col" />
-            {
-              workHubs.map(hub => (
-                <col class={`ph-domain-col ph-domain-col--${hub.id}`} />
-              ))
-            }
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col" class="ph-matrix-principle"
-                >{isDe ? "Grundprinzip" : "Core principle"}</th
-              >
-              {
-                workHubs.map(hub => (
-                  <th
-                    scope="col"
-                    class={`ph-matrix-domain ph-matrix--${hub.id}`}
-                  >
-                    <span class="ph-matrix-icon" aria-hidden="true">
-                      {hub.icon}
-                    </span>
-                    <span>{tr(hub.title)}</span>
-                  </th>
-                ))
-              }
-            </tr>
-          </thead>
-          <tbody>
-            {
-              workPrinciples.map(action => (
-                <tr>
-                  <th scope="row" class="ph-matrix-principle ph-matrix-action">
-                    {tr(action)}
-                  </th>
-                  {workHubs.map(hub => {
-                    const example = hub.examples.find(
-                      ([name]) => name === action
-                    );
-                    return (
-                      <td class={`ph-matrix-domain ph-matrix--${hub.id}`}>
-                        <span class="ph-matrix-mobile-label" aria-hidden="true">
-                          {tr(hub.title)}
-                        </span>
-                        <p>{example ? tr(example[1]) : ""}</p>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
-
-      <p class="ph-working-note">
-        {
-          tr(
-            "Fix what is going wrong. Decode what technology means. Compare without commercial pressure. Choose with greater confidence."
-          )
-        }
-      </p>
     </section>
 
     <!-- 7. HOW WE WORK -->
@@ -8248,5 +8099,40 @@ const workHubs = [
       max-width: 390px !important;
       justify-self: center !important;
     }
+  }
+</style>
+
+<style is:global>
+  #main-content.philosophy-page .ph-work-bridge {
+    text-align: center;
+  }
+  #main-content.philosophy-page .ph-work-bridge .ph-section-head--wide {
+    max-width: 780px !important;
+    width: 100% !important;
+    margin-inline: auto !important;
+  }
+  #main-content.philosophy-page .ph-work-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    max-width: 100%;
+    margin-top: 16px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    background: #184b3a;
+    color: #fffdf5 !important;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
+    #main-content.philosophy-page
+    .ph-work-link {
+    background: #e7cc91;
+    color: #203a2f !important;
+  }
+  #main-content.philosophy-page .ph-work-link:focus-visible {
+    outline: 3px solid var(--about-green, #184b3a);
+    outline-offset: 4px;
   }
 </style>
