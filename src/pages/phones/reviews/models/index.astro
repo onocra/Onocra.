@@ -2266,6 +2266,55 @@ const publicDevices = devices.map(d => {
           return !!d && d.id !== chosen.id && comparisonIds.has(d.id);
         })
         .slice(0, 2);
+
+      const configLabel = el("label", "s4-field");
+      const isDE = document.documentElement.lang.startsWith("de");
+
+      configLabel.append(
+        el("span", "", isDE ? "Speicherkonfiguration" : "Storage configuration")
+      );
+
+      const config = document.createElement("select");
+      config.id = "s4-primary-storage";
+
+      config.append(
+        new Option(isDE ? "Nicht ausgewählt" : "Not explicitly selected", "")
+      );
+
+      const storageChoices = dataValues(chosen, "storage");
+
+      storageChoices.forEach(value => {
+        config.append(new Option(storageLabel(value), String(value)));
+      });
+
+      if (
+        primaryStorageGB &&
+        !storageChoices.includes(Number(primaryStorageGB))
+      ) {
+        config.append(
+          new Option(
+            storageLabel(Number(primaryStorageGB)) +
+              (isDE
+                ? " · Regionale Bestätigung ausstehend"
+                : " · Regional verification pending"),
+            primaryStorageGB
+          )
+        );
+      }
+
+      config.value = primaryStorageGB;
+
+      config.addEventListener("change", () => {
+        primaryStorageGB = config.value;
+        shortlistCache = null;
+        renderBuilder();
+        markSelectedSpecOptions();
+        updateLinks();
+      });
+
+      configLabel.append(config);
+      box.append(configLabel);
+
       renderManual(chosen);
       const results = scoredCandidates(chosen);
       $<HTMLElement>("#s4-selection-count").textContent =
@@ -2340,15 +2389,25 @@ const publicDevices = devices.map(d => {
         primary && primaryStorageGB ? Number(primaryStorageGB) : undefined;
       const selected = byId.get(primary);
       const selectedTrack = selected ? trackFor(selected) : undefined;
+      prior.phoneCondition = selectedTrack;
+      prior.lang = document.documentElement.lang.startsWith("de") ? "de" : "en";
+
       prior.priceCondition =
         selectedTrack === "pending" ? undefined : selectedTrack;
       // Step 4 search filters must not overwrite Step 1 journey preferences.
       // Only explicitly selected models, region, and budget are carried forward.
       const chosenBudget = num(val("#s4-price"));
       prior.budget = chosenBudget;
-      $<HTMLAnchorElement>("#models-back").href = stepUrl("priorities", prior);
+
+      const languagePrefix = location.pathname.startsWith("/de/") ? "/de" : "";
+
+      $<HTMLAnchorElement>("#models-back").href =
+        languagePrefix + stepUrl("priorities", prior);
+
       const next = $<HTMLAnchorElement>("#models-next");
-      next.href = stepUrl("verdict", prior);
+
+      next.href = languagePrefix + stepUrl("verdict", prior);
+
       if (primary) {
         const handoff = new URL(next.href, location.origin);
         if (selectedTrack && selectedTrack !== "pending") {
@@ -2432,7 +2491,10 @@ const publicDevices = devices.map(d => {
           .slice(0, 2)
       : [];
     const initialPhone = byId.get(primary);
-    if (primary !== galleryRequested) primaryStorageGB = "";
+
+    if (primary !== galleryRequested)
+      primaryStorageGB = primary && s.storageGB ? String(s.storageGB) : "";
+
     if (initialPhone && primary === galleryRequested) {
       const note = el(
         "p",
