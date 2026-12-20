@@ -24,3 +24,60 @@ assert.throws(() => reconcileLearningAssessmentInventory(index, { records: [{}] 
 assert.throws(() => reconcileLearningAssessmentInventory(null, inventory));
 assert.throws(() => reconcileLearningAssessmentInventory(index, {}));
 process.stdout.write("PASS: canonical assessment mapping, route filtering, duplicate rejection and publication holds\n");
+
+const confirmedRecord = {
+  contentId: "V2",
+  topicKeys: ["area/category/a", "area/category/b"],
+  mappingReviewStatus: "editorial-mapping-confirmed",
+  selectedTopicId: "area/category/a",
+};
+
+const confirmedRows = reconcileLearningAssessmentInventory(index, {
+  records: [confirmedRecord],
+});
+
+assert.equal(
+  confirmedRows[0].mappingStatus,
+  "editorial-mapping-confirmed"
+);
+assert.equal(confirmedRows[0].selectedTopicId, "area/category/a");
+assert.equal(confirmedRows[0].publication, "held");
+assert.equal(confirmedRows[0].eligibility, "pending");
+
+const historicalRows = reconcileLearningAssessmentInventory(index, {
+  records: [{
+    contentId: "V2",
+    topicKeys: ["area/category/a", "area/category/b"],
+    mappingReviewStatus: "pending",
+    selectedTopicId: null,
+  }],
+});
+
+assert.equal(
+  historicalRows[0].mappingStatus,
+  "multiple-candidates-review-required"
+);
+assert.equal(historicalRows[0].selectedTopicId, null);
+
+for (const record of [
+  { ...confirmedRecord, selectedTopicId: "invalid/topic" },
+  { ...confirmedRecord, selectedTopicId: null },
+  { ...confirmedRecord, topicKeys: [] },
+  { ...confirmedRecord, mappingReviewStatus: "pending" },
+  {
+    ...confirmedRecord,
+    contentId: "V3",
+    topicKeys: ["area/category/c"],
+    selectedTopicId: "area/category/c",
+  },
+]) {
+  assert.throws(() =>
+    reconcileLearningAssessmentInventory(index, {
+      records: [record],
+    })
+  );
+}
+
+process.stdout.write(
+  "PASS: Editorial selections, historical associations and publication safeguards\n"
+);
