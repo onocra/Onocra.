@@ -40,3 +40,21 @@ export function evaluateDiagnosticAnswers(registry, topicKey, answers = {}) {
     actions: ORDER.filter(action => selected.has(action)),
   };
 }
+
+// Editorial preview only: callers must not serialize this result publicly.
+export function resolveDraftActions(result, registry, language) {
+  if (result.publication !== "held" || registry.publication !== "held")
+    throw new Error("Diagnostic publication boundary violated");
+  if (!["en", "de"].includes(language))
+    throw new Error("Unsupported diagnostic language");
+  for (const id of ACTIONS) {
+    const entry = registry.actions[id];
+    if (!entry || ["en", "de"].some(lang =>
+      typeof entry[lang] !== "string" || !entry[lang].trim()
+    )) throw new Error("Incomplete bilingual action: " + id);
+  }
+  return result.actions.map(id => {
+    if (!ACTIONS.has(id)) throw new Error("Unknown diagnostic action");
+    return { id, text: registry.actions[id][language] };
+  });
+}
