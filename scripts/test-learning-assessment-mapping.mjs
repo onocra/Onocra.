@@ -122,3 +122,96 @@ for (const status of [
 process.stdout.write(
   "PASS: Broader editorial reconciliation and publication safeguards\n"
 );
+
+const extendedReferences = {
+  lessonIds: new Set(["LESSON-1"]),
+  progressionIds: new Set(["PG-IT", "UK"]),
+  progressionResourceIds: new Set(["V4"]),
+  technologyReferenceIds: new Set(["V4"]),
+};
+
+const extendedBase = {
+  contentId: "V4",
+  selectedTopicId: null,
+  assessmentId: null,
+  publication: "held",
+  editorialReviewReason: "Editorial classification",
+  editorialRestrictions: "Publication and eligibility held",
+};
+
+const extendedRecords = [
+  {
+    ...extendedBase,
+    mappingReviewStatus: "curriculum-led-reviewed",
+    lessonIds: ["LESSON-1"],
+  },
+  {
+    ...extendedBase,
+    mappingReviewStatus: "technology-reference-reviewed",
+  },
+  {
+    ...extendedBase,
+    mappingReviewStatus: "progression-only-reviewed",
+    progressionReferences: ["PG-IT"],
+  },
+  {
+    ...extendedBase,
+    contentId: "V1",
+    mappingReviewStatus: "conditional-support-reviewed",
+    topicKeys: ["area/category/b"],
+    conditionalTopicId: "area/category/b",
+  },
+];
+
+const reconcileExtended = record =>
+  reconcileLearningAssessmentInventory(
+    index,
+    { records: [record] },
+    extendedReferences
+  );
+
+for (const record of extendedRecords) {
+  const [row] = reconcileExtended(record);
+
+  assert.equal(row.mappingStatus, record.mappingReviewStatus);
+  assert.equal(row.selectedTopicId, null);
+  assert.equal(row.eligibility, "pending");
+  assert.equal(row.publication, "held");
+
+  for (const invalid of [
+    { ...record, editorialReviewReason: "" },
+    { ...record, editorialRestrictions: "" },
+    { ...record, selectedTopicId: "area/category/b" },
+    { ...record, publication: "approved" },
+    { ...record, assessmentId: "UNAPPROVED" },
+  ]) {
+    assert.throws(() => reconcileExtended(invalid));
+  }
+}
+
+for (const invalid of [
+  { ...extendedRecords[0], lessonIds: ["UNKNOWN"] },
+  { ...extendedRecords[0], lessonIds: [] },
+  { ...extendedRecords[0], contentId: "V1" },
+  { ...extendedRecords[1], contentId: "V3" },
+  { ...extendedRecords[2], contentId: "V3" },
+  { ...extendedRecords[2], progressionReferences: ["UNKNOWN"] },
+  { ...extendedRecords[2], progressionReferences: [] },
+  { ...extendedRecords[3], conditionalTopicId: "UNKNOWN" },
+  { ...extendedRecords[3], topicKeys: [] },
+  { ...extendedRecords[3], contentId: "V4" },
+]) {
+  assert.throws(() => reconcileExtended(invalid));
+}
+
+for (const record of extendedRecords.slice(0, 3)) {
+  assert.throws(() =>
+    reconcileLearningAssessmentInventory(index, {
+      records: [record],
+    })
+  );
+}
+
+process.stdout.write(
+  "PASS: Curriculum, technology, progression and conditional-support safeguards\n"
+);
