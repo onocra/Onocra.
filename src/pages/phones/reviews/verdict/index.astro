@@ -112,6 +112,7 @@ const galleryIndicative = Object.fromEntries(
     step5VerifiedCheckout,
     step5GalleryRange,
   } from "@/lib/step5AssessmentEngine";
+  import { prepareRegisteredStep5GL } from "@/lib/step5GlCalibration";
   // ONOCRA_B52_SCORING_VALIDATION — evidence ledger and scoring validation; no new ratings.
   import {
     B52_JOURNEY_WEIGHTS,
@@ -796,7 +797,12 @@ const galleryIndicative = Object.fromEntries(
         kind === "gl"
           ? primary?.glAssessments?.[other.id]?.[state.region]
           : primary?.vmAssessments?.[other.id]?.[state.region];
-      s5AssessmentCache.set(key, prepareStep5Assessment(raw, ctx, kind));
+      s5AssessmentCache.set(
+        key,
+        kind === "gl"
+          ? prepareRegisteredStep5GL(ctx)
+          : prepareStep5Assessment(raw, ctx, kind)
+      );
     }
     return s5AssessmentCache.get(key) ?? null;
   };
