@@ -107,6 +107,11 @@ export function publicAvailability(index) {
   for (const [key, entry] of index) {
     const routeStates = {};
     for (const route of entry.routes) {
+      if (route === "quick-help") {
+        const [area, category, issue] = key.split("/");
+        if (!resolveDiagnosticTopic(index, { zone: route, area, category, issue }))
+          continue;
+      }
       const general =
         entry.resourceIds.size +
         entry.knowledgeIds.size +
