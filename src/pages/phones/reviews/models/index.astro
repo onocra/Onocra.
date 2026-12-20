@@ -25,6 +25,7 @@ import {
 } from "@/lib/b44Pricing";
 
 const buildDay = b44Today();
+const policyDE = Astro.url.pathname.startsWith("/de/");
 
 const initial = readState(Astro.url.search);
 // Use the same catalogue identities as Step 5. Active candidates are not a
@@ -329,6 +330,101 @@ const publicDevices = devices.map(d => {
             </p>
           </div>
         </header>
+
+        <button
+          type="button"
+          id="s4-open-policy"
+          class="s4-muted-button"
+          aria-haspopup="dialog"
+        >
+          {
+            policyDE
+              ? "Pelikan-Ratgeber: Filterregeln"
+              : "Pelican Guide — Filter Policy"
+          }
+        </button>
+
+        <dialog
+          id="s4-policy-dialog"
+          class="s4-ranking-dialog"
+          aria-labelledby="s4-policy-title"
+        >
+          <header class="s4-ranking-header">
+            <h2 id="s4-policy-title">
+              {policyDE ? "Pelikan-Ratgeber" : "Pelican Guide"}
+            </h2>
+            <button
+              type="button"
+              id="s4-close-policy"
+              class="s4-muted-button"
+              aria-label={policyDE ? "Schließen" : "Close"}>×</button
+            >
+          </header>
+
+          <img
+            src="/phones/reviews/categories/pelican-step4.png"
+            alt=""
+            width="110"
+            height="110"
+            loading="lazy"
+          />
+
+          <section class="s4-ranking-section">
+            <h3>{policyDE ? "Modellauswahl" : "Model eligibility"}</h3>
+            <p>
+              {
+                policyDE
+                  ? "Die Auswahl verwendet den gemeinsamen ONOCRA-Telefonkatalog. Gerüchte und unveröffentlichte Modelle sind ausgeschlossen."
+                  : "Selection uses the shared ONOCRA Phones Gallery catalogue. Rumoured and unreleased models are excluded."
+              }
+            </p>
+          </section>
+
+          <section class="s4-ranking-section">
+            <h3>{policyDE ? "Region und Zustand" : "Region and condition"}</h3>
+            <p>
+              {
+                policyDE
+                  ? "Die Einstufung als neu oder generalüberholt richtet sich nach regionaler Evidenz, nicht allein nach dem Erscheinungsjahr. Ungeklärte Einstufungen bleiben offen."
+                  : "New and refurbished classifications follow regional lifecycle evidence, not release year alone. Unresolved classifications remain pending."
+              }
+            </p>
+          </section>
+
+          <section class="s4-ranking-section">
+            <h3>{policyDE ? "Preisangaben" : "Price references"}</h3>
+            <p>
+              {
+                policyDE
+                  ? "Richtpreise dienen der Orientierung. Sie bestätigen weder lokale Verfügbarkeit noch einen verbindlichen Kaufpreis oder eine numerische Bewertung."
+                  : "Indicative prices support discovery. They do not establish local stock, a checkout offer or eligibility for numerical assessment."
+              }
+            </p>
+          </section>
+
+          <section class="s4-ranking-section">
+            <h3>{policyDE ? "Technische Filter" : "Technical filters"}</h3>
+            <p>
+              {
+                policyDE
+                  ? "Filter verwenden dokumentierte Angaben. Fehlende Angaben werden nicht als null oder als schlechtere Leistung bewertet."
+                  : "Filters use documented specifications. Missing information is not treated as zero or inferior performance."
+              }
+            </p>
+          </section>
+
+          <section class="s4-ranking-section">
+            <h3>{policyDE ? "Vergleichsauswahl" : "Comparison selection"}</h3>
+            <p>
+              {
+                policyDE
+                  ? "Vergleichen Sie bis zu zwei Alternativen innerhalb einer Marke, zwischen Marken oder über die manuelle Auswahl."
+                  : "Compare up to two alternatives using same-brand, cross-brand, mixed or manual selection."
+              }
+            </p>
+          </section>
+        </dialog>
+
         <div class="s4-filters">
           <label class="s4-field s4-wide"
             >Search model
@@ -370,21 +466,7 @@ const publicDevices = devices.map(d => {
             ></label
           >
           <label class="s4-field"
-            >Release year <details class="s4-inline-help">
-              <summary
-                title="ONOCRA comparison eligibility policy"
-                aria-label="Read ONOCRA model eligibility policy">ⓘ</summary
-              ><div>
-                <strong>ONOCRA eligibility policy</strong><p>
-                  Route 1 lists active research candidates. Route 2 includes the
-                  eligible six-brand Gallery catalogue, including older
-                  refurbished models. New means current and previous calendar
-                  year; refurbished means earlier years. Other brands retain the
-                  existing release cutoff. No future models or unverified stock
-                  claims are included.
-                </p>
-              </div>
-            </details>
+            >Release year
             <select id="s4-year"
               ><option value="">All eligible years</option></select
             >
@@ -2289,6 +2371,22 @@ const publicDevices = devices.map(d => {
     const builderDialog = $<HTMLDialogElement>("#s4-builder-dialog");
 
     const builderOpener = $<HTMLButtonElement>("#s4-open-builder");
+
+    const policyDialog = $<HTMLDialogElement>("#s4-policy-dialog");
+
+    const policyOpener = $<HTMLButtonElement>("#s4-open-policy");
+
+    policyOpener.addEventListener("click", () => {
+      if (!policyDialog.open) policyDialog.showModal();
+    });
+
+    $<HTMLButtonElement>("#s4-close-policy").addEventListener("click", () =>
+      policyDialog.close()
+    );
+
+    policyDialog.addEventListener("close", () => {
+      if (policyOpener.isConnected) policyOpener.focus();
+    });
 
     function openBuilder() {
       if (!builderDialog.open) builderDialog.showModal();
