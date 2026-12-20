@@ -126,3 +126,17 @@ export function publicAvailability(index) {
   }
   return Object.fromEntries(rows);
 }
+
+// DG-QHB-13A: exact diagnostic topic lookup, server-side only.
+// Availability is not publication approval.
+export function resolveDiagnosticTopic(index, context) {
+  if (!(index instanceof Map) || !context || context.zone !== "quick-help")
+    return null;
+  const parts = [context.area, context.category, context.issue];
+  if (parts.some(part => typeof part !== "string" || !part || part.includes("/")))
+    return null;
+  const key = parts.join("/");
+  const entry = index.get(key);
+  if (!entry || !entry.routes.has("quick-help")) return null;
+  return { key, publication: "held" };
+}
