@@ -109,7 +109,9 @@ export function publicAvailability(index) {
     for (const route of entry.routes) {
       if (route === "quick-help") {
         const [area, category, issue] = key.split("/");
-        if (!resolveDiagnosticTopic(index, { zone: route, area, category, issue }))
+        if (
+          !resolveDiagnosticTopic(index, { zone: route, area, category, issue })
+        )
           continue;
       }
       const general =
@@ -138,7 +140,9 @@ export function resolveDiagnosticTopic(index, context) {
   if (!(index instanceof Map) || !context || context.zone !== "quick-help")
     return null;
   const parts = [context.area, context.category, context.issue];
-  if (parts.some(part => typeof part !== "string" || !part || part.includes("/")))
+  if (
+    parts.some(part => typeof part !== "string" || !part || part.includes("/"))
+  )
     return null;
   const key = parts.join("/");
   const entry = index.get(key);

@@ -4,16 +4,17 @@ import { resolveDiagnosticTopic } from "./knowledgeEngine.mjs";
 export function buildDiagnosticMatrixIndex(knowledgeIndex, records) {
   const index = new Map();
   for (const record of records) {
-    const parts = typeof record.topicKey === "string"
-      ? record.topicKey.split("/")
-      : [];
+    const parts =
+      typeof record.topicKey === "string" ? record.topicKey.split("/") : [];
     const [area, category, issue] = parts;
-    const topic = parts.length === 3 && resolveDiagnosticTopic(knowledgeIndex, {
-      zone: "quick-help",
-      area,
-      category,
-      issue,
-    });
+    const topic =
+      parts.length === 3 &&
+      resolveDiagnosticTopic(knowledgeIndex, {
+        zone: "quick-help",
+        area,
+        category,
+        issue,
+      });
     if (!topic || index.has(topic.key))
       throw new Error("Unknown or duplicate diagnostic topic");
     for (const language of ["en", "de"]) {

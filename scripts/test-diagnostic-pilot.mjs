@@ -33,4 +33,4 @@ for (const record of questions.records) {
   assert.throws(() => evaluateDiagnosticAnswers(questions, record.topicKey, { invalid: "yes" }));
   assert.throws(() => resolveDraftActions({ ...result, publication: "released" }, actions, "en"));
 }
-console.log("PASS: diagnostic pilot resolver, bilingual matrices, status projection and decision controls");
+process.stdout.write("PASS: diagnostic pilot resolver, bilingual matrices, status projection and decision controls");
