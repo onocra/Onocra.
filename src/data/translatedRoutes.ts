@@ -9,6 +9,7 @@ export const TRANSLATED_DE_ROUTES: readonly string[] = [
   "/phones/",
   "/contact/",
   "/philosophy/",
+  "/our-work/",
   "/policies/",
   "/digital-parenting/",
   "/internet/",
