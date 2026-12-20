@@ -35,3 +35,10 @@ export function buildDiagnosticMatrixIndex(knowledgeIndex, records) {
   }
   return index;
 }
+
+// Public projection contains status only, never draft instructions.
+export function publicDiagnosticMatrixStatus(index) {
+  return Object.fromEntries(
+    Array.from(index.keys(), key => [key, "review-pending"])
+  );
+}
