@@ -1,4 +1,5 @@
 ---
+import Step5ImageLightbox from "@/components/Reviews/Step5ImageLightbox.astro";
 import FlowShell from "@/components/Reviews/FlowShell.astro";
 import { devices, leaps, sourcesNote } from "@/data/devices";
 import { appleRegionalData } from "@/data/appleRegionalData";
@@ -81,6 +82,7 @@ const galleryIndicative = Object.fromEntries(
       ),
     }).replace(/</g, "\\u003c")}
   />
+  <Step5ImageLightbox />
 </FlowShell>
 
 <script>
@@ -683,7 +685,7 @@ const galleryIndicative = Object.fromEntries(
     return `<article class="s5-phone s5-phone-${i}">
       <div class="s5-phone-label">${i === 0 ? "PRIMARY PHONE" : `COMPARISON ${i}`}</div>
       <div class="s5-phone-body">
-        <div class="s5-phone-image">${photo ? `<img src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy" data-s5-photo="${esc(d.id)}" data-s5-photo-index="0"/>` : "<span>Photo pending</span>"}</div>
+        <div class="s5-phone-image">${photo ? `<img data-s5-enlarge src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy" data-s5-photo="${esc(d.id)}" data-s5-photo-index="0"/>` : "<span>Photo pending</span>"}</div>
         <div><strong>${safeText(d.name, 90)}</strong><small>${safeText(d.brand, 32)}${d.releaseDate ? ` · ${safeText(String(d.releaseDate).slice(0, 4), 4)}` : ""}</small>
           ${b30PriceLines(d)}
         </div>
@@ -881,7 +883,7 @@ const galleryIndicative = Object.fromEntries(
       .join(" · ");
     return `<div class="s5-v16-phone s5-v16-${kind}">
       <span class="s5-v16-phone-kicker">${badge}</span>
-      ${photo ? `<img src="${esc(photo)}" alt="${safeText(d.name, 70)}" loading="lazy"/>` : '<span class="s5-v16-photo-missing">Phone image not available</span>'}
+      ${photo ? `<img data-s5-enlarge src="${esc(photo)}" alt="${safeText(d.name, 70)}" loading="lazy"/>` : '<span class="s5-v16-photo-missing">Phone image not available</span>'}
       <div><strong>${safeText(d.name, 70)}</strong><small><span class="s5-v18-spec-line">${safeText(meta, 85)}</span>${storage ? '<span class="s5-v18-starting-label">(starting storage)</span>' : ""}</small></div>
     </div>`;
   };
@@ -2530,7 +2532,7 @@ const galleryIndicative = Object.fromEntries(
       .filter(Boolean)
       .join(" · ");
     return `<div class="gl7-phone gl7-${position}">
-      <div class="gl7-photo">${photo ? `<img src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy" data-s5-photo="${esc(d.id)}" data-s5-photo-index="0">` : '<span aria-hidden="true">▯</span>'}</div>
+      <div class="gl7-photo">${photo ? `<img data-s5-enlarge src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy" data-s5-photo="${esc(d.id)}" data-s5-photo-index="0">` : '<span aria-hidden="true">▯</span>'}</div>
       <div class="gl7-phone-info"><span class="gl8-identity">${position === "primary" ? "PRIMARY PHONE" : "ALTERNATIVE"}</span><strong>${safeText(d.name, 78)}</strong><small>${safeText(meta, 85)}</small></div>
     </div>`;
   };
@@ -3083,7 +3085,7 @@ const galleryIndicative = Object.fromEntries(
       .join(" · ");
     return `<div class="vm17-phone vm17-${position}">
       <div class="vm17-phone-copy"><small>${position === "primary" ? "PRIMARY PHONE" : "ALTERNATIVE PHONE"}</small><strong>${safeText(d.name, 75)}</strong><span>${safeText(meta, 90)}</span></div>
-      <div class="vm17-phone-photo">${photo ? `<img src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy"/>` : "<span>Image pending</span>"}</div>
+      <div class="vm17-phone-photo">${photo ? `<img data-s5-enlarge src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy"/>` : "<span>Image pending</span>"}</div>
     </div>`;
   };
   const vmGauge = (score: number | null): string => {
@@ -3246,7 +3248,7 @@ const galleryIndicative = Object.fromEntries(
     `<h3 class="s5-l03-pair-heading">${s5Name(primary)} <span>↔</span> ${s5Name(other)}</h3>`;
   const s5Photo = (d: any, position: string) => {
     const photo = safePhoto(d);
-    return `<figure class="s5-l03-phone"><div class="s5-l03-photo">${photo ? `<img src="${esc(photo)}" data-s5-photo="${esc(d.id)}" data-s5-photo-index="0" alt="${s5Name(d)}" decoding="async" loading="lazy">` : `<span>${b30Text("Photo unavailable", "Foto nicht verfügbar")}</span>`}</div><figcaption><small>${position}</small><strong>${s5Name(d)}</strong>${Number.isInteger(d.year) ? `<small>${d.year}</small>` : ""}</figcaption></figure>`;
+    return `<figure class="s5-l03-phone"><div class="s5-l03-photo">${photo ? `<img data-s5-enlarge src="${esc(photo)}" data-s5-photo="${esc(d.id)}" data-s5-photo-index="0" alt="${s5Name(d)}" decoding="async" loading="lazy">` : `<span>${b30Text("Photo unavailable", "Foto nicht verfügbar")}</span>`}</div><figcaption><small>${position}</small><strong>${s5Name(d)}</strong>${Number.isInteger(d.year) ? `<small>${d.year}</small>` : ""}</figcaption></figure>`;
   };
   const s5AllFacts = (primary: any, other: any) =>
     GL6.flatMap(cat =>

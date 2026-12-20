@@ -1,0 +1,183 @@
+<dialog class="s5-image-lightbox" data-s5-lightbox aria-label="Enlarged image">
+  <button type="button" data-s5-lightbox-close aria-label="Close enlarged image"
+    >×</button
+  >
+  <img data-s5-lightbox-image alt="" />
+  <p data-s5-lightbox-caption></p>
+</dialog>
+
+<script>
+  function initImageLightbox() {
+    const dialog =
+      document.querySelector<HTMLDialogElement>("[data-s5-lightbox]");
+    if (!dialog || dialog.dataset.ready) return;
+    dialog.dataset.ready = "true";
+    const picture = dialog.querySelector<HTMLImageElement>(
+      "[data-s5-lightbox-image]"
+    )!;
+    const close = dialog.querySelector<HTMLButtonElement>(
+      "[data-s5-lightbox-close]"
+    )!;
+    const caption = dialog.querySelector<HTMLElement>(
+      "[data-s5-lightbox-caption]"
+    )!;
+    let trigger: HTMLImageElement | null = null;
+    const selector = "img[data-s5-enlarge]";
+    function german(img: HTMLElement) {
+      let saved = "";
+      try {
+        saved = localStorage.getItem("onocra.site.language.v1") || "";
+      } catch {
+        /* optional storage */
+      }
+      return (
+        new URLSearchParams(location.search).get("lang") ||
+        img.closest("[data-tablet-journey]")?.getAttribute("lang") ||
+        saved ||
+        document.documentElement.lang
+      ).startsWith("de");
+    }
+    function decorate() {
+      document.querySelectorAll<HTMLImageElement>(selector).forEach(img => {
+        const label = german(img) ? "Bild vergrößern" : "Enlarge image";
+        img.tabIndex = 0;
+        img.setAttribute("role", "button");
+        img.setAttribute("aria-haspopup", "dialog");
+        img.setAttribute(
+          "aria-label",
+          `${label}${img.alt ? `: ${img.alt}` : ""}`
+        );
+        img.title = label;
+      });
+    }
+    function open(img: HTMLImageElement) {
+      if (dialog.open || !img.complete || !img.naturalWidth) return;
+      trigger = img;
+      const de = german(img);
+      dialog.setAttribute(
+        "aria-label",
+        de ? "Vergrößertes Bild" : "Enlarged image"
+      );
+      close.setAttribute(
+        "aria-label",
+        de ? "Bild schließen" : "Close enlarged image"
+      );
+      picture.src = img.currentSrc || img.src;
+      picture.alt = img.alt;
+      caption.textContent = img.alt;
+      dialog.showModal();
+      close.focus();
+    }
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    document.addEventListener(
+      "click",
+      event => {
+        if (
+          event.target instanceof HTMLImageElement &&
+          event.target.matches(selector)
+        )
+          open(event.target);
+      },
+      options
+    );
+    document.addEventListener(
+      "keydown",
+      event => {
+        if (
+          event.target instanceof HTMLImageElement &&
+          event.target.matches(selector) &&
+          (event.key === "Enter" || event.key === " ")
+        ) {
+          event.preventDefault();
+          open(event.target);
+        }
+      },
+      options
+    );
+    close.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      picture.removeAttribute("src");
+      if (trigger?.isConnected) trigger.focus();
+      trigger = null;
+    });
+    const observer = new MutationObserver(decorate);
+    observer.observe(document.body, { childList: true, subtree: true });
+    decorate();
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        observer.disconnect();
+        controller.abort();
+      },
+      { once: true }
+    );
+  }
+  initImageLightbox();
+  document.addEventListener("astro:page-load", initImageLightbox);
+</script>
+
+<style is:global>
+  img[data-s5-enlarge] {
+    cursor: zoom-in;
+  }
+  img[data-s5-enlarge]:focus-visible {
+    outline: 3px solid #1683c4;
+    outline-offset: 3px;
+  }
+  .s5-image-lightbox {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(92vw, 1100px);
+    max-height: 94dvh;
+    overflow: auto;
+    padding: 1rem;
+    border: 1px solid #888;
+    border-radius: 1rem;
+    background: Canvas;
+    color: CanvasText;
+    text-align: center;
+  }
+  .s5-image-lightbox::backdrop {
+    background: rgb(0 0 0 / 75%);
+  }
+  .s5-image-lightbox [data-s5-lightbox-image] {
+    display: block;
+    width: 100%;
+    height: 70dvh;
+    object-fit: contain;
+    margin: 0 auto;
+  }
+  .s5-image-lightbox [data-s5-lightbox-close] {
+    display: block;
+    margin-left: auto;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .s5-image-lightbox [data-s5-lightbox-caption] {
+    margin: 0.5rem 0 0;
+  }
+  @media (max-width: 600px) {
+    .s5-image-lightbox {
+      width: 96vw;
+      padding: 0.5rem;
+    }
+    .s5-image-lightbox [data-s5-lightbox-image] {
+      width: 90vw;
+      max-width: 100%;
+      height: 70dvh;
+    }
+  }
+  @media print {
+    .s5-image-lightbox {
+      display: none !important;
+    }
+  }
+</style>
