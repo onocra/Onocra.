@@ -4,6 +4,7 @@ import { adminSessionFor, collectionEnabled, ORIGIN } from "../_lib/content-anal
 import { inspectRegistry } from "../_lib/gallery-control-tasks.js";
 import { maintenanceSummary } from "../_lib/gallery-control-schedule.js";
 
+import { inspectCommercial, commercialSummary } from "../_lib/commercial-control.js";
 import { articleAlertCounts } from "../_lib/latest-article-control.js";
 
 const ROUTE = "/admin/overview";
@@ -18,7 +19,7 @@ const HEADERS = {
 };
 const response = (body, status = 200, extra = {}) => new Response(body, { status, headers: { ...HEADERS, ...extra } });
 const signIn = () => response(null, 303, { Location: "/admin/reviews" });
-function dashboard(env, session, taskRegistry, selectedId) {
+function dashboard(env, session, taskRegistry, commercialRegistry, selectedId) {
   // Binding availability is not a schema validation or an activation approval.
   const binding = env.CONTENT_ANALYTICS_DB ? "Database binding present; verify schema in analytics" : "Database binding unavailable in this deployment";
     const collection = collectionEnabled(env) ? "Collection enabled by configuration" : "Collection disabled";
@@ -33,6 +34,7 @@ function dashboard(env, session, taskRegistry, selectedId) {
 
   const alerts = maintenanceSummary(taskRegistry.events);
 
+  const commercialAlerts = commercialSummary(commercialRegistry.events);
   const sectionStatus = section =>
 
       section.id === "analytics"
@@ -41,7 +43,9 @@ function dashboard(env, session, taskRegistry, selectedId) {
           ? `<p class="status">${articleStatus}</p>`
           : section.id === "gallery-control"
             ? `<p class="status">${taskRegistry.ready ? `${alerts.overdue} overdue · ${alerts.due} due today · ${alerts.upcoming} due in 3 days` : "Operational task storage setup pending"}<br>Brand model and regional-price review alerts</p>`
-            : "";
+            : section.id === "commercial"
+              ? `<p class="status">${commercialRegistry.ready ? "" : "Review storage pending · planned dates only<br>"}${commercialAlerts.actionRequired + commercialAlerts.overdue + commercialAlerts.due} need attention · ${commercialAlerts.upcoming} upcoming within 7 days<br>Advertising activation held</p>`
+              : "";
 
   const sectionCard = section => {
     const status = sectionStatus(section);
@@ -67,7 +71,8 @@ export async function onRequest({ request, env }) {
     if (!session || typeof session.csrf !== "string" || !/^[a-f0-9]{64}$/.test(session.csrf)) return signIn();
     if (request.method === "HEAD") return response(null);
     const taskRegistry = await inspectRegistry(env.REVIEW_DB);
-    return response(dashboard(env, session, taskRegistry, url.searchParams.get("module")));
+    const commercialRegistry = await inspectCommercial(env.REVIEW_DB);
+    return response(dashboard(env, session, taskRegistry, commercialRegistry, url.searchParams.get("module")));
   } catch {
     return response("Administration unavailable. Check the private session and Reviews database binding.", 503);
   }
