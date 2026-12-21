@@ -114,7 +114,13 @@ const galleryIndicative = Object.fromEntries(
     step5VerifiedCheckout,
     step5GalleryRange,
   } from "@/lib/step5AssessmentEngine";
-  import { prepareRegisteredStep5GL } from "@/lib/step5GlCalibration";
+  import {
+    prepareRegisteredGlCoverage,
+    prepareRegisteredStep5GL,
+  } from "@/lib/step5GlCalibration";
+  import { resolveStep5GlTechnicalBaseline } from "@/lib/step5GlTechnicalBaseline";
+  import { renderStep5GlPreview } from "@/lib/step5GlPreviewPresentation";
+  import s5TechnicalBaselines from "@/data/phones/step5GlTechnicalBaselinesR05B11.json";
   // ONOCRA_B52_SCORING_VALIDATION — evidence ledger and scoring validation; no new ratings.
   import {
     B52_JOURNEY_WEIGHTS,
@@ -3405,6 +3411,18 @@ const galleryIndicative = Object.fromEntries(
             );
     return `<section class="s5-l03-bottom"><h4>${b30Text("Simple Rule of Thumb for Your Purchase Decision", "Einfache Faustregel für Ihre Kaufentscheidung")}</h4><div class="s5-l03-bottom-grid two"><article><h5>${b30Text("Choose", "Wählen Sie")} ${s5Name(primary)} ${b30Text("if…", "wenn…")}</h5><p>${gains.length ? b30Text("The documented gains (for example, ", "Die belegten Vorteile (zum Beispiel ") + b63T(gains[0].title) + b30Text(") meet your priorities and the confirmed price fits your budget.", ") Ihren Prioritäten entsprechen und der bestätigte Preis in Ihr Budget passt.") : b30Text("You verify a benefit that matters to you, and the confirmed price fits your budget.", "Sie einen für Sie wichtigen Vorteil bestätigen und der tatsächliche Preis in Ihr Budget passt.")}</p><small>${helpful}</small></article><article><h5>${b30Text("Choose", "Wählen Sie")} ${s5Name(other)} ${b30Text("if…", "wenn…")}</h5><p>${b30Text("It meets your essential needs and the actual saving is meaningful to you. Check support, condition and the features you use most before deciding.", "Es Ihre wichtigsten Anforderungen erfüllt und die tatsächliche Ersparnis für Sie wesentlich ist. Prüfen Sie Support, Zustand und die wichtigsten Funktionen.")}</p></article></div></section>`;
   };
+  // GL model-reference evidence remains separate from Gallery/VM condition.
+  const s5CoveragePreview = (primary: any, other: any) => {
+    const ctx = b52Context(primary, other);
+    const baseline = resolveStep5GlTechnicalBaseline(ctx, s5TechnicalBaselines);
+    const glCtx = baseline ?? ctx;
+    return renderStep5GlPreview(
+      prepareRegisteredGlCoverage(glCtx),
+      glCtx,
+      b30Text,
+      baseline !== null
+    );
+  };
   const s5GlFace = (primary: any, other: any) => {
     const gains = s5Gains(primary, other);
     return `<section class="s5-l03-face">${s5PairHeading(primary, other)}<div class="s5-l03-face-grid"><div><h4>${b30Text("Key performances", "Wichtigste Leistungsverbesserungen")}</h4><div class="s5-l03-gains">${
@@ -3417,7 +3435,7 @@ const galleryIndicative = Object.fromEntries(
             ? `<p class="s5-l03-note">${b30Text("Additional documented gains are in the GL report.", "Weitere belegte Vorteile stehen im GL-Bericht.")}</p>`
             : "")
         : `<p class="s5-l03-note">${s5NoGains()}</p>`
-    }</div></div><aside>${s5Index("GL Index", glIndexScore(primary, other))}${GL6.map(c => s5AreaMeter(b63T(s5GlLabels[c.key]), c.weight, glCheckedScore(primary, other, c))).join("")}</aside></div>${s5GlBottom(primary, other)}</section>`;
+    }</div></div><aside>${s5Index("GL Index", glIndexScore(primary, other))}${s5CoveragePreview(primary, other)}${GL6.map(c => s5AreaMeter(b63T(s5GlLabels[c.key]), c.weight, glCheckedScore(primary, other, c))).join("")}</aside></div>${s5GlBottom(primary, other)}</section>`;
   };
   const s5VmFace = (primary: any, other: any) => {
     const checkout = s5CheckoutHTML(primary, other);
@@ -3645,7 +3663,7 @@ const galleryIndicative = Object.fromEntries(
         ? others
             .map(
               (other, i) =>
-                `<article class="s5-l03-report-pair">${s5PairHeading(primary, other)}${referenceOnly ? `<p class="s5-l03-note">${b30Text("Automatic previous-generation reference", "Automatische Vorgängerreferenz")}</p>` : ""}${s5Areas(
+                `<article class="s5-l03-report-pair">${s5PairHeading(primary, other)}${referenceOnly ? `<p class="s5-l03-note">${b30Text("Automatic previous-generation reference", "Automatische Vorgängerreferenz")}</p>` : ""}${s5CoveragePreview(primary, other)}${s5Areas(
                   "gl",
                   i,
                   GL6.map(cat => ({
@@ -13865,6 +13883,27 @@ const galleryIndicative = Object.fromEntries(
     font-size: 1.8rem;
     font-weight: 800;
     line-height: 1.1;
+  }
+  #verdict .s5-gl-coverage-preview {
+    margin: 0.65rem 0;
+    padding: 0.65rem;
+    background: var(--s5n-card);
+    border: 1px solid var(--s5n-border);
+    border-radius: 8px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-gl-coverage-preview p {
+    margin: 0.3rem 0;
+  }
+  #verdict .s5-gl-coverage-preview ul {
+    margin: 0.3rem 0;
+    padding-inline-start: 1.1rem;
+  }
+  #verdict .s5-gl-coverage-label {
+    font-weight: 600;
+    color: var(--s5n-title);
   }
   #verdict .s5-l03-meter {
     margin: 0.6rem 0;
