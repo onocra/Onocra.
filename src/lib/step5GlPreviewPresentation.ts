@@ -23,9 +23,7 @@ const SUPPLEMENTARY: Record<string, [string, string, number]> = {
 };
 
 const exactVariant = (value: unknown) =>
-  typeof value === "string" &&
-  !!value.trim() &&
-  value.trim() !== "model-wide";
+  typeof value === "string" && !!value.trim() && value.trim() !== "model-wide";
 
 /**
  * Keep the coverage display separate from the full GL index, VM and verdict.
