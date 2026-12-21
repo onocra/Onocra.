@@ -6,6 +6,11 @@ on:
       - ".github/workflows/onocra-b66-06-vm-verdict-validation.yml"
       - "src/pages/phones/reviews/verdict/index.astro"
       - "src/lib/b44*"
+      - "src/lib/step5*"
+      - "src/lib/scoreAssessmentB52.ts"
+      - "src/data/phones/step5Gl*.json"
+      - "src/components/Reviews/Step5ImageLightbox.astro"
+      - "scripts/test-step5-*.mjs"
       - "src/data/B44_GALLERY_PRICE_FEED.json"
 permissions:
   contents: read
@@ -23,6 +28,11 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: GL/VM assessment and technical baseline regression tests
+        run: |
+          node scripts/test-step5-assessment-engine.mjs
+          node scripts/test-step5-gl-register-r03.mjs
+          node scripts/test-step5-gl-technical-baseline.mjs
       - run: pnpm run build
       - name: Verify actual bilingual VM and Verdict in browsers
         shell: bash
@@ -39,54 +49,105 @@ jobs:
           const audit=feed.filter(x=>['iphone17-promax','iphone16-promax'].includes(x.modelId));
           assert.equal(audit.length,6);
           fs.writeFileSync(path.join(out,'price-audit.json'),JSON.stringify(audit,null,2));
+          const pairs=[
+            {id:'apple',primary:'iphone17-promax',alternative:'iphone16-promax',markets:['US','UK','DE']},
+            {id:'P03',primary:'google-pixel-9a',alternative:'google-pixel-8a',markets:['US'],storageGB:'128'}
+          ];
+          const priorityLabels={en:['Battery','Camera','Storage'],de:['Akku','Kamera','Speicher']};
           (async()=>{
             const browser=await chromium.launch({headless:true});
             try{
-              for(const width of [1440,390])for(const lang of ['en','de'])for(const region of ['US','UK','DE'])for(const mode of ['generations','match']){
-                const tag=[width,lang,region,mode].join('-'),page=await browser.newPage({viewport:{width,height:1000}}),errors=[];
+              for(const pair of pairs)for(const width of [1440,390])for(const lang of ['en','de'])for(const region of pair.markets)for(const mode of ['generations','match']){
+                const tag=[pair.id,width,lang,region,mode].join('-'),page=await browser.newPage({viewport:{width,height:1000}}),errors=[];
                 page.on('pageerror',e=>errors.push(e.message));
                 try{
                   await page.addInitScript(l=>localStorage.setItem('onocra.site.language.v1',l),lang);
-                  const q=new URLSearchParams({mode,cat:'phones',region,model:'iphone17-promax',compare:'iphone16-promax',prio:'battery,camera,storage',who:'adult',lang});
+                  const q=new URLSearchParams({mode,cat:'phones',region,model:pair.primary,compare:pair.alternative,prio:'battery,camera,storage',who:'adult',lang});
+                  if(pair.storageGB)q.set('storageGB',pair.storageGB);
                   const response=await page.goto('http://127.0.0.1:4173'+(lang==='de'?'/de':'')+'/phones/reviews/verdict/?'+q,{waitUntil:'domcontentloaded'});
-                  assert.ok(response?.ok());
-                  const vmRoot=page.locator('#s5-vm'),verdict=page.locator('#s5-verdict');
-                  const vm=vmRoot.locator('.b64-card').first(),board=verdict.locator('[data-b65-verdict]').first();
-                  await board.waitFor({state:'attached'});
-                  assert.equal(await board.getAttribute('data-b65-primary'),'iphone17-promax');
-                  assert.equal(await board.getAttribute('data-b65-alternative'),'iphone16-promax');
-                  assert.equal(await vm.getAttribute('data-b64-schema'),'15');
-                  assert.equal(await page.locator('#s5-gl .gl7-card').first().getAttribute('data-b63-schema'),'24');
-                  if(await vmRoot.getAttribute('open')===null)await vmRoot.locator(':scope > summary').click();
-                  const panel=vm.locator('[data-b64-price-panel]').first();
-                  await panel.waitFor({state:'visible'});
-                  assert.equal(await panel.getAttribute('data-b64-comparable'),'no');
-                  assert.equal(await panel.locator('.b64-price-record').count(),2);
-                  assert.equal(await panel.locator('[data-b64-price-chart],[data-b64-premium]').count(),0);
-                  await panel.screenshot({path:path.join(out,tag+'-vm-price.png')});
-                  if(await verdict.getAttribute('open')===null)await verdict.locator(':scope > summary').click();
+                  assert.ok(response?.ok(),tag+' route');
+                  const shell=page.locator('#verdict .s5-new-shell');
+                  const board=shell.locator('.s5-new-final [data-b65-verdict]');
                   await board.waitFor({state:'visible'});
+                  assert.equal(await board.count(),1);
+                  assert.equal(await board.getAttribute('data-b65-primary'),pair.primary);
+                  assert.equal(await board.getAttribute('data-b65-alternative'),pair.alternative);
                   assert.equal(await board.getAttribute('data-b65-scored'),'no');
                   assert.equal(await board.locator('[data-b65-score]').count(),0);
-                  const price=board.locator('[data-b65-price]').first();
+                  assert.equal(await board.locator('[data-b52-score-status]').isVisible(),true);
+                  const price=board.locator('[data-b65-price]');
+                  await price.waitFor({state:'visible'});
                   assert.equal(await price.getAttribute('data-b65-price'),'unmatched');
-                  assert.equal(await price.locator('.b65-track').count(),0);
+                  assert.equal(await price.locator('.b65-track,[data-s5-checkout-verified]').count(),0);
                   for(const side of ['primary','alternative']){
                     const item=price.locator('[data-b6604-price="'+side+'"]');
-                    await item.waitFor({state:'visible'});
                     assert.equal(await item.locator('.b30-price-line').count(),1);
                     assert.ok((await item.innerText()).trim().length>0);
                   }
-                  assert.deepEqual(await board.locator('[data-b65-priority]').evaluateAll(xs=>xs.map(x=>x.getAttribute('data-b65-priority'))),['battery','camera','storage']);
-                  assert.equal(await board.locator('.b65-links a').count(),2);
-                  assert.equal(errors.length,0,errors.join('\n'));
+                  const priorities=shell.locator('.s5-pref-list > li > strong [data-b30-lang="'+lang+'"]');
+                  assert.deepEqual(await priorities.allTextContents(),priorityLabels[lang]);
+                  for(const priority of await priorities.all())assert.equal(await priority.isVisible(),true);
                   await price.screenshot({path:path.join(out,tag+'-verdict-price.png')});
-                  results.push({tag,vm:await panel.innerText(),verdict:await price.innerText(),scored:false});
+                  const summaries=shell.locator('.s5-new-grid .s5-l03-score > strong');
+                  assert.deepEqual(await summaries.allTextContents(),['—','—']);
+                  const coverage=shell.locator('.s5-new-grid [data-s5-gl-coverage-status]');
+                  assert.equal(await coverage.count(),1);
+                  assert.equal(await coverage.getAttribute('data-s5-gl-coverage-status'),'held');
+                  assert.equal(await shell.locator('[data-s5-gl-partial-score],[data-s5-gl-baseline-score]').count(),0);
+                  const vmRoot=shell.locator('#s5-new-vm');
+                  await shell.locator('[data-s5-open="s5-new-vm"]').click();
+                  await vmRoot.waitFor({state:'visible'});
+                  const panel=vmRoot.locator('[data-b64-price-panel]');
+                  await panel.waitFor({state:'visible'});
+                  assert.equal(await panel.getAttribute('data-b64-comparable'),'no');
+                  assert.equal(await panel.locator('.b64-price-record').count(),2);
+                  assert.equal(await panel.locator('[data-b64-price-chart],[data-b64-premium],[data-s5-checkout-verified]').count(),0);
+                  assert.equal(await vmRoot.locator('[data-s5-area]').count(),4);
+                  assert.equal(await vmRoot.locator('.b64-score').count(),0);
+                  await panel.screenshot({path:path.join(out,tag+'-vm-price.png')});
+                  const vmText=await panel.innerText();
+                  await vmRoot.locator('[data-s5-close]').click();
+                  await vmRoot.waitFor({state:'hidden'});
+                  const glRoot=shell.locator('#s5-new-gl');
+                  await shell.locator('[data-s5-open="s5-new-gl"]').click();
+                  await glRoot.waitFor({state:'visible'});
+                  assert.equal(await glRoot.locator('[data-s5-area]').count(),6);
+                  const reportCoverage=glRoot.locator('[data-s5-gl-coverage-status="held"]');
+                  assert.equal(await reportCoverage.isVisible(),true);
+                  assert.equal(await glRoot.locator('.s5-l03-radar .s5-radar-shape,.s5-l03-radar .s5-radar-dot').count(),0);
+                  const areaButton=glRoot.locator('[data-s5-area="s5-l03-gl-0-battery"]');
+                  await areaButton.click();
+                  assert.equal(await areaButton.getAttribute('aria-pressed'),'true');
+                  assert.equal(await glRoot.locator('#s5-l03-gl-0-battery').isVisible(),true);
+                  assert.equal(await glRoot.locator('#s5-l03-gl-0-performance').isVisible(),false);
+                  await reportCoverage.screenshot({path:path.join(out,tag+'-gl-held.png')});
+                  await glRoot.locator('[data-s5-close]').click();
+                  await glRoot.waitFor({state:'hidden'});
+                  if(pair.id==='apple'&&region==='US'&&mode==='generations'){
+                    const image=shell.locator('.s5-l03-profile-photos img[data-s5-enlarge]').first();
+                    await image.scrollIntoViewIfNeeded();
+                    await page.waitForFunction(()=>{const img=document.querySelector('.s5-l03-profile-photos img[data-s5-enlarge]');return img&&img.complete&&img.naturalWidth>0&&img.tabIndex===0;});
+                    await image.focus();
+                    await image.press('Enter');
+                    const lightbox=page.locator('[data-s5-lightbox]');
+                    await lightbox.waitFor({state:'visible'});
+                    const enlarged=await lightbox.locator('[data-s5-lightbox-image]').boundingBox();
+                    assert.ok(enlarged&&enlarged.width>=width*0.6&&enlarged.height>=600,'Lightbox viewport size');
+                    await page.screenshot({path:path.join(out,tag+'-lightbox.png')});
+                    await page.keyboard.press('Escape');
+                    await lightbox.waitFor({state:'hidden'});
+                    assert.equal(await image.evaluate(img=>img===document.activeElement),true);
+                  }
+                  assert.equal(errors.length,0,errors.join('\n'));
+                  results.push({tag,vm:vmText,verdict:await price.innerText(),scored:false,glStatus:'held'});
                   console.log('PASS',tag);
-                }catch(e){await page.screenshot({path:path.join(out,tag+'-failure.png')}).catch(()=>{});throw e;}
-                finally{await page.close();}
+                }catch(e){
+                  console.error(tag,errors.join('\n'));
+                  await page.screenshot({path:path.join(out,tag+'-failure.png')}).catch(()=>{});
+                  throw e;
+                }finally{await page.close();}
               }
-              assert.equal(results.length,24);
+              assert.equal(results.length,32);
             }finally{
               fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(results,null,2));
               await browser.close();
