@@ -140,4 +140,4 @@ const page = read("src/pages/phones/reviews/verdict/index.astro");
 assert.equal(page.split("${s5CoveragePreview(primary, other)}").length - 1, 2);
 const vm = page.slice(page.indexOf("const s5VmReport"), page.indexOf("const s5VmReport") + 1200);
 assert.doesNotMatch(vm, /s5CoveragePreview/);
-console.log("PASS: GL-only baseline identity, market/storage/condition, distinct VM context, date and approval gates, coverage preview, bilingual labels (synthetic fixtures only).");
+process.stdout.write("PASS: GL-only baseline identity, market/storage/condition, distinct VM context, date and approval gates, coverage preview, bilingual labels (synthetic fixtures only).\n");
