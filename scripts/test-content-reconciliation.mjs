@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { reconcileContentInventory } from "../src/lib/diagnosticsguides/contentReconciliation.mjs";
-import articleRegister from "../functions/_lib/latest-article-register.json";
+import articleRegister from "../functions/_lib/latest-article-register.json" with { type: "json" };
 import { contentRecordRole } from "../src/lib/diagnosticsguides/contentRecordRoles.mjs";
 import { buildArticleInventory, buildContentReconciliation } from "../functions/_lib/ccr-operational.mjs";
 import { buildEditorialInventory } from "../functions/admin/diagnosticsguides.js";
