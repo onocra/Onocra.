@@ -231,3 +231,120 @@ test("14 - Caring learning policy and inventory safeguards", () => {
     assert.equal(record.publication, "held");
   }
 });
+
+const masterLibrary = load("library");
+const masterHousehold = load("householdKnowledgeMappings");
+const masterPacks = load("householdGapPacks");
+const masterContent = load("contentRegister");
+
+const masterLessons = [
+  "bmsCybersecurity",
+  "bmsDigitalSkillsAI",
+  "bmsITSupport",
+  "bmsNetworkingWiFi",
+].flatMap((name) => load(name).lessons);
+
+const masterArticles = JSON.parse(
+  readFileSync(
+    new URL(
+      "../functions/_lib/latest-article-register.json",
+      import.meta.url
+    ),
+    "utf8"
+  )
+).records;
+
+test("15 - Canonical topics resolve to master library", () => {
+  const keys = new Set(masterLibrary.topicRecords.map((r) => r.key));
+
+  for (const unit of units) {
+    for (const key of unit.canonicalTopicKeys) {
+      assert.ok(keys.has(key), `${unit.unitId}: Missing topic ${key}`);
+    }
+  }
+});
+
+test("16 - Canonical topics resolve to household mappings", () => {
+  const keys = new Set(masterHousehold.records.map((r) => r.topicKey));
+
+  for (const unit of units) {
+    for (const key of unit.canonicalTopicKeys) {
+      assert.ok(keys.has(key), `${unit.unitId}: Missing mapping ${key}`);
+    }
+  }
+});
+
+test("17 - Guidance packs resolve to authoritative register", () => {
+  const packs = new Map(masterPacks.packs.map((r) => [r.id, r]));
+
+  for (const unit of units) {
+    for (const id of unit.guidancePackIds) {
+      assert.ok(packs.has(id), `${unit.unitId}: Missing pack ${id}`);
+
+      assert.ok(
+        packs.get(id).topicKeys.some((key) =>
+          unit.canonicalTopicKeys.includes(key)
+        ),
+        `${unit.unitId}: Pack ${id} has no matching topic`
+      );
+    }
+  }
+});
+
+test("18 - Core and cross-domain BMS lessons resolve", () => {
+  const ids = new Set(masterLessons.map((r) => r.id));
+
+  for (const unit of units) {
+    const references = [
+      ...unit.lessonIds,
+      ...(unit.crossDomainResources?.lessonIds ?? []),
+    ];
+
+    for (const id of references) {
+      assert.ok(ids.has(id), `${unit.unitId}: Missing lesson ${id}`);
+    }
+  }
+});
+
+test("19 - Existing articles resolve to editorial register", () => {
+  const ids = new Set(masterArticles.map((r) => r.id));
+
+  for (const unit of units) {
+    for (const id of unit.articleIds) {
+      assert.ok(ids.has(id), `${unit.unitId}: Missing article ${id}`);
+    }
+  }
+});
+
+test("20 - All five delivery routes match master register", () => {
+  for (const unit of units) {
+    assert.deepEqual(
+      Object.keys(unit.deliveryRoutes).sort(),
+      [...masterContent.routes].sort(),
+      `${unit.unitId}: Route mismatch`
+    );
+  }
+});
+
+test("21 - Proposed articles and content gaps reconcile", () => {
+  const gapMap = new Map(gaps.map((r) => [r.gapId, r]));
+  const articleMap = new Map(
+    articles.map((r) => [r.planningId, r])
+  );
+
+  for (const gap of gaps) {
+    for (const id of gap.proposedArticleIds) {
+      assert.ok(articleMap.has(id), `Missing article ${id}`);
+      assert.ok(articleMap.get(id).gapIds.includes(gap.gapId));
+    }
+  }
+
+  for (const article of articles) {
+    for (const id of article.gapIds) {
+      assert.ok(gapMap.has(id), `Missing gap ${id}`);
+      assert.ok(
+        gapMap.get(id).proposedArticleIds.includes(article.planningId)
+      );
+    }
+  }
+});
