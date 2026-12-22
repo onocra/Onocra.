@@ -5,9 +5,13 @@ import { createLearningCheckSession } from "./learningCheckSession.mjs";
 export function mountLearningCheck(root, questions) {
   if (!root || root.dataset.publication !== "released") return false;
   if (root.dataset.learningMounted === "true") return false;
-  if (!Array.isArray(questions) || !questions.every(q =>
-    q.editorialStatus === "approved" && q.publication === "released"
-  )) return false;
+  if (
+    !Array.isArray(questions) ||
+    !questions.every(
+      q => q.editorialStatus === "approved" && q.publication === "released"
+    )
+  )
+    return false;
 
   const de = root.lang === "de";
   const session = createLearningCheckSession(questions, de ? "de" : "en");
@@ -18,17 +22,36 @@ export function mountLearningCheck(root, questions) {
   const finish = root.querySelector("[data-learning-finish]");
   const restart = root.querySelector("[data-learning-restart]");
   const buttons = [...root.querySelectorAll("[data-learning-answer]")];
-  if (!prompt || !progress || !feedback || !next || !finish || !restart || buttons.length !== 2) {
+  if (
+    !prompt ||
+    !progress ||
+    !feedback ||
+    !next ||
+    !finish ||
+    !restart ||
+    buttons.length !== 2
+  ) {
     return false;
   }
 
   function render(state, focus = false) {
     progress.textContent = state.finished
-      ? (de ? "Lernkontrolle beendet" : "Learning check finished")
-      : (de ? "Frage " : "Question ") + state.position + (de ? " von " : " of ") + state.total;
+      ? de
+        ? "Lernkontrolle beendet"
+        : "Learning check finished"
+      : (de ? "Frage " : "Question ") +
+        state.position +
+        (de ? " von " : " of ") +
+        state.total;
     prompt.textContent = state.finished
-      ? (de ? "Richtig beantwortet: " : "Correct answers: ") + state.correct + " / " + state.answered +
-        (de ? ". Beantwortete Fragen: " : ". Questions answered: ") + state.answered + " / " + state.total
+      ? (de ? "Richtig beantwortet: " : "Correct answers: ") +
+        state.correct +
+        " / " +
+        state.answered +
+        (de ? ". Beantwortete Fragen: " : ". Questions answered: ") +
+        state.answered +
+        " / " +
+        state.total
       : state.prompt;
     feedback.textContent = state.feedback ?? "";
     for (const button of buttons) {
@@ -36,9 +59,14 @@ export function mountLearningCheck(root, questions) {
       button.disabled = state.answer !== null;
     }
     next.hidden = state.finished || state.answer === null;
-    next.textContent = state.position === state.total
-      ? (de ? "Abschließen" : "Complete learning check")
-      : (de ? "Weiter" : "Next");
+    next.textContent =
+      state.position === state.total
+        ? de
+          ? "Abschließen"
+          : "Complete learning check"
+        : de
+          ? "Weiter"
+          : "Next";
     finish.hidden = state.finished;
     restart.hidden = !state.finished;
     if (focus) prompt.focus();

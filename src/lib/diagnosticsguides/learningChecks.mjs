@@ -1,22 +1,27 @@
 const idPattern = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
 const statuses = ["draft", "in-review", "approved", "revision-required"];
 const nonempty = value => typeof value === "string" && value.trim().length > 0;
-const bilingual = value =>
-  value && nonempty(value.en) && nonempty(value.de);
+const bilingual = value => value && nonempty(value.en) && nonempty(value.de);
 
 export function validateLearningChecks(records, contentTopics) {
   if (!Array.isArray(records) || !(contentTopics instanceof Map)) {
-    throw new Error("Learning questions and authoritative content map required");
+    throw new Error(
+      "Learning questions and authoritative content map required"
+    );
   }
   const ids = new Set();
   const sessions = new Map();
   for (const q of records) {
-    if (!q || ![q.questionId, q.contentId, q.topicId].every(
-      value => typeof value === "string" && idPattern.test(value)
-    )) {
+    if (
+      !q ||
+      ![q.questionId, q.contentId, q.topicId].every(
+        value => typeof value === "string" && idPattern.test(value)
+      )
+    ) {
       throw new Error("Invalid learning question identifiers");
     }
-    if (ids.has(q.questionId)) throw new Error("Duplicate learning question ID");
+    if (ids.has(q.questionId))
+      throw new Error("Duplicate learning question ID");
     ids.add(q.questionId);
     if (contentTopics.get(q.contentId) !== q.topicId) {
       throw new Error("Invalid learning content/topic association");

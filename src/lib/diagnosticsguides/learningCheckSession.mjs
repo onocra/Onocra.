@@ -5,15 +5,17 @@ export function createLearningCheckSession(questions, language = "en") {
     !Array.isArray(questions) ||
     questions.length < 3 ||
     questions.length > 5 ||
-    !questions.every(q =>
-      q &&
-      ["yes", "no"].includes(q.correctAnswer) &&
-      typeof q.prompt?.[language] === "string" &&
-      q.prompt[language].trim() &&
-      ["yes", "no"].every(a =>
-        typeof q.feedback?.[a]?.[language] === "string" &&
-        q.feedback[a][language].trim()
-      )
+    !questions.every(
+      q =>
+        q &&
+        ["yes", "no"].includes(q.correctAnswer) &&
+        typeof q.prompt?.[language] === "string" &&
+        q.prompt[language].trim() &&
+        ["yes", "no"].every(
+          a =>
+            typeof q.feedback?.[a]?.[language] === "string" &&
+            q.feedback[a][language].trim()
+        )
     )
   ) {
     throw new Error("Invalid learning session");
@@ -50,7 +52,11 @@ export function createLearningCheckSession(questions, language = "en") {
   return {
     snapshot,
     answer(value) {
-      if (finished || answers[index] !== undefined || !["yes", "no"].includes(value)) {
+      if (
+        finished ||
+        answers[index] !== undefined ||
+        !["yes", "no"].includes(value)
+      ) {
         throw new Error("Invalid learning answer");
       }
       answers.push(value);
