@@ -1,0 +1,9 @@
+# SMD-04A — Editorial planning and templates
+
+Private read-only policy inventory at /admin/social-media-planning, reachable from SMD-03. It can operate without SOCIAL_MEDIA_DB because no actual work records are created. It reuses the existing read-only administrator session; every route and CSV download requires authentication. There are no mutation endpoints, provider connectors, new tracking or migrations.
+
+24 policy categories, five original packages per week plus two weekend reuse slots, selectable four-week preview, four phase-1 channels only, eight draft EN/DE platform templates, five media profiles and three planning-alert definitions. Format categories do not add to package capacity. Existing authoritative editorial review intervals prevail. German labels and patterns are draft translations pending native review; actual public variants need separate evidence, rights and approval. Time windows are local planning guidance only, not dispatch times or DST-scheduled jobs.
+
+CSV downloads are Excel-compatible read-only snapshots (UTF-8 BOM, escaped cells), not XLSX workbooks. Draft row validation is a pure syntactic contract for SMD-04B, with expected plan version and allowed source IDs; it neither verifies source records nor stores rows. No file upload, write approval or actual import is implemented. Alert rules are definitions, not outstanding incidents. Follow-up: reviewed XLSX library, bounded parsing, dry-run diff, actual source references, optimistic locking, named roles, audit and separate write approval before any persistent import. Source release gates and all SMD-03 holds unchanged.
+
+Run Node 24: node --test tests/social-media/*.test.mjs. Existing CI already runs the suite. Verify private route and four export links after deployment; verify no POST, no account publishing, no database writes. Full CI and authenticated production smoke test required before describing as deployed.
