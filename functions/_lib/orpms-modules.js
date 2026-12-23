@@ -7,5 +7,5 @@ export const ORPMS_MODULES = Object.freeze([
   { id: "analytics", title: "Content Analytics", sections: ["analytics"], state: "active", icon: "▥" },
   { id: "communications", title: "Subscriber Communications", sections: ["notifications"], state: "active", icon: "✉" },
   { id: "seo", title: "SEO Management", sections: [], state: "planned", icon: "⌕" },
-  { id: "commercial", title: "Commercial Management", sections: [], state: "planned", icon: "◈" },
+  { id: "commercial", title: "Commercial Management", sections: ["social-media"], state: "active", icon: "◈" },
 ]);
