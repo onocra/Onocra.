@@ -17,3 +17,35 @@ assert.equal(readState("?storageGB=123456").storageGB,undefined);
 assert.equal(readState("?from=external").from,undefined);
 assert.equal(toQuery({...v,model:"",compare:[]}).includes("storageGB"),false);
 assert.equal(toQuery({...v,model:"",compare:[]}).includes("from=gallery"),false);
+
+// CP-B10-B: Explicit regional condition must survive navigation.
+for (const region of ["US", "UK", "DE"]) {
+  for (const phoneCondition of ["new", "refurbished", "pending"]) {
+    const input = {
+      ...v,
+      region,
+      phoneCondition,
+      storageGB: 256,
+    };
+
+    const result = readState(toQuery(input));
+
+    assert.equal(result.phoneCondition, phoneCondition);
+    assert.equal(result.region, region);
+    assert.equal(result.storageGB, 256);
+    assert.equal(result.model, input.model);
+    assert.deepEqual(result.prio, input.prio);
+    assert.deepEqual(result.compare, input.compare);
+  }
+}
+
+assert.equal(
+  readState("?phoneCondition=invalid").phoneCondition,
+  undefined
+);
+
+assert.equal(
+  toQuery({...v, model: "", phoneCondition: "pending"})
+    .includes("phoneCondition"),
+  false
+);

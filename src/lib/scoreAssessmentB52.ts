@@ -269,7 +269,8 @@ function evidencePair(
           x.measuredValue > 0 &&
           date(x.validThrough) &&
           x.checkedOn <= x.validThrough &&
-          ctx.today <= x.validThrough
+          ctx.today <= x.validThrough &&
+          x.checkedOn <= ctx.today
       ) &&
       Math.abs(Date.parse(a.observedOn) - Date.parse(b.observedOn)) <=
         7 * 86400000 &&
@@ -564,4 +565,29 @@ export function b52CompositeScore(
     { technical: gl, value: vm, fit: pair.fit, ownership: pair.ownership },
     ctx.journey!
   );
+}
+
+/** Validate a single GL row without relaxing the full-category gate. */
+export function b52VerifiedGlRow(
+  record: unknown,
+  ctx: B52Context,
+  category: string,
+  key: string,
+  weight: number
+): number | null {
+  const pair = b52ReviewedPair(record, ctx, "gl");
+  const schema = GL.find(c => c.key === category);
+  if (!pair || !schema || !(schema.keys as readonly string[]).includes(key))
+    return null;
+  const row = pair.categories[category]?.rows?.[key];
+  if (
+    !reviewedRow(row, pair, ctx, basisFor("gl", category, key)) ||
+    row.notApplicable === true ||
+    row.weight !== weight ||
+    !number(row.earned) ||
+    row.earned < 0 ||
+    row.earned > weight
+  )
+    return null;
+  return row.earned;
 }

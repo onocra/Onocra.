@@ -51,7 +51,7 @@ export const MODES = [
 export const WHO = [
   {
     id: "adult",
-    label: "Adult, 26 or over",
+    label: "Adult, 27 or over",
     emphasis:
       "Personal priorities, usability, productivity, accessibility and long-term value.",
     icon: "🧑",
@@ -72,7 +72,7 @@ export const WHO = [
   },
   {
     id: "young",
-    label: "Young person, 18 to 25",
+    label: "Young adult, 18 to 26",
     emphasis: "Budget, study, gaming, cameras and productivity.",
     icon: "🎓",
   },
@@ -351,6 +351,8 @@ export interface FlowState {
   model: string;
   compare: string[];
   priceCondition?: "new" | "refurbished";
+  phoneCondition?: "new" | "refurbished" | "pending";
+
   from?: "gallery";
   storageGB?: number;
   purchase?: "new" | "upgrade";
@@ -431,6 +433,15 @@ export function readState(search: string): FlowState {
     priceCondition:
       p.get("priceCondition") === "refurbished" ? "refurbished" : "new",
 
+    phoneCondition:
+      p.get("phoneCondition") === "new"
+        ? "new"
+        : p.get("phoneCondition") === "refurbished"
+          ? "refurbished"
+          : p.get("phoneCondition") === "pending"
+            ? "pending"
+            : undefined,
+
     budget: Number.isFinite(budgetRaw) && budgetRaw > 0 ? budgetRaw : null,
 
     model: (p.get("model") || "").slice(0, 120),
@@ -496,6 +507,14 @@ export function toQuery(s: Partial<FlowState>): string {
 
   if (s.priceCondition === "refurbished")
     p.set("priceCondition", "refurbished");
+
+  if (
+    s.model &&
+    (s.phoneCondition === "new" ||
+      s.phoneCondition === "refurbished" ||
+      s.phoneCondition === "pending")
+  )
+    p.set("phoneCondition", s.phoneCondition);
 
   if (s.budget != null && s.budget > 0) p.set("budget", String(s.budget));
 

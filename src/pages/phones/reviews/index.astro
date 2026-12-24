@@ -147,18 +147,25 @@ import PricingPolicy from "@/components/PricingPolicy.astro";
     }
     const isBuyer = selection !== "explore";
     const current = readState(window.location.search);
+    const sameJourney = selection === previouslySelected;
     const nextState = {
       ...current,
       mode: isBuyer ? ("match" as const) : ("brands" as const),
       intent: isBuyer ? ("buying" as const) : ("researching" as const),
-      who: "" as const,
-      prio: [],
+      who: sameJourney ? current.who : ("" as const),
+      explorer: sameJourney ? current.explorer : ("" as const),
+      purpose: sameJourney ? current.purpose : undefined,
+      prio: sameJourney ? current.prio : [],
+      prioDetails: sameJourney ? current.prioDetails : [],
       cat: "phones",
       // A card entry carries a model hint, never a selected journey.
-      model: current.from === "gallery" ? current.model : "",
-      storageGB: current.from === "gallery" ? current.storageGB : undefined,
+      model: sameJourney || current.from === "gallery" ? current.model : "",
+      storageGB:
+        sameJourney || current.from === "gallery"
+          ? current.storageGB
+          : undefined,
       from: current.from === "gallery" ? current.from : undefined,
-      compare: [],
+      compare: sameJourney ? current.compare : [],
       journey: isBuyer ? ("buy" as const) : ("explore" as const),
       purchase:
         selection === "new" || selection === "upgrade" ? selection : undefined,
@@ -166,8 +173,10 @@ import PricingPolicy from "@/components/PricingPolicy.astro";
     const url = new URL(stepUrl("who", nextState), window.location.origin);
     // Preserve purchase choice separately from the comparison journey.
     // Step 2 reads both at browser runtime, not during Astro static rendering.
-    url.searchParams.delete("explorer");
-    url.searchParams.delete("purpose");
+    if (!sameJourney || isBuyer) {
+      url.searchParams.delete("explorer");
+      url.searchParams.delete("purpose");
+    }
     if (isBuyer) url.searchParams.set("purchase", selection);
     else url.searchParams.delete("purchase");
     next.href = url.pathname + url.search;
@@ -355,5 +364,59 @@ import PricingPolicy from "@/components/PricingPolicy.astro";
     .explore-points {
       gap: 6px;
     }
+  }
+
+  /* CP-A05: Day/night presentation */
+  :global(.dark) .guide-intro,
+  :global([data-theme="dark"]) .guide-intro {
+    background: #294438;
+    border-color: #54705e;
+    color: #f4f0df;
+  }
+
+  :global(.dark) .guide-name,
+  :global([data-theme="dark"]) .guide-name,
+  :global(.dark) .route-body strong,
+  :global([data-theme="dark"]) .route-body strong {
+    color: #e9dfbc;
+  }
+
+  :global(.dark) .route-card,
+  :global([data-theme="dark"]) .route-card {
+    background: #192e26;
+    border-color: #54705e;
+    color: #f4f0df;
+  }
+
+  :global(.dark) .route-card.is-selected,
+  :global([data-theme="dark"]) .route-card.is-selected {
+    background: #294438;
+    border-color: #8abb9a;
+    box-shadow: 0 0 0 1px #8abb9a;
+  }
+
+  :global(.dark) .route-body span,
+  :global([data-theme="dark"]) .route-body span,
+  :global(.dark) .explore-points,
+  :global([data-theme="dark"]) .explore-points,
+  :global(.dark) .buying-options legend,
+  :global([data-theme="dark"]) .buying-options legend,
+  :global(.dark) .route-hint,
+  :global([data-theme="dark"]) .route-hint {
+    color: #c0d1c4;
+  }
+
+  :global(.dark) .journey-option,
+  :global([data-theme="dark"]) .journey-option {
+    background: #20392f;
+    border-color: #54705e;
+    color: #f4f0df;
+  }
+
+  :global(.dark) .journey-option:has(input:checked),
+  :global([data-theme="dark"]) .journey-option:has(input:checked) {
+    background: #3b6752;
+    border-color: #8abb9a;
+    color: #ffffff;
   }
 </style>

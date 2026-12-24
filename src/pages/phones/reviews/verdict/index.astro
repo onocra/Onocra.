@@ -1,11 +1,56 @@
 ---
+import Step5ImageLightbox from "@/components/Reviews/Step5ImageLightbox.astro";
 import FlowShell from "@/components/Reviews/FlowShell.astro";
 import { devices, leaps, sourcesNote } from "@/data/devices";
 import { appleRegionalData } from "@/data/appleRegionalData";
 import { buildCTSComparisonIndex } from "@/lib/ctsComparisonB59";
+import { imagePaths } from "@/lib/sharedPhoneImages";
+import { spec, specFields } from "@/lib/sharedPhoneSpecifications";
+import { sharedIndicativePrice } from "@/lib/sharedPhoneIndicativePricing";
+import { B44_MARKETS } from "@/lib/b44Pricing";
 // ONOCRA_B59_CTS_COMPARISON — descriptive-only fallback; B52 and B44 unchanged.
-const ctsComparison = buildCTSComparisonIndex(
-  devices.filter(d => d.category === "phones").map(d => d.id)
+const phoneModels = devices.filter(d => d.category === "phones");
+const ctsComparison = buildCTSComparisonIndex(phoneModels.map(d => d.id));
+// Same Gallery/Step 4 source functions. Keep only extra descriptive references
+// missing from B59; do not duplicate the full Gallery payload or approve a score.
+const gallerySpecReferences = Object.fromEntries(
+  phoneModels.map(d => [
+    d.id,
+    Object.fromEntries(
+      B44_MARKETS.map(m => [
+        m.id,
+        Object.fromEntries(
+          specFields.flatMap(({ key }) => {
+            const r = spec(d, m.id, key);
+            if (
+              !r ||
+              ctsComparison[d.id]?.[m.id]?.[key]?.some(
+                e =>
+                  e.value.trim().toLowerCase().replace(/\s+/g, " ") ===
+                  r.value.trim().toLowerCase().replace(/\s+/g, " ")
+              )
+            )
+              return [];
+            return [[key, r]];
+          })
+        ),
+      ])
+    ),
+  ])
+);
+const galleryIndicative = Object.fromEntries(
+  phoneModels.map(d => [
+    d.id,
+    Object.fromEntries(
+      B44_MARKETS.map(m => {
+        const r = sharedIndicativePrice(d, m.id);
+        return [
+          m.id,
+          r?.status === "Research hold" ? { status: r.status } : (r ?? null),
+        ];
+      })
+    ),
+  ])
 );
 ---
 
@@ -28,13 +73,22 @@ const ctsComparison = buildCTSComparisonIndex(
       sourcesNote,
       glApple: appleRegionalData,
       ctsComparison,
+      gallerySpecReferences,
+      galleryIndicative,
+      phoneImages: Object.fromEntries(
+        devices
+          .filter(d => d.category === "phones")
+          .map(d => [d.id, imagePaths(d)])
+      ),
     }).replace(/</g, "\\u003c")}
   />
+  <Step5ImageLightbox />
 </FlowShell>
 
 <script>
   import {
     readState,
+    PRIORITY_DETAILS,
     stepUrl,
     esc,
     money,
@@ -45,6 +99,8 @@ const ctsComparison = buildCTSComparisonIndex(
   // ONOCRA_PHONE_B48_ACTIVE
   // ONOCRA_B44_STEP5_V1 — dated references use the same gate as the Gallery.
   import { b44Today, b44TrackFor } from "../../../../lib/b44Pricing";
+  import { regionalCondition } from "@/lib/sharedPhoneLifecycle";
+
   import {
     b44VerdictAssessment,
     b44VerdictStorage,
@@ -52,6 +108,13 @@ const ctsComparison = buildCTSComparisonIndex(
     b44StorageLabel,
     b44VerdictMoney,
   } from "../../../../lib/b44VerdictPricing";
+  // S5-E01B: reviewed calculations and model-level Gallery references.
+  import {
+    prepareStep5Assessment,
+    step5VerifiedCheckout,
+    step5GalleryRange,
+  } from "@/lib/step5AssessmentEngine";
+  import { prepareRegisteredStep5GL } from "@/lib/step5GlCalibration";
   // ONOCRA_B52_SCORING_VALIDATION — evidence ledger and scoring validation; no new ratings.
   import {
     B52_JOURNEY_WEIGHTS,
@@ -133,17 +196,24 @@ const ctsComparison = buildCTSComparisonIndex(
     { key: "ownership", label: "Long-term use", color: "#a4a4a4" },
   ] as const;
 
-  const safePhoto = (d: any): string | null => {
+  const photoCandidates = (d: any): string[] => {
+    const catalogue = payload.phoneImages?.[d?.id];
     const urls = [
+      ...(Array.isArray(catalogue) ? catalogue : []),
       ...(Array.isArray(d?.images) ? d.images : []),
       ...(d?.image ? [d.image] : []),
     ];
-    const url = urls.find(
-      (x: unknown) =>
-        typeof x === "string" && (/^\/(?!\/)/.test(x) || /^https:\/\//i.test(x))
-    );
-    return typeof url === "string" ? url : null;
+    return [
+      ...new Set<string>(
+        urls.filter(
+          (x: unknown): x is string =>
+            typeof x === "string" &&
+            (/^\/(?!\/)/.test(x) || /^https:\/\//i.test(x))
+        )
+      ),
+    ];
   };
+  const safePhoto = (d: any): string | null => photoCandidates(d)[0] || null;
   const safeExternal = (v: unknown): string | null => {
     if (typeof v !== "string") return null;
     try {
@@ -385,6 +455,45 @@ const ctsComparison = buildCTSComparisonIndex(
         ? null
         : undefined;
   const b44AsOf = b44Today();
+
+  // CP-B09-B: Regional lifecycle reconciliation.
+  // URL values represent visitor context, not evidence approval.
+
+  function regionalTrack(d: any): "new" | "refurbished" | "pending" {
+    if (!d || !Number.isInteger(d.year)) return "pending";
+
+    const market = state.region;
+
+    if (market !== "US" && market !== "UK" && market !== "DE") return "pending";
+
+    const condition = regionalCondition(d, market, b44AsOf);
+
+    if (condition.startsWith("New")) return "new";
+    if (condition.startsWith("Refurbished")) return "refurbished";
+
+    return "pending";
+  }
+
+  function qualifiedTrack(d: any): "new" | "refurbished" | null {
+    const track = regionalTrack(d);
+
+    if (track === "pending") return null;
+
+    // Never treat a visitor-supplied condition as verified evidence.
+    if (
+      d.id === model?.id &&
+      state.phoneCondition &&
+      state.phoneCondition !== track
+    )
+      return null;
+
+    // Legacy B44 prices must agree with regional lifecycle classification.
+    // Withhold conflicting records until the pricing engine is reconciled.
+    if (b44TrackFor(d.year, b44AsOf) !== track) return null;
+
+    return track;
+  }
+
   const b44Alternatives =
     selected.length > 1
       ? selected.slice(1)
@@ -401,9 +510,25 @@ const ctsComparison = buildCTSComparisonIndex(
       )
     : null;
   const b44Assessment = (d: any) =>
-    b44VerdictAssessment(d, state.region, b44StorageGB, b44Today());
-  const b44Pair = (a: any, b: any) =>
-    b44VerdictPair(a, b, state.region, b44StorageGB, b44Today());
+    b44VerdictAssessment(
+      d,
+      state.region,
+      qualifiedTrack(d) ? b44StorageGB : null,
+      b44AsOf
+    );
+
+  const b44Pair = (a: any, b: any) => {
+    const trackA = qualifiedTrack(a);
+    const trackB = qualifiedTrack(b);
+
+    if (!trackA || !trackB || trackA !== trackB) return null;
+
+    const pair = b44VerdictPair(a, b, state.region, b44StorageGB, b44AsOf);
+
+    return pair && pair.a.track === trackA && pair.b.track === trackB
+      ? pair
+      : null;
+  };
 
   const b30Text = (en: string, de: string) =>
     `<span data-b30-lang="en" lang="en">${esc(en)}</span><span data-b30-lang="de" lang="de">${esc(de)}</span>`;
@@ -422,12 +547,50 @@ const ctsComparison = buildCTSComparisonIndex(
         : lang === "en"
           ? "Overseas estimate · conditional"
           : "Auslandsumrechnung · bedingt";
+  const s5GalleryRangeHTML = (d: any): string => {
+    const candidate = payload.galleryIndicative?.[d.id]?.[state.region];
+    if (candidate?.status === "Research hold")
+      return `<p class="s5-l03-note">${b30Text("Gallery price evidence under review.", "Preisnachweise der Galerie werden geprüft.")}</p>`;
+    const r = step5GalleryRange(
+      candidate,
+      d.id,
+      d.brand,
+      state.region,
+      region.currency
+    );
+    if (!r) return "";
+    const f = (n: number) =>
+      b30Text(
+        b44VerdictMoney(n, state.region, "en"),
+        b44VerdictMoney(n, state.region, "de")
+      );
+    return `<div class="s5-e01-range" data-s5-gallery-range><strong>${f(r.median)} ${b30Text("indicative", "indikativ")}</strong><small>${f(r.low)} – ${f(r.high)} · ${b30Text(r.status, ({ "Feed reference": "Richtpreis aus Datenfeed", "Research candidate": "Recherchewert", "Archive reference": "Archivreferenz", "Historical fallback": "Historischer Richtwert" } as Record<string, string>)[r.status] || "Richtwert")}</small><small>${b30Text("Gallery / Step 4 model-level guidance, not a configuration-specific or current checkout offer. Not used for a premium or score.", "Galerie / Schritt 4: Richtwert auf Modellebene, kein konfigurationsspezifisches oder aktuelles Kaufangebot. Nicht für Aufpreis oder Wertung verwendet.")}</small></div>`;
+  };
+  const s5CheckoutHTML = (primary: any, other: any) => {
+    const checked = vmCheckoutEvidence(primary, other);
+    if (!checked) return "";
+    const price = (d: any, e: any) =>
+      `<div><strong>${safeText(d.name, 75)}: ${b64Money(e.measuredValue)}</strong><small>${esc(b44StorageLabel(e.storageGB))} · ${e.track === "new" ? b30Text("New", "Neu") : b30Text("Refurbished", "Generalüberholt")} · ${safeText(e.checkedOn, 30)} · ${b30Text("Valid through", "Gültig bis")} ${safeText(e.validThrough, 30)} · <a href="${esc(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">${b30Text("Checkout source", "Kaufpreisquelle")} ↗</a></small></div>`;
+    return `<section class="s5-e01-checkout b64-prices" data-s5-checkout-verified><h5>${b30Text("Verified checkout evidence used in VM", "Geprüfte Kaufpreisbelege für VM")}</h5>${price(primary, checked.primary)}${price(other, checked.alternative)}<strong>${b30Text("Primary minus alternative", "Hauptmodell minus Alternative")}: ${b64SignedMoney(checked.difference)}</strong></section>`;
+  };
   function b44PriceLine(d: any) {
     const assessment = b44Assessment(d),
       r = assessment.reference;
-    const track = b44TrackFor(Number(d.year), b44AsOf);
-    const enTrack = track === "new" ? "New" : "Refurbished",
-      deTrack = track === "new" ? "Neu" : "Generalüberholt";
+    const track = regionalTrack(d);
+
+    const enTrack =
+      track === "new"
+        ? "New"
+        : track === "refurbished"
+          ? "Refurbished"
+          : "Condition pending verification";
+
+    const deTrack =
+      track === "new"
+        ? "Neu"
+        : track === "refurbished"
+          ? "Generalüberholt"
+          : "Zustand nicht verifiziert";
     const storage =
       b44StorageGB === null ? "" : ` · ${b44StorageLabel(b44StorageGB)}`;
     if (!r) {
@@ -439,7 +602,7 @@ const ctsComparison = buildCTSComparisonIndex(
         assessment.status === "expired"
           ? "Aktualisierung ausstehend"
           : "Preis nicht verifiziert";
-      return `<div class="b30-price-line">${b30Text(enTrack + storage + " · " + en, deTrack + storage + " · " + de)}</div>`;
+      return `<div class="b30-price-line">${b30Text(enTrack + storage + " · " + en, deTrack + storage + " · " + de)}${s5GalleryRangeHTML(d)}</div>`;
     }
     const display = (lang: "en" | "de") =>
       `${lang === "en" ? enTrack : deTrack}${storage}${r.ramGB ? " / " + r.ramGB + " GB RAM" : ""} · ${b44VerdictMoney(r.amount, state.region, lang)} · ${b44KindText(r, lang)}`;
@@ -522,7 +685,7 @@ const ctsComparison = buildCTSComparisonIndex(
     return `<article class="s5-phone s5-phone-${i}">
       <div class="s5-phone-label">${i === 0 ? "PRIMARY PHONE" : `COMPARISON ${i}`}</div>
       <div class="s5-phone-body">
-        <div class="s5-phone-image">${photo ? `<img src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy"/>` : "<span>Photo pending</span>"}</div>
+        <div class="s5-phone-image">${photo ? `<img data-s5-enlarge src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy" data-s5-photo="${esc(d.id)}" data-s5-photo-index="0"/>` : "<span>Photo pending</span>"}</div>
         <div><strong>${safeText(d.name, 90)}</strong><small>${safeText(d.brand, 32)}${d.releaseDate ? ` · ${safeText(String(d.releaseDate).slice(0, 4), 4)}` : ""}</small>
           ${b30PriceLines(d)}
         </div>
@@ -598,12 +761,8 @@ const ctsComparison = buildCTSComparisonIndex(
   // exact visitor context. A separate "validated" flag cannot publish a score.
   const b52Context = (primary: any, other: any): B52Context => {
     const today = b44Today();
-    const a = Number.isInteger(primary.year)
-      ? b44TrackFor(primary.year, today)
-      : null;
-    const b = Number.isInteger(other.year)
-      ? b44TrackFor(other.year, today)
-      : null;
+    const a = qualifiedTrack(primary);
+    const b = qualifiedTrack(other);
     const modelVariant = (d: any) => {
       const v = d?.regionalVariants?.[state.region]?.modelNumber;
       return typeof v === "string" && v.trim() ? v.trim() : undefined;
@@ -616,17 +775,50 @@ const ctsComparison = buildCTSComparisonIndex(
       primaryVariant: modelVariant(primary),
       alternativeVariant: modelVariant(other),
       storageGB: b44StorageGB,
-      track: a === b ? a : null,
-      purchaseScenario: "unspecified",
+      track: a && b && a === b ? a : null,
+      purchaseScenario:
+        buying && state.purchase === "new" ? "new-purchase" : "unspecified",
+      // Upgrade comparison does not prove the alternative is the visitor's owned
+      // phone. Owner-upgrade scoring remains held until ownership is captured.
       journey: buying ? "buy" : "explore",
       priorities: vmPriorityOrder,
       budget: state.budget,
     };
   };
+  // Resolve once per comparison, preserving identical source rows across GL,
+  // VM, radar, and the final verdict; no per-render recalculation divergence.
+  const s5AssessmentCache = new Map<
+    string,
+    ReturnType<typeof prepareStep5Assessment>
+  >();
+  const s5Prepared = (primary: any, other: any, kind: "gl" | "vm") => {
+    const ctx = b52Context(primary, other);
+    const key = JSON.stringify([kind, ctx]);
+    if (!s5AssessmentCache.has(key)) {
+      const raw =
+        kind === "gl"
+          ? primary?.glAssessments?.[other.id]?.[state.region]
+          : primary?.vmAssessments?.[other.id]?.[state.region];
+      s5AssessmentCache.set(
+        key,
+        kind === "gl"
+          ? prepareRegisteredStep5GL(ctx)
+          : prepareStep5Assessment(raw, ctx, kind)
+      );
+    }
+    return s5AssessmentCache.get(key) ?? null;
+  };
   const b52GlRecord = (primary: any, other: any) =>
-    primary?.glAssessments?.[other.id]?.[state.region];
+    s5Prepared(primary, other, "gl");
   const b52VmRecord = (primary: any, other: any) =>
-    primary?.vmAssessments?.[other.id]?.[state.region];
+    s5Prepared(primary, other, "vm");
+  const vmCheckoutEvidence = (primary: any, other: any) =>
+    step5VerifiedCheckout(
+      b52VmRecord(primary, other),
+      b52Context(primary, other)
+    );
+  const vmCheckoutApproved = (primary: any, other: any) =>
+    !!vmCheckoutEvidence(primary, other);
   const pairScores = (primary: any, other: any) => {
     const gl = glIndexScore(primary, other),
       vm = vmTotal(primary, other),
@@ -642,7 +834,7 @@ const ctsComparison = buildCTSComparisonIndex(
       gl,
       vm,
       !!validated,
-      price.found && !price.conditional
+      vmCheckoutApproved(primary, other)
     );
   };
   const pairReason = (primary: any, other: any) => {
@@ -691,7 +883,7 @@ const ctsComparison = buildCTSComparisonIndex(
       .join(" · ");
     return `<div class="s5-v16-phone s5-v16-${kind}">
       <span class="s5-v16-phone-kicker">${badge}</span>
-      ${photo ? `<img src="${esc(photo)}" alt="${safeText(d.name, 70)}" loading="lazy"/>` : '<span class="s5-v16-photo-missing">Phone image not available</span>'}
+      ${photo ? `<img data-s5-enlarge src="${esc(photo)}" alt="${safeText(d.name, 70)}" loading="lazy"/>` : '<span class="s5-v16-photo-missing">Phone image not available</span>'}
       <div><strong>${safeText(d.name, 70)}</strong><small><span class="s5-v18-spec-line">${safeText(meta, 85)}</span>${storage ? '<span class="s5-v18-starting-label">(starting storage)</span>' : ""}</small></div>
     </div>`;
   };
@@ -735,6 +927,9 @@ const ctsComparison = buildCTSComparisonIndex(
   const b65Fact = (r: B63Pair, primary: any, other: any) =>
     `<article class="b65-fact"><h4>${b63T(r.title)}</h4><strong class="b65-stat">${b63T(r.change)}</strong>${r.bars ? b63Bars(r, primary, other) : ""}<p>${b63T(r.benefit)}</p>${r.note ? `<small class="b65-note">${b63T(r.note)}</small>` : ""}${b63Source(r)}</article>`;
   const b65Price = (primary: any, other: any): string => {
+    const verified = s5CheckoutHTML(primary, other);
+    if (verified)
+      return `<div class="b65-price" data-b65-price="verified">${verified}</div>`;
     const p = b44Pair(primary, other);
     if (!p)
       return `<div class="b65-price" data-b65-price="unmatched"><h4>${b30Text("Price difference", "Preisunterschied")}</h4><p>${b30Text("No matching current price pair. Compare actual offers before paying extra.", "Kein aktuelles vergleichbares Preispaar. Vor Mehrkosten tatsächliche Angebote vergleichen.")}</p><div data-b6604-price="alternative"><strong>${safeText(other.name, 70)}</strong>${b44PriceLine(other)}</div><div data-b6604-price="primary"><strong>${safeText(primary.name, 70)}</strong>${b44PriceLine(primary)}</div><small class="b65-note">${b30Text("Individual references are indicative. Different conditions, storage, dates or missing evidence can prevent a like-for-like comparison.", "Einzelne Richtpreise sind unverbindlich. Unterschiedlicher Zustand, Speicher, Datumsangaben oder fehlende Nachweise können einen direkten Vergleich verhindern.")}</small></div>`;
@@ -838,7 +1033,7 @@ const ctsComparison = buildCTSComparisonIndex(
         const guidance =
           ready && validated
             ? `<h3>${safeText(validated.verdict, 190)}</h3><p>${safeText(validated.takeaway, 470)}</p>`
-            : `<h3>${b30Text(editorial.headline.en, editorial.headline.de)}</h3><p>${buying ? b30Text(editorial.advice.en, editorial.advice.de) : b30Text("Keep your current phone unless a documented change would solve a real need. Compare the differences below before deciding.", "Behalten Sie Ihr Gerät, wenn keine belegte Änderung einen tatsächlichen Bedarf erfüllt. Vergleichen Sie die Unterschiede unten.")}</p>`;
+            : `<h3>${b30Text(editorial.headline.en, editorial.headline.de)}</h3><p>${buying ? b30Text(editorial.advice.en, editorial.advice.de) : b30Text("Compare the documented differences against your priorities before deciding. Neither phone is assumed to be your current device.", "Vergleichen Sie die belegten Unterschiede anhand Ihrer Prioritäten. Keines der Geräte wird als Ihr aktuelles Gerät vorausgesetzt.")}</p>`;
         const scoreParts = [
           {
             key: "technical",
@@ -852,11 +1047,9 @@ const ctsComparison = buildCTSComparisonIndex(
           },
         ] as const;
         return `<article class="b65-board" data-b65-verdict data-b65-primary="${esc(primary.id)}" data-b65-alternative="${esc(other.id)}" data-b65-scored="${ready ? "yes" : "no"}" data-no-translate>
-        <header class="b65-header"><small>${automatic ? b30Text("Previous generation", "Vorgängergeneration") : b30Text("Selected alternative", "Gewählte Alternative")} ${index + 1} · ${safeText(region.label, 50)}</small><h3>${b30Text("Your ONOCRA Verdict", "Ihr ONOCRA Urteil")}</h3></header>
-        <div class="b65-hero"><div class="b65-phones">${gl7Phone(primary, "primary")}<span class="b65-vs">VS</span>${gl7Phone(other, "alternative")}</div><div class="b65-guidance" data-b65-guidance>${guidance}<p>${b63T(b65UserFocus())}</p>${!ready ? `<small class="b65-note">${b30Text("Conditional guidance, not a reviewed overall winner.", "Bedingte Orientierung, kein geprüfter Gesamtsieger.")}</small>` : ""}</div></div>
-        ${b65Price(primary, other)}
-        ${distinct.length ? `<section class="b65-reasons"><h4>${b30Text("Key differences that can matter", "Wichtige Unterschiede für den Alltag")}</h4><div class="b65-grid">${distinct.map(r => b65Fact(r, primary, other)).join("")}</div></section>` : ""}
-        ${b65Priorities(primary, other, all)}
+        <header class="b65-header"><small>${automatic ? b30Text("Previous generation", "Vorgängergeneration") : b30Text("Selected alternative", "Gewählte Alternative")} ${index + 1} · ${safeText(region.label, 50)}</small></header>
+        <div class="b65-hero s5-l04-verdict-top"><div class="s5-l04-verdict-identity"><div class="b65-phones">${gl7Phone(primary, "primary")}<span class="b65-vs">VS</span>${gl7Phone(other, "alternative")}</div><div class="b65-guidance" data-b65-guidance><h4 class="s5-caring-title">${b30Text("OUR CARING GUIDANCE TO YOU", "UNSERE FÜRSORGLICHE EMPFEHLUNG FÜR SIE")}</h4>${guidance}${!ready ? `<small class="b65-note">${b30Text("Conditional guidance, not a reviewed overall winner.", "Bedingte Orientierung, kein geprüfter Gesamtsieger.")}</small>` : ""}</div></div>${s5L04Decisions(primary, other)}</div>
+        ${s5L04Crux(primary, other, distinct)}
         ${
           ready
             ? `<section class="b65-scores" data-b65-score><h4>${b30Text("Reviewed ONOCRA score", "Geprüfte ONOCRA Wertung")}</h4><strong class="b65-stat">${scores.total}/100</strong>${scoreParts
@@ -869,8 +1062,7 @@ const ctsComparison = buildCTSComparisonIndex(
                 .join("")}</section>`
             : `<p class="b65-note" data-b52-score-status>${b30Text("No overall numerical score yet. See the GL and VM reports for supported differences and costs.", "Noch keine numerische Gesamtwertung. Belegte Unterschiede und Kosten finden Sie in GL und VM.")}</p>`
         }
-        <details class="b65-review"><summary>${b30Text("Independent review context", "Einordnung unabhängiger Tests")}</summary><div data-b51-verdict>${renderB51ReviewContext(editorial, b30Text)}<small class="b65-note">${b30Text("Separate reviews are not a head-to-head test.", "Einzeltests sind kein direkter Vergleichstest.")}</small></div></details>
-        <div class="b65-links"><a href="#s5-gl">${b30Text("Explore technical differences (GL)", "Technische Unterschiede (GL)")} ↘</a><a href="#s5-vm">${b30Text("Explore price and benefits (VM)", "Preis und Vorteile (VM)")} ↘</a></div>
+
       </article>`;
       })
       .join("")}</div>`;
@@ -2340,16 +2532,20 @@ const ctsComparison = buildCTSComparisonIndex(
       .filter(Boolean)
       .join(" · ");
     return `<div class="gl7-phone gl7-${position}">
-      <div class="gl7-photo">${photo ? `<img src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy">` : '<span aria-hidden="true">▯</span>'}</div>
+      <div class="gl7-photo">${photo ? `<img data-s5-enlarge src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy" data-s5-photo="${esc(d.id)}" data-s5-photo-index="0">` : '<span aria-hidden="true">▯</span>'}</div>
       <div class="gl7-phone-info"><span class="gl8-identity">${position === "primary" ? "PRIMARY PHONE" : "ALTERNATIVE"}</span><strong>${safeText(d.name, 78)}</strong><small>${safeText(meta, 85)}</small></div>
     </div>`;
   };
   const gl7Glance = (primary: any, other: any): string => {
-    const items = b63Highlights(primary, other);
+    const items = GL6.flatMap(cat =>
+      b63Rows(primary, other, cat)
+        .filter(r => r.highlight && r.direction === "gain")
+        .map(r => ({ ...r, area: cat.name }))
+    );
     const all = GL6.flatMap(cat => b63Rows(primary, other, cat));
     return `<section class="gl7-glance" data-b63-summary data-no-translate aria-label="Key changes at a glance">
       <div class="gl8-subheading"><strong>${b30Text("Key changes at a glance", "Wichtige Änderungen auf einen Blick")}</strong><small>${b30Text("Only specific, documented changes are highlighted.", "Nur konkrete, belegte Änderungen werden hervorgehoben.")}</small></div>
-      ${items.length ? `<div class="b63-grid">${items.map(r => `<article class="b63-tile b63-${r.direction}" data-b63-highlight="${esc(r.key)}"><h4>${b63T(r.title)}</h4><strong class="b63-delta">${b63T(r.change)}</strong>${b63Bars(r, primary, other)}<ul><li>${b63T(r.benefit)}</li></ul>${r.note ? `<small class="b63-note">${b63T(r.note)}</small>` : ""}${b63Source(r)}</article>`).join("")}</div>` : `<p class="b63-coverage">${b30Text("No confirmed changes are ready to highlight. This does not mean the phones are identical.", "Noch keine bestätigten Änderungen zur Hervorhebung. Das bedeutet nicht, dass die Geräte identisch sind.")}</p>`}
+      ${items.length ? `<div class="s5-gain-list">${items.map(r => `<article><strong>${esc(r.area)} · ${b63T(r.title)}</strong><b>${b63T(r.change)}</b><p>${b63T(r.benefit)}</p></article>`).join("")}</div>` : `<p class="b63-coverage">${b30Text("No confirmed changes are ready to highlight. This does not mean the phones are identical.", "Noch keine bestätigten Änderungen zur Hervorhebung. Das bedeutet nicht, dass die Geräte identisch sind.")}</p>`}
       <p class="b63-coverage" data-b63-covered="${b63Count(all)}">${b30Text(`${b63Count(all)} of 24 assessment topics have paired information. Other topics are omitted until evidence is available.`, `${b63Count(all)} von 24 Bewertungsthemen haben Vergleichsinformationen. Andere Themen werden bis zum Vorliegen von Belegen ausgelassen.`)}</p>
     </section>`;
   };
@@ -2591,7 +2787,7 @@ const ctsComparison = buildCTSComparisonIndex(
       b52Context(primary, other),
       "vm"
     );
-  // B44 is still reference-only; verified checkout is not an active scoring input.
+  // B44 remains reference-only. The independent B52 checkout gate requires approved evidence.
   const vmCategory = (
     primary: any,
     other: any,
@@ -2602,14 +2798,14 @@ const ctsComparison = buildCTSComparisonIndex(
       b52Context(primary, other),
       "vm",
       area.key,
-      false
+      vmCheckoutApproved(primary, other)
     );
   const vmTotal = (primary: any, other: any): number | null =>
     b52Total(
       b52VmRecord(primary, other),
       b52Context(primary, other),
       "vm",
-      false
+      vmCheckoutApproved(primary, other)
     );
   const vmCheckedItem = (
     primary: any,
@@ -2685,6 +2881,9 @@ const ctsComparison = buildCTSComparisonIndex(
   ) =>
     `<div class="b64-price-record"><strong>${safeText(d.name, 75)}</strong><b class="b64-amount">${b64Money(r.amount)}</b><small>${esc(b44StorageLabel(r.storageGB))} · ${r.track === "new" ? b64T("New", "Neu") : b64T("Refurbished", "Generalüberholt")}${r.grade ? " · " + esc(r.grade) : ""}</small><small>${esc(r.observedOn)} · ${r.kind === "overseas-converted" ? b64T("Converted overseas estimate", "Umgerechneter Auslandspreis") : b64T("Dated price reference", "Datierter Richtpreis")}</small>${safeExternal(r.sourceUrl) ? `<a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener noreferrer">${b64T("Price source", "Preisquelle")} ↗</a>` : ""}</div>`;
   const b64PricePanel = (primary: any, other: any): string => {
+    const verified = s5CheckoutHTML(primary, other);
+    if (verified)
+      return `<section class="b64-prices" data-b64-price-panel data-b64-comparable="yes">${verified}</section>`;
     const pair = b44Pair(primary, other),
       a = pair?.a ?? b44Assessment(primary).reference,
       b = pair?.b ?? b44Assessment(other).reference;
@@ -2699,7 +2898,7 @@ const ctsComparison = buildCTSComparisonIndex(
     const max = comparable && pair ? Math.max(pair.a.amount, pair.b.amount) : 1;
     const bar = (d: any, v: number, side: string) =>
       `<div class="b64-price-bar"><span>${safeText(d.name, 75)}</span><b>${b64Money(v)}</b><span class="b64-track" aria-hidden="true"><i class="${side}" style="width:${((100 * v) / max).toFixed(2)}%"></i></span></div>`;
-    return `<section class="b64-prices" data-b64-price-panel data-b64-comparable="${comparable ? "yes" : "no"}" data-no-translate><h4>${b64T("What would you pay?", "Was würden Sie zahlen?")}</h4><div class="b64-price-grid">${a ? b64PriceRecord(primary, a) : `<div class="b64-price-record"><strong>${safeText(primary.name, 75)}</strong><p>${b64T("No current price reference", "Kein aktueller Richtpreis")}</p></div>`}${b ? b64PriceRecord(other, b) : `<div class="b64-price-record"><strong>${safeText(other.name, 75)}</strong><p>${b64T("No current price reference", "Kein aktueller Richtpreis")}</p></div>`}</div>${comparable && pair ? `<div class="b64-cost-chart" data-b64-price-chart role="group" aria-label="${esc(primary.name + " " + pair.a.amount + " " + pair.a.currency + "; " + other.name + " " + pair.b.amount + " " + pair.b.currency)}">${bar(other, pair.b.amount, "alternative")}${bar(primary, pair.a.amount, "primary")}</div><div class="b64-premium" data-b64-premium><strong>${b64SignedMoney(pair.diff)} · ${esc(b63Signed(pct!))}%</strong><p>${pair.diff > 0 ? b64T("Extra reference cost of the primary phone", "Mehrkosten des Hauptgeräts laut Richtpreis") : pair.diff < 0 ? b64T("Lower reference cost of the primary phone", "Geringerer Richtpreis des Hauptgeräts") : b64T("Equal reference prices", "Gleiche Richtpreise")}</p></div>` : `<p class="b64-note" data-b64-no-pair>${b64T("These phones do not have a matching current price pair (same storage and condition). No price premium can be calculated.", "Kein aktuelles vergleichbares Preispaar (gleicher Speicher und Zustand). Kein Preisaufschlag berechenbar.")}</p>`}<small class="b64-note">${pair?.overseas || a?.kind === "overseas-converted" || b?.kind === "overseas-converted" ? b64T("Includes an overseas estimate, not a local offer.", "Enthält einen Auslandsschätzwert, kein lokales Angebot.") : b64T("Indicative prices; confirm actual checkout cost.", "Richtpreise; tatsächlichen Kaufpreis prüfen.")}</small></section>`;
+    return `<section class="b64-prices" data-b64-price-panel data-b64-comparable="${comparable ? "yes" : "no"}" data-no-translate><h4>${b64T("What would you pay?", "Was würden Sie zahlen?")}</h4><div class="b64-price-grid">${a ? b64PriceRecord(primary, a) : `<div class="b64-price-record"><strong>${safeText(primary.name, 75)}</strong><p>${b64T("No current price reference", "Kein aktueller Richtpreis")}</p>${s5GalleryRangeHTML(primary)}</div>`}${b ? b64PriceRecord(other, b) : `<div class="b64-price-record"><strong>${safeText(other.name, 75)}</strong><p>${b64T("No current price reference", "Kein aktueller Richtpreis")}</p>${s5GalleryRangeHTML(other)}</div>`}</div>${comparable && pair ? `<div class="b64-cost-chart" data-b64-price-chart role="group" aria-label="${esc(primary.name + " " + pair.a.amount + " " + pair.a.currency + "; " + other.name + " " + pair.b.amount + " " + pair.b.currency)}">${bar(other, pair.b.amount, "alternative")}${bar(primary, pair.a.amount, "primary")}</div><div class="b64-premium" data-b64-premium><strong>${b64SignedMoney(pair.diff)} · ${esc(b63Signed(pct!))}%</strong><p>${pair.diff > 0 ? b64T("Extra reference cost of the primary phone", "Mehrkosten des Hauptgeräts laut Richtpreis") : pair.diff < 0 ? b64T("Lower reference cost of the primary phone", "Geringerer Richtpreis des Hauptgeräts") : b64T("Equal reference prices", "Gleiche Richtpreise")}</p></div>` : `<p class="b64-note" data-b64-no-pair>${b64T("These phones do not have a matching current price pair (same storage and condition). No price premium can be calculated.", "Kein aktuelles vergleichbares Preispaar (gleicher Speicher und Zustand). Kein Preisaufschlag berechenbar.")}</p>`}<small class="b64-note">${pair?.overseas || a?.kind === "overseas-converted" || b?.kind === "overseas-converted" ? b64T("Includes an overseas estimate, not a local offer.", "Enthält einen Auslandsschätzwert, kein lokales Angebot.") : b64T("Indicative prices; confirm actual checkout cost.", "Richtpreise; tatsächlichen Kaufpreis prüfen.")}</small></section>`;
   };
   const b64RowFact = (r: B63Pair, primary: any, other: any) =>
     `<div class="b64-fact"><strong>${b63T(r.title)}</strong><div class="b64-delta">${b63T(r.change)}</div>${r.bars ? b63Bars(r, primary, other) : `<div class="b64-compare-values"><span><small>${safeText(other.name, 65)}</small>${safeText(r.a, 230)}</span><span><small>${safeText(primary.name, 65)}</small>${safeText(r.b, 230)}</span></div>`}<p>${b63T(r.benefit)}</p>${r.note ? `<small class="b64-note">${b63T(r.note)}</small>` : ""}${b63Source(r)}</div>`;
@@ -2859,12 +3058,12 @@ const ctsComparison = buildCTSComparisonIndex(
       b52VmRecord(primary, other),
       b52Context(primary, other),
       id,
-      false
+      vmCheckoutApproved(primary, other)
     ) as VmPreferenceEvidence | null;
   const vmVerifiedVerdict = (
     primary: any,
     other: any,
-    price: ReturnType<typeof vmPricePair>,
+    _price: ReturnType<typeof vmPricePair>,
     score: number | null,
     gl: number | null
   ): any | null =>
@@ -2873,7 +3072,7 @@ const ctsComparison = buildCTSComparisonIndex(
       b52Context(primary, other),
       gl,
       score,
-      price.found && !price.conditional
+      vmCheckoutApproved(primary, other)
     );
   const vmHeroPhone = (d: any, position: "primary" | "alternative"): string => {
     const photo = safePhoto(d);
@@ -2886,7 +3085,7 @@ const ctsComparison = buildCTSComparisonIndex(
       .join(" · ");
     return `<div class="vm17-phone vm17-${position}">
       <div class="vm17-phone-copy"><small>${position === "primary" ? "PRIMARY PHONE" : "ALTERNATIVE PHONE"}</small><strong>${safeText(d.name, 75)}</strong><span>${safeText(meta, 90)}</span></div>
-      <div class="vm17-phone-photo">${photo ? `<img src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy"/>` : "<span>Image pending</span>"}</div>
+      <div class="vm17-phone-photo">${photo ? `<img data-s5-enlarge src="${esc(photo)}" alt="${safeText(d.name, 65)}" loading="lazy"/>` : "<span>Image pending</span>"}</div>
     </div>`;
   };
   const vmGauge = (score: number | null): string => {
@@ -2973,6 +3172,600 @@ const ctsComparison = buildCTSComparisonIndex(
     </details>`;
   };
 
+  // ONOCRA S5-L03 — presentation only. Never derive scores from factual changes.
+  const s5GlLabels: Record<string, B63Text> = {
+    performance: ["Performance", "Leistung"],
+    camera: ["Cameras & video", "Kameras & Video"],
+    battery: ["Battery & charging", "Akku & Laden"],
+    display: ["Display", "Display"],
+    software: ["Software & security", "Software & Sicherheit"],
+    design: ["Design & connectivity", "Design & Konnektivität"],
+  };
+  const s5Groups: Record<string, { title: B63Text; keys: string[] }[]> = {
+    performance: [
+      { title: ["Processor", "Prozessor"], keys: ["chipset"] },
+      {
+        title: ["Memory & storage", "Arbeits- & Datenspeicher"],
+        keys: ["ram", "storage"],
+      },
+      {
+        title: ["Actual performance", "Gemessene Leistung"],
+        keys: ["cpuTest", "gpuTest", "sustained"],
+      },
+    ],
+    camera: [
+      {
+        title: ["Camera hardware", "Kamera-Hardware"],
+        keys: ["cameras", "zoom"],
+      },
+      {
+        title: ["Photo & video quality", "Foto- & Videoqualität"],
+        keys: ["videoCapability", "cameraTest", "videoTest"],
+      },
+    ],
+    battery: [
+      {
+        title: ["Battery & endurance", "Akku & Laufzeit"],
+        keys: ["battery", "enduranceTest"],
+      },
+      { title: ["Charging", "Laden"], keys: ["charging", "fullChargeTest"] },
+    ],
+    display: [
+      {
+        title: ["Screen & refresh", "Bildschirm & Bildwiederholrate"],
+        keys: ["display", "refresh"],
+      },
+      { title: ["Brightness", "Helligkeit"], keys: ["brightness"] },
+    ],
+    software: [
+      {
+        title: ["Software & longevity", "Software & Langlebigkeit"],
+        keys: ["software", "support"],
+      },
+      { title: ["Security", "Sicherheit"], keys: ["security"] },
+    ],
+    design: [
+      {
+        title: ["Design & durability", "Design & Robustheit"],
+        keys: ["dimensions", "ipRating"],
+      },
+      { title: ["Connectivity", "Konnektivität"], keys: ["connectivity"] },
+      {
+        title: ["SIM & mobile network", "SIM & Mobilfunk"],
+        keys: ["sim", "network"],
+      },
+    ],
+  };
+  const s5FieldNames: Record<string, B63Text> = {
+    sustained: ["Sustained performance", "Dauerleistung"],
+    videoCapability: [
+      "Video recording capabilities",
+      "Videoaufnahmefunktionen",
+    ],
+  };
+  const s5Name = (d: any) => safeText(d.name, 90);
+  const s5PairHeading = (primary: any, other: any) =>
+    `<h3 class="s5-l03-pair-heading">${s5Name(primary)} <span>↔</span> ${s5Name(other)}</h3>`;
+  const s5Photo = (d: any, position: string) => {
+    const photo = safePhoto(d);
+    return `<figure class="s5-l03-phone"><div class="s5-l03-photo">${photo ? `<img data-s5-enlarge src="${esc(photo)}" data-s5-photo="${esc(d.id)}" data-s5-photo-index="0" alt="${s5Name(d)}" decoding="async" loading="lazy">` : `<span>${b30Text("Photo unavailable", "Foto nicht verfügbar")}</span>`}</div><figcaption><small>${position}</small><strong>${s5Name(d)}</strong>${Number.isInteger(d.year) ? `<small>${d.year}</small>` : ""}</figcaption></figure>`;
+  };
+  const s5AllFacts = (primary: any, other: any) =>
+    GL6.flatMap(cat =>
+      b63Rows(primary, other, cat).map(row => ({ ...row, area: cat.key }))
+    );
+  const s5Rank = (key: string) => {
+    const i = vmPriorityOrder.findIndex(id =>
+      (b64PriorityFields[id] || []).includes(key)
+    );
+    return i < 0 ? 99 : i;
+  };
+  const s5Gains = (primary: any, other: any) =>
+    s5AllFacts(primary, other)
+      .filter(r => r.direction === "gain" && (r.highlight || r.kind === "lab"))
+      .sort((a, b) => s5Rank(a.key) - s5Rank(b.key));
+  const s5GainGraphic = (r: B63Pair, primary: any, other: any, area?: string) =>
+    `<article class="s5-l03-gain"><span class="s5-l03-gain-icon" aria-hidden="true">↗</span><div><h5>${area ? b63T(s5GlLabels[area]) + " · " : ""}${b63T(r.title)}</h5><strong class="s5-l03-positive">${b63T(r.change)}</strong>${r.bars ? b63Bars(r, primary, other) : `<div class="s5-l03-changed"><span>${safeText(r.a, 100)}</span><span aria-hidden="true">→</span><span>${safeText(r.b, 100)}</span></div>`}<p>${b63T(r.benefit)}</p>${r.note ? `<small>${b63T(r.note)}</small>` : ""}</div></article>`;
+  const s5NoGains = () =>
+    b30Text(
+      "No supported gains to highlight yet. Missing evidence does not mean no improvement.",
+      "Noch keine belegten Vorteile zur Hervorhebung. Fehlende Belege bedeuten nicht, dass es keine Verbesserung gibt."
+    );
+  const s5Index = (label: string, score: number | null) =>
+    `<div class="s5-l03-index"><small>${label}</small><div class="s5-l03-score" style="--s5-progress:${score === null ? 0 : Math.max(0, Math.min(100, score))}%"><strong>${score === null ? "—" : score}</strong><span>/ 100</span></div><small>${score === null ? b30Text("Awaiting validated score", "Geprüfte Wertung ausstehend") : b30Text("Validated index", "Geprüfter Index")}</small></div>`;
+  const s5AreaMeter = (
+    label: string,
+    weight: number,
+    score: { earned: number; max: number } | null
+  ) =>
+    `<div class="s5-l03-meter"><div><strong>${label}</strong><small>${weight}% · ${score ? `${score.earned}/${score.max}` : b30Text("Pending", "Ausstehend")}</small></div><div class="s5-l03-track">${score && score.max > 0 ? `<i style="width:${Math.max(0, Math.min(100, (100 * score.earned) / score.max))}%"></i>` : ""}</div></div>`;
+  const s5Radar = (primary: any, other: any) => {
+    // B52 publishes relative, pair-specific ratings, not independent per-phone scores.
+    const values = GL6.map(c => {
+      const s = glCheckedScore(primary, other, c);
+      return s && s.max > 0 && Number.isFinite(s.earned)
+        ? Math.max(0, Math.min(100, (s.earned / s.max) * 100))
+        : null;
+    });
+    const point = (i: number, v: number) => {
+      const a = (i * Math.PI) / 3 - Math.PI / 2;
+      return [
+        150 + ((100 * v) / 100) * Math.cos(a),
+        130 + ((100 * v) / 100) * Math.sin(a),
+      ]
+        .map(n => n.toFixed(2))
+        .join(",");
+    };
+    const polygon = (v: number) => GL6.map((_, i) => point(i, v)).join(" ");
+    const full = values.every(v => v !== null);
+    const count = values.filter(v => v !== null).length;
+    return `<section class="s5-l03-radar"><h4>${b30Text("6-axis Generational Leap radar chart", "Generationssprung: Radar mit 6 Achsen")}</h4><div class="s5-l03-radar-layout"><svg viewBox="0 0 300 260" role="img" aria-label="GL / 100 — ${count}/6" xmlns="http://www.w3.org/2000/svg">${[25, 50, 75, 100].map(v => `<polygon class="s5-radar-grid" points="${polygon(v)}"/>`).join("")}${GL6.map(
+      (_, i) => {
+        const p = point(i, 100).split(",");
+        return `<line class="s5-radar-grid" x1="150" y1="130" x2="${p[0]}" y2="${p[1]}"/>`;
+      }
+    ).join(
+      ""
+    )}<polygon class="s5-radar-baseline" points="${polygon(50)}"/>${full ? `<polygon class="s5-radar-shape" points="${values.map((v, i) => point(i, v!)).join(" ")}"/>` : ""}${values
+      .map((v, i) => {
+        if (v === null) return "";
+        const p = point(i, v).split(",");
+        return `<circle class="s5-radar-dot" cx="${p[0]}" cy="${p[1]}" r="4"/>`;
+      })
+      .join("")}${GL6.map((_, i) => {
+      const p = point(i, 120).split(",");
+      return `<text class="s5-radar-label" x="${p[0]}" y="${Number(p[1]) + 4}" text-anchor="middle">${i + 1}</text>`;
+    }).join(
+      ""
+    )}</svg><div><ol class="s5-l03-radar-values">${GL6.map((c, i) => `<li><span>${i + 1}. ${b63T(s5GlLabels[c.key])}</span><strong>${values[i] === null ? "—" : Math.round(values[i]!) + "%"}</strong></li>`).join("")}</ol><div class="s5-l03-legend"><span class="s5-radar-leg solid"></span>${b30Text("Validated pairwise GL", "Geprüfter paarweiser GL")}<span class="s5-radar-leg dashed"></span>${b30Text("Neutral comparison baseline (50)", "Neutrale Vergleichsbasis (50)")}</div></div></div><p>${b30Text("Beyond the dashed amber line indicates assessed improvement; inside indicates assessed regression. The reference is 50 (no net change), not an independent score for the alternative phone.", "Außerhalb der gestrichelten Bernsteinlinie liegt eine bewertete Verbesserung, innerhalb eine Verschlechterung. Die Referenz 50 (keine Nettoänderung) ist keine eigenständige Wertung des Vergleichsgeräts.")}</p>${!full ? `<p class="s5-l03-note">${b30Text(count ? "Incomplete evidence: only validated axes are plotted; there is no filled shape." : "No validated area scores yet. Only the neutral reference is shown.", count ? "Unvollständige Belege: Nur geprüfte Achsen sind eingezeichnet; keine gefüllte Fläche." : "Noch keine geprüften Bereichswerte. Nur die neutrale Referenz wird gezeigt.")}</p>` : ""}</section>`;
+  };
+  const s5Tip = (primary: any, other: any) => {
+    const checked = vmCheckoutEvidence(primary, other);
+    if (checked)
+      return (
+        b30Text(
+          "Verified matched checkout evidence: ",
+          "Geprüfte vergleichbare Kaufpreisbelege: "
+        ) +
+        b64SignedMoney(checked.difference) +
+        " · " +
+        b30Text(
+          "primary minus alternative. Recheck the final price; pay extra only for gains that matter to you.",
+          "Hauptmodell minus Alternative. Prüfen Sie den Endpreis; zahlen Sie nur für wichtige Vorteile."
+        )
+      );
+    const pair = b44Pair(primary, other);
+    return pair && Number.isFinite(pair.diff)
+      ? `${s5Name(pair.diff > 0 ? other : primary)}: ${pair.diff !== 0 ? b64Money(Math.abs(pair.diff)) + " · " + b30Text("lower indicative reference price.", "niedrigerer Richtpreis.") : b30Text("same indicative reference price.", "gleicher Richtpreis.")} ${(pair.overseas ? b30Text("Includes an overseas estimate, not a local offer. ", "Enthält einen Auslandsschätzwert, kein lokales Angebot. ") : "") + b30Text("Check the actual offer, condition and storage; pay extra only for gains that matter to you.", "Prüfen Sie Angebot, Zustand und Speicher; zahlen Sie nur für Vorteile, die Ihnen wichtig sind.")}`
+      : b30Text(
+          "Compare checked offers with the same storage and condition. Pay extra only when a documented improvement matters to your everyday needs.",
+          "Vergleichen Sie geprüfte Angebote mit gleichem Speicher und Zustand. Zahlen Sie nur für belegte Verbesserungen, die im Alltag wichtig sind."
+        );
+  };
+  const s5GlBottom = (primary: any, other: any) => {
+    const gains = s5Gains(primary, other);
+    const same = s5AllFacts(primary, other)
+      .filter(r => r.direction === "same")
+      .sort((a, b) => s5Rank(a.key) - s5Rank(b.key));
+    const unique = Array.from(
+      new Map(same.map(r => [r.key, r])).values()
+    ).slice(0, 3);
+    return `<section class="s5-l03-bottom"><h4>${b30Text("Bottom Line for Everyday Households & Older Adults", "Fazit für Haushalte und ältere Menschen")}</h4><div class="s5-l03-bottom-grid three"><article><h5>${b30Text("What You Gain", "Ihre Vorteile")}</h5>${
+      gains.length
+        ? `<ul>${gains
+            .slice(0, 3)
+            .map(
+              r =>
+                `<li>${b63T(r.title)}: <b>${b63T(r.change)}</b>${r.note ? `<small>${b63T(r.note)}</small>` : ""}</li>`
+            )
+            .join("")}</ul>`
+        : `<p>${s5NoGains()}</p>`
+    }</article><article><h5>${b30Text("What Feels the Same", "Was gleich bleibt")}</h5>${unique.length ? `<ul>${unique.map(r => `<li>${b63T(r.title)}: ${b63T(r.change)}</li>`).join("")}</ul><small>${b30Text("Matching reported values do not prove an identical everyday experience.", "Gleiche Angaben beweisen kein identisches Alltagserlebnis.")}</small>` : `<p>${b30Text("No matching evidence sufficient to describe unchanged features yet.", "Noch keine ausreichenden Vergleichsbelege für unveränderte Merkmale.")}</p>`}</article><article><h5>${b30Text("Practical Buying Tip", "Praktischer Kauftipp")}</h5><p>${s5Tip(primary, other)}</p></article></div></section>`;
+  };
+  const s5VmGains = (primary: any, other: any) => {
+    const facts = VM4.flatMap(a =>
+      a.topics.flatMap(topic => b64Rows(primary, other, topic))
+    ).filter(r => r.direction === "gain" && (r.highlight || r.kind === "lab"));
+    return Array.from(
+      new Map(facts.map(r => [r.key + ":" + r.a + ":" + r.b, r])).values()
+    ).sort((a, b) => s5Rank(a.key) - s5Rank(b.key));
+  };
+  const s5VmBottom = (primary: any, other: any) => {
+    const checked = vmCheckoutEvidence(primary, other);
+    const pair = b44Pair(primary, other);
+    const gains = s5VmGains(primary, other);
+    const helpful = checked
+      ? b30Text(
+          "Verified checkout difference (primary minus alternative): ",
+          "Geprüfter Kaufpreisunterschied (Hauptmodell minus Alternative): "
+        ) +
+        b64SignedMoney(checked.difference) +
+        ". " +
+        b30Text("Recheck the final cost.", "Prüfen Sie den Endpreis.")
+      : pair && pair.diff > 0
+        ? b30Text(
+            "The primary reference costs",
+            "Der Richtpreis des Hauptgeräts ist um"
+          ) +
+          " " +
+          b64Money(pair.diff) +
+          " " +
+          b30Text(
+            "more; verify the actual premium.",
+            "höher; tatsächlichen Aufpreis prüfen."
+          )
+        : pair && pair.diff < 0
+          ? b30Text(
+              "The primary reference is lower; verify that the offers really match.",
+              "Der Richtpreis des Hauptgeräts ist niedriger; Vergleichbarkeit prüfen."
+            )
+          : b30Text(
+              "Check the matched checkout prices before deciding.",
+              "Vergleichen Sie vor der Entscheidung die tatsächlichen Kaufpreise."
+            );
+    return `<section class="s5-l03-bottom"><h4>${b30Text("Simple Rule of Thumb for Your Purchase Decision", "Einfache Faustregel für Ihre Kaufentscheidung")}</h4><div class="s5-l03-bottom-grid two"><article><h5>${b30Text("Choose", "Wählen Sie")} ${s5Name(primary)} ${b30Text("if…", "wenn…")}</h5><p>${gains.length ? b30Text("The documented gains (for example, ", "Die belegten Vorteile (zum Beispiel ") + b63T(gains[0].title) + b30Text(") meet your priorities and the confirmed price fits your budget.", ") Ihren Prioritäten entsprechen und der bestätigte Preis in Ihr Budget passt.") : b30Text("You verify a benefit that matters to you, and the confirmed price fits your budget.", "Sie einen für Sie wichtigen Vorteil bestätigen und der tatsächliche Preis in Ihr Budget passt.")}</p><small>${helpful}</small></article><article><h5>${b30Text("Choose", "Wählen Sie")} ${s5Name(other)} ${b30Text("if…", "wenn…")}</h5><p>${b30Text("It meets your essential needs and the actual saving is meaningful to you. Check support, condition and the features you use most before deciding.", "Es Ihre wichtigsten Anforderungen erfüllt und die tatsächliche Ersparnis für Sie wesentlich ist. Prüfen Sie Support, Zustand und die wichtigsten Funktionen.")}</p></article></div></section>`;
+  };
+  const s5GlFace = (primary: any, other: any) => {
+    const gains = s5Gains(primary, other);
+    return `<section class="s5-l03-face">${s5PairHeading(primary, other)}<div class="s5-l03-face-grid"><div><h4>${b30Text("Key performances", "Wichtigste Leistungsverbesserungen")}</h4><div class="s5-l03-gains">${
+      gains.length
+        ? gains
+            .slice(0, 6)
+            .map(r => s5GainGraphic(r, primary, other, r.area))
+            .join("") +
+          (gains.length > 6
+            ? `<p class="s5-l03-note">${b30Text("Additional documented gains are in the GL report.", "Weitere belegte Vorteile stehen im GL-Bericht.")}</p>`
+            : "")
+        : `<p class="s5-l03-note">${s5NoGains()}</p>`
+    }</div></div><aside>${s5Index("GL Index", glIndexScore(primary, other))}${GL6.map(c => s5AreaMeter(b63T(s5GlLabels[c.key]), c.weight, glCheckedScore(primary, other, c))).join("")}</aside></div>${s5GlBottom(primary, other)}</section>`;
+  };
+  const s5VmFace = (primary: any, other: any) => {
+    const checkout = s5CheckoutHTML(primary, other);
+    const gains = s5VmGains(primary, other),
+      pair = b44Pair(primary, other);
+    const reviewed = vmPriorityOrder.flatMap(id => {
+      const r = vmPriorityEvidence(primary, other, id);
+      return r?.outcome === "gain" ? [{ id, r }] : [];
+    });
+    return `<section class="s5-l03-face">${s5PairHeading(primary, other)}<div class="s5-l03-face-grid"><div><h4>${b30Text("Key Value Additions", "Wichtige Mehrwerte")}</h4><div class="s5-l03-gains">${checkout || (pair && pair.diff !== 0 && Number.isFinite(pair.diff) ? `<article class="s5-l03-gain"><span class="s5-l03-gain-icon" aria-hidden="true">${esc(region.symbol)}</span><div><h5>${s5Name(pair.diff < 0 ? primary : other)}</h5><strong class="s5-l03-positive">${b64Money(Math.abs(pair.diff))} ${b30Text("lower reference price", "niedrigerer Richtpreis")}</strong><small>${pair.overseas ? b30Text("Includes overseas estimate, not a local offer.", "Enthält Auslandsschätzwert, kein lokales Angebot.") : b30Text("Dated, indicative comparison; verify checkout.", "Datierter Richtpreisvergleich; Kaufpreis prüfen.")}</small></div></article>` : `<p class="s5-l03-note">${pair ? b30Text("Matching reference prices; verify checkout.", "Gleiche Richtpreise; Kaufpreis prüfen.") : b30Text("Comparable current prices unavailable.", "Vergleichbare aktuelle Preise fehlen.")}</p>${!b44Assessment(primary).reference ? `<div class="s5-e01-range-card"><strong>${s5Name(primary)}</strong>${s5GalleryRangeHTML(primary) || b30Text("No indicative range.", "Kein indikativer Preisbereich.")}</div>` : ""}${!b44Assessment(other).reference ? `<div class="s5-e01-range-card"><strong>${s5Name(other)}</strong>${s5GalleryRangeHTML(other) || b30Text("No indicative range.", "Kein indikativer Preisbereich.")}</div>` : ""}`)}${reviewed.map(({ id, r }) => `<article class="s5-l03-gain"><span class="s5-l03-gain-icon">✓</span><div><h5>${esc(vmPriorityInfo[id].label)}</h5><p>${esc(r.explanation)}</p></div></article>`).join("")}${
+      gains.length
+        ? `<p class="s5-l03-note">${b30Text("Documented feature gains; their value at the actual price still requires assessment.", "Belegte Funktionsvorteile; ihr Nutzen zum tatsächlichen Preis muss noch bewertet werden.")}</p>${
+            gains
+              .slice(0, 6)
+              .map(r => s5GainGraphic(r, primary, other))
+              .join("") +
+            (gains.length > 6
+              ? `<p class="s5-l03-note">${b30Text("Additional feature details are in the VM report.", "Weitere Funktionsdetails stehen im VM-Bericht.")}</p>`
+              : "")
+          }`
+        : !reviewed.length
+          ? `<p class="s5-l03-note">${b30Text("No supported feature value additions yet.", "Noch keine belegten Funktionsmehrwerte.")}</p>`
+          : ""
+    }</div></div><aside>${s5Index("VM Index", vmTotal(primary, other))}${VM4.map(a => s5AreaMeter(b63T(b64Title[a.key]), a.weight, vmCategory(primary, other, a))).join("")}</aside></div>${s5VmBottom(primary, other)}</section>`;
+  };
+  const s5Areas = (
+    kind: "gl" | "vm",
+    index: number,
+    areas: { key: string; label: string; weight: number; body: string }[],
+    photos: string,
+    intro = ""
+  ) => {
+    const id = (key: string) => `s5-l03-${kind}-${index}-${key}`;
+    return `<div class="s5-l03-areas"><div class="s5-l04-report-top">${photos}<nav class="s5-l03-area-nav" aria-label="${kind.toUpperCase()}">${areas.map((a, i) => `<button type="button" data-s5-area="${id(a.key)}" aria-controls="${id(a.key)}" aria-pressed="${i === 0}"><span>${a.label}</span><small>${a.weight}%</small></button>`).join("")}</nav></div>${intro}${areas.map((a, i) => `<section class="s5-l03-area-panel" id="${id(a.key)}" ${i === 0 ? "" : "hidden"}><button type="button" class="s5-l04-back-areas" data-s5-back-areas>${b30Text("Back to assessment areas", "Zurück zu den Bewertungsbereichen")} ↑</button><h4>${a.label}</h4>${a.body}</section>`).join("")}</div>`;
+  };
+  // S5-E01A — restore the Gallery's existing descriptive evidence in report details.
+  // These individual references are deliberately separate from B63Pair/B52: they
+  // never produce a gain/loss, numeric score, price premium, or verdict approval.
+  const s5E01Name = (key: string): B63Text =>
+    b63Names[key] ||
+    s5FieldNames[key] || [glNames[key] || key, glNames[key] || key];
+  const s5E01Normalize = (v: string) =>
+    v.trim().toLowerCase().replace(/\s+/g, " ");
+  const s5E01Clean = (v: unknown): v is string =>
+    typeof v === "string" &&
+    b63Clean(v) &&
+    !/^(not located|not recorded|not established|not supplied|research pending|missing|undisclosed|unclassified|none|[-–—]+)(?:$|[ .:;])/i.test(
+      v.trim()
+    );
+  const s5E01ManufacturerURL = (value: unknown, brand: string) => {
+    const domains: Record<string, string[]> = {
+      Apple: ["apple.com"],
+      Samsung: ["samsung.com"],
+      Google: ["google.com"],
+      Xiaomi: ["mi.com", "xiaomi.com"],
+      Motorola: ["motorola.com", "motorolanews.com"],
+      Nothing: ["nothing.tech"],
+    };
+    if (typeof value !== "string") return null;
+    try {
+      const u = new URL(value);
+      return u.protocol === "https:" &&
+        !u.username &&
+        !u.password &&
+        !u.port &&
+        (domains[brand] || []).some(
+          d => u.hostname === d || u.hostname.endsWith("." + d)
+        )
+        ? u.href
+        : null;
+    } catch {
+      return null;
+    }
+  };
+  const s5E01ReferenceCell = (d: any, key: string): string => {
+    // Measured fields must not fall back to product claims or generic specifications.
+    if (b63TestKeys.has(key) || key === "sustained") return ctsLabHTML(d, key);
+    const original = legacyGlField(d, key);
+    const refs = ctsRefs(d, key);
+    const byValue = new Map<string, string>();
+    if (original && s5E01Clean(original.value)) {
+      const url = s5E01ManufacturerURL(original.source, d.brand);
+      // Publication approval here is limited to an individual stated specification.
+      // It is never a reviewed pair or proof of a practical improvement.
+      if (url) {
+        const approved =
+          original.publicationApproved === true && !original.researchOnly;
+        const scope = original.scope || original.sourceScope || "";
+        const checked = original.checkedAt || "";
+        const note = original.note || original.sourceNote || "";
+        byValue.set(
+          s5E01Normalize(original.value),
+          `<div class="b59-reference" data-e01-reference="individual" data-no-translate><span class="b59-value">${safeText(original.value, 500)}</span><small>${
+            approved
+              ? b30Text(
+                  "Source-linked specification; pair assessment pending",
+                  "Quellenbelegte Spezifikation; Vergleichswertung ausstehend"
+                )
+              : b30Text(
+                  "Research reference; local applicability and comparison not validated",
+                  "Recherchehinweis; lokale Gültigkeit und Vergleich nicht validiert"
+                )
+          }
+            ${scope ? " · " + safeText(scope, 160) : ""}${checked ? " · " + safeText(checked, 30) : ""}</small><small><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${b30Text("Manufacturer source", "Herstellerquelle")} ↗</a>${note ? " · " + safeText(note, 300) : ""}</small></div>`
+        );
+      }
+    }
+    for (const e of refs) {
+      // B59 supplies candidate references only; repeat the domain and value
+      // checks at the renderer boundary and never treat them as scored evidence.
+      if (!s5E01Clean(e.value) || !s5E01ManufacturerURL(e.source, d.brand))
+        continue;
+      const normalized = s5E01Normalize(e.value);
+      if (!byValue.has(normalized))
+        byValue.set(normalized, ctsReferenceHTML(e));
+    }
+    const gallery =
+      payload.gallerySpecReferences?.[d.id]?.[state.region]?.[key];
+    if (
+      gallery &&
+      s5E01Clean(gallery.value) &&
+      s5E01ManufacturerURL(gallery.source, d.brand)
+    ) {
+      const normalized = s5E01Normalize(gallery.value);
+      if (!byValue.has(normalized))
+        byValue.set(
+          normalized,
+          `<div class="b59-reference" data-s5-gallery-reference><span class="b59-value">${safeText(gallery.value, 500)}</span><small>${b30Text("Gallery / Step 4 manufacturer reference; exact local applicability and pair assessment not confirmed.", "Galerie / Schritt 4: Herstellerhinweis; genaue lokale Gültigkeit und Paarvergleich nicht bestätigt.")} · ${safeText(gallery.scope, 160)}</small><small><a href="${esc(gallery.source)}" target="_blank" rel="noopener noreferrer">${b30Text("Manufacturer source", "Herstellerquelle")} ↗</a></small></div>`
+        );
+    }
+    if (!byValue.size) return "";
+    return (
+      (byValue.size > 1
+        ? `<p class="s5-l03-note" data-e01-reconciliation>${b30Text("Multiple source descriptions; reconcile them before comparing.", "Mehrere Quellenangaben; vor dem Vergleich abgleichen.")}</p>`
+        : "") + [...byValue.values()].join("")
+    );
+  };
+  const s5E01PairReference = (
+    primary: any,
+    other: any,
+    key: string
+  ): string => {
+    const a = s5E01ReferenceCell(primary, key),
+      b = s5E01ReferenceCell(other, key);
+    if (!a && !b) return "";
+    const side = (d: any, html: string) =>
+      `<div class="s5-e01-ref-cell"><strong>${s5Name(d)}</strong>${html || `<p class="s5-l03-note">${b30Text("No eligible source reference yet.", "Noch kein geeigneter Quellenhinweis.")}</p>`}</div>`;
+    return `<section class="s5-e01-reference" data-e01-field="${esc(key)}" data-no-translate><p class="s5-l03-note">${
+      a && b
+        ? b30Text(
+            "Available source references — not an approved pair assessment. No advantage or score is inferred.",
+            "Verfügbare Quellenhinweise — kein geprüfter Paarvergleich. Daraus werden weder Vorteil noch Punkte abgeleitet."
+          )
+        : b30Text(
+            "Source reference available for only one model; a fair comparison is pending.",
+            "Quellenhinweis nur für ein Modell verfügbar; ein fairer Vergleich steht aus."
+          )
+    }</p><div class="s5-e01-ref-grid">${side(primary, a)}${side(other, b)}</div></section>`;
+  };
+  const s5E01VmTopic = (
+    primary: any,
+    other: any,
+    area: VmArea,
+    topic: VmTopic,
+    index: number
+  ): string => {
+    const body = b64Topic(primary, other, area, topic, index);
+    const paired = new Set(b64Rows(primary, other, topic).map(r => r.key));
+    const fields = b64TopicFields[topic.key] || [];
+    // Video capability belongs within Photo & Video in CTS, but not the locked
+    // B52 GL scoring schema; show it here as a descriptive VM camera reference.
+    const keys =
+      topic.key === "camera"
+        ? [...new Set([...fields, "videoCapability"])]
+        : fields;
+    const refs = keys
+      .filter(k => !paired.has(k))
+      .map(k => {
+        const html = s5E01PairReference(primary, other, k);
+        return html
+          ? `<article class="s5-l03-field"><h5>${b63T(s5E01Name(k))}</h5>${html}</article>`
+          : "";
+      })
+      .filter(Boolean);
+    if (body || refs.length) {
+      return (
+        body +
+        (refs.length
+          ? `<section class="s5-e01-vm-refs" data-e01-topic="${esc(topic.key)}"><h5>${b63T(b64TopicTitle[topic.key] || [topic.title, topic.title])} · ${b30Text("Source references", "Quellenhinweise")}</h5>${refs.join("")}</section>`
+          : "")
+      );
+    }
+    return `<article class="s5-l03-field"><h5>${b63T(b64TopicTitle[topic.key] || [topic.title, topic.title])}</h5><p class="s5-l03-note">${b30Text("Comparable evidence pending.", "Vergleichbare Belege ausstehend.")}</p></article>`;
+  };
+
+  const s5GlDetail = (primary: any, other: any, cat: (typeof GL6)[number]) => {
+    const score = glCheckedScore(primary, other, cat),
+      rows = b63Rows(primary, other, cat);
+    return `<p class="s5-l03-note">${b30Text("Reviewed area score", "Geprüfte Bereichswertung")}: <b>${score ? score.earned : "—"} / ${cat.weight}</b></p>${s5Groups[
+      cat.key
+    ]
+      .map(
+        group =>
+          `<section class="s5-l03-subgroup"><h5>${b63T(group.title)}</h5>${group.keys
+            .map(key => {
+              const mapped = (cat.keys as readonly string[]).includes(key);
+              const facts = rows.filter(r => r.key === key),
+                rated = mapped
+                  ? glRatingForRow(primary, other, cat, key)
+                  : null;
+              const refs = facts.length
+                ? ""
+                : s5E01PairReference(primary, other, key);
+              return `<article class="s5-l03-field"><header><strong>${b63T(s5E01Name(key))}</strong><small>${b30Text("Score", "Wertung")}: ${rated ? rated.earned + "/" + rated.weight : "—"}</small></header>${facts.length ? facts.map(r => b64RowFact(r, primary, other)).join("") : refs || `<p class="s5-l03-note">${b30Text("Comparable evidence pending.", "Vergleichbare Belege ausstehend.")}</p>`}${!mapped ? `<p class="s5-l03-note">${b30Text("Gallery specification field; no approved GL scoring rule yet.", "Galeriespezifikation; noch keine genehmigte GL-Bewertungsregel.")}</p>` : ""}${rated?.impact ? `<p>${safeText(rated.impact, 1200)}</p>` : ""}</article>`;
+            })
+            .join("")}</section>`
+      )
+      .join("")}`;
+  };
+  const s5ReportPhotos = (primary: any, other: any) =>
+    `<div class="s5-l03-report-photos">${s5Photo(primary, b30Text("Primary", "Hauptmodell"))}${s5Photo(other, b30Text("Alternative", "Alternative"))}</div>`;
+  const s5GlReport = (primary: any, others: any[], referenceOnly: boolean) =>
+    `<div class="s5-l03-report">${
+      others.length
+        ? others
+            .map(
+              (other, i) =>
+                `<article class="s5-l03-report-pair">${s5PairHeading(primary, other)}${referenceOnly ? `<p class="s5-l03-note">${b30Text("Automatic previous-generation reference", "Automatische Vorgängerreferenz")}</p>` : ""}${s5Areas(
+                  "gl",
+                  i,
+                  GL6.map(cat => ({
+                    key: cat.key,
+                    label: b63T(s5GlLabels[cat.key]),
+                    weight: cat.weight,
+                    body: s5GlDetail(primary, other, cat),
+                  })),
+                  s5ReportPhotos(primary, other),
+                  s5Radar(primary, other)
+                )}</article>`
+            )
+            .join("")
+        : `<p>${b30Text("Select an alternative in Step 4.", "Wählen Sie eine Alternative in Schritt 4.")}</p>`
+    }</div>`;
+  const s5VmReport = (primary: any, others: any[], referenceOnly: boolean) =>
+    `<div class="s5-l03-report">${
+      others.length
+        ? others
+            .map(
+              (other, i) =>
+                `<article class="s5-l03-report-pair">${s5PairHeading(primary, other)}${referenceOnly ? `<p class="s5-l03-note">${b30Text("Automatic previous-generation reference", "Automatische Vorgängerreferenz")}</p>` : ""}${s5Areas(
+                  "vm",
+                  i,
+                  VM4.map((a, j) => ({
+                    key: a.key,
+                    label: b63T(b64Title[a.key]),
+                    weight: a.weight,
+                    body: `<p class="s5-l03-note">${b30Text("Reviewed area score", "Geprüfte Bereichswertung")}: <b>${vmCategory(primary, other, a)?.earned ?? "—"} / ${a.weight}</b></p>${a.topics.map(t => s5E01VmTopic(primary, other, a, t, j)).join("")}`,
+                  })),
+                  s5ReportPhotos(primary, other),
+                  s5Index("VM Index", vmTotal(primary, other))
+                )}</article>`
+            )
+            .join("")
+        : `<p>${b30Text("Select an alternative in Step 4.", "Wählen Sie eine Alternative in Schritt 4.")}</p>`
+    }</div>`;
+
+  // ONOCRA S5-L04: practical conditional guidance; the B44/B52 gates are unchanged.
+  const s5L04Decisions = (primary: any, other: any) => {
+    const checked = vmCheckoutEvidence(primary, other);
+    const pair = b44Pair(primary, other);
+    const all = s5AllFacts(primary, other);
+    const modelFacts = (side: "gain" | "loss") =>
+      Array.from(
+        new Map(
+          all
+            .filter(
+              r => r.direction === side && (r.highlight || r.kind === "lab")
+            )
+            .sort((a, b) => s5Rank(a.key) - s5Rank(b.key))
+            .map(r => [r.key + ":" + r.title[0], r])
+        ).values()
+      ).slice(0, 2);
+    const choice = (d: any, side: "gain" | "loss") => {
+      const rows = modelFacts(side),
+        isPrimary = side === "gain";
+      const saving = checked
+        ? isPrimary
+          ? -checked.difference
+          : checked.difference
+        : pair && Number.isFinite(pair.diff)
+          ? isPrimary
+            ? -pair.diff
+            : pair.diff
+          : null;
+      return `<section class="s5-l04-choice" data-s5-choice="${isPrimary ? "primary" : "alternative"}"><h4>${b30Text("Choose", "Wählen Sie")} ${s5Name(d)} ${b30Text("if…", "wenn…")}</h4>
+        ${rows.length ? `<p>${b30Text("These documented advantages match the features you use most:", "Diese belegten Vorteile passen zu den am häufigsten genutzten Funktionen:")}</p><ul>${rows.map(r => `<li><strong>${b63T(r.title)}:</strong> ${safeText(isPrimary ? r.b : r.a, 160)}${r.note ? `<small>${b63T(r.note)}</small>` : ""}</li>`).join("")}</ul>` : `<p>${b30Text("It meets your priorities, and you confirm the features that matter to you.", "Es erfüllt Ihre Prioritäten, und Sie bestätigen die für Sie wichtigen Funktionen.")}</p>`}
+        ${checked && saving !== null ? `<p>${b30Text("Verified matched checkout: ", "Geprüfter vergleichbarer Kaufpreis: ")}<strong class="s5-l04-accent">${b64SignedMoney(-saving)}</strong> ${b30Text("relative to the other model. Reconfirm the final offer and whether the difference is worthwhile to you.", "gegenüber dem anderen Modell. Bestätigen Sie das endgültige Angebot und ob sich der Unterschied für Sie lohnt.")}</p>` : saving !== null && saving > 0 ? `<p>${b30Text("The actual saving is meaningful to you. The current indicative comparison is", "Die tatsächliche Ersparnis ist für Sie wesentlich. Der aktuelle Richtpreisvergleich zeigt")} <strong class="s5-l04-accent">${b64Money(saving)} ${b30Text("lower", "weniger")}</strong>. ${pair?.overseas ? b30Text("Includes an overseas estimate, not a local offer.", "Enthält einen Auslandsschätzwert, kein lokales Angebot.") : b30Text("Verify the checkout price.", "Prüfen Sie den Kaufpreis.")}</p>` : saving !== null && saving < 0 ? `<p>${b30Text("The verified benefits justify the extra cost for your needs. Indicative premium:", "Die bestätigten Vorteile rechtfertigen die Mehrkosten für Ihren Bedarf. Unverbindlicher Aufpreis:")} <strong class="s5-l04-accent">${b64Money(-saving)}</strong>. ${pair?.overseas ? b30Text("Includes an overseas estimate; verify local offers.", "Enthält einen Auslandsschätzwert; prüfen Sie lokale Angebote.") : b30Text("Verify checkout before buying.", "Prüfen Sie den Kaufpreis vor dem Kauf.")}</p>` : saving === 0 ? `<p>${b30Text("Reference prices match; compare the features, support and actual checkout cost.", "Die Richtpreise sind gleich; vergleichen Sie Funktionen, Support und tatsächlichen Kaufpreis.")}</p>` : `<p>${b30Text("Compare matching offers and choose only if the confirmed total price fits your budget. A reliable price difference is not available yet.", "Vergleichen Sie gleichwertige Angebote und entscheiden Sie nur, wenn der bestätigte Gesamtpreis in Ihr Budget passt. Ein verlässlicher Preisunterschied fehlt noch.")}</p>`}
+      </section>`;
+    };
+    const storage = state.storageGB || pair?.a.storageGB || null;
+    const trackA = qualifiedTrack(primary),
+      trackB = qualifiedTrack(other);
+    const track = trackA && trackA === trackB ? trackA : null;
+    const markets: Record<string, B63Text> = {
+      US: ["United States", "Vereinigte Staaten"],
+      UK: ["United Kingdom", "Vereinigtes Königreich"],
+      DE: ["Germany", "Deutschland"],
+      FR: ["France", "Frankreich"],
+      IT: ["Italy", "Italien"],
+      ES: ["Spain", "Spanien"],
+    };
+    const market = markets[state.region]
+      ? b63T(markets[state.region])
+      : safeText(region.label, 50);
+    const configuration = [
+      storage ? esc(b44StorageLabel(storage)) : "",
+      track === "new"
+        ? b30Text("New", "Neu")
+        : track === "refurbished"
+          ? b30Text("Refurbished", "Generalüberholt")
+          : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return `<div class="s5-l04-decision-stack">${choice(primary, "gain")}${choice(other, "loss")}<section class="s5-l04-choice s5-l04-checklist"><h4>${b30Text("Before You Buy (Checklist)", "Vor dem Kauf (Checkliste)")}</h4><ul>
+      <li>${b30Text("Confirm matching stock in", "Bestätigen Sie vergleichbare Angebote in")} <strong>${market}</strong>${configuration ? ` — <strong>${configuration}</strong>` : ""}. ${b30Text("Verify identical storage and condition where possible.", "Prüfen Sie möglichst gleichen Speicher und Zustand.")}</li>
+      <li>${b30Text("Verify return policies, warranty, shipping and final checkout price.", "Prüfen Sie Rückgaberegeln, Garantie, Versand und den endgültigen Kaufpreis.")}</li>
+      <li>${storage ? b30Text("Check whether your household actually needs more than", "Prüfen Sie, ob Ihr Haushalt tatsächlich mehr als") + " <strong>" + esc(b44StorageLabel(storage)) + "</strong> " + b30Text("of storage.", "Speicher benötigt.") : b30Text("Check how much storage your household actually needs.", "Prüfen Sie, wie viel Speicher Ihr Haushalt tatsächlich benötigt.")}</li>
+      <li>${b30Text("Confirm accessibility, battery endurance and remaining software support where these matter to you.", "Prüfen Sie Barrierefreiheit, Akkulaufzeit und verbleibende Softwareunterstützung, sofern diese wichtig sind.")}</li>
+    </ul></section></div>`;
+  };
+  const s5L04Crux = (primary: any, other: any, facts: B63Pair[]) => {
+    const valueGains = s5VmGains(primary, other).slice(0, 3);
+    const reviewed = vmPriorityOrder
+      .flatMap(id => {
+        const result = vmPriorityEvidence(primary, other, id);
+        return result?.outcome === "gain" ? [{ id, result }] : [];
+      })
+      .slice(0, 3);
+    return `<section class="s5-l04-crux" aria-label="GL and VM"><section class="s5-l04-crux-card"><h4>${b30Text("Key Performance Factors (GL)", "Wichtige Leistungsfaktoren (GL)")}</h4>
+      ${facts.length ? `<div class="s5-l04-crux-facts">${facts.map(r => b65Fact(r, primary, other)).join("")}</div>` : `<p class="s5-l03-note">${b30Text("No sufficiently documented performance differences to highlight yet.", "Noch keine ausreichend belegten Leistungsunterschiede zur Hervorhebung.")}</p>`}
+      </section>
+      <section class="s5-l04-crux-card"><h4>${b30Text("Key Value Addition Factors (VM)", "Wichtige Mehrwertfaktoren (VM)")}</h4>${b65Price(primary, other)}
+      ${reviewed.length ? `<ul>${reviewed.map(({ id, result }) => `<li><strong>${b63T(b65PriorityTitle[id] || [id, id])}:</strong> ${esc(result.explanation)}</li>`).join("")}</ul>` : ""}
+      ${valueGains.length ? `<p class="s5-l03-note">${b30Text("Documented feature gains; actual value depends on the verified price.", "Belegte Funktionsvorteile; der tatsächliche Nutzen hängt vom bestätigten Preis ab.")}</p><ul>${valueGains.map(r => `<li><strong>${b63T(r.title)}:</strong> ${b63T(r.change)}${r.note ? `<small>${b63T(r.note)}</small>` : ""}</li>`).join("")}</ul>` : !reviewed.length ? `<p class="s5-l03-note">${b30Text("No supported feature value additions to highlight yet.", "Noch keine belegten Funktionsmehrwerte zur Hervorhebung.")}</p>` : ""}
+      </section></section>`;
+  };
+
   if (!model) {
     root.innerHTML = `<section class="s5-panel"><h2>No phone selected yet</h2><p>Choose a primary phone before requesting a verdict.</p><a class="s5-action" href="${esc(stepUrl("models", state))}">Select phones →</a></section>`;
   } else {
@@ -3027,27 +3820,180 @@ const ctsComparison = buildCTSComparisonIndex(
     const legacyReviewIds = independentModels
       .filter(d => !isB50ReviewModel(d))
       .map(d => d.id);
-    root.innerHTML = `${guide()}
-      <section class="s5-panel s5-selected"><header class="s5-section-title"><span class="s5-num">2</span><h2>Your selected phones</h2><small>Primary model and up to two alternatives</small></header><div class="s5-phone-grid">${selected.map(modelCard).join("")}</div></section>
-      <details class="s5-panel s5-verdict-panel gl14-verdict-fold" id="s5-verdict">
-        <summary class="s5-report-title s5-verdict-heading">
-          <span class="s5-num">3</span>${icon}<h2 class="s5-v17-wordmark"><span>NOCRA</span> Verdict</h2>
-          <span class="s5-chip">${buying ? "Based on your priorities and value" : "Focused on meaningful changes and value"}</span>
-          <span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span>
-        </summary>
-        <div class="gl14-verdict-body" id="s5-verdict-more">
-          ${pairDashboard(model, selected.length > 1 ? selected.slice(1) : prev ? [prev] : [], selected.length === 1 && !!prev)}
-        </div>
-      </details>
-      ${selected.some(d => d.brand === "Samsung") ? `<p class="flow-note">Samsung V19: source-market manufacturer research references. Local availability and exact variant remain to be verified. Independent review evidence is shown separately where available; numerical judgements remain unapproved.</p>` : ""}
-      ${gl7Report(model, selected.slice(1), prev)}
-      ${vmReport(model, selected.slice(1), prev)}
-      <details class="s5-panel b32-independent" id="s5-independent">
-        <summary class="s5-report-title"><span class="s5-num">6</span><h2 data-no-translate>${b30Text("Independent reviews", "Unabhängige Tests")}</h2><span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span></summary>
-        ${legacyReviewIds.length ? buildThirdPartySynopsis({ modelIds: legacyReviewIds, devices: devs, region: state.region, route: buying ? "choose" : "explore" }) : ""}
-        ${renderB50IndependentReviews(independentModels, b30Text)}
-      </details>
-      ${footer()}`;
+    const alternatives =
+      selected.length > 1 ? selected.slice(1) : prev ? [prev] : [];
+    const t = b30Text;
+    const popup = (id: string, title: string, content: string) =>
+      `<dialog class="s5-new-dialog" id="${id}" aria-labelledby="${id}-title"><header><h2 id="${id}-title">${title}</h2><button type="button" data-s5-close>${t("Close", "Schließen")} ×</button></header><div class="s5-new-dialog-body">${content}</div></dialog>`;
+    const open = (id: string, label: string) =>
+      `<button type="button" class="s5-new-button" data-s5-open="${id}">${label} ↗</button>`;
+    const windowCard = (n: string, title: string, body: string, action = "") =>
+      `<article class="s5-new-window"><small>${t("Window", "Fenster")} ${n}</small><h2>${title}</h2><div class="s5-new-visual">${body}</div>${action ? `<footer>${action}</footer>` : ""}</article>`;
+    const labels: Record<string, [string, string]> = {
+      price: ["Price & value", "Preis & Leistung"],
+      battery: ["Battery", "Akku"],
+      camera: ["Camera", "Kamera"],
+      ecosystem: ["Brand & ecosystem", "Marke & Ökosystem"],
+      display: ["Display", "Display"],
+      longevity: ["Longevity & updates", "Langlebigkeit & Updates"],
+      storage: ["Storage", "Speicher"],
+      gaming: ["Gaming & performance", "Gaming & Leistung"],
+    };
+    const preferenceList = `<ol class="s5-pref-list">${vmPriorityOrder
+      .map(id => {
+        const options =
+          PRIORITY_DETAILS[id as keyof typeof PRIORITY_DETAILS] || [];
+        const details = options
+          .filter(option => (state.prioDetails || []).includes(option.id))
+          .map(option => t(option.en, option.de));
+        return `<li><strong>${t(...labels[id])}</strong><span>${details.length ? details.join(" · ") : t("No specific preference selected", "Keine Detailpräferenz gewählt")}</span></li>`;
+      })
+      .join("")}</ol>`;
+    const profileItem = (label: string, value: string, translated = false) =>
+      `<div><small>${label}</small><strong>${translated ? value : esc(value)}</strong></div>`;
+    const whoLabels: Record<string, [string, string]> = {
+      under13: ["Under 13", "Unter 13"],
+      teen: ["Teenager", "Jugendliche"],
+      young: ["Young adult", "Junge Erwachsene"],
+      adult: ["Adult", "Erwachsene"],
+      senior: ["Senior", "Ältere Erwachsene"],
+    };
+    const explicitSenior =
+      new URLSearchParams(location.search).get("who") === "senior";
+    const profileWho = explicitSenior ? "senior" : state.who;
+    const explorerLabels: Record<string, B63Text> = {
+      student: ["Student", "Studierende"],
+      professional: ["Professional", "Berufstätig"],
+      creator: ["Creator", "Kreative"],
+      enthusiast: ["Technology enthusiast", "Technikbegeistert"],
+      other: ["Other", "Sonstiges"],
+    };
+    const marketLabels: Record<string, B63Text> = {
+      US: ["United States", "Vereinigte Staaten"],
+      UK: ["United Kingdom", "Vereinigtes Königreich"],
+      DE: ["Germany", "Deutschland"],
+      FR: ["France", "Frankreich"],
+      IT: ["Italy", "Italien"],
+      ES: ["Spain", "Spanien"],
+    };
+    const profile = `<div class="s5-l03-profile-layout"><section class="s5-l03-profile-info"><h3>${t("Your visitor profile", "Ihr Besucherprofil")}</h3><div class="s5-profile-grid">${profileItem(t("Purpose", "Ziel"), buying ? (state.purchase === "upgrade" ? t("Upgrade current phone", "Aktuelles Gerät ersetzen") : state.purchase === "new" ? t("Buy a phone", "Handy kaufen") : t("Help me choose to buy", "Kaufberatung")) : t("Explore & compare", "Entdecken & vergleichen"), true)}${profileItem(t("User profile", "Nutzerprofil"), whoLabels[profileWho] ? t(...whoLabels[profileWho]) : t("Not specified", "Nicht angegeben"), true)}${state.explorer && explorerLabels[state.explorer] ? profileItem(t("Explorer profile", "Entdeckerprofil"), t(...explorerLabels[state.explorer]), true) : ""}${state.intent ? profileItem(t("Intent", "Absicht"), state.intent === "buying" ? t("Buying", "Kauf") : t("Researching", "Recherche"), true) : ""}${profileItem(t("Market", "Markt"), marketLabels[state.region] ? t(...marketLabels[state.region]) : esc(region.label), true)}${profileItem(t("Currency", "Währung"), region.currency + " (" + region.symbol + ")")}${profileItem(t("Programme language", "Programmsprache"), t("English", "Deutsch"), true)}${profileItem(t("Condition", "Zustand"), state.phoneCondition === "new" ? t("New", "Neu") : state.phoneCondition === "refurbished" ? t("Refurbished", "Generalüberholt") : state.phoneCondition === "pending" ? t("Pending", "Ausstehend") : t("Not specified", "Nicht angegeben"), true)}${state.budget ? profileItem(t("Budget", "Budget"), b64Money(state.budget), true) : ""}${state.storageGB ? profileItem(t("Selected storage", "Gewählter Speicher"), b44StorageLabel(state.storageGB)) : ""}</div></section><section class="s5-l03-profile-models"><h3>${t("Your comparison models", "Ihre Vergleichsmodelle")}</h3><div class="s5-l03-profile-photos" style="--s5-phone-count:${1 + alternatives.length}">${s5Photo(model, t("Primary phone", "Hauptmodell"))}${alternatives.map((d, i) => s5Photo(d, selected.length > 1 ? t("Alternative " + (i + 1), "Alternative " + (i + 1)) : t("Previous-generation reference", "Vorgängermodell als Referenz"))).join("")}</div>${!alternatives.length ? `<p class="s5-l03-note">${t("No alternative selected.", "Keine Alternative ausgewählt.")}</p>` : ""}</section></div>`;
+    const methodology = `<section class="s5-method-new"><h3>${t("How your verdict is calculated", "So wird Ihr Urteil berechnet")}</h3><p>${t("Current journey weights; scores require validated evidence.", "Aktuelle Gewichtung; Bewertungen erfordern geprüfte Belege.")}</p><div class="s5-profile-grid">${profileItem("GL", mix.technical + "%")}${profileItem("VM", mix.value + "%")}${profileItem(t("Personal fit", "Persönliche Eignung"), mix.fit + "%")}${profileItem(t("Long-term use", "Langfristige Nutzung"), mix.ownership + "%")}</div><p>${t("GL and VM use their respective weighted assessment areas. The verdict combines four validated components; missing evidence is not scored as zero.", "GL und VM nutzen ihre gewichteten Bereiche. Das Urteil kombiniert vier geprüfte Komponenten; fehlende Belege werden nicht als null gewertet.")}</p></section>`;
+    root.addEventListener(
+      "error",
+      e => {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement)) return;
+        const explicit = img.dataset.s5Photo;
+        if (!explicit) return;
+        const d = byId(explicit);
+        const paths = photoCandidates(d);
+        const next = Number(img.dataset.s5PhotoIndex || 0) + 1;
+        if (paths[next]) {
+          img.dataset.s5PhotoIndex = String(next);
+          img.src = paths[next];
+        } else {
+          const note = document.createElement("span");
+          note.innerHTML = t("Photo unavailable", "Foto nicht verfügbar");
+          img.replaceWith(note);
+        }
+      },
+      true
+    );
+    root.innerHTML = `<div class="s5-new-shell"><header class="s5-new-header"><h2>${t("Step 5 · Your ONOCRA Verdict", "Schritt 5 · Ihr ONOCRA Urteil")}</h2>${profile}</header>
+      <section class="s5-new-grid">
+      ${windowCard("01", t("Visitor Preferences", "Ihre Präferenzen"), preferenceList)}
+      ${windowCard("02", "Generational Leap (GL)", alternatives.map(other => s5GlFace(model, other)).join("") || t("Select an alternative.", "Alternative auswählen."), open("s5-new-gl", t("Open GL report", "GL-Bericht öffnen")))}
+      ${windowCard("03", "Value Matrix (VM)", alternatives.map(other => s5VmFace(model, other)).join("") || t("Select an alternative.", "Alternative auswählen."), open("s5-new-vm", t("Open VM report", "VM-Bericht öffnen")))}
+      ${windowCard("04", t("Independent Reviews (ISR)", "Unabhängige Tests (ISR)"), independentModels.map(d => `<p>${safeText(d.name, 75)}</p>`).join("") + `<p>${t("Review evidence and limitations in the report.", "Testbelege und Einschränkungen im Bericht.")}</p>`, open("s5-new-isr", t("Open ISR report", "ISR-Bericht öffnen")))}
+      </section><section class="s5-new-final"><header>${icon}<h2>${t("Your ONOCRA Verdict", "Ihr ONOCRA Urteil")}</h2></header>${pairDashboard(model, alternatives, selected.length === 1 && !!prev)}</section>
+      <aside class="s5-l04-ad-reserve" data-ad-slot="phones-step5" aria-label="Advertisement / Werbung" data-no-translate><small>${t("Advertisement space", "Werbefläche")}</small></aside>
+      ${popup("s5-new-gl", "Generational Leap (GL)", s5GlReport(model, alternatives, selected.length === 1 && !!prev))}
+      ${popup("s5-new-vm", "Value Matrix (VM)", s5VmReport(model, alternatives, selected.length === 1 && !!prev))}
+      ${popup(
+        "s5-new-isr",
+        t("Independent Reviews", "Unabhängige Tests"),
+        `${legacyReviewIds.length ? buildThirdPartySynopsis({ modelIds: legacyReviewIds, devices: devs, region: state.region, route: buying ? "choose" : "explore" }) : ""}
+        ${renderB50IndependentReviews(independentModels, b30Text)}`
+      )}
+      <section class="s5-new-window"><h2>${t("Comparison report", "Vergleichsbericht")}</h2><p>${t("Print the current summary or save it as PDF using your browser.", "Aktuelle Übersicht drucken oder im Browser als PDF speichern.")}</p><button class="s5-new-button" type="button" data-s5-print>${t("Print / Save as PDF", "Drucken / Als PDF speichern")}</button></section>
+      <details><summary>${t("Assessment methodology", "Bewertungsmethodik")}</summary>${methodology}${guide()}</details>${footer()}</div>`;
+    root
+      .querySelectorAll<HTMLDialogElement>(".s5-new-dialog")
+      .forEach(dialog => {
+        dialog
+          .querySelectorAll<HTMLDetailsElement>("#s5-gl, #s5-vm")
+          .forEach(d => (d.open = true));
+        dialog.addEventListener("click", e => {
+          if (e.target === dialog) dialog.close();
+        });
+      });
+    root.addEventListener("click", e => {
+      const target = e.target as HTMLElement;
+      const button = target.closest<HTMLElement>("[data-s5-open]");
+      if (button)
+        root
+          .querySelector<HTMLDialogElement>(`#${button.dataset.s5Open}`)
+          ?.showModal();
+      if (target.closest("[data-s5-close]")) target.closest("dialog")?.close();
+      if (target.closest("[data-s5-print]")) window.print();
+      const tab = target.closest<HTMLButtonElement>("[data-s5-area]");
+      if (tab) {
+        const box = tab.closest(".s5-l03-areas"),
+          id = tab.dataset.s5Area;
+        box
+          ?.querySelectorAll<HTMLButtonElement>("[data-s5-area]")
+          .forEach(b => b.setAttribute("aria-pressed", String(b === tab)));
+        box?.querySelectorAll<HTMLElement>(".s5-l03-area-panel").forEach(p => {
+          p.hidden = p.id !== id;
+        });
+        const panel = box?.querySelector<HTMLElement>("#" + id);
+        const scroller = tab.closest<HTMLElement>(".s5-new-dialog-body");
+        const header = tab.closest<HTMLElement>(".s5-l04-report-top");
+        if (panel && scroller && header) {
+          const sticky = getComputedStyle(header).position === "sticky";
+          const offset =
+            panel.getBoundingClientRect().top -
+            scroller.getBoundingClientRect().top +
+            scroller.scrollTop -
+            (sticky ? header.offsetHeight : 0) -
+            12;
+          scroller.scrollTo({ top: Math.max(0, offset), behavior: "instant" });
+        }
+      }
+
+      const back = target.closest<HTMLButtonElement>("[data-s5-back-areas]");
+      if (back) {
+        const box = back.closest(".s5-l03-areas"),
+          header = box?.querySelector<HTMLElement>(".s5-l04-report-top");
+        const scroller = back.closest<HTMLElement>(".s5-new-dialog-body");
+        if (header && scroller) {
+          scroller.scrollTo({
+            top: Math.max(
+              0,
+              header.getBoundingClientRect().top -
+                scroller.getBoundingClientRect().top +
+                scroller.scrollTop -
+                8
+            ),
+            behavior: "instant",
+          });
+          header
+            .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+            ?.focus({ preventScroll: true });
+        }
+      }
+      const link = target.closest<HTMLAnchorElement>(
+        'a[href="#s5-gl"],a[href="#s5-vm"]'
+      );
+      if (link) {
+        e.preventDefault();
+        root
+          .querySelector<HTMLDialogElement>(
+            link.hash === "#s5-gl" ? "#s5-new-gl" : "#s5-new-vm"
+          )
+          ?.showModal();
+      }
+    });
   }
 
   // Recompute the dated reference verdict if the UTC validity day changes.
@@ -3199,7 +4145,11 @@ const ctsComparison = buildCTSComparisonIndex(
     "error",
     (event: Event) => {
       const img = event.target;
-      if (!(img instanceof HTMLImageElement) || !img.closest(".s5-phone-image"))
+      if (
+        !(img instanceof HTMLImageElement) ||
+        img.dataset.s5Photo ||
+        !img.closest(".s5-phone-image")
+      )
         return;
       const wrap = img.closest<HTMLElement>(".s5-phone-image");
       if (wrap) {
@@ -12364,5 +13314,1290 @@ const ctsComparison = buildCTSComparisonIndex(
     #verdict .b65-review {
       padding: 0.75rem;
     }
+  }
+</style>
+
+<style is:global>
+  #verdict .s5-new-shell {
+    --s5n-card: #fff;
+    --s5n-surface: #faf9f6;
+    --s5n-title: #162b3a;
+    --s5n-text: #4a5560;
+    --s5n-border: #e2dfd7;
+    display: grid;
+    gap: 1.25rem;
+  }
+  html[data-theme="dark"] #verdict .s5-new-shell {
+    --s5n-card: #18242e;
+    --s5n-surface: #202f3b;
+    --s5n-title: #edc47c;
+    --s5n-text: #e0e7ed;
+    --s5n-border: #425361;
+  }
+  #verdict .s5-new-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  #verdict :is(.s5-new-window, .s5-new-header, .s5-new-final) {
+    background: var(--s5n-card);
+    color: var(--s5n-text);
+    border: 1px solid var(--s5n-border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    min-width: 0;
+  }
+  #verdict .s5-new-window {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  #verdict .s5-new-shell :is(h2, h3) {
+    color: var(--s5n-title);
+  }
+  #verdict .s5-new-visual {
+    background: var(--s5n-surface);
+    border: 1px solid var(--s5n-border);
+    border-radius: 10px;
+    padding: 0.85rem;
+    display: grid;
+    gap: 0.65rem;
+  }
+  #verdict .s5-new-window footer {
+    margin-top: auto;
+    display: flex;
+    justify-content: flex-end;
+  }
+  #verdict .s5-new-button,
+  #verdict .s5-new-dialog header button {
+    background: var(--s5n-card);
+    color: var(--s5n-title);
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    padding: 0.55rem 0.85rem;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  #verdict .s5-new-meter {
+    margin: 0.45rem 0;
+  }
+  #verdict .s5-new-meter > div:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+  }
+  #verdict .s5-new-track {
+    height: 7px;
+    background: var(--s5n-border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  #verdict .s5-new-track i {
+    display: block;
+    height: 100%;
+    background: #1d6f5a;
+  }
+  #verdict .s5-new-final {
+    border: 2px solid #c88a2b;
+  }
+  #verdict .s5-new-final > header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  #verdict .s5-new-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(1060px, 95vw);
+    max-height: 90vh;
+    max-width: 95vw;
+    background: var(--s5n-card);
+    color: var(--s5n-text);
+    border: 1px solid var(--s5n-border);
+    border-radius: 16px;
+    padding: 0;
+    overflow: auto;
+    z-index: 1000;
+  }
+  #verdict .s5-new-dialog::backdrop {
+    background: #121c2499;
+    backdrop-filter: blur(4px);
+  }
+  #verdict .s5-new-dialog > header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--s5n-card);
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--s5n-border);
+  }
+  #verdict .s5-new-dialog-body {
+    padding: 1rem;
+  }
+  @media (max-width: 820px) {
+    #verdict .s5-new-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media print {
+    #verdict .s5-new-button,
+    #verdict .s5-new-dialog,
+    #verdict .s5-next {
+      display: none !important;
+    }
+    #verdict .s5-new-window {
+      break-inside: avoid;
+    }
+    #verdict .s5-new-shell {
+      --s5n-card: #fff;
+      --s5n-surface: #fff;
+      --s5n-title: #162b3a;
+      --s5n-text: #14212b;
+      --s5n-border: #ddd;
+    }
+  }
+
+  #verdict .s5-new-header {
+    box-shadow:
+      0 7px 0 var(--s5n-border),
+      0 14px 24px #0002;
+    margin-bottom: 8px;
+  }
+  #verdict .s5-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  #verdict .s5-profile-grid > div {
+    display: grid;
+    gap: 5px;
+    padding: 12px;
+    border: 1px solid var(--s5n-border);
+    border-radius: 10px;
+    background: var(--s5n-surface);
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-profile-grid strong {
+    font-size: 1.08rem;
+    color: var(--s5n-title);
+  }
+  #verdict .s5-pref-list {
+    list-style: decimal;
+    padding-inline-start: 1.7rem;
+    margin: 0;
+  }
+  #verdict .s5-pref-list li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--s5n-border);
+    font-size: 1.1rem;
+    line-height: 1.55;
+  }
+  #verdict .s5-pref-list li strong {
+    display: inline-block;
+    width: 46%;
+    vertical-align: top;
+    color: var(--s5n-title);
+  }
+  #verdict .s5-pref-list li span {
+    display: inline-block;
+    width: 52%;
+    vertical-align: top;
+  }
+  #verdict .s5-new-meter > div:first-child {
+    font-size: 1rem !important;
+  }
+  #verdict .s5-index {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid var(--s5n-border);
+    border-radius: 10px;
+    margin-top: 12px;
+    color: var(--s5n-title);
+  }
+  #verdict .s5-index > strong {
+    font-size: 1.6rem;
+  }
+  #verdict .s5-index small {
+    font-size: 1rem;
+  }
+  #verdict .s5-new-shell :is(.gl7-photo, .vm17-phone-photo) {
+    overflow: visible !important;
+    aspect-ratio: 3/4 !important;
+    height: auto !important;
+    min-height: 100px;
+  }
+  #verdict .s5-new-shell :is(.gl7-photo, .vm17-phone-photo) img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    transform: none !important;
+    max-height: 220px;
+  }
+  #verdict #s5-new-isr :is(p, li, small, a, span) {
+    font-size: 1.0625rem !important;
+    line-height: 1.65 !important;
+  }
+  #verdict .s5-gain-list {
+    display: grid;
+    gap: 10px;
+  }
+  #verdict .s5-gain-list article {
+    padding: 12px;
+    border: 1px solid var(--s5n-border);
+    border-radius: 10px;
+    display: grid;
+    gap: 5px;
+  }
+  #verdict .s5-gain-list article b {
+    color: #26866c;
+  }
+  #verdict .s5-new-final .b65-guidance {
+    background: #162b3a !important;
+    color: #fff !important;
+    padding: 20px !important;
+    border-radius: 12px;
+  }
+  #verdict .s5-new-final .b65-guidance :is(h3, h4) {
+    color: #edc47c !important;
+  }
+  #verdict .s5-new-final .b65-guidance :is(p, small) {
+    color: #fff !important;
+  }
+  #verdict .s5-caring-title {
+    font-size: 1.15rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 650px) {
+    #verdict .s5-profile-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #verdict .s5-pref-list li :is(strong, span) {
+      display: block;
+      width: 100%;
+    }
+  }
+</style>
+
+<style is:global>
+  html:lang(en) #verdict [data-b30-lang="de"],
+  html:lang(de) #verdict [data-b30-lang="en"] {
+    display: none !important;
+  }
+</style>
+
+<style is:global>
+  /* ONOCRA S5-L03 — gallery-style reports, accessible two-tone reading surfaces. */
+  #verdict .s5-new-shell {
+    --s5-accent: #986016;
+    --s5-positive: #17664f;
+    --s5-amber: #a96513;
+    --s5-radar: #173e62;
+    --s5-radar-fill: #173e6236;
+    --s5-radar-grid: #aebcc3;
+    --s5-muted: #4a5560;
+    --s5-shadow: #ded8cb;
+  }
+  html:is([data-theme="dark"], .dark, [data-onocra-appearance="darker"])
+    #verdict
+    .s5-new-shell {
+    --s5n-card: #18242e;
+    --s5n-surface: #202f3b;
+    --s5n-title: #f1ce88;
+    --s5n-text: #e4e7e8;
+    --s5n-border: #4c6070;
+    --s5-accent: #ffc270;
+    --s5-positive: #9cdec2;
+    --s5-amber: #ffc363;
+    --s5-radar: #85b9eb;
+    --s5-radar-fill: #85b9eb48;
+    --s5-radar-grid: #516777;
+    --s5-muted: #c2d0d9;
+    --s5-shadow: #111b24;
+  }
+  #verdict .s5-l03-profile-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  #verdict .s5-l03-profile-layout > section {
+    min-width: 0;
+    padding: 1rem;
+    background: var(--s5n-surface);
+    border: 1px solid var(--s5n-border);
+    border-radius: 12px;
+    box-shadow: 0 4px 0 var(--s5-shadow);
+  }
+  #verdict .s5-l03-profile-info .s5-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  #verdict .s5-l03-profile-info .s5-profile-grid > div {
+    background: var(--s5n-card);
+  }
+  #verdict .s5-l03-profile-info small {
+    color: var(--s5-muted);
+    font-size: 0.95rem;
+  }
+  #verdict .s5-l03-profile-photos,
+  #verdict .s5-l03-report-photos {
+    display: grid;
+    grid-template-columns: repeat(var(--s5-phone-count, 2), minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-top: 1rem;
+    align-items: start;
+  }
+  #verdict .s5-l03-phone {
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    text-align: center;
+  }
+  #verdict .s5-l03-photo {
+    height: clamp(100px, 17vw, 224px);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--s5n-border);
+    border-radius: 10px;
+    background: var(--s5n-card);
+    padding: 0.45rem;
+  }
+  #verdict .s5-new-shell .s5-phone-image img {
+    object-fit: contain !important;
+    object-position: center !important;
+    transform: none !important;
+  }
+  #verdict .s5-l03-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: center;
+    transform: none;
+    min-height: 0;
+  }
+  #verdict .s5-l03-photo span {
+    font-size: 0.9rem;
+    color: var(--s5-muted);
+  }
+  #verdict .s5-l03-phone figcaption {
+    display: grid;
+    gap: 0.25rem;
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-l03-phone figcaption strong {
+    color: var(--s5n-title);
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  #verdict .s5-l03-phone figcaption small {
+    color: var(--s5-muted);
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+  #verdict .s5-pref-list li > span {
+    display: inline-block;
+    width: 52%;
+    vertical-align: top;
+  }
+  #verdict .s5-pref-list li [data-b30-lang] {
+    width: auto;
+    display: inline;
+  }
+  #verdict .s5-l03-face {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+  #verdict .s5-l03-face + .s5-l03-face {
+    border-top: 2px solid var(--s5n-border);
+    padding-top: 1rem;
+    margin-top: 0.5rem;
+  }
+  #verdict .s5-l03-pair-heading {
+    font-size: 1.1rem;
+    line-height: 1.4;
+    margin: 0;
+  }
+  #verdict .s5-l03-pair-heading > span {
+    color: var(--s5-accent);
+    padding: 0 0.2rem;
+  }
+  #verdict .s5-l03-face-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  #verdict .s5-l03-face-grid > * {
+    min-width: 0;
+  }
+  #verdict .s5-l03-face-grid > aside {
+    padding: 0.65rem;
+    background: var(--s5n-card);
+    border: 1px solid var(--s5n-border);
+    border-radius: 10px;
+  }
+  #verdict .s5-l03-face h4,
+  #verdict .s5-l03-report h4 {
+    color: var(--s5n-title);
+    font-size: 1.12rem;
+    font-weight: 750;
+    line-height: 1.4;
+    margin: 0 0 0.6rem;
+  }
+  #verdict .s5-l03-face h5,
+  #verdict .s5-l03-report h5 {
+    color: var(--s5-accent);
+    font-size: 1rem;
+    font-weight: 750;
+    line-height: 1.4;
+    margin: 0 0 0.4rem;
+  }
+  #verdict .s5-l03-face :is(p, li),
+  #verdict .s5-l03-report :is(p, li) {
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--s5n-text);
+  }
+  #verdict .s5-l03-note {
+    font-size: 0.95rem !important;
+    line-height: 1.5;
+    color: var(--s5-muted) !important;
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-l03-gains {
+    display: grid;
+    gap: 0.6rem;
+  }
+  @container (min-width:900px) {
+    #verdict .s5-l03-gains {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #verdict .s5-l03-gains > p {
+      grid-column: 1/-1;
+    }
+  }
+  #verdict .s5-l03-gain {
+    display: grid;
+    grid-template-columns: 1.55rem minmax(0, 1fr);
+    gap: 0.45rem;
+    background: var(--s5n-card);
+    border: 1px solid var(--s5n-border);
+    border-radius: 9px;
+    padding: 0.7rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-l03-gain-icon {
+    border: 1px solid var(--s5-positive);
+    color: var(--s5-positive);
+    border-radius: 5px;
+    height: 1.45rem;
+    text-align: center;
+    font-weight: 750;
+  }
+  #verdict .s5-l03-positive {
+    color: var(--s5-positive);
+    font-size: 1.03rem;
+  }
+  #verdict .s5-l03-gain p {
+    margin: 0.35rem 0;
+  }
+  #verdict .s5-l03-gain small,
+  #verdict .s5-l03-bottom small {
+    display: block;
+    color: var(--s5-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  #verdict .s5-l03-changed {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0.45rem 0;
+    color: var(--s5-muted);
+    font-size: 0.95rem;
+  }
+  #verdict .s5-l03-changed > span:last-child {
+    color: var(--s5-positive);
+    font-weight: 700;
+  }
+  #verdict .s5-l03-index {
+    display: grid;
+    justify-items: center;
+    gap: 0.45rem;
+    color: var(--s5n-title);
+    text-align: center;
+    margin-bottom: 0.7rem;
+  }
+  #verdict .s5-l03-index > small {
+    font-size: 0.94rem;
+    line-height: 1.35;
+  }
+  #verdict .s5-l03-score {
+    width: min(100%, 104px);
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--s5n-card) 64%, transparent 65%),
+      conic-gradient(var(--s5-positive) var(--s5-progress), var(--s5n-border) 0);
+    font-size: 0.9rem;
+  }
+  #verdict .s5-l03-score strong {
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  #verdict .s5-l03-meter {
+    margin: 0.6rem 0;
+    min-width: 0;
+  }
+  #verdict .s5-l03-meter > div:first-child {
+    display: grid;
+    gap: 0.15rem;
+    margin-bottom: 0.25rem;
+  }
+  #verdict .s5-l03-meter strong {
+    color: var(--s5n-title);
+    font-size: 0.94rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-l03-meter small {
+    font-size: 0.84rem;
+    color: var(--s5-muted);
+  }
+  #verdict .s5-l03-track {
+    height: 7px;
+    background: var(--s5n-border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  #verdict .s5-l03-track i {
+    display: block;
+    height: 100%;
+    background: var(--s5-positive);
+    border-radius: 8px;
+  }
+  #verdict .s5-l03-bottom {
+    padding: 0.8rem;
+    background: var(--s5n-card);
+    border: 1px solid var(--s5n-border);
+    border-radius: 12px;
+  }
+  #verdict .s5-l03-bottom-grid {
+    display: grid;
+    gap: 0.6rem;
+  }
+  #verdict .s5-l03-bottom-grid.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #verdict .s5-l03-bottom-grid.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #verdict .s5-l03-bottom-grid article {
+    min-width: 0;
+    background: var(--s5n-surface);
+    padding: 0.7rem;
+    border: 1px solid var(--s5n-border);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-l03-bottom-grid article p {
+    margin: 0.25rem 0;
+  }
+  #verdict .s5-l03-bottom-grid ul {
+    padding-inline-start: 1.1rem;
+    margin: 0.2rem 0;
+  }
+  #verdict .s5-l03-bottom-grid li {
+    margin-bottom: 0.4rem;
+  }
+  /* Keep reports comfortable to read inside the two-column four-window layout. */
+  #verdict .s5-new-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #verdict .s5-new-window {
+    container-type: inline-size;
+  }
+  @container (max-width:560px) {
+    #verdict .s5-l03-face .s5-l03-bottom-grid.three {
+      grid-template-columns: 1fr;
+    }
+  }
+  @container (max-width:370px) {
+    #verdict .s5-l03-face-grid,
+    #verdict .s5-l03-face .s5-l03-bottom-grid.two {
+      grid-template-columns: 1fr;
+    }
+  }
+  #verdict .s5-new-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: 92dvh;
+  }
+  #verdict .s5-new-dialog > header {
+    position: relative;
+    flex-shrink: 0;
+    gap: 1rem;
+  }
+  #verdict .s5-new-dialog > header h2 {
+    font-size: 1.3rem;
+    line-height: 1.35;
+  }
+  #verdict .s5-new-dialog > header button {
+    background: var(--s5n-title);
+    color: var(--s5n-card);
+    border: 2px solid var(--s5n-title);
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+  #verdict .s5-new-dialog-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  #verdict .s5-l03-report {
+    display: grid;
+    gap: 1.5rem;
+    color: var(--s5n-text);
+  }
+  #verdict .s5-l03-report-pair {
+    display: grid;
+    gap: 1rem;
+    background: var(--s5n-surface);
+    padding: 1rem;
+    border: 1px solid var(--s5n-border);
+    border-radius: 12px;
+    min-width: 0;
+  }
+  #verdict .s5-l03-report-photos {
+    max-width: 430px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  #verdict .s5-l03-radar {
+    background: var(--s5n-card);
+    border: 1px solid var(--s5n-border);
+    border-radius: 12px;
+    padding: 1rem;
+  }
+  #verdict .s5-l03-radar-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+  }
+  #verdict .s5-l03-radar svg {
+    width: 100%;
+    height: auto;
+    max-width: 360px;
+    justify-self: center;
+  }
+  #verdict .s5-radar-grid {
+    fill: none;
+    stroke: var(--s5-radar-grid);
+    stroke-width: 1;
+  }
+  #verdict .s5-radar-baseline {
+    fill: none;
+    stroke: var(--s5-amber);
+    stroke-width: 2.5;
+    stroke-dasharray: 6 4;
+  }
+  #verdict .s5-radar-shape {
+    fill: var(--s5-radar-fill);
+    stroke: var(--s5-radar);
+    stroke-width: 2.5;
+  }
+  #verdict .s5-radar-dot {
+    fill: var(--s5-radar);
+    stroke: var(--s5n-card);
+    stroke-width: 1;
+  }
+  #verdict .s5-radar-label {
+    fill: var(--s5n-title);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  #verdict .s5-l03-radar-values {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.4rem;
+  }
+  #verdict .s5-l03-radar-values li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--s5n-border);
+    padding: 0.3rem 0;
+  }
+  #verdict .s5-l03-radar-values strong {
+    color: var(--s5n-title);
+    white-space: nowrap;
+  }
+  #verdict .s5-l03-legend {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.8rem;
+    font-size: 0.94rem;
+    line-height: 1.4;
+  }
+  #verdict .s5-radar-leg {
+    height: 0;
+    border-top: 3px solid var(--s5-radar);
+  }
+  #verdict .s5-radar-leg.dashed {
+    border-top: 3px dashed var(--s5-amber);
+  }
+  #verdict .s5-l03-areas {
+    min-width: 0;
+  }
+  #verdict .s5-l03-area-nav {
+    position: sticky;
+    top: -1rem;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    background: var(--s5n-surface);
+    border-bottom: 2px solid var(--s5n-border);
+    padding: 0.65rem 0;
+  }
+  #verdict .s5-l03-area-nav:has(button:nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #verdict .s5-l03-area-nav button {
+    display: grid;
+    gap: 0.3rem;
+    align-content: center;
+    min-height: 55px;
+    padding: 0.65rem;
+    border: 1px solid var(--s5n-border);
+    background: var(--s5n-card);
+    color: var(--s5n-title);
+    font-weight: 700;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 1rem;
+    line-height: 1.3;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-l03-area-nav button small {
+    font-size: 0.85rem;
+    color: var(--s5-muted);
+  }
+  #verdict .s5-l03-area-nav button[aria-pressed="true"] {
+    border: 2px solid var(--s5-accent);
+    background: var(--s5n-title);
+    color: var(--s5n-card);
+    box-shadow: 0 3px 0 var(--s5-shadow);
+  }
+  #verdict .s5-l03-area-nav button[aria-pressed="true"] small {
+    color: var(--s5n-card);
+  }
+  #verdict .s5-l03-area-nav button:focus-visible,
+  #verdict .s5-new-dialog > header button:focus-visible {
+    outline: 3px solid var(--s5-accent);
+    outline-offset: 2px;
+  }
+  #verdict .s5-l03-area-panel {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.85rem 0;
+  }
+  #verdict .s5-l03-area-panel[hidden] {
+    display: none !important;
+  }
+  #verdict .s5-l03-subgroup {
+    display: grid;
+    gap: 0.7rem;
+    background: var(--s5n-card);
+    border: 1px solid var(--s5n-border);
+    border-radius: 12px;
+    padding: 0.85rem;
+    box-shadow: 0 3px 0 var(--s5-shadow);
+  }
+  #verdict .s5-l03-subgroup > h5 {
+    color: var(--s5n-title);
+    font-size: 1.12rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--s5n-border);
+  }
+  #verdict :is(.s5-l03-field, .s5-l03-report .b64-topic) {
+    display: grid;
+    gap: 0.65rem;
+    padding: 0.8rem;
+    background: var(--s5n-surface) !important;
+    border: 1px solid var(--s5n-border) !important;
+    border-radius: 9px;
+    color: var(--s5n-text) !important;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-l03-field > header,
+  #verdict .s5-l03-report .b64-topic > header {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.6rem;
+    align-items: start;
+  }
+  #verdict .s5-l03-field > header strong {
+    color: var(--s5-accent);
+    font-size: 1.06rem;
+  }
+  #verdict .s5-l03-field > header small {
+    color: var(--s5-muted);
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+  #verdict :is(.s5-l03-report, .s5-l03-face) .b63-bars {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.4rem 0;
+  }
+  #verdict :is(.s5-l03-report, .s5-l03-face) .b63-bar-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 0.25rem !important;
+    color: var(--s5-muted) !important;
+    font-size: 0.9rem !important;
+  }
+  #verdict :is(.s5-l03-report, .s5-l03-face) .b63-bar-row strong {
+    color: var(--s5n-title);
+  }
+  #verdict :is(.s5-l03-report, .s5-l03-face) .b63-track {
+    grid-column: 1/-1;
+    display: block;
+    height: 7px;
+    background: var(--s5n-border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  #verdict :is(.s5-l03-report, .s5-l03-face) .b63-fill {
+    display: block;
+    height: 100%;
+    background: var(--s5-radar);
+  }
+  #verdict :is(.s5-l03-report, .s5-l03-face) .b63-fill.older {
+    background: var(--s5-amber);
+  }
+  #verdict
+    .s5-l03-report
+    :is(
+      .b64-fact,
+      .b64-prices,
+      .b64-price-record,
+      .b64-compare-values > span,
+      .b64-premium
+    ) {
+    background: var(--s5n-card) !important;
+    color: var(--s5n-text) !important;
+    border-color: var(--s5n-border) !important;
+  }
+  #verdict .s5-l03-report .b64-fact {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.7rem;
+    border-radius: 8px;
+  }
+  #verdict .s5-l03-report .b64-fact > strong {
+    color: var(--s5n-title) !important;
+    font-size: 1rem;
+  }
+  #verdict .s5-l03-report :is(.b64-delta, .b64-amount, .b64-score) {
+    color: var(--s5-positive) !important;
+    font-weight: 750;
+  }
+  #verdict
+    .s5-l03-report
+    :is(.b63-source, .b64-note, .b64-fact small, .b64-price-record small) {
+    color: var(--s5-muted) !important;
+    font-size: 0.95rem !important;
+    line-height: 1.5;
+  }
+  #verdict .s5-l03-report a {
+    color: var(--s5-accent) !important;
+    text-decoration: underline;
+  }
+  #verdict .s5-l03-report .b64-compare-values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  #verdict .s5-l03-report .b64-compare-values > span {
+    padding: 0.6rem;
+    border: 1px solid var(--s5n-border);
+    border-radius: 7px;
+    display: grid;
+    gap: 0.3rem;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 740px) {
+    #verdict .s5-l03-profile-layout {
+      grid-template-columns: 1fr;
+    }
+    #verdict .s5-l03-photo {
+      height: 185px;
+    }
+    #verdict .s5-l03-radar-layout {
+      grid-template-columns: 1fr;
+    }
+    #verdict .s5-l03-report-pair {
+      padding: 0.65rem;
+    }
+    #verdict .s5-l03-bottom-grid.three {
+      grid-template-columns: 1fr;
+    }
+    #verdict .s5-l03-area-nav,
+    #verdict .s5-l03-area-nav:has(button:nth-child(4):last-child) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 440px) {
+    #verdict .s5-l03-bottom-grid.two,
+    #verdict .s5-l03-profile-info .s5-profile-grid {
+      grid-template-columns: 1fr;
+    }
+    #verdict .s5-l03-photo {
+      height: 130px;
+    }
+    #verdict .s5-pref-list li > span {
+      display: block;
+      width: 100%;
+    }
+    #verdict .s5-l03-report .b64-compare-values {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media print {
+    #verdict .s5-new-shell {
+      --s5-accent: #744813;
+      --s5-positive: #17664f;
+      --s5-muted: #404040;
+    }
+    #verdict .s5-new-window {
+      container-type: normal;
+      break-inside: auto;
+    }
+    #verdict .s5-l03-profile-layout {
+      grid-template-columns: 3fr 2fr;
+    }
+    #verdict .s5-l03-gain,
+    #verdict .s5-l03-bottom article {
+      break-inside: avoid;
+    }
+  }
+</style>
+
+<style is:global>
+  /* S5-L04: two-column popup header and verdict decision layout. */
+  #verdict .s5-l04-report-top {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1rem;
+    align-items: center;
+    position: sticky;
+    top: -1rem;
+    z-index: 4;
+    padding: 0.8rem 0.3rem;
+    margin-bottom: 0.8rem;
+    background: var(--s5n-surface);
+    border-bottom: 2px solid var(--s5n-border);
+  }
+  #verdict .s5-l04-report-top .s5-l03-report-photos {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    align-items: start;
+  }
+  #verdict .s5-l04-report-top .s5-l03-photo {
+    height: clamp(95px, 12vw, 150px);
+  }
+  #verdict .s5-l04-report-top .s5-l03-area-nav,
+  #verdict
+    .s5-l04-report-top
+    .s5-l03-area-nav:has(button:nth-child(4):last-child) {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 0;
+    padding: 0;
+    gap: 0.55rem;
+  }
+  #verdict .s5-l04-report-top .s5-l03-area-nav button {
+    border: 1px solid var(--s5-accent);
+    box-shadow: 0 2px 0 var(--s5-shadow);
+    min-height: 58px;
+  }
+  #verdict .s5-l04-report-top .s5-l03-area-nav button[aria-pressed="true"] {
+    border: 2px solid var(--s5-accent);
+    box-shadow: 0 3px 0 var(--s5-shadow);
+  }
+  #verdict .s5-l04-back-areas {
+    display: none;
+    border: 1px solid var(--s5n-border);
+    color: var(--s5n-title);
+    background: var(--s5n-card);
+    border-radius: 0.5rem;
+    padding: 0.6rem 0.85rem;
+    font-weight: 700;
+    justify-self: start;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  #verdict .s5-l04-verdict-top {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+  #verdict .s5-l04-verdict-identity {
+    display: grid;
+    gap: 0.8rem;
+    min-width: 0;
+    align-content: start;
+    padding: 0.75rem;
+    border: 1px solid var(--s5n-border);
+    border-radius: 12px;
+    background: var(--s5n-surface);
+  }
+  #verdict .s5-l04-decision-stack {
+    display: grid;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+  #verdict .s5-l04-choice,
+  #verdict .s5-l04-crux-card {
+    padding: 1rem;
+    border: 1px solid var(--s5n-border);
+    background: var(--s5n-surface);
+    border-radius: 12px;
+    min-width: 0;
+    box-shadow: 0 3px 0 var(--s5-shadow);
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-l04-choice {
+    border-left: 4px solid var(--s5-accent);
+  }
+  #verdict .s5-l04-choice[data-s5-choice="alternative"] {
+    border-left-color: var(--s5-radar);
+  }
+  #verdict .s5-l04-checklist {
+    border-left-color: var(--s5-positive);
+  }
+  #verdict .s5-l04-choice h4,
+  #verdict .s5-l04-crux-card h4 {
+    color: var(--s5n-title);
+    font-size: 1.12rem;
+    line-height: 1.35;
+    margin: 0 0 0.55rem;
+    font-weight: 750;
+  }
+  #verdict .s5-l04-choice p,
+  #verdict .s5-l04-crux-card p {
+    margin: 0.35rem 0;
+    color: var(--s5n-text);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  #verdict .s5-l04-choice ul,
+  #verdict .s5-l04-crux-card ul {
+    list-style: disc;
+    padding-inline-start: 1.3rem;
+    margin: 0.45rem 0;
+    color: var(--s5n-text);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  #verdict .s5-l04-choice li + li,
+  #verdict .s5-l04-crux-card li + li {
+    margin-top: 0.35rem;
+  }
+  #verdict .s5-l04-choice small,
+  #verdict .s5-l04-crux-card li small {
+    display: block;
+    color: var(--s5-muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+  #verdict .s5-l04-accent {
+    color: var(--s5-positive);
+  }
+  #verdict .s5-l04-crux {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0.8rem;
+  }
+  #verdict .s5-l04-crux-facts {
+    display: grid;
+    gap: 0.6rem;
+  }
+  #verdict .s5-l04-crux-card .b65-fact,
+  #verdict .s5-l04-crux-card .b65-price {
+    background: var(--s5n-card);
+    border-color: var(--s5n-border);
+    padding: 0.75rem;
+  }
+  #verdict .s5-l04-crux-card .b65-fact h4 {
+    font-size: 1rem;
+    color: var(--s5-accent);
+  }
+  #verdict .s5-l04-crux-card .b65-stat {
+    color: var(--s5-positive);
+    font-size: 1.13rem;
+  }
+  #verdict .s5-l04-ad-reserve {
+    border: 1px dashed var(--s5n-border);
+    color: var(--s5-muted);
+    background: var(--s5n-surface);
+    min-height: 110px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 0.75rem;
+  }
+  @media (max-width: 740px), (max-height: 640px) {
+    #verdict .s5-l04-report-top {
+      position: static;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    #verdict .s5-l04-report-top .s5-l03-report-photos {
+      max-width: 360px;
+      margin: auto;
+    }
+    #verdict .s5-l04-report-top .s5-l03-photo {
+      height: 120px;
+    }
+    #verdict .s5-l04-back-areas {
+      display: inline-block;
+    }
+  }
+  @media (max-width: 860px) {
+    #verdict .s5-l04-verdict-top,
+    #verdict .s5-l04-crux {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media print {
+    #verdict .s5-l04-ad-reserve,
+    #verdict .s5-l04-back-areas {
+      display: none !important;
+    }
+    #verdict .s5-l04-verdict-top,
+    #verdict .s5-l04-crux {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #verdict .s5-l04-choice,
+    #verdict .s5-l04-crux-card .b65-fact {
+      break-inside: avoid;
+    }
+  }
+</style>
+
+<style is:global>
+  /* S5-E01A: evidence only, inside the previously approved report detail cards. */
+  #verdict .s5-e01-reference {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  #verdict .s5-e01-ref-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  #verdict .s5-e01-ref-cell {
+    min-width: 0;
+    padding: 0.65rem;
+    border: 1px solid var(--s5n-border);
+    border-radius: 8px;
+    background: var(--s5n-card);
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-e01-ref-cell > strong {
+    display: block;
+    color: var(--s5n-title);
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+  }
+  #verdict .s5-e01-ref-cell .b59-value {
+    color: var(--s5n-text);
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  #verdict .s5-e01-ref-cell .b59-reference small {
+    color: var(--s5-muted);
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  #verdict .s5-e01-ref-cell .b59-reference a {
+    color: var(--s5-accent);
+    text-decoration: underline;
+  }
+  #verdict .s5-e01-vm-refs {
+    display: grid;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+  @media (max-width: 560px) {
+    #verdict .s5-e01-ref-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<style is:global>
+  #verdict .s5-e01-range,
+  #verdict .s5-e01-range-card,
+  #verdict .s5-e01-checkout {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #verdict .s5-e01-range-card,
+  #verdict .s5-e01-checkout {
+    background: var(--s5n-card);
+    color: var(--s5n-text);
+    border: 1px solid var(--s5n-border);
+    border-radius: 8px;
+    padding: 0.65rem;
+  }
+  #verdict .s5-e01-range strong,
+  #verdict .s5-e01-checkout strong {
+    color: var(--s5n-title);
+    font-size: 1rem;
+  }
+  #verdict .s5-e01-range small,
+  #verdict .s5-e01-checkout small {
+    display: block;
+    color: var(--s5-muted);
+    line-height: 1.45;
+    font-size: 0.9rem;
   }
 </style>
