@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {galleryInputs} from './stsdGalleryAdapter.mjs';
+import {grade} from './stsdEngine.mjs';
+const reading = {sections:[{groups:[{fields:Object.entries({connectivity:'Wi-Fi 6E, Bluetooth 5.3',ipRating:'IP68',brightness:'HBM 1500 nits; peak 3000 nits'}).map(([key,value])=>({key,primary:{value}}))}]}]};
+const {inputs}=galleryInputs(reading,{ramGB:8,storageGB:256});
+assert.equal(grade('06B.01',inputs['06B.01']),4);
+assert.equal(grade('06B.02',inputs['06B.02']),3);
+assert.equal(grade('06A.01',inputs['06A.01']),5);
+assert.equal(grade('04B.01',inputs['04B.01']),4);
+assert.equal(grade('01A.01',inputs['01A.01']),null);
+console.log('PASS: explicit connectivity, ingress and HBM boundaries');

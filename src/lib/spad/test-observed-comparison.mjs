@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {observedComparison} from './observedComparison.mjs';
+const c=(value,basis='nominal-GB')=>({value,basis,source:'fixture',approved:false});
+const row={id:'ram',existing:c(8),proposed:c(12)};
+assert.equal(observedComparison([row])[0].percent,50);
+assert.equal(observedComparison([{...row,proposed:c(12,'other')}]).length,0);
+assert.equal(observedComparison([{...row,proposed:c(null)}]).length,0);
+assert.equal(observedComparison([{...row,proposed:{...c(12),source:null}}]).length,0);
+assert.equal(observedComparison([row])[0].proposed.approved,false);
+console.log('PASS: descriptive difference, comparable basis, missing evidence and approval isolation');

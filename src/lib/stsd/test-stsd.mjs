@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {grade,compare} from './stsdEngine.mjs';
+const r=JSON.parse(readFileSync(new URL('./stsdV1.json',import.meta.url)));
+assert.equal(r.features.length,33);
+assert.equal(r.features.flatMap(f=>f.tiers).length,165);
+assert.equal(grade('01B.01',10),3);
+assert.equal(grade('01B.02',1500),4);
+assert.equal(grade('03B.01',30),5);
+assert.equal(grade('03B.01',31),4);
+assert.equal(grade('04A.03',120),4);
+assert.equal(grade('01A.01',5),null);
+const x=compare(r,{'01B.01':12,'01B.02':512},{'01B.01':6,'01B.02':128});
+assert.equal(x.rows.find(v=>v.name==='Memory & Storage').index,50);
+assert.ok(Math.abs(x.rows.find(v=>v.name==='Memory & Storage').contribution-3.5)<1e-9);
+assert.equal(x.total,null);
+console.log('PASS: 33 features, 165 tiers, boundary checks, weighted memory comparison, unresolved total held');

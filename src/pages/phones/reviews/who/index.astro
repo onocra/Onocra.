@@ -123,7 +123,7 @@ import FlowShell from "@/components/Reviews/FlowShell.astro";
           ><input type="radio" name="who" value="adult" /><span
             class="oc-who-icon">🧑</span
           ><span
-            ><strong>Adult, over 26</strong><small
+            ><strong>Adult, 27 or over</strong><small
               >Daily needs, ease of use and long-term value</small
             ></span
           ></label
@@ -251,6 +251,14 @@ import FlowShell from "@/components/Reviews/FlowShell.astro";
     // Preserve the original mode, region, budget and purchase=new/upgrade from Step 1.
     // Do not depend on static Astro.url.search or on serializers that omit purchase.
     next.href = "/phones/reviews/priorities/?" + nextParams.toString();
+
+    if (back) {
+      back.href = "/phones/reviews/?" + nextParams.toString();
+    }
+
+    const currentUrl = new URL(window.location.href);
+    currentUrl.search = nextParams.toString();
+    window.history.replaceState(window.history.state, "", currentUrl);
     if (hint)
       hint.textContent = "Your selection will help focus the next step.";
   }
@@ -411,5 +419,67 @@ import FlowShell from "@/components/Reviews/FlowShell.astro";
     .oc-who-nav {
       flex-wrap: wrap;
     }
+  }
+
+  /* CP-A05: Day/night presentation */
+  :global(.dark) .oc-who,
+  :global([data-theme="dark"]) .oc-who {
+    color: #f4f0df;
+  }
+
+  :global(.dark) .oc-who-eyebrow,
+  :global([data-theme="dark"]) .oc-who-eyebrow,
+  :global(.dark) .oc-who-intro h2,
+  :global([data-theme="dark"]) .oc-who-intro h2,
+  :global(.dark) .oc-who-choice strong,
+  :global([data-theme="dark"]) .oc-who-choice strong {
+    color: #e9dfbc;
+  }
+
+  :global(.dark) .oc-who-intro p,
+  :global([data-theme="dark"]) .oc-who-intro p,
+  :global(.dark) .oc-who-choice small,
+  :global([data-theme="dark"]) .oc-who-choice small,
+  :global(.dark) .oc-who-hint,
+  :global([data-theme="dark"]) .oc-who-hint,
+  :global(.dark) .oc-who-custom label span,
+  :global([data-theme="dark"]) .oc-who-custom label span {
+    color: #c0d1c4;
+  }
+
+  :global(.dark) .oc-who-choice,
+  :global([data-theme="dark"]) .oc-who-choice {
+    background: #192e26;
+    border-color: #54705e;
+  }
+
+  :global(.dark) .oc-who-choice.is-selected,
+  :global([data-theme="dark"]) .oc-who-choice.is-selected {
+    background: #294438;
+    border-color: #8abb9a;
+    box-shadow: 0 0 0 1px #8abb9a;
+  }
+
+  :global(.dark) .oc-who-icon,
+  :global([data-theme="dark"]) .oc-who-icon {
+    background: #345b49;
+  }
+
+  :global(.dark) .oc-who-custom,
+  :global([data-theme="dark"]) .oc-who-custom {
+    background: #294438;
+    border-color: #54705e;
+  }
+
+  :global(.dark) .oc-who-custom input,
+  :global([data-theme="dark"]) .oc-who-custom input {
+    background: #192e26;
+    border-color: #8abb9a;
+    color: #f4f0df;
+  }
+
+  :global(.dark) .oc-who-custom input::placeholder,
+  :global([data-theme="dark"]) .oc-who-custom input::placeholder {
+    color: #c0d1c4;
   }
 </style>

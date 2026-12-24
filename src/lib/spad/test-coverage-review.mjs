@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {coverageReview} from './coverageReview.mjs';
+const a={modelId:'a',market:'US',id:'ram',basis:'GB',source:'source',draftGrade:3,reviewStatus:'evidence-review'};
+const b={...a,modelId:'b'};
+assert.equal(coverageReview([a,b]).US.comparable,1);
+assert.equal(coverageReview([a,{...b,basis:'other'}]).US.comparable,0);
+assert.equal(coverageReview([a,{...b,market:'DE'}]).US.comparable,0);
+assert.equal(coverageReview([a,{...b,reviewStatus:'configuration-review'}]).US.models,1);
+assert.throws(()=>coverageReview([a,a]));
+assert.equal(coverageReview([a,b]).US.approved,false);
+console.log('PASS: matching basis, market isolation, configuration holds, duplicates and approval isolation');

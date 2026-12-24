@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {assessmentInputs} from './assessmentInputs.mjs';
+const dictionary={groups:[{items:[{id:'ram',rule:'higher',bands:[6,8,12,16]}]}]};
+const c={id:'ram',modelId:'a',market:'DE',value:8,basis:'nominal-GB',source:'fixture'};
+const candidates={ram:c};const a={...c,approved:true};
+assert.deepEqual(assessmentInputs(dictionary,candidates).inputs,{});
+assert.equal(assessmentInputs(dictionary,candidates,[a]).inputs.ram.value,8);
+for(const bad of [{...a,market:'US'},{...a,modelId:'b'},{...a,value:12},{...a,source:'other'},{...a,basis:'other'},{...a,approved:false}])assert.deepEqual(assessmentInputs(dictionary,candidates,[bad]).inputs,{});
+assert.deepEqual(assessmentInputs(dictionary,candidates,[a,a]).inputs,{});
+console.log('PASS: exact approval matching, duplicate hold, market and model isolation');

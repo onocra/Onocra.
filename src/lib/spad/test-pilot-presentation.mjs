@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {pilotArea} from './pilotPresentation.mjs';
+assert.equal(pilotArea({rows:[{area:'battery',weight:9,leap:25},{area:'battery',weight:6,leap:-25}]},'battery'),5);
+assert.equal(pilotArea({rows:[{area:'battery',weight:9,leap:25},{area:'battery',weight:6,leap:null}]},'battery'),null);
+assert.equal(pilotArea(null,'battery'),null);
+console.log('PASS: weighted area, missing group, absent result');
+import {pilotGroupLines} from './pilotPresentation.mjs';
+const names=['processor','memory','actual','hardware','quality','endurance','charging','screen','brightness','longevity','security','durability','connections','network'];
+assert.equal(pilotGroupLines({rows:names.map(name=>({name,leap:0,coverage:25}))}).length,14);
+assert.equal(pilotGroupLines({rows:[{name:'memory',leap:null,coverage:0}]}).length,0);
+assert.equal(pilotGroupLines({rows:[{name:'memory',leap:-25,coverage:50} ]})[0].coverage,50);
+console.log('PASS: all fourteen group labels, missing evidence exclusion, coverage retention');

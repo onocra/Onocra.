@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {galleryInputs} from './stsdGalleryAdapter.mjs';
+import {compare} from './stsdEngine.mjs';
+import {readFileSync} from 'node:fs';
+const r=JSON.parse(readFileSync(new URL('./stsdV1.json',import.meta.url)));
+const reading={sections:[{groups:[{fields:[{key:'battery',primary:{value:'5,000 mAh'}},{key:'refresh',primary:{value:'120 Hz'}},{key:'display',primary:{value:'460 ppi'}},{key:'ram',primary:{value:'6 GB / 8 GB'}}]}]}]};
+const a=galleryInputs(reading,{ramGB:12,storageGB:512});
+const b=galleryInputs(reading,{ramGB:6,storageGB:128});
+assert.equal(a.inputs['03A.01'],5000);
+assert.equal(a.inputs['04A.03'],120);
+assert.equal(a.inputs['04A.02'],460);
+assert.equal(galleryInputs(reading).inputs['01B.01'],undefined);
+assert.equal(compare(r,a.inputs,b.inputs).rows.find(x=>x.name==='Memory & Storage').contribution,3.5000000000000004);
+assert.equal(compare(r,a.inputs,b.inputs).total,null);
+console.log('PASS: resolver-shaped fixture, selected configuration, unit extraction, weighted contribution, incomplete total hold');
