@@ -130,6 +130,9 @@ const galleryIndicative = Object.fromEntries(
 <script>
   import { pilotGuidance } from "@/lib/spad/pilotGuidance.mjs";
   import glStructure from "@/lib/glStructureV1.json";
+  import glCrosswalk from "@/lib/glCriterionCrosswalkV1.json";
+  import { inspectGlWeightedAssessment } from "@/lib/glWeightedAssessment";
+  import glRegister from "@/data/phones/step5GlCalibrationRegisterR03.json";
   import { pilotArea } from "@/lib/spad/pilotPresentation.mjs";
   import { livePilot } from "@/lib/spad/livePilot.mjs";
   import spadDictionary from "@/lib/spad/dictionary.json";
@@ -3487,13 +3490,23 @@ const galleryIndicative = Object.fromEntries(
       return null;
     return pilotArea(gl, cat.spadArea);
   };
-  const s5GlFace = (primary: any, other: any) => {
-    const pilot = import.meta.env.DEV
-      ? spadPair(primary, other)?.verdict
-      : null;
-    // Internal pilot results are not authorized for public numeric display.
-    return `<section class="s5-l03-face"><div class="spad04-split"><div>${s5PairHeading(primary, other)}<h4>${b30Text("KEY CHANGES AT A GLANCE", "WICHTIGE ÄNDERUNGEN IM ÜBERBLICK")}</h4>${b30Text("See the detailed report for comparable specifications; significant changes require a completed assessment.", "Vergleichbare Daten stehen im Detailbericht; wesentliche Änderungen erfordern eine vollständige Bewertung.")}</div><aside><h4>${b30Text("Generational Leap", "Generationssprung")}</h4>${GL6.map(cat => spadScoreLine(b63T(s5GlLabels[cat.key]), completePilotArea(pilot?.gl, cat))).join("")}</aside></div>${s5GlBottom(primary, other)}</section>`;
+  // S5-V3-02EF: R03 diagnostic presentation only. Never authorize publication.
+  const s5V3Diagnostic = (primary: any, other: any) =>
+    inspectGlWeightedAssessment(b52Context(primary, other),
+      import.meta.env.DEV ? glRegister : null,
+      import.meta.env.DEV ? "internal-pilot" : "public");
+  const s5V3Graph = (primary: any, other: any) => {
+    const result = s5V3Diagnostic(primary, other);
+    const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+    const line = (cat: (typeof GL6)[number]) => {
+      const value = result.areas.find(a => a.area === cat.key)?.signed ?? null;
+      const valid = import.meta.env.DEV && value !== null && Number.isFinite(value) && Math.abs(value) <= 100;
+      return `<article class="s5-v3-axis"><div><strong>${b63T(s5GlLabels[cat.key])}</strong><small>${cat.weight}%</small></div>${valid && value !== null ? `<div class="s5-v3-track" aria-hidden="true"><i class="${value < 0 ? "loss" : "gain"}" style="left:${50 + Math.min(0,value)/2}%;width:${Math.abs(value)/2}%"></i></div><span>${signed(value)} / 100</span>` : `<span>${b30Text("Assessment held", "Bewertung zurückgestellt")}</span>`}</article>`;
+    };
+    return `<section class="s5-v3-graph" data-no-translate><h4>${b30Text("Six technical assessment areas", "Sechs technische Bewertungsbereiche")}</h4>${import.meta.env.DEV ? `<p>${b30Text("Internal diagnostic only — not approved for publication", "Nur interne Diagnose — nicht zur Veröffentlichung freigegeben")}</p><p>${b30Text("Reviewed evidence coverage", "Geprüfte Belegabdeckung")}: ${result.coverage}%</p><p>${b30Text("Diagnostic signed index", "Diagnostischer vorzeichenbehafteter Index")}: ${result.diagnosticSigned === null ? "—" : signed(result.diagnosticSigned)}</p>` : `<p>${b30Text("Numerical assessment not released", "Numerische Bewertung nicht freigegeben")}</p>`}<div class="s5-v3-legend"><span>${b30Text("Regression", "Rückschritt")}</span><span>${b30Text("Parity", "Gleichstand")}</span><span>${b30Text("Advancement", "Fortschritt")}</span></div>${GL6.map(line).join("")}</section>`;
   };
+  const s5GlFace = (primary: any, other: any) =>
+    `<section class="s5-l03-face"><div class="spad04-split"><div>${s5PairHeading(primary, other)}<h4>${b30Text("KEY CHANGES AT A GLANCE", "WICHTIGE ÄNDERUNGEN IM ÜBERBLICK")}</h4>${b30Text("See the detailed report for comparable specifications; significant changes require a completed assessment.", "Vergleichbare Daten stehen im Detailbericht; wesentliche Änderungen erfordern eine vollständige Bewertung.")}</div><aside>${s5V3Graph(primary, other)}</aside></div>${s5GlBottom(primary, other)}</section>`;
   const s5VmFace = (primary: any, other: any) => {
     const labels = [
       ["Performance Value", "Leistungswert"],
@@ -3701,6 +3714,142 @@ const galleryIndicative = Object.fromEntries(
       })
       .join("");
   };
+  const s5V3FeatureLabels: Record<string, [string,string]> = {
+  "01A.01": [
+    "Chipset capability",
+    "Chipsatzleistung"
+  ],
+  "01B.01": [
+    "Physical RAM",
+    "Physischer Arbeitsspeicher"
+  ],
+  "01B.02": [
+    "Internal storage",
+    "Interner Speicher"
+  ],
+  "01C.01": [
+    "CPU",
+    "CPU"
+  ],
+  "01C.02": [
+    "GPU",
+    "GPU"
+  ],
+  "01C.03": [
+    "Sustained output",
+    "Dauerleistung"
+  ],
+  "02A.01": [
+    "Everyday capture",
+    "Alltagsaufnahmen"
+  ],
+  "02A.02": [
+    "Holiday versatility",
+    "Vielseitigkeit auf Reisen"
+  ],
+  "02A.03": [
+    "Video capture",
+    "Videoaufnahme"
+  ],
+  "02A.04": [
+    "Front camera",
+    "Frontkamera"
+  ],
+  "02B.01": [
+    "Photo outcome",
+    "Fotoqualität"
+  ],
+  "02B.02": [
+    "Video outcome",
+    "Videoqualität"
+  ],
+  "03A.01": [
+    "Capacity",
+    "Kapazität"
+  ],
+  "03A.02": [
+    "Active endurance",
+    "Aktive Laufzeit"
+  ],
+  "03B.01": [
+    "Wired full charge",
+    "Kabelgebundene Vollladung"
+  ],
+  "03B.02": [
+    "Wired power",
+    "Kabelgebundene Ladeleistung"
+  ],
+  "03B.03": [
+    "Wireless power",
+    "Kabellose Ladeleistung"
+  ],
+  "04A.01": [
+    "Panel capability",
+    "Paneltechnik"
+  ],
+  "04A.02": [
+    "Pixel density",
+    "Pixeldichte"
+  ],
+  "04A.03": [
+    "Refresh rate",
+    "Bildwiederholrate"
+  ],
+  "04B.01": [
+    "Outdoor/HBM brightness",
+    "Außenhelligkeit/HBM"
+  ],
+  "05A.01": [
+    "Software currency",
+    "Softwareaktualität"
+  ],
+  "05A.02": [
+    "Remaining OS support",
+    "Verbleibender Betriebssystemsupport"
+  ],
+  "05A.03": [
+    "Remaining security support",
+    "Verbleibender Sicherheitssupport"
+  ],
+  "05B.01": [
+    "Protection capability",
+    "Schutzfunktionen"
+  ],
+  "06A.01": [
+    "Ingress protection",
+    "Staub- und Wasserschutz"
+  ],
+  "06A.02": [
+    "Structural protection",
+    "Gehäuseschutz"
+  ],
+  "06B.01": [
+    "Wi-Fi",
+    "WLAN"
+  ],
+  "06B.02": [
+    "Bluetooth",
+    "Bluetooth"
+  ],
+  "06B.03": [
+    "USB data",
+    "USB-Daten"
+  ],
+  "06B.04": [
+    "Additional connectivity",
+    "Weitere Verbindungen"
+  ],
+  "06C.01": [
+    "Network capability",
+    "Netzwerkfähigkeit"
+  ],
+  "06C.02": [
+    "SIM flexibility",
+    "SIM-Flexibilität"
+  ]
+};
+  const s5V3FeatureScope = (cat: (typeof GL6)[number]) =>
+    `<details class="s5-v3-scope" data-no-translate><summary>${b30Text("Technical feature scope", "Technischer Funktionsumfang")} · ${cat.groups.reduce((n,g)=>n+g.features.length,0)}</summary><p>${b30Text("Feature inventory only. Linked criteria are not independent feature scores; shared evidence is not counted twice.", "Nur Funktionsinventar. Verknüpfte Kriterien sind keine eigenständigen Funktionswertungen; gemeinsame Belege werden nicht doppelt gezählt.")}</p>${cat.groups.map((g,i)=>`<section><h5>${b63T(s5Groups[cat.key][i].title)} · ${g.weight}%</h5><ul>${g.features.map(id=>{const row=glCrosswalk.rows.find(r=>r.feature===id);return `<li><strong>${esc(id)} · ${b63T(s5V3FeatureLabels[id])}</strong><small>${row?.b52.length ? b30Text("Linked assessment topics", "Verknüpfte Bewertungsthemen") + ": " + row.b52.map(k=>b63T(s5E01Name(k))).join(", ") : b30Text("Descriptive only — no dedicated criterion", "Nur beschreibend — kein eigenes Kriterium")}</small></li>`;}).join("")}</ul></section>`).join("")}</details>`;
   const s5GlDetail = (primary: any, other: any, cat: (typeof GL6)[number]) => {
     const details = s5Groups[cat.key]
       .map(group => {
@@ -3717,7 +3866,7 @@ const galleryIndicative = Object.fromEntries(
           : "";
       })
       .join("");
-    return `<div class="spad04-split"><div>${spadChanges(primary, other, cat.key)}${details}</div><aside><h5>${b30Text("LEAP FACTOR", "SPRUNGFAKTOR")}</h5><p>${b30Text("Specification differences alone do not establish a performance rating.", "Technische Unterschiede allein ergeben keine Leistungsbewertung.")}</p><h5>${b30Text("ONOCRA GUIDANCE", "ONOCRA RATGEBER")}</h5><p>${b30Text("Compare these features with your selected priorities and actual usage.", "Vergleichen Sie diese Funktionen mit Ihren Prioritäten und Ihrer tatsächlichen Nutzung.")}</p></aside></div>`;
+    return `<div class="spad04-split"><div>${spadChanges(primary, other, cat.key)}${details}${s5V3FeatureScope(cat)}</div><aside><h5>${b30Text("LEAP FACTOR", "SPRUNGFAKTOR")}</h5><p>${b30Text("Specification differences alone do not establish a performance rating.", "Technische Unterschiede allein ergeben keine Leistungsbewertung.")}</p><h5>${b30Text("ONOCRA GUIDANCE", "ONOCRA RATGEBER")}</h5><p>${b30Text("Compare these features with your selected priorities and actual usage.", "Vergleichen Sie diese Funktionen mit Ihren Prioritäten und Ihrer tatsächlichen Nutzung.")}</p></aside></div>`;
   };
   const s5ReportPhotos = (primary: any, other: any) =>
     `<div class="s5-l03-report-photos">${s5Photo(primary, b30Text("Primary", "Hauptmodell"))}${s5Photo(other, b30Text("Alternative", "Alternative"))}</div>`;
@@ -14796,4 +14945,19 @@ const galleryIndicative = Object.fromEntries(
     display: block;
     margin-top: 0.2rem;
   }
+</style>
+
+<style is:global>
+#verdict .s5-v3-graph, #verdict .s5-v3-scope { font: inherit; color: inherit; min-width: 0; }
+#verdict .s5-v3-axis { padding: .55rem 0; border-bottom: 1px solid currentColor; }
+#verdict .s5-v3-axis > div:first-child, #verdict .s5-v3-legend { display:flex; justify-content:space-between; gap:.5rem; flex-wrap:wrap; }
+#verdict .s5-v3-axis > span, #verdict .s5-v3-axis small, #verdict .s5-v3-legend { font-size:.875em; }
+#verdict .s5-v3-track { position:relative; height:.7rem; background:rgba(128,128,128,.18); border-radius:.3rem; margin:.35rem 0; }
+#verdict .s5-v3-track::after { content:""; position:absolute; left:50%; height:100%; border-left:1px solid currentColor; }
+#verdict .s5-v3-track i { position:absolute; height:100%; border-radius:.2rem; }
+#verdict .s5-v3-track .gain { background:#398367; }
+#verdict .s5-v3-track .loss { background:#b66b49; }
+#verdict .s5-v3-scope { margin-top:1rem; }
+#verdict .s5-v3-scope summary { cursor:pointer; font-weight:600; }
+#verdict .s5-v3-scope li small { display:block; font-size:.875em; }
 </style>
