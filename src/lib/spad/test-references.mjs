@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {benchmarkInput,cpuComposite,osInput,supportInput} from './referenceRegisters.mjs';
+import {grade} from './engine.mjs';
+const r={id:'fixture',approved:true,source:'synthetic reference',test:'GB',version:'6.3',metric:'single',unit:'points',protocol:'standard',value:1000};
+const m={...r,source:'synthetic measurement',modelId:'fixture',market:'DE',contextVerified:true,value:900};
+const x=benchmarkInput(m,r);assert.equal(x.value,90);assert.equal(grade({id:'cpu',rule:'higher',bands:[90,75,60,40]},x),5);
+assert.equal(benchmarkInput({...m,version:'6.7'},r),null);assert.equal(benchmarkInput(m,{...r,approved:false}),null);assert.equal(benchmarkInput({...m,contextVerified:false},r),null);
+assert.equal(cpuComposite(x,{...x,value:60},.7).grade,4.4);assert.equal(cpuComposite(x,x,.7).approved,false);
+const o={id:'fixture-os',approved:true,source:'synthetic',ecosystem:'fixture',generations:['v3','v2','v1']};assert.equal(osInput({...o,generation:'v2'},o).value,4);assert.equal(osInput({...o,generation:'unknown'},o),null);
+const s={approved:true,source:'synthetic',modelId:'fixture',market:'DE',metric:'securityYears',endDate:'2031-12-22'};assert.equal(supportInput(s,'2026-12-22').value,5);assert.equal(supportInput(s,'2026-12-23').value,4);assert.equal(supportInput(s,'2032-01-01').expired,true);assert.equal(supportInput({...s,endDate:'2031-02-30'},'2026-12-22'),null);
+console.log('PASS: benchmark context, approval holds, CPU composite isolation, OS generation, support dates and expiry');

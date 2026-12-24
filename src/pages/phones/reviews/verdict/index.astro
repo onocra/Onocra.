@@ -3,6 +3,7 @@ import Step5ImageLightbox from "@/components/Reviews/Step5ImageLightbox.astro";
 import FlowShell from "@/components/Reviews/FlowShell.astro";
 import { devices, leaps, sourcesNote } from "@/data/devices";
 import { appleRegionalData } from "@/data/appleRegionalData";
+import { ctsReadingData } from "@/lib/sharedPhoneCriticalSpecs";
 import { buildCTSComparisonIndex } from "@/lib/ctsComparisonB59";
 import { imagePaths } from "@/lib/sharedPhoneImages";
 import { spec, specFields } from "@/lib/sharedPhoneSpecifications";
@@ -34,6 +35,46 @@ const gallerySpecReferences = Object.fromEntries(
             return [[key, r]];
           })
         ),
+      ])
+    ),
+  ])
+);
+// STSD internal pilot: compact primary specification projection, no stored scores.
+const stsdReadings = Object.fromEntries(
+  phoneModels.map(d => [
+    d.id,
+    Object.fromEntries(
+      Object.entries(ctsReadingData(d)).map(([market, reading]) => [
+        market,
+        {
+          sections: reading.sections.map(section => ({
+            groups: section.groups.map(group => ({
+              fields: group.fields.map(
+                (field: {
+                  key: string;
+                  measurements?: unknown[];
+                  references?: unknown[];
+                  primary?: {
+                    value: unknown;
+                    source: unknown;
+                    scope: unknown;
+                  } | null;
+                }) => ({
+                  key: field.key,
+                  measurements: field.measurements ?? [],
+                  references: field.references ?? [],
+                  primary: field.primary
+                    ? {
+                        value: field.primary.value,
+                        source: field.primary.source,
+                        scope: field.primary.scope,
+                      }
+                    : null,
+                })
+              ),
+            })),
+          })),
+        },
       ])
     ),
   ])
@@ -75,6 +116,7 @@ const galleryIndicative = Object.fromEntries(
       ctsComparison,
       gallerySpecReferences,
       galleryIndicative,
+      stsdReadings,
       phoneImages: Object.fromEntries(
         devices
           .filter(d => d.category === "phones")
@@ -86,6 +128,18 @@ const galleryIndicative = Object.fromEntries(
 </FlowShell>
 
 <script>
+  import { pilotGuidance } from "@/lib/spad/pilotGuidance.mjs";
+  import { pilotArea } from "@/lib/spad/pilotPresentation.mjs";
+  import { livePilot } from "@/lib/spad/livePilot.mjs";
+  import spadDictionary from "@/lib/spad/dictionary.json";
+  import spadEvidence from "@/lib/spad/approvedEvidence.json";
+  // Internal research evidence is optional and development-only.
+  const internalPilotEvidence = import.meta.env.DEV
+    ? (import.meta.glob<Record<string, unknown>>(
+        "/src/lib/spad/internalPilotEvidence.json",
+        { eager: true, import: "default" }
+      )["/src/lib/spad/internalPilotEvidence.json"] ?? {})
+    : {};
   import {
     readState,
     PRIORITY_DETAILS,
@@ -704,7 +758,7 @@ const galleryIndicative = Object.fromEntries(
         <p class="s5-v16-guide-intro">We look at <strong>what has improved</strong>, <strong>whether it is worth the money</strong>, and <strong>what matters most to you</strong> — plus how well each phone will serve you over time.</p>
         <div class="s5-v16-guide-concepts" aria-label="What the reports mean">
           <span><b>Generational Leap (GL)</b> — what changed and how much it matters.</span>
-          <span><b>Value Matrix (VM)</b> — whether the improvements justify the price.</span>
+          <span><b>Value for Money (VM)</b> — whether the improvements justify the price.</span>
           <span><b>Your priorities</b> — your top three preferences carry the most influence in our personal-fit explanation.</span>
         </div>
       </div>
@@ -1848,7 +1902,7 @@ const galleryIndicative = Object.fromEntries(
   const b63Pct = (a: number, b: number) =>
     Number((((b - a) / a) * 100).toFixed(1));
   const b63Signed = (n: number) =>
-    `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
+    `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(Number(n.toFixed(1)))}`;
   const b63Clean = (s: any) =>
     typeof s === "string" &&
     !!s.trim() &&
@@ -3164,7 +3218,7 @@ const galleryIndicative = Object.fromEntries(
         ? [predecessor]
         : [];
     return `<details class="s5-panel vm16-main" id="s5-vm">
-      <summary class="s5-report-title vm16-main-summary"><span class="s5-num">5</span><h2>Value Matrix (VM)</h2><span class="s5-chip">Is the extra cost justified?</span><span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span></summary>
+      <summary class="s5-report-title vm16-main-summary"><span class="s5-num">5</span><h2>Value for Money (VM)</h2><span class="s5-chip">Is the extra cost justified?</span><span class="s5-only-chevron" aria-hidden="true"><span>⌄</span></span></summary>
       <div class="vm16-main-body"><p class="vm16-intro" data-no-translate>${b64T("Compare the cost, useful benefits and your priorities. Indicative prices and test results are separate from reviewed scores.", "Vergleichen Sie Kosten, nützliche Vorteile und Ihre Prioritäten. Richtpreise und Testergebnisse sind von geprüften Wertungen getrennt.")}</p>
         ${matches.map((other: any, i: number) => vmCard(primary, other, i + 1, alternatives.length === 0)).join("")}
         ${matches.length ? "" : '<p class="s5-quiet">Please select an alternative model in Step 4 before asking for a value comparison.</p>'}
@@ -3343,6 +3397,24 @@ const galleryIndicative = Object.fromEntries(
         );
   };
   const s5GlBottom = (primary: any, other: any) => {
+    if (import.meta.env.DEV) {
+      const result = spadPair(primary, other);
+      const g = pilotGuidance(
+        result?.verdict?.gl,
+        result?.context?.areaPriorities,
+        result?.context?.profile ?? result?.context?.explorer
+      );
+      const lines = (rows: any[]) =>
+        rows
+          .map(
+            r =>
+              `<p>${b30Text(r.labels[0], r.labels[1])}: ${b63Signed(r.leap)}% · ${b30Text("compared criteria only", "nur verglichene Kriterien")} (${r.coverage}%)</p>`
+          )
+          .join("");
+      if (g.gains.length || g.same.length || g.losses.length)
+        return `<section class="s5-l03-bottom"><h4>${b30Text("CARING GUIDANCE FROM ONOCRA", "ONOCRA RATGEBER")}</h4><div class="s5-l03-bottom-grid"><article><h5>${b30Text("What You Gain", "Ihre Vorteile")}</h5>${lines(g.gains) || b30Text("No higher compared grade established.", "Keine höhere Vergleichsstufe festgestellt.")}</article><article><h5>${b30Text("What Seems the Same", "Was ähnlich bleibt")}</h5>${lines(g.same) || b30Text("No equal compared grade established.", "Keine gleiche Vergleichsstufe festgestellt.")}</article><article><h5>${b30Text("Practical Tip", "Praktischer Tipp")}</h5>${lines(g.losses)}<p>${b30Text(g.tip[0], g.tip[1])}</p></article></div></section>`;
+    }
+
     const gains = s5Gains(primary, other);
     const same = s5AllFacts(primary, other)
       .filter(r => r.direction === "same")
@@ -3405,43 +3477,26 @@ const galleryIndicative = Object.fromEntries(
             );
     return `<section class="s5-l03-bottom"><h4>${b30Text("Simple Rule of Thumb for Your Purchase Decision", "Einfache Faustregel für Ihre Kaufentscheidung")}</h4><div class="s5-l03-bottom-grid two"><article><h5>${b30Text("Choose", "Wählen Sie")} ${s5Name(primary)} ${b30Text("if…", "wenn…")}</h5><p>${gains.length ? b30Text("The documented gains (for example, ", "Die belegten Vorteile (zum Beispiel ") + b63T(gains[0].title) + b30Text(") meet your priorities and the confirmed price fits your budget.", ") Ihren Prioritäten entsprechen und der bestätigte Preis in Ihr Budget passt.") : b30Text("You verify a benefit that matters to you, and the confirmed price fits your budget.", "Sie einen für Sie wichtigen Vorteil bestätigen und der tatsächliche Preis in Ihr Budget passt.")}</p><small>${helpful}</small></article><article><h5>${b30Text("Choose", "Wählen Sie")} ${s5Name(other)} ${b30Text("if…", "wenn…")}</h5><p>${b30Text("It meets your essential needs and the actual saving is meaningful to you. Check support, condition and the features you use most before deciding.", "Es Ihre wichtigsten Anforderungen erfüllt und die tatsächliche Ersparnis für Sie wesentlich ist. Prüfen Sie Support, Zustand und die wichtigsten Funktionen.")}</p></article></div></section>`;
   };
+  const spadScoreLine = (label: string, value: number | null, neutral = 0) => {
+    const valid = typeof value === "number" && Number.isFinite(value);
+    const delta = valid ? (value as number) - neutral : 0;
+    return `<article class="spad04-score"><strong>${label}</strong>${valid ? `<div class="spad04-signed"><i style="left:${delta < 0 ? 50 - Math.abs(delta) / (neutral === 50 ? 1 : 2) : 50}%;width:${Math.abs(delta) / (neutral === 50 ? 1 : 2)}%;background:${delta < 0 ? "#a45c32" : "#176347"}"></i></div><b>${neutral === 50 ? (value as number).toFixed(1) : b63Signed(value as number)} / 100</b>` : `<small>${b30Text("Comparable assessment unavailable", "Vergleichbare Bewertung nicht verfügbar")}</small>`}</article>`;
+  };
   const s5GlFace = (primary: any, other: any) => {
-    const gains = s5Gains(primary, other);
-    return `<section class="s5-l03-face">${s5PairHeading(primary, other)}<div class="s5-l03-face-grid"><div><h4>${b30Text("Key performances", "Wichtigste Leistungsverbesserungen")}</h4><div class="s5-l03-gains">${
-      gains.length
-        ? gains
-            .slice(0, 6)
-            .map(r => s5GainGraphic(r, primary, other, r.area))
-            .join("") +
-          (gains.length > 6
-            ? `<p class="s5-l03-note">${b30Text("Additional documented gains are in the GL report.", "Weitere belegte Vorteile stehen im GL-Bericht.")}</p>`
-            : "")
-        : `<p class="s5-l03-note">${s5NoGains()}</p>`
-    }</div></div><aside>${s5Index("GL Index", glIndexScore(primary, other))}${GL6.map(c => s5AreaMeter(b63T(s5GlLabels[c.key]), c.weight, glCheckedScore(primary, other, c))).join("")}</aside></div>${s5GlBottom(primary, other)}</section>`;
+    const pilot = import.meta.env.DEV
+      ? spadPair(primary, other)?.verdict
+      : null;
+    // Internal pilot results are not authorized for public numeric display.
+    return `<section class="s5-l03-face"><div class="spad04-split"><div>${s5PairHeading(primary, other)}<h4>${b30Text("KEY CHANGES AT A GLANCE", "WICHTIGE ÄNDERUNGEN IM ÜBERBLICK")}</h4>${b30Text("See the detailed report for comparable specifications; significant changes require a completed assessment.", "Vergleichbare Daten stehen im Detailbericht; wesentliche Änderungen erfordern eine vollständige Bewertung.")}</div><aside><h4>${b30Text("Generational Leap", "Generationssprung")}</h4>${GL6.map(cat => spadScoreLine(b63T(s5GlLabels[cat.key]), pilot?.gl?.rows?.filter(r => r.area === (cat.key === "design" ? "connectivity" : cat.key)).every(r => r.coverage === 100) ? pilotArea(pilot?.gl, cat.key === "design" ? "connectivity" : cat.key) : null)).join("")}</aside></div>${s5GlBottom(primary, other)}</section>`;
   };
   const s5VmFace = (primary: any, other: any) => {
-    const checkout = s5CheckoutHTML(primary, other);
-    const gains = s5VmGains(primary, other),
-      pair = b44Pair(primary, other);
-    const reviewed = vmPriorityOrder.flatMap(id => {
-      const r = vmPriorityEvidence(primary, other, id);
-      return r?.outcome === "gain" ? [{ id, r }] : [];
-    });
-    return `<section class="s5-l03-face">${s5PairHeading(primary, other)}<div class="s5-l03-face-grid"><div><h4>${b30Text("Key Value Additions", "Wichtige Mehrwerte")}</h4><div class="s5-l03-gains">${checkout || (pair && pair.diff !== 0 && Number.isFinite(pair.diff) ? `<article class="s5-l03-gain"><span class="s5-l03-gain-icon" aria-hidden="true">${esc(region.symbol)}</span><div><h5>${s5Name(pair.diff < 0 ? primary : other)}</h5><strong class="s5-l03-positive">${b64Money(Math.abs(pair.diff))} ${b30Text("lower reference price", "niedrigerer Richtpreis")}</strong><small>${pair.overseas ? b30Text("Includes overseas estimate, not a local offer.", "Enthält Auslandsschätzwert, kein lokales Angebot.") : b30Text("Dated, indicative comparison; verify checkout.", "Datierter Richtpreisvergleich; Kaufpreis prüfen.")}</small></div></article>` : `<p class="s5-l03-note">${pair ? b30Text("Matching reference prices; verify checkout.", "Gleiche Richtpreise; Kaufpreis prüfen.") : b30Text("Comparable current prices unavailable.", "Vergleichbare aktuelle Preise fehlen.")}</p>${!b44Assessment(primary).reference ? `<div class="s5-e01-range-card"><strong>${s5Name(primary)}</strong>${s5GalleryRangeHTML(primary) || b30Text("No indicative range.", "Kein indikativer Preisbereich.")}</div>` : ""}${!b44Assessment(other).reference ? `<div class="s5-e01-range-card"><strong>${s5Name(other)}</strong>${s5GalleryRangeHTML(other) || b30Text("No indicative range.", "Kein indikativer Preisbereich.")}</div>` : ""}`)}${reviewed.map(({ id, r }) => `<article class="s5-l03-gain"><span class="s5-l03-gain-icon">✓</span><div><h5>${esc(vmPriorityInfo[id].label)}</h5><p>${esc(r.explanation)}</p></div></article>`).join("")}${
-      gains.length
-        ? `<p class="s5-l03-note">${b30Text("Documented feature gains; their value at the actual price still requires assessment.", "Belegte Funktionsvorteile; ihr Nutzen zum tatsächlichen Preis muss noch bewertet werden.")}</p>${
-            gains
-              .slice(0, 6)
-              .map(r => s5GainGraphic(r, primary, other))
-              .join("") +
-            (gains.length > 6
-              ? `<p class="s5-l03-note">${b30Text("Additional feature details are in the VM report.", "Weitere Funktionsdetails stehen im VM-Bericht.")}</p>`
-              : "")
-          }`
-        : !reviewed.length
-          ? `<p class="s5-l03-note">${b30Text("No supported feature value additions yet.", "Noch keine belegten Funktionsmehrwerte.")}</p>`
-          : ""
-    }</div></div><aside>${s5Index("VM Index", vmTotal(primary, other))}${VM4.map(a => s5AreaMeter(b63T(b64Title[a.key]), a.weight, vmCategory(primary, other, a))).join("")}</aside></div>${s5VmBottom(primary, other)}</section>`;
+    const labels = [
+      ["Performance Value", "Leistungswert"],
+      ["Useful Features Value", "Nutzen der Funktionen"],
+      ["Battery Value", "Akku-Nutzen"],
+      ["Overall Price Justification", "Rechtfertigung des Preises"],
+    ];
+    return `<section class="s5-l03-face"><div class="spad04-split"><div>${s5PairHeading(primary, other)}<h4>${b30Text("KEY VALUE ADDITIONS AT A GLANCE", "WICHTIGER MEHRWERT IM ÜBERBLICK")}</h4>${spadPrice(primary, other)}</div><aside><h4>${b30Text("Assessment Areas", "Bewertungsbereiche")}</h4>${labels.map(label => `<article class="spad04-score"><strong>${b30Text(label[0], label[1])}</strong><small>${b30Text("Compare relevant benefits against the price difference in the detailed report.", "Relevante Vorteile mit dem Preisunterschied im Detailbericht vergleichen.")}</small></article>`).join("")}</aside></div><h4>${b30Text("CARING GUIDANCE FROM ONOCRA", "ONOCRA RATGEBER")}</h4>${s5L04Decisions(primary, other)}</section>`;
   };
   const s5Areas = (
     kind: "gl" | "vm",
@@ -3492,68 +3547,32 @@ const galleryIndicative = Object.fromEntries(
       return null;
     }
   };
+  const s5Values = (d: any, key: string): string[] => {
+    const fields = (
+      payload.stsdReadings?.[d.id]?.[state.region]?.sections || []
+    ).flatMap((s: any) => s.groups.flatMap((g: any) => g.fields));
+    const primary = fields.find((f: any) => f.key === key)?.primary?.value;
+    const measured = b63TestKeys.has(key) || key === "sustained";
+    if (measured) return [];
+    const values = [
+      primary,
+      ...ctsRefs(d, key)
+        .filter(e => s5E01ManufacturerURL(e.source, d.brand))
+        .map(e => e.value),
+      payload.gallerySpecReferences?.[d.id]?.[state.region]?.[key]?.value,
+      legacyGlField(d, key)?.value,
+    ].filter(s5E01Clean);
+    return [
+      ...new Map<string, string>(
+        values.map(v => [s5E01Normalize(v), v])
+      ).values(),
+    ];
+  };
   const s5E01ReferenceCell = (d: any, key: string): string => {
-    // Measured fields must not fall back to product claims or generic specifications.
-    if (b63TestKeys.has(key) || key === "sustained") return ctsLabHTML(d, key);
-    const original = legacyGlField(d, key);
-    const refs = ctsRefs(d, key);
-    const byValue = new Map<string, string>();
-    if (original && s5E01Clean(original.value)) {
-      const url = s5E01ManufacturerURL(original.source, d.brand);
-      // Publication approval here is limited to an individual stated specification.
-      // It is never a reviewed pair or proof of a practical improvement.
-      if (url) {
-        const approved =
-          original.publicationApproved === true && !original.researchOnly;
-        const scope = original.scope || original.sourceScope || "";
-        const checked = original.checkedAt || "";
-        const note = original.note || original.sourceNote || "";
-        byValue.set(
-          s5E01Normalize(original.value),
-          `<div class="b59-reference" data-e01-reference="individual" data-no-translate><span class="b59-value">${safeText(original.value, 500)}</span><small>${
-            approved
-              ? b30Text(
-                  "Source-linked specification; pair assessment pending",
-                  "Quellenbelegte Spezifikation; Vergleichswertung ausstehend"
-                )
-              : b30Text(
-                  "Research reference; local applicability and comparison not validated",
-                  "Recherchehinweis; lokale Gültigkeit und Vergleich nicht validiert"
-                )
-          }
-            ${scope ? " · " + safeText(scope, 160) : ""}${checked ? " · " + safeText(checked, 30) : ""}</small><small><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${b30Text("Manufacturer source", "Herstellerquelle")} ↗</a>${note ? " · " + safeText(note, 300) : ""}</small></div>`
-        );
-      }
-    }
-    for (const e of refs) {
-      // B59 supplies candidate references only; repeat the domain and value
-      // checks at the renderer boundary and never treat them as scored evidence.
-      if (!s5E01Clean(e.value) || !s5E01ManufacturerURL(e.source, d.brand))
-        continue;
-      const normalized = s5E01Normalize(e.value);
-      if (!byValue.has(normalized))
-        byValue.set(normalized, ctsReferenceHTML(e));
-    }
-    const gallery =
-      payload.gallerySpecReferences?.[d.id]?.[state.region]?.[key];
-    if (
-      gallery &&
-      s5E01Clean(gallery.value) &&
-      s5E01ManufacturerURL(gallery.source, d.brand)
-    ) {
-      const normalized = s5E01Normalize(gallery.value);
-      if (!byValue.has(normalized))
-        byValue.set(
-          normalized,
-          `<div class="b59-reference" data-s5-gallery-reference><span class="b59-value">${safeText(gallery.value, 500)}</span><small>${b30Text("Gallery / Step 4 manufacturer reference; exact local applicability and pair assessment not confirmed.", "Galerie / Schritt 4: Herstellerhinweis; genaue lokale Gültigkeit und Paarvergleich nicht bestätigt.")} · ${safeText(gallery.scope, 160)}</small><small><a href="${esc(gallery.source)}" target="_blank" rel="noopener noreferrer">${b30Text("Manufacturer source", "Herstellerquelle")} ↗</a></small></div>`
-        );
-    }
-    if (!byValue.size) return "";
-    return (
-      (byValue.size > 1
-        ? `<p class="s5-l03-note" data-e01-reconciliation>${b30Text("Multiple source descriptions; reconcile them before comparing.", "Mehrere Quellenangaben; vor dem Vergleich abgleichen.")}</p>`
-        : "") + [...byValue.values()].join("")
-    );
+    if (b63TestKeys.has(key) || key === "sustained") return "";
+    return s5Values(d, key)
+      .map(v => `<div class="b59-value">${safeText(v, 500)}</div>`)
+      .join("");
   };
   const s5E01PairReference = (
     primary: any,
@@ -3564,18 +3583,95 @@ const galleryIndicative = Object.fromEntries(
       b = s5E01ReferenceCell(other, key);
     if (!a && !b) return "";
     const side = (d: any, html: string) =>
-      `<div class="s5-e01-ref-cell"><strong>${s5Name(d)}</strong>${html || `<p class="s5-l03-note">${b30Text("No eligible source reference yet.", "Noch kein geeigneter Quellenhinweis.")}</p>`}</div>`;
-    return `<section class="s5-e01-reference" data-e01-field="${esc(key)}" data-no-translate><p class="s5-l03-note">${
-      a && b
-        ? b30Text(
-            "Available source references — not an approved pair assessment. No advantage or score is inferred.",
-            "Verfügbare Quellenhinweise — kein geprüfter Paarvergleich. Daraus werden weder Vorteil noch Punkte abgeleitet."
-          )
-        : b30Text(
-            "Source reference available for only one model; a fair comparison is pending.",
-            "Quellenhinweis nur für ein Modell verfügbar; ein fairer Vergleich steht aus."
-          )
-    }</p><div class="s5-e01-ref-grid">${side(primary, a)}${side(other, b)}</div></section>`;
+      `<div class="s5-e01-ref-cell"><strong>${s5Name(d)}</strong>${html || `<p>${b30Text("Not available", "Nicht verfügbar")}</p>`}</div>`;
+    return `<section class="s5-e01-reference" data-no-translate><div class="s5-e01-ref-grid">${side(primary, a)}${side(other, b)}</div></section>`;
+  };
+  const spadPair = (primary: any, other: any) => {
+    const query = new URLSearchParams(location.search);
+    query.set("region", state.region);
+    const prices = Object.values(payload.galleryIndicative || {}).flatMap(
+      (m: any) => Object.values(m).filter(Boolean)
+    );
+    try {
+      return livePilot(
+        spadDictionary,
+        payload.stsdReadings,
+        prices,
+        other,
+        primary,
+        query.toString(),
+        import.meta.env.DEV
+          ? { ...spadEvidence, ...internalPilotEvidence }
+          : spadEvidence
+      );
+    } catch (error) {
+      console.error("SPAD pair", error);
+      return null;
+    }
+  };
+  const spadRange = (d: any) =>
+    step5GalleryRange(
+      payload.galleryIndicative?.[d.id]?.[state.region],
+      d.id,
+      d.brand,
+      state.region,
+      region.currency
+    );
+  const spadPrice = (primary: any, other: any) => {
+    const a = spadRange(primary),
+      b = spadRange(other);
+    const card = (d: any, r: any) =>
+      `<div class="b64-price-record"><strong>${s5Name(d)}</strong>${r ? `<p><b>${b64Money(r.median)}</b> ${b30Text("indicative", "Richtpreis")}</p><small>${b64Money(r.low)} – ${b64Money(r.high)}</small>` : `<p>${b30Text("Price unavailable", "Preis nicht verfügbar")}</p>`}</div>`;
+    const diff = a && b ? a.median - b.median : null;
+    const q = new URLSearchParams(location.search),
+      raw = q.get("resale"),
+      resale =
+        raw !== null && /^\d+(?:\.\d{1,2})?$/.test(raw) ? Number(raw) : null;
+    return `<section class="b64-prices" data-no-translate><div class="b64-price-grid">${card(primary, a)}${card(other, b)}</div>${diff !== null && b ? `<p><strong>${b30Text("Indicative difference (primary − alternative)", "Richtpreisdifferenz (Hauptmodell − Alternative)")}: ${b64SignedMoney(diff)} · ${esc(b63Signed((100 * diff) / b.median))}%</strong></p>` : ""}${buying && state.purchase === "upgrade" && a && resale !== null ? `<p>${b30Text("Indicative net upgrade cost", "Voraussichtliche Netto-Wechselkosten")}: ${b64Money(a.median - resale)}</p>` : ""}<small>${b30Text("Model-level indicative prices; confirm configuration and checkout cost.", "Modellrichtpreise; Konfiguration und Kaufpreis prüfen.")}</small></section>`;
+  };
+  const spadChanges = (primary: any, other: any, area?: string) => {
+    const result = spadPair(primary, other);
+    if (!result) return "";
+    const labels: Record<string, [string, string]> = {
+      capacity: ["Battery capacity", "Akkukapazität"],
+      refresh: ["Refresh rate", "Bildwiederholrate"],
+      ppi: ["Pixel density", "Pixeldichte"],
+      hbm: ["Outdoor brightness", "Helligkeit im Freien"],
+      ram: ["RAM", "RAM"],
+      storage: ["Storage", "Speicher"],
+      wired: ["Wired charging", "Kabelgebundenes Laden"],
+      wireless: ["Wireless charging", "Kabelloses Laden"],
+    };
+    return GL6.filter(cat => !area || cat.key === area)
+      .map(cat => {
+        const ids = new Set(
+          spadDictionary.groups
+            .filter(
+              g => g.area === (cat.key === "design" ? "connectivity" : cat.key)
+            )
+            .flatMap(g => g.items.map(i => i.id))
+        );
+        type GlObservation = {
+          id: string;
+          unit: string;
+          proposed: { value: number };
+          existing: { value: number };
+          difference: number;
+          percent: number;
+        };
+        const observations: GlObservation[] = result.observations;
+        const rows = observations.filter(r => ids.has(r.id) && labels[r.id]);
+        if (!rows.length) return "";
+        return `<section><h5>${b63T(s5GlLabels[cat.key])}</h5>${rows
+          .map(r => {
+            const max = Math.max(r.proposed.value, r.existing.value);
+            const bar = (d: any, v: number) =>
+              `<div><small>${s5Name(d)} · ${esc(String(v))} ${esc(r.unit)}</small><div class="spad04-track"><i style="width:${(100 * v) / max}%"></i></div></div>`;
+            return `<article class="spad04-observation"><strong>${b30Text(...labels[r.id])}</strong>${bar(primary, r.proposed.value)}${bar(other, r.existing.value)}<small>${r.difference === 0 ? b30Text("Same specification", "Gleiche Spezifikation") : b30Text("Specification difference", "Spezifikationsdifferenz") + ": " + esc(b63Signed(r.percent)) + "%"}</small></article>`;
+          })
+          .join("")}</section>`;
+      })
+      .join("");
   };
   const s5E01VmTopic = (
     primary: any,
@@ -3584,58 +3680,39 @@ const galleryIndicative = Object.fromEntries(
     topic: VmTopic,
     index: number
   ): string => {
-    const body = b64Topic(primary, other, area, topic, index);
-    const paired = new Set(b64Rows(primary, other, topic).map(r => r.key));
+    if (topic.kind === "price") return spadPrice(primary, other);
+    if (["premium", "percent", "resale"].includes(topic.kind)) return "";
     const fields = b64TopicFields[topic.key] || [];
-    // Video capability belongs within Photo & Video in CTS, but not the locked
-    // B52 GL scoring schema; show it here as a descriptive VM camera reference.
     const keys =
       topic.key === "camera"
         ? [...new Set([...fields, "videoCapability"])]
         : fields;
-    const refs = keys
-      .filter(k => !paired.has(k))
+    return keys
       .map(k => {
-        const html = s5E01PairReference(primary, other, k);
-        return html
-          ? `<article class="s5-l03-field"><h5>${b63T(s5E01Name(k))}</h5>${html}</article>`
+        const body = s5E01PairReference(primary, other, k);
+        return body
+          ? `<article class="s5-l03-field"><h5>${b63T(s5E01Name(k))}</h5>${body}</article>`
           : "";
       })
-      .filter(Boolean);
-    if (body || refs.length) {
-      return (
-        body +
-        (refs.length
-          ? `<section class="s5-e01-vm-refs" data-e01-topic="${esc(topic.key)}"><h5>${b63T(b64TopicTitle[topic.key] || [topic.title, topic.title])} · ${b30Text("Source references", "Quellenhinweise")}</h5>${refs.join("")}</section>`
-          : "")
-      );
-    }
-    return `<article class="s5-l03-field"><h5>${b63T(b64TopicTitle[topic.key] || [topic.title, topic.title])}</h5><p class="s5-l03-note">${b30Text("Comparable evidence pending.", "Vergleichbare Belege ausstehend.")}</p></article>`;
+      .join("");
   };
-
   const s5GlDetail = (primary: any, other: any, cat: (typeof GL6)[number]) => {
-    const score = glCheckedScore(primary, other, cat),
-      rows = b63Rows(primary, other, cat);
-    return `<p class="s5-l03-note">${b30Text("Reviewed area score", "Geprüfte Bereichswertung")}: <b>${score ? score.earned : "—"} / ${cat.weight}</b></p>${s5Groups[
-      cat.key
-    ]
-      .map(
-        group =>
-          `<section class="s5-l03-subgroup"><h5>${b63T(group.title)}</h5>${group.keys
-            .map(key => {
-              const mapped = (cat.keys as readonly string[]).includes(key);
-              const facts = rows.filter(r => r.key === key),
-                rated = mapped
-                  ? glRatingForRow(primary, other, cat, key)
-                  : null;
-              const refs = facts.length
-                ? ""
-                : s5E01PairReference(primary, other, key);
-              return `<article class="s5-l03-field"><header><strong>${b63T(s5E01Name(key))}</strong><small>${b30Text("Score", "Wertung")}: ${rated ? rated.earned + "/" + rated.weight : "—"}</small></header>${facts.length ? facts.map(r => b64RowFact(r, primary, other)).join("") : refs || `<p class="s5-l03-note">${b30Text("Comparable evidence pending.", "Vergleichbare Belege ausstehend.")}</p>`}${!mapped ? `<p class="s5-l03-note">${b30Text("Gallery specification field; no approved GL scoring rule yet.", "Galeriespezifikation; noch keine genehmigte GL-Bewertungsregel.")}</p>` : ""}${rated?.impact ? `<p>${safeText(rated.impact, 1200)}</p>` : ""}</article>`;
-            })
-            .join("")}</section>`
-      )
-      .join("")}`;
+    const details = s5Groups[cat.key]
+      .map(group => {
+        const rows = group.keys
+          .map(key => {
+            const body = s5E01PairReference(primary, other, key);
+            return body
+              ? `<article class="s5-l03-field"><header><strong>${b63T(s5E01Name(key))}</strong></header>${body}</article>`
+              : "";
+          })
+          .join("");
+        return rows
+          ? `<section class="s5-l03-subgroup"><h5>${b63T(group.title)}</h5>${rows}</section>`
+          : "";
+      })
+      .join("");
+    return `<div class="spad04-split"><div>${spadChanges(primary, other, cat.key)}${details}</div><aside><h5>${b30Text("LEAP FACTOR", "SPRUNGFAKTOR")}</h5><p>${b30Text("Specification differences alone do not establish a performance rating.", "Technische Unterschiede allein ergeben keine Leistungsbewertung.")}</p><h5>${b30Text("ONOCRA GUIDANCE", "ONOCRA RATGEBER")}</h5><p>${b30Text("Compare these features with your selected priorities and actual usage.", "Vergleichen Sie diese Funktionen mit Ihren Prioritäten und Ihrer tatsächlichen Nutzung.")}</p></aside></div>`;
   };
   const s5ReportPhotos = (primary: any, other: any) =>
     `<div class="s5-l03-report-photos">${s5Photo(primary, b30Text("Primary", "Hauptmodell"))}${s5Photo(other, b30Text("Alternative", "Alternative"))}</div>`;
@@ -3655,7 +3732,7 @@ const galleryIndicative = Object.fromEntries(
                     body: s5GlDetail(primary, other, cat),
                   })),
                   s5ReportPhotos(primary, other),
-                  s5Radar(primary, other)
+                  ""
                 )}</article>`
             )
             .join("")
@@ -3674,10 +3751,12 @@ const galleryIndicative = Object.fromEntries(
                     key: a.key,
                     label: b63T(b64Title[a.key]),
                     weight: a.weight,
-                    body: `<p class="s5-l03-note">${b30Text("Reviewed area score", "Geprüfte Bereichswertung")}: <b>${vmCategory(primary, other, a)?.earned ?? "—"} / ${a.weight}</b></p>${a.topics.map(t => s5E01VmTopic(primary, other, a, t, j)).join("")}`,
+                    body: a.topics
+                      .map(t => s5E01VmTopic(primary, other, a, t, j))
+                      .join(""),
                   })),
                   s5ReportPhotos(primary, other),
-                  s5Index("VM Index", vmTotal(primary, other))
+                  ""
                 )}</article>`
             )
             .join("")
@@ -3688,6 +3767,10 @@ const galleryIndicative = Object.fromEntries(
   const s5L04Decisions = (primary: any, other: any) => {
     const checked = vmCheckoutEvidence(primary, other);
     const pair = b44Pair(primary, other);
+    const rangeA = spadRange(primary),
+      rangeB = spadRange(other);
+    const indicativeDiff =
+      rangeA && rangeB ? rangeA.median - rangeB.median : null;
     const all = s5AllFacts(primary, other);
     const modelFacts = (side: "gain" | "loss") =>
       Array.from(
@@ -3707,14 +3790,14 @@ const galleryIndicative = Object.fromEntries(
         ? isPrimary
           ? -checked.difference
           : checked.difference
-        : pair && Number.isFinite(pair.diff)
-          ? isPrimary
-            ? -pair.diff
-            : pair.diff
-          : null;
+        : indicativeDiff === null
+          ? null
+          : isPrimary
+            ? -indicativeDiff
+            : indicativeDiff;
       return `<section class="s5-l04-choice" data-s5-choice="${isPrimary ? "primary" : "alternative"}"><h4>${b30Text("Choose", "Wählen Sie")} ${s5Name(d)} ${b30Text("if…", "wenn…")}</h4>
         ${rows.length ? `<p>${b30Text("These documented advantages match the features you use most:", "Diese belegten Vorteile passen zu den am häufigsten genutzten Funktionen:")}</p><ul>${rows.map(r => `<li><strong>${b63T(r.title)}:</strong> ${safeText(isPrimary ? r.b : r.a, 160)}${r.note ? `<small>${b63T(r.note)}</small>` : ""}</li>`).join("")}</ul>` : `<p>${b30Text("It meets your priorities, and you confirm the features that matter to you.", "Es erfüllt Ihre Prioritäten, und Sie bestätigen die für Sie wichtigen Funktionen.")}</p>`}
-        ${checked && saving !== null ? `<p>${b30Text("Verified matched checkout: ", "Geprüfter vergleichbarer Kaufpreis: ")}<strong class="s5-l04-accent">${b64SignedMoney(-saving)}</strong> ${b30Text("relative to the other model. Reconfirm the final offer and whether the difference is worthwhile to you.", "gegenüber dem anderen Modell. Bestätigen Sie das endgültige Angebot und ob sich der Unterschied für Sie lohnt.")}</p>` : saving !== null && saving > 0 ? `<p>${b30Text("The actual saving is meaningful to you. The current indicative comparison is", "Die tatsächliche Ersparnis ist für Sie wesentlich. Der aktuelle Richtpreisvergleich zeigt")} <strong class="s5-l04-accent">${b64Money(saving)} ${b30Text("lower", "weniger")}</strong>. ${pair?.overseas ? b30Text("Includes an overseas estimate, not a local offer.", "Enthält einen Auslandsschätzwert, kein lokales Angebot.") : b30Text("Verify the checkout price.", "Prüfen Sie den Kaufpreis.")}</p>` : saving !== null && saving < 0 ? `<p>${b30Text("The verified benefits justify the extra cost for your needs. Indicative premium:", "Die bestätigten Vorteile rechtfertigen die Mehrkosten für Ihren Bedarf. Unverbindlicher Aufpreis:")} <strong class="s5-l04-accent">${b64Money(-saving)}</strong>. ${pair?.overseas ? b30Text("Includes an overseas estimate; verify local offers.", "Enthält einen Auslandsschätzwert; prüfen Sie lokale Angebote.") : b30Text("Verify checkout before buying.", "Prüfen Sie den Kaufpreis vor dem Kauf.")}</p>` : saving === 0 ? `<p>${b30Text("Reference prices match; compare the features, support and actual checkout cost.", "Die Richtpreise sind gleich; vergleichen Sie Funktionen, Support und tatsächlichen Kaufpreis.")}</p>` : `<p>${b30Text("Compare matching offers and choose only if the confirmed total price fits your budget. A reliable price difference is not available yet.", "Vergleichen Sie gleichwertige Angebote und entscheiden Sie nur, wenn der bestätigte Gesamtpreis in Ihr Budget passt. Ein verlässlicher Preisunterschied fehlt noch.")}</p>`}
+        ${checked && saving !== null ? `<p>${b30Text("Verified matched checkout: ", "Geprüfter vergleichbarer Kaufpreis: ")}<strong class="s5-l04-accent">${b64SignedMoney(-saving)}</strong> ${b30Text("relative to the other model. Reconfirm the final offer and whether the difference is worthwhile to you.", "gegenüber dem anderen Modell. Bestätigen Sie das endgültige Angebot und ob sich der Unterschied für Sie lohnt.")}</p>` : saving !== null && saving > 0 ? `<p>${b30Text("If affordability is important to you, the current indicative comparison is", "Wenn der Preis für Sie wichtig ist, zeigt der aktuelle Richtpreisvergleich")} <strong class="s5-l04-accent">${b64Money(saving)} ${b30Text("lower", "weniger")}</strong>. ${pair?.overseas ? b30Text("Includes an overseas estimate, not a local offer.", "Enthält einen Auslandsschätzwert, kein lokales Angebot.") : b30Text("Verify the checkout price.", "Prüfen Sie den Kaufpreis.")}</p>` : saving !== null && saving < 0 ? `<p>${b30Text("If the additional benefits or your brand and ecosystem preference matter enough to you, consider the indicative premium:", "Wenn zusätzliche Vorteile oder Ihre Marken- und Ökosystempräferenz für Sie wichtig genug sind, berücksichtigen Sie den unverbindlichen Aufpreis:")} <strong class="s5-l04-accent">${b64Money(-saving)}</strong>. ${pair?.overseas ? b30Text("Includes an overseas estimate; verify local offers.", "Enthält einen Auslandsschätzwert; prüfen Sie lokale Angebote.") : b30Text("Verify checkout before buying.", "Prüfen Sie den Kaufpreis vor dem Kauf.")}</p>` : saving === 0 ? `<p>${b30Text("Reference prices match; compare the features, support and actual checkout cost.", "Die Richtpreise sind gleich; vergleichen Sie Funktionen, Support und tatsächlichen Kaufpreis.")}</p>` : `<p>${b30Text("Compare matching offers and choose only if the confirmed total price fits your budget. A reliable price difference is not available yet.", "Vergleichen Sie gleichwertige Angebote und entscheiden Sie nur, wenn der bestätigte Gesamtpreis in Ihr Budget passt. Ein verlässlicher Preisunterschied fehlt noch.")}</p>`}
       </section>`;
     };
     const storage = state.storageGB || pair?.a.storageGB || null;
@@ -3876,7 +3959,7 @@ const galleryIndicative = Object.fromEntries(
       IT: ["Italy", "Italien"],
       ES: ["Spain", "Spanien"],
     };
-    const profile = `<div class="s5-l03-profile-layout"><section class="s5-l03-profile-info"><h3>${t("Your visitor profile", "Ihr Besucherprofil")}</h3><div class="s5-profile-grid">${profileItem(t("Purpose", "Ziel"), buying ? (state.purchase === "upgrade" ? t("Upgrade current phone", "Aktuelles Gerät ersetzen") : state.purchase === "new" ? t("Buy a phone", "Handy kaufen") : t("Help me choose to buy", "Kaufberatung")) : t("Explore & compare", "Entdecken & vergleichen"), true)}${profileItem(t("User profile", "Nutzerprofil"), whoLabels[profileWho] ? t(...whoLabels[profileWho]) : t("Not specified", "Nicht angegeben"), true)}${state.explorer && explorerLabels[state.explorer] ? profileItem(t("Explorer profile", "Entdeckerprofil"), t(...explorerLabels[state.explorer]), true) : ""}${state.intent ? profileItem(t("Intent", "Absicht"), state.intent === "buying" ? t("Buying", "Kauf") : t("Researching", "Recherche"), true) : ""}${profileItem(t("Market", "Markt"), marketLabels[state.region] ? t(...marketLabels[state.region]) : esc(region.label), true)}${profileItem(t("Currency", "Währung"), region.currency + " (" + region.symbol + ")")}${profileItem(t("Programme language", "Programmsprache"), t("English", "Deutsch"), true)}${profileItem(t("Condition", "Zustand"), state.phoneCondition === "new" ? t("New", "Neu") : state.phoneCondition === "refurbished" ? t("Refurbished", "Generalüberholt") : state.phoneCondition === "pending" ? t("Pending", "Ausstehend") : t("Not specified", "Nicht angegeben"), true)}${state.budget ? profileItem(t("Budget", "Budget"), b64Money(state.budget), true) : ""}${state.storageGB ? profileItem(t("Selected storage", "Gewählter Speicher"), b44StorageLabel(state.storageGB)) : ""}</div></section><section class="s5-l03-profile-models"><h3>${t("Your comparison models", "Ihre Vergleichsmodelle")}</h3><div class="s5-l03-profile-photos" style="--s5-phone-count:${1 + alternatives.length}">${s5Photo(model, t("Primary phone", "Hauptmodell"))}${alternatives.map((d, i) => s5Photo(d, selected.length > 1 ? t("Alternative " + (i + 1), "Alternative " + (i + 1)) : t("Previous-generation reference", "Vorgängermodell als Referenz"))).join("")}</div>${!alternatives.length ? `<p class="s5-l03-note">${t("No alternative selected.", "Keine Alternative ausgewählt.")}</p>` : ""}</section></div>`;
+    const profile = `<div class="s5-l03-profile-layout"><section class="s5-l03-profile-info"><h3>${t("Your visitor profile", "Ihr Besucherprofil")}</h3><div class="s5-profile-grid">${profileItem(t("Purpose", "Ziel"), buying ? (state.purchase === "upgrade" ? t("Upgrade current phone", "Aktuelles Gerät ersetzen") : state.purchase === "new" ? t("Buy a phone", "Handy kaufen") : t("Help me choose to buy", "Kaufberatung")) : t("Explore & compare", "Entdecken & vergleichen"), true)}${whoLabels[profileWho] ? profileItem(t("User profile", "Nutzerprofil"), t(...whoLabels[profileWho]), true) : ""}${state.explorer && explorerLabels[state.explorer] ? profileItem(t("Explorer profile", "Entdeckerprofil"), t(...explorerLabels[state.explorer]), true) : ""}${state.intent ? profileItem(t("Intent", "Absicht"), state.intent === "buying" ? t("Buying", "Kauf") : t("Researching", "Recherche"), true) : ""}${profileItem(t("Market", "Markt"), marketLabels[state.region] ? t(...marketLabels[state.region]) : esc(region.label), true)}${profileItem(t("Currency", "Währung"), region.currency + " (" + region.symbol + ")")}${profileItem(t("Programme language", "Programmsprache"), t("English", "Deutsch"), true)}${profileItem(t("Condition", "Zustand"), state.phoneCondition === "new" ? t("New", "Neu") : state.phoneCondition === "refurbished" ? t("Refurbished", "Generalüberholt") : state.phoneCondition === "pending" ? t("Pending", "Ausstehend") : t("Not specified", "Nicht angegeben"), true)}${state.budget ? profileItem(t("Budget", "Budget"), b64Money(state.budget), true) : ""}${state.storageGB ? profileItem(t("Selected storage", "Gewählter Speicher"), b44StorageLabel(state.storageGB)) : ""}</div></section><section class="s5-l03-profile-models"><h3>${t("Your comparison models", "Ihre Vergleichsmodelle")}</h3><div class="s5-l03-profile-photos" style="--s5-phone-count:${1 + alternatives.length}">${s5Photo(model, t("Primary phone", "Hauptmodell"))}${alternatives.map((d, i) => s5Photo(d, selected.length > 1 ? t("Alternative " + (i + 1), "Alternative " + (i + 1)) : t("Previous-generation reference", "Vorgängermodell als Referenz"))).join("")}</div>${!alternatives.length ? `<p class="s5-l03-note">${t("No alternative selected.", "Keine Alternative ausgewählt.")}</p>` : ""}</section></div>`;
     const methodology = `<section class="s5-method-new"><h3>${t("How your verdict is calculated", "So wird Ihr Urteil berechnet")}</h3><p>${t("Current journey weights; scores require validated evidence.", "Aktuelle Gewichtung; Bewertungen erfordern geprüfte Belege.")}</p><div class="s5-profile-grid">${profileItem("GL", mix.technical + "%")}${profileItem("VM", mix.value + "%")}${profileItem(t("Personal fit", "Persönliche Eignung"), mix.fit + "%")}${profileItem(t("Long-term use", "Langfristige Nutzung"), mix.ownership + "%")}</div><p>${t("GL and VM use their respective weighted assessment areas. The verdict combines four validated components; missing evidence is not scored as zero.", "GL und VM nutzen ihre gewichteten Bereiche. Das Urteil kombiniert vier geprüfte Komponenten; fehlende Belege werden nicht als null gewertet.")}</p></section>`;
     root.addEventListener(
       "error",
@@ -3899,24 +3982,25 @@ const galleryIndicative = Object.fromEntries(
       },
       true
     );
-    root.innerHTML = `<div class="s5-new-shell"><header class="s5-new-header"><h2>${t("Step 5 · Your ONOCRA Verdict", "Schritt 5 · Ihr ONOCRA Urteil")}</h2>${profile}</header>
+    root.innerHTML = `<div class="s5-new-shell"><header class="s5-new-header">${profile}</header>
       <section class="s5-new-grid">
       ${windowCard("01", t("Visitor Preferences", "Ihre Präferenzen"), preferenceList)}
       ${windowCard("02", "Generational Leap (GL)", alternatives.map(other => s5GlFace(model, other)).join("") || t("Select an alternative.", "Alternative auswählen."), open("s5-new-gl", t("Open GL report", "GL-Bericht öffnen")))}
-      ${windowCard("03", "Value Matrix (VM)", alternatives.map(other => s5VmFace(model, other)).join("") || t("Select an alternative.", "Alternative auswählen."), open("s5-new-vm", t("Open VM report", "VM-Bericht öffnen")))}
-      ${windowCard("04", t("Independent Reviews (ISR)", "Unabhängige Tests (ISR)"), independentModels.map(d => `<p>${safeText(d.name, 75)}</p>`).join("") + `<p>${t("Review evidence and limitations in the report.", "Testbelege und Einschränkungen im Bericht.")}</p>`, open("s5-new-isr", t("Open ISR report", "ISR-Bericht öffnen")))}
-      </section><section class="s5-new-final"><header>${icon}<h2>${t("Your ONOCRA Verdict", "Ihr ONOCRA Urteil")}</h2></header>${pairDashboard(model, alternatives, selected.length === 1 && !!prev)}</section>
+      ${windowCard("03", "Value for Money (VM)", alternatives.map(other => s5VmFace(model, other)).join("") || t("Select an alternative.", "Alternative auswählen."), open("s5-new-vm", t("Open VM report", "VM-Bericht öffnen")))}
+      ${windowCard("04", t("Independent Sources Review", "Unabhängige Testberichte"), renderB50IndependentReviews(independentModels, b30Text), open("s5-new-isr", t("Open ISR report", "ISR-Bericht öffnen")))}
+      </section><section class="s5-new-final"><header>${icon}<h2>${t("Your ONOCRA Verdict", "Ihr ONOCRA Urteil")}</h2></header>${alternatives.map(other => `<article><div class="spad04-split">${s5PairHeading(model, other)}<p>${t("Confirm the actual offer, storage, condition and remaining support before choosing.", "Prüfen Sie vor der Wahl Angebot, Speicher, Zustand und verbleibenden Support.")}</p></div><div class="spad04-split"><div class="spad04-verdict-stack"><section><h4>Generational Leap</h4>${t("Compare the specifications in the detailed report; significant changes require a completed assessment.", "Vergleichen Sie die technischen Daten im Detailbericht; wesentliche Änderungen erfordern eine vollständige Bewertung.")}</section><section><h4>${t("Value for Money", "Preis-Leistungs-Verhältnis")}</h4>${spadPrice(model, other)}</section><section><h4>${t("Your Valuable Priorities", "Ihre wichtigen Prioritäten")}</h4>${preferenceList}</section><section><h4>${t("Independent Sources Review", "Unabhängige Testberichte")}</h4>${open("s5-new-isr", t("Read independent reviews", "Unabhängige Tests lesen"))}</section></div><aside><h4>${t("ONOCRA Caring Guidance", "ONOCRA Fürsorgliche Beratung")}</h4>${s5L04Decisions(model, other)}</aside></div></article>`).join("")}</section>
       <aside class="s5-l04-ad-reserve" data-ad-slot="phones-step5" aria-label="Advertisement / Werbung" data-no-translate><small>${t("Advertisement space", "Werbefläche")}</small></aside>
       ${popup("s5-new-gl", "Generational Leap (GL)", s5GlReport(model, alternatives, selected.length === 1 && !!prev))}
-      ${popup("s5-new-vm", "Value Matrix (VM)", s5VmReport(model, alternatives, selected.length === 1 && !!prev))}
+      ${popup("s5-new-vm", "Value for Money (VM)", s5VmReport(model, alternatives, selected.length === 1 && !!prev))}
       ${popup(
         "s5-new-isr",
-        t("Independent Reviews", "Unabhängige Tests"),
+        t("Independent Sources Review", "Unabhängige Testberichte"),
         `${legacyReviewIds.length ? buildThirdPartySynopsis({ modelIds: legacyReviewIds, devices: devs, region: state.region, route: buying ? "choose" : "explore" }) : ""}
         ${renderB50IndependentReviews(independentModels, b30Text)}`
       )}
       <section class="s5-new-window"><h2>${t("Comparison report", "Vergleichsbericht")}</h2><p>${t("Print the current summary or save it as PDF using your browser.", "Aktuelle Übersicht drucken oder im Browser als PDF speichern.")}</p><button class="s5-new-button" type="button" data-s5-print>${t("Print / Save as PDF", "Drucken / Als PDF speichern")}</button></section>
       <details><summary>${t("Assessment methodology", "Bewertungsmethodik")}</summary>${methodology}${guide()}</details>${footer()}</div>`;
+
     root
       .querySelectorAll<HTMLDialogElement>(".s5-new-dialog")
       .forEach(dialog => {
@@ -13626,7 +13710,7 @@ const galleryIndicative = Object.fromEntries(
   }
   #verdict .s5-l03-profile-layout {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1rem;
     margin-top: 1rem;
   }
@@ -13718,6 +13802,20 @@ const galleryIndicative = Object.fromEntries(
     width: auto;
     display: inline;
   }
+  #verdict .spad04-track {
+    height: 7px;
+    background: #94a3b844;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  #verdict .spad04-track i {
+    display: block;
+    height: 100%;
+    background: #34836b;
+  }
+  #verdict .spad04-observation {
+    padding: 0.6rem 0;
+  }
   #verdict .s5-l03-face {
     display: grid;
     gap: 1rem;
@@ -13739,7 +13837,7 @@ const galleryIndicative = Object.fromEntries(
   }
   #verdict .s5-l03-face-grid {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1rem;
     align-items: start;
   }
@@ -14599,5 +14697,98 @@ const galleryIndicative = Object.fromEntries(
     color: var(--s5-muted);
     line-height: 1.45;
     font-size: 0.9rem;
+  }
+  #verdict .spad04-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+  #verdict .spad04-split > * {
+    min-width: 0;
+  }
+  #verdict .spad04-score {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--s5n-border);
+  }
+  #verdict .spad04-signed {
+    position: relative;
+    height: 0.55rem;
+    background: var(--s5n-border);
+    border-radius: 6px;
+  }
+  #verdict .spad04-signed::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    height: 100%;
+    border-left: 1px solid currentColor;
+  }
+  #verdict .spad04-signed i {
+    position: absolute;
+    height: 100%;
+    border-radius: 6px;
+  }
+  #verdict .spad04-verdict-stack > section {
+    border: 1px solid var(--s5n-border);
+    border-radius: 0.75rem;
+    padding: 0.8rem;
+    margin-bottom: 0.75rem;
+  }
+  #verdict .spad04-split h4,
+  #verdict .spad04-split h5 {
+    color: #176347;
+    font-weight: 700;
+  }
+  html[data-theme="dark"] #verdict .spad04-split h4,
+  html[data-theme="dark"] #verdict .spad04-split h5 {
+    color: #8bd4b2;
+  }
+  @media (max-width: 700px) {
+    #verdict .spad04-split {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<style is:global>
+  /* V3 shared report typography: homepage serif headings and Manrope body. */
+  #verdict :is(.s5-new-shell, .s5-l03-face, .tp-synopsis, .s5-l03-areas) {
+    font-family: var(--font-manrope, Arial), sans-serif;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  #verdict :is(.s5-new-shell, .s5-l03-areas) :is(h2, h3, h4, h5) {
+    font-family: Georgia, "Times New Roman", serif !important;
+    line-height: 1.3;
+    color: var(--s5n-title);
+  }
+  #verdict :is(.s5-new-shell, .s5-l03-areas) h2 {
+    font-size: 1.5rem !important;
+  }
+  #verdict :is(.s5-new-shell, .s5-l03-areas) h3 {
+    font-size: 1.25rem !important;
+  }
+  #verdict :is(.s5-new-shell, .s5-l03-areas) h4 {
+    font-size: 1.125rem !important;
+  }
+  #verdict :is(.s5-new-shell, .s5-l03-areas) h5 {
+    font-size: 1rem !important;
+  }
+  #verdict
+    :is(.s5-new-final, .s5-l03-face, .tp-synopsis, .s5-l03-areas)
+    :is(p, li, strong) {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  #verdict :is(.s5-new-final, .s5-l03-face, .tp-synopsis, .s5-l03-areas) small {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  #verdict .s5-pref-list li > span {
+    display: block;
+    margin-top: 0.2rem;
   }
 </style>

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {livePilot} from './livePilot.mjs';
+const dictionary=JSON.parse(fs.readFileSync(new URL('./dictionary.json',import.meta.url)));
+const reading=value=>({sections:[{groups:[{fields:[{key:'ram',primary:{value,source:'fixture',scope:'DE'},measurements:[],references:[]}]}]}]});
+const a={id:'a'},b={id:'b'},readings={a:{DE:reading('8 GB')},b:{DE:reading('12 GB')}};
+const approvals=[{id:'ram',modelId:'a',market:'DE',value:8,basis:'nominal-GB',source:'fixture',approved:true},{id:'ram',modelId:'b',market:'DE',value:12,basis:'nominal-GB',source:'fixture',approved:true}];
+const run=e=>livePilot(dictionary,readings,[],a,b,'region=DE&journey=explore',e);
+const feature=r=>r.verdict.gl.rows.flatMap(x=>x.features).find(x=>x.id==='ram');
+assert.equal(feature(run({})).comparable,false);
+assert.equal(feature(run({approvals})).comparable,true);
+assert.equal(feature(run({approvals})).existing,3);
+assert.equal(feature(run({approvals})).proposed,4);
+assert.equal(run({approvals}).verdict.gl.total,null);
+assert.equal(feature(run({approvals:approvals.map(x=>({...x,market:'US'}))})).comparable,false);
+console.log('PASS: live approval ingress, exact market, missing-data hold');

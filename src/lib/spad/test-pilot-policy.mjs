@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {pilotInputs} from './pilotPolicy.mjs';
+import {assess} from './engine.mjs';
+const d=JSON.parse(fs.readFileSync(new URL('./dictionary.json',import.meta.url)));
+const r={id:'capacity',modelId:'a',market:'DE',scope:'Global',raw:'5000 mAh',value:5000,basis:'stated-mAh',source:'fixture',reviewStatus:'evidence-review',draftGrade:4};
+const a=pilotInputs(d,{capacity:r},[r]);assert.equal(a.capacity.value,5000);
+assert.deepEqual(pilotInputs(d,{capacity:{...r,raw:'5100 mAh'}},[r]),{});
+assert.deepEqual(pilotInputs(d,{capacity:r},[r,r]),{});
+const b={capacity:{...a.capacity,value:6000}};
+const result=assess(d,a,b,{missingPolicy:'symmetric-preview'});assert.equal(result.rows.find(x=>x.name==='endurance').leap,25);assert.equal(result.total,null);
+console.log('PASS: exact snapshot, duplicate rejection, symmetric partial grading, total hold');
