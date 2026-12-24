@@ -2,30 +2,13 @@
 // Numerical judgements must be individually approved under a documented rubric.
 // The existing B44 conditional references and B50/B51 editorial observations
 // are deliberately not accepted as scoring evidence.
-const GL = [
-  {
-    key: "performance",
-    weight: 25,
-    keys: ["chipset", "ram", "storage", "cpuTest", "gpuTest"],
-  },
-  {
-    key: "camera",
-    weight: 20,
-    keys: ["cameras", "zoom", "cameraTest", "videoTest"],
-  },
-  {
-    key: "battery",
-    weight: 15,
-    keys: ["battery", "charging", "enduranceTest", "fullChargeTest"],
-  },
-  { key: "display", weight: 15, keys: ["display", "refresh", "brightness"] },
-  { key: "software", weight: 10, keys: ["software", "support", "security"] },
-  {
-    key: "design",
-    weight: 15,
-    keys: ["dimensions", "connectivity", "ipRating", "sim", "network"],
-  },
-] as const;
+import glStructure from "./glStructureV1.json";
+
+const GL = glStructure.areas.map(({ key, weight, criteria }) => ({
+  key,
+  weight,
+  keys: criteria,
+}));
 const VM = [
   {
     key: "price",

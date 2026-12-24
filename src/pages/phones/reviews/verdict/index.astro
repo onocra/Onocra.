@@ -129,6 +129,7 @@ const galleryIndicative = Object.fromEntries(
 
 <script>
   import { pilotGuidance } from "@/lib/spad/pilotGuidance.mjs";
+  import glStructure from "@/lib/glStructureV1.json";
   import { pilotArea } from "@/lib/spad/pilotPresentation.mjs";
   import { livePilot } from "@/lib/spad/livePilot.mjs";
   import spadDictionary from "@/lib/spad/dictionary.json";
@@ -1159,62 +1160,43 @@ const galleryIndicative = Object.fromEntries(
   }
 
   // Price, resale and purchase recommendation are outside this GL report.
-  const GL6 = [
-    {
-      key: "performance",
-      name: "Performance",
-      weight: 25,
+  const glAreaCopy: Record<string, { question: string; caveat: string }> = {
+    performance: {
       question: "Is it faster for the things you do?",
-      keys: ["chipset", "ram", "storage", "cpuTest", "gpuTest"],
       caveat:
         "A newer chip name or more memory does not prove faster everyday use. Comparable CPU, GPU and sustained-speed tests are needed.",
     },
-    {
-      key: "camera",
-      name: "Cameras & video",
-      weight: 20,
+    camera: {
       question: "Will photos or video actually improve?",
-      keys: ["cameras", "zoom", "cameraTest", "videoTest"],
       caveat:
         "More megapixels or an extra lens do not prove better photos. Matched photo, zoom and video testing is needed.",
     },
-    {
-      key: "battery",
-      name: "Battery & charging",
-      weight: 15,
+    battery: {
       question: "Will it last longer or charge more quickly?",
-      keys: ["battery", "charging", "enduranceTest", "fullChargeTest"],
       caveat:
         "An “all-day” claim, battery capacity or charging watts do not tell us actual endurance or full-charge time.",
     },
-    {
-      key: "display",
-      name: "Display",
-      weight: 15,
+    display: {
       question: "Will the screen look or feel better?",
-      keys: ["display", "refresh", "brightness"],
       caveat:
         "A bigger screen may be useful, but it is not automatically a better screen. Verified brightness, contrast and other tests matter.",
     },
-    {
-      key: "software",
-      name: "Software & security",
-      weight: 10,
+    software: {
       question: "What genuinely useful changes and protections are new?",
-      keys: ["software", "support", "security"],
       caveat:
         "A newer iOS version alone does not guarantee longer support or a feature unavailable on the older model.",
     },
-    {
-      key: "design",
-      name: "Design & connectivity",
-      weight: 15,
+    design: {
       question: "Is it more comfortable, durable or useful?",
-      keys: ["dimensions", "connectivity", "ipRating", "sim", "network"],
       caveat:
         "A different material or wireless version alone is not proof of greater durability or a noticeable everyday benefit.",
     },
-  ] as const;
+  };
+  const GL6 = glStructure.areas.map(area => ({
+    ...area,
+    keys: area.criteria,
+    ...glAreaCopy[area.key],
+  }));
   const glNames: Record<string, string> = {
     chipset: "Processor",
     ram: "Memory (RAM)",
@@ -3482,12 +3464,35 @@ const galleryIndicative = Object.fromEntries(
     const delta = valid ? (value as number) - neutral : 0;
     return `<article class="spad04-score"><strong>${label}</strong>${valid ? `<div class="spad04-signed"><i style="left:${delta < 0 ? 50 - Math.abs(delta) / (neutral === 50 ? 1 : 2) : 50}%;width:${Math.abs(delta) / (neutral === 50 ? 1 : 2)}%;background:${delta < 0 ? "#a45c32" : "#176347"}"></i></div><b>${neutral === 50 ? (value as number).toFixed(1) : b63Signed(value as number)} / 100</b>` : `<small>${b30Text("Comparable assessment unavailable", "Vergleichbare Bewertung nicht verfügbar")}</small>`}</article>`;
   };
+  const completePilotArea = (gl: any, cat: (typeof GL6)[number]) => {
+    const rows: {
+      area: string;
+      name: string;
+      weight: number;
+      coverage: number;
+    }[] = gl?.rows ?? [];
+    const matched = rows.filter(r => r.area === cat.spadArea);
+    if (
+      matched.length !== cat.groups.length ||
+      !cat.groups.every(
+        g =>
+          matched.filter(
+            r =>
+              r.name === g.spadGroup &&
+              r.weight === g.weight &&
+              r.coverage === 100
+          ).length === 1
+      )
+    )
+      return null;
+    return pilotArea(gl, cat.spadArea);
+  };
   const s5GlFace = (primary: any, other: any) => {
     const pilot = import.meta.env.DEV
       ? spadPair(primary, other)?.verdict
       : null;
     // Internal pilot results are not authorized for public numeric display.
-    return `<section class="s5-l03-face"><div class="spad04-split"><div>${s5PairHeading(primary, other)}<h4>${b30Text("KEY CHANGES AT A GLANCE", "WICHTIGE ÄNDERUNGEN IM ÜBERBLICK")}</h4>${b30Text("See the detailed report for comparable specifications; significant changes require a completed assessment.", "Vergleichbare Daten stehen im Detailbericht; wesentliche Änderungen erfordern eine vollständige Bewertung.")}</div><aside><h4>${b30Text("Generational Leap", "Generationssprung")}</h4>${GL6.map(cat => spadScoreLine(b63T(s5GlLabels[cat.key]), pilot?.gl?.rows?.filter(r => r.area === (cat.key === "design" ? "connectivity" : cat.key)).every(r => r.coverage === 100) ? pilotArea(pilot?.gl, cat.key === "design" ? "connectivity" : cat.key) : null)).join("")}</aside></div>${s5GlBottom(primary, other)}</section>`;
+    return `<section class="s5-l03-face"><div class="spad04-split"><div>${s5PairHeading(primary, other)}<h4>${b30Text("KEY CHANGES AT A GLANCE", "WICHTIGE ÄNDERUNGEN IM ÜBERBLICK")}</h4>${b30Text("See the detailed report for comparable specifications; significant changes require a completed assessment.", "Vergleichbare Daten stehen im Detailbericht; wesentliche Änderungen erfordern eine vollständige Bewertung.")}</div><aside><h4>${b30Text("Generational Leap", "Generationssprung")}</h4>${GL6.map(cat => spadScoreLine(b63T(s5GlLabels[cat.key]), completePilotArea(pilot?.gl, cat))).join("")}</aside></div>${s5GlBottom(primary, other)}</section>`;
   };
   const s5VmFace = (primary: any, other: any) => {
     const labels = [
