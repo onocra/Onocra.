@@ -1,0 +1,1132 @@
+---
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import Layout from "@/layouts/Layout.astro";
+import HomeHeader from "@/components/HomeHeader.astro";
+import Footer from "@/components/Footer.astro";
+
+const isDe = /^\/de(?:\/|$)/.test(Astro.url.pathname);
+const locale = isDe ? "de" : "en";
+const t = (en: string, de: string) => (isDe ? de : en);
+const link = (path: string) => getRelativeLocaleUrl(locale, path);
+const image = (name: string) => {
+  const path = `/our-work/${name}.webp`;
+  return existsSync(
+    resolve(process.cwd(), "public", "our-work", name + ".webp")
+  )
+    ? path
+    : undefined;
+};
+const programmes = [
+  {
+    title: t(
+      "Elderly Digital Security Independence",
+      "Digitale Sicherheit und Selbstständigkeit im Alter"
+    ),
+    goal: t(
+      "Protect · Reassure · Empower",
+      "Schützen · Sicherheit geben · Stärken"
+    ),
+    audience: t("Older adults and households", "Ältere Menschen und Haushalte"),
+    description: t(
+      "Helping people recognise common scams and digital threats, protect their information and respond calmly when something goes wrong.",
+      "Wir helfen Menschen, gängige Betrugsmaschen und digitale Bedrohungen zu erkennen, ihre Daten zu schützen und bei Problemen besonnen zu handeln."
+    ),
+    topics: t(
+      "Financial fraud · phishing · telephone and messaging scams · identity theft · deepfakes · account and device protection · incident recovery",
+      "Finanzbetrug · Phishing · Telefon- und Nachrichtenbetrug · Identitätsdiebstahl · Deepfakes · Konto- und Geräteschutz · Hilfe nach Sicherheitsvorfällen"
+    ),
+    image: image("elderly-digital-security"),
+    alt: t(
+      "An older adult receiving patient guidance on recognising a suspicious phone message",
+      "Eine ältere Person erhält geduldige Hilfe beim Erkennen einer verdächtigen Nachricht"
+    ),
+  },
+  {
+    title: t(
+      "Digital Parenting — Seed & Sapling",
+      "Digitale Erziehung — Seed & Sapling"
+    ),
+    goal: t("Nurture · Guide · Safeguard", "Fördern · Begleiten · Schützen"),
+    audience: t(
+      "Parents, guardians and families",
+      "Eltern, Erziehungsberechtigte und Familien"
+    ),
+    description: t(
+      "Helping parents nurture independent thinkers, establish safe digital habits and guide children through technology and AI with trust and care.",
+      "Wir unterstützen Eltern dabei, selbstständiges Denken, sichere digitale Gewohnheiten sowie einen vertrauensvollen und verantwortungsvollen Umgang mit Technik und KI zu fördern."
+    ),
+    topics: t(
+      "First devices · parental controls · online safety · cyberbullying · grooming prevention · digital wellbeing · responsible AI · future readiness",
+      "Erste Geräte · Jugendschutz · Online-Sicherheit · Cybermobbing · Prävention von Cybergrooming · digitales Wohlbefinden · verantwortungsvolle KI-Nutzung · Zukunftskompetenzen"
+    ),
+    image: image("digital-parenting"),
+    alt: t(
+      "A parent and child learning together at a laptop",
+      "Ein Elternteil und ein Kind lernen gemeinsam am Laptop"
+    ),
+  },
+  {
+    title: t("Catch the Leap", "Catch the Leap — Anschluss halten"),
+    goal: t(
+      "Understand · Adapt · Empower",
+      "Verstehen · Anpassen · Selbstständig werden"
+    ),
+    audience: t(
+      "Older adults, households and everyday users",
+      "Ältere Menschen, Haushalte und Alltagsnutzer"
+    ),
+    description: t(
+      "Bridging the gap between rapidly advancing technology and everyday skills, so nobody has to feel left behind.",
+      "Wir überbrücken die Lücke zwischen rasanten technischen Entwicklungen und Alltagskompetenzen, damit niemand den Anschluss verliert."
+    ),
+    topics: t(
+      "Phones and tablets · computers and laptops · internet and Wi-Fi · digital security · accessibility · digital services · practical AI",
+      "Smartphones und Tablets · Computer und Laptops · Internet und WLAN · digitale Sicherheit · Barrierefreiheit · digitale Dienste · praktische KI"
+    ),
+    image: image("catch-the-leap"),
+    alt: t(
+      "An older couple becoming confident with modern household devices",
+      "Ein älteres Paar gewinnt Sicherheit im Umgang mit modernen Geräten"
+    ),
+  },
+  {
+    title: t("Technology Advancement", "Technologische Weiterentwicklung"),
+    goal: t(
+      "Explore · Specialise · Progress",
+      "Entdecken · Spezialisieren · Vorankommen"
+    ),
+    audience: t(
+      "Young people, students and technology enthusiasts",
+      "Jugendliche, Studierende und Technikbegeisterte"
+    ),
+    description: t(
+      "Supporting deeper technical understanding and progressive skills, with a strategic focus on AI & Robotics and Cybersecurity.",
+      "Wir fördern vertieftes technisches Verständnis und einen schrittweisen Kompetenzaufbau mit strategischem Schwerpunkt auf KI und Robotik sowie Cybersicherheit."
+    ),
+    topics: t(
+      "AI and robotics · defensive cybersecurity · programming · networks · IT support · technical and career pathways",
+      "KI und Robotik · defensive Cybersicherheit · Programmierung · Netzwerke · IT-Support · technische und berufliche Lernwege"
+    ),
+    image: image("technology-advancement"),
+    alt: t(
+      "Young adult exploring robotics and computer technology",
+      "Eine junge erwachsene Person erkundet Robotik und Computertechnik"
+    ),
+  },
+];
+const routes = [
+  [
+    t("Quick Help", "Soforthilfe"),
+    t(
+      "Resolve an immediate problem through practical diagnosis and guidance.",
+      "Ein akutes Problem durch praktische Diagnose und Anleitung lösen."
+    ),
+  ],
+  [
+    t("Read & Learn", "Lesen & Lernen"),
+    t(
+      "Understand through accessible explanations, articles and guides.",
+      "Durch verständliche Erklärungen, Artikel und Ratgeber lernen."
+    ),
+  ],
+  [
+    t("Watch & Learn", "Ansehen & Lernen"),
+    t(
+      "Follow visual demonstrations and practical walkthroughs.",
+      "Anschaulichen Demonstrationen und praktischen Anleitungen folgen."
+    ),
+  ],
+  [
+    t("Peer Guidance", "Weiterführende Orientierung"),
+    t(
+      "Explore suitable specialist resources, education and career pathways.",
+      "Passende Fachressourcen, Bildungsangebote und Berufswege entdecken."
+    ),
+  ],
+  [
+    t("Build My Skills", "Kompetenzen aufbauen"),
+    t(
+      "Develop skills through structured learning, practice and assessment as resources become available.",
+      "Kompetenzen durch strukturiertes Lernen, Übung und Lernkontrollen aufbauen, sobald entsprechende Angebote verfügbar sind."
+    ),
+  ],
+];
+const domains = [
+  t("Phones & Tablets", "Smartphones & Tablets"),
+  t("Computers & Laptops", "Computer & Laptops"),
+  t("Home Internet & Wi-Fi", "Internet & WLAN"),
+  t("Digital Security", "Digitale Sicherheit"),
+  t("Digital Parenting", "Digitale Erziehung"),
+  t("AI & Digital Skills", "KI & digitale Kompetenzen"),
+  t("Robotics", "Robotik"),
+  t("IT Support", "IT-Support"),
+  t("Programming", "Programmierung"),
+];
+const matrix = [
+  [
+    domains[0],
+    t("Recognise phone scams", "Handybetrug erkennen"),
+    t("First devices and controls", "Erste Geräte und Schutzfunktionen"),
+    t("Everyday use and accessibility", "Alltagsnutzung und Barrierefreiheit"),
+    t("Mobile systems", "Mobile Systeme"),
+  ],
+  [
+    domains[1],
+    t("Malware protection", "Schutz vor Schadsoftware"),
+    t("Safe educational use", "Sichere Lernnutzung"),
+    t("Everyday productivity", "Produktivität im Alltag"),
+    t("Hardware and software", "Hard- und Software"),
+  ],
+  [
+    domains[2],
+    t("Secure home networks", "Heimnetze schützen"),
+    t("Safe access for children", "Sicherer Zugang für Kinder"),
+    t("Connectivity and troubleshooting", "Verbindung und Fehlerbehebung"),
+    t("Network engineering", "Netzwerktechnik"),
+  ],
+  [
+    domains[3],
+    t("Fraud prevention and recovery", "Betrugsprävention und Hilfe danach"),
+    t("Online safeguarding", "Online-Kinderschutz"),
+    t("Safe daily habits", "Sichere Alltagsgewohnheiten"),
+    t("Defensive cybersecurity", "Defensive Cybersicherheit"),
+  ],
+  [
+    domains[5],
+    t("Recognise AI scams", "KI-Betrug erkennen"),
+    t(
+      "Responsible AI and independent thinking",
+      "Verantwortungsvolle KI und selbstständiges Denken"
+    ),
+    t("Practical everyday AI", "KI im Alltag"),
+    t("AI and machine learning", "KI und maschinelles Lernen"),
+  ],
+  [
+    domains[6],
+    t("Connected device safety", "Sicherheit vernetzter Geräte"),
+    t("Curiosity and creativity", "Neugier und Kreativität"),
+    t("Smart homes and consumer robotics", "Smart Home und Alltagsrobotik"),
+    t("Robotics and automation", "Robotik und Automatisierung"),
+  ],
+];
+const hero = image("our-work");
+const coreDomains = [domains[0], domains[2], domains[1], domains[3]];
+const expandedDomains = domains.slice(4);
+const heroSummary = [
+  {
+    label: t("To Whom", "Für wen"),
+    copy: t(
+      "Four programmes that protect, nurture, empower and advance every stage of digital life.",
+      "Vier Programme, die Menschen in jeder digitalen Lebensphase schützen, fördern, stärken und weiterbringen."
+    ),
+  },
+  {
+    label: t("How", "Wie"),
+    copy: t(
+      "Five flexible routes — from Quick Help to Build My Skills.",
+      "Fünf flexible Lernwege — von Soforthilfe bis zum Aufbau eigener Kompetenzen."
+    ),
+  },
+  {
+    label: t("Foundation", "Grundlage"),
+    copy: t(
+      "One shared knowledge base across phones, Wi-Fi, computers and security.",
+      "Eine gemeinsame Wissensgrundlage für Smartphones, WLAN, Computer und digitale Sicherheit."
+    ),
+  },
+];
+const aiImage = image("ai-robotics");
+const cyberImage = image("cybersecurity");
+const title = t("Our Areas of Work", "Unsere Arbeitsbereiche");
+const stages = [
+  t("Explore and understand", "Entdecken und verstehen"),
+  t("Build My Skills", "Kompetenzen aufbauen"),
+  t("Peer Guidance", "Weiterführende Orientierung"),
+  t("Future institutional pathways", "Künftige institutionelle Lernwege"),
+];
+---
+
+<Layout
+  title={title + " | ONOCRA.Tech"}
+  description={t(
+    "Our four thematic programmes, five guidance routes, connected technology hubs and core markets.",
+    "Unsere vier Themenprogramme, fünf Lernwege, vernetzte Technikbereiche und Kernmärkte."
+  )}
+>
+  <HomeHeader />
+  <main id="main-content" class="ow-page">
+    <nav
+      class="ow-top"
+      aria-label={t("About ONOCRA and language", "Über ONOCRA und Sprache")}
+    >
+      <a href={link("philosophy/")}
+        >{t("← Our Philosophy", "← Unsere Philosophie")}</a
+      >
+      <div class="ow-languages">
+        <a
+          href={getRelativeLocaleUrl("en", "our-work/")}
+          hreflang="en"
+          lang="en"
+          aria-current={!isDe ? "page" : undefined}
+          data-astro-reload>English</a
+        >
+        <a
+          href={getRelativeLocaleUrl("de", "our-work/")}
+          hreflang="de"
+          lang="de"
+          aria-current={isDe ? "page" : undefined}
+          data-astro-reload>Deutsch</a
+        >
+      </div>
+    </nav>
+    <section
+      class:list={["ow-hero", { "ow-has-image": !!hero }]}
+      aria-labelledby="ow-hero-title"
+    >
+      <div class="ow-hero-copy">
+        <p class="ow-kicker">
+          {
+            t(
+              "ONOCRA.TECH · OUR AREAS OF WORK",
+              "ONOCRA.TECH · UNSERE ARBEITSBEREICHE"
+            )
+          }
+        </p>
+        <h1 id="ow-hero-title">
+          {
+            t(
+              "Turning Our Philosophy into Meaningful Action",
+              "Unsere Philosophie wird zu konkretem Handeln"
+            )
+          }
+        </h1>
+        <p class="ow-lead">
+          {
+            t(
+              "One caring guide for all generations — designed around people, not just devices.",
+              "Ein fürsorglicher Begleiter für alle Generationen — ausgerichtet auf Menschen, nicht nur auf Geräte."
+            )
+          }
+        </p>
+        <ul class="ow-hero-summary">
+          {
+            heroSummary.map(item => (
+              <li>
+                <strong>{item.label}:</strong> {item.copy}
+              </li>
+            ))
+          }
+        </ul>
+        <a class="ow-button" href={link("guides/")}>
+          {t("Explore Diagnostics & Guides", "Diagnose & Ratgeber entdecken")} →
+        </a>
+      </div>
+      {
+        hero && (
+          <div class="ow-hero-art">
+            <img
+              class="ow-hero-image"
+              src={hero}
+              alt={t(
+                "Four programmes of digital guidance: Protect, Nurture, Empower and Advance; connected through five guidance routes to one knowledge foundation for phones, Wi-Fi, computers and security.",
+                "Vier Bereiche digitaler Begleitung: Schützen, Fördern, Stärken und Vorankommen; über fünf Lernwege mit einer gemeinsamen Wissensgrundlage für Smartphones, WLAN, Computer und digitale Sicherheit verbunden."
+              )}
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </div>
+        )
+      }
+    </section>
+    <nav class="ow-jump" aria-label={t("On this page", "Auf dieser Seite")}>
+      <a href="#programmes">{t("Programmes", "Programme")}</a>
+      <a href="#guidance">{t("Five guidance routes", "Fünf Lernwege")}</a>
+      <a href="#knowledge">{t("Knowledge foundation", "Wissensgrundlage")}</a>
+      <a href="#advancement"
+        >{t("Skills & future pathways", "Kompetenzen & Zukunftswege")}</a
+      >
+      <a href="#markets">{t("Core markets", "Kernmärkte")}</a>
+    </nav>
+    <section class="ow-section" id="programmes">
+      <h2>
+        {
+          t(
+            "To Whom — Four thematic programmes",
+            "Für wen — Vier Themenprogramme"
+          )
+        }
+      </h2>
+      <p class="ow-intro">
+        {
+          t(
+            "Our programmes respond to different human needs. They are connected, not mutually exclusive: a parent can also be a technology enthusiast, and an older person may draw on every programme.",
+            "Unsere Programme richten sich an unterschiedliche menschliche Bedürfnisse. Sie sind miteinander verbunden: Eltern können auch technikbegeistert sein, und ältere Menschen können alle Programme nutzen."
+          )
+        }
+      </p>
+      <div class="ow-programmes">
+        {
+          programmes.map(p => (
+            <article class="ow-card">
+              {p.image && (
+                <img
+                  src={p.image}
+                  alt={p.alt}
+                  width="1200"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+              <div class="ow-card-copy">
+                <p class="ow-goal">{p.goal}</p>
+                <h3>{p.title}</h3>
+                <p class="ow-audience">{p.audience}</p>
+                <p>{p.description}</p>
+                <p class="ow-topics">{p.topics}</p>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+    <section class="ow-section" id="guidance">
+      <h2>{t("How — Five guidance routes", "Wie — Fünf Lernwege")}</h2>
+      <p class="ow-intro">
+        {
+          t(
+            "Choose a route according to your purpose, confidence and preferred way of learning. The routes are not a compulsory sequence; resources and tools are being expanded progressively.",
+            "Wählen Sie einen Weg passend zu Ihrem Anliegen, Ihrem Kenntnisstand und Ihrer bevorzugten Lernweise. Es gibt keine Pflichtreihenfolge; Ressourcen und Werkzeuge werden schrittweise ausgebaut."
+          )
+        }
+      </p>
+      <div class="ow-routes">
+        {
+          routes.map(([name, copy]) => (
+            <article class="ow-route">
+              <>
+                <h3>{name}</h3>
+                <p>{copy}</p>
+              </>
+            </article>
+          ))
+        }
+      </div>
+      <a class="ow-button" href={link("guides/")}
+        >{t("Find your guidance route", "Finden Sie Ihren Lernweg")} →</a
+      >
+    </section>
+    <section class="ow-section" id="knowledge">
+      <h2>
+        {
+          t(
+            "One interconnected knowledge foundation",
+            "Eine vernetzte Wissensgrundlage"
+          )
+        }
+      </h2>
+      <p class="ow-intro">
+        {
+          t(
+            "The same technology serves different purposes in different lives. A shared knowledge foundation lets us connect suitable resources across programmes and guidance routes without unnecessary duplication.",
+            "Dieselbe Technik erfüllt in unterschiedlichen Lebenssituationen verschiedene Zwecke. Eine gemeinsame Wissensgrundlage verbindet passende Ressourcen über Programme und Lernwege hinweg, ohne unnötige Doppelungen."
+          )
+        }
+      </p>
+      <div class="ow-foundation-domains">
+        <h3>
+          {t("Four core technology hubs", "Vier zentrale Technikbereiche")}
+        </h3>
+        <ul class="ow-domains ow-domains--core">
+          {coreDomains.map(domain => <li>{domain}</li>)}
+        </ul>
+        <h3>{t("Expanded knowledge domains", "Weitere Wissensbereiche")}</h3>
+        <ul class="ow-domains ow-domains--expanded">
+          {expandedDomains.map(domain => <li>{domain}</li>)}
+        </ul>
+      </div>
+      <div
+        class="ow-table-scroll"
+        tabindex="0"
+        role="region"
+        aria-label={t(
+          "Examples by technology domain and programme",
+          "Beispiele nach Technikbereich und Programm"
+        )}
+      >
+        <table>
+          <caption
+            >{
+              t(
+                "How one technology can serve different needs",
+                "Wie eine Technik unterschiedliche Bedürfnisse erfüllt"
+              )
+            }</caption
+          >
+          <thead
+            ><tr
+              ><th scope="col">{t("Technology domain", "Technikbereich")}</th
+              ><th scope="col"
+                >{t("Elderly Security", "Sicherheit im Alter")}</th
+              ><th scope="col"
+                >{t("Digital Parenting", "Digitale Erziehung")}</th
+              ><th scope="col">Catch the Leap</th><th scope="col"
+                >{
+                  t(
+                    "Technology Advancement",
+                    "Technologische Weiterentwicklung"
+                  )
+                }</th
+              ></tr
+            ></thead
+          >
+          <tbody
+            >{
+              matrix.map(row => (
+                <tr>
+                  <th scope="row">{row[0]}</th>
+                  {row.slice(1).map(cell => (
+                    <td>{cell}</td>
+                  ))}
+                </tr>
+              ))
+            }</tbody
+          >
+        </table>
+      </div>
+      <div class="ow-work-note">
+        <h3>
+          {t("Understand before deciding", "Verstehen vor dem Entscheiden")}
+        </h3>
+        <p>
+          {
+            t(
+              "Our galleries and comparisons focus on product suitability, generational improvements and value. Diagnostics & Guides focuses on the knowledge and practical help needed to use technology. Fix, Decode, Compare and Choose remain complementary decision principles.",
+              "Unsere Galerien und Vergleiche betrachten Produkteignung, Fortschritte zwischen Generationen und den Gegenwert. Diagnose & Ratgeber vermittelt Wissen und praktische Hilfe zur Techniknutzung. Beheben, Verstehen, Vergleichen und Auswählen bleiben ergänzende Entscheidungsprinzipien."
+            )
+          }
+        </p>
+        <a href={link("phones/gallery/")}
+          >{t("Explore the phones gallery", "Smartphone-Galerie entdecken")} →</a
+        >
+      </div>
+    </section>
+    <section class="ow-section" id="advancement">
+      <h2>
+        {
+          t(
+            "Skills, learning and future opportunities",
+            "Kompetenzen, Lernen und Zukunftschancen"
+          )
+        }
+      </h2>
+      <div class="ow-duo">
+        <article class="ow-card">
+          {
+            aiImage && (
+              <img
+                src={aiImage}
+                alt={t(
+                  "Robotics and AI learning environment",
+                  "Lernumgebung für Robotik und KI"
+                )}
+                width="1200"
+                height="800"
+                loading="lazy"
+                decoding="async"
+              />
+            )
+          }
+          <div class="ow-card-copy">
+            <h3>{t("AI & Robotics", "KI & Robotik")}</h3><p>
+              {
+                t(
+                  "Artificial intelligence, machine learning, intelligent automation, applied programming and robotics engineering.",
+                  "Künstliche Intelligenz, maschinelles Lernen, intelligente Automatisierung, angewandte Programmierung und Robotik."
+                )
+              }
+            </p>
+          </div>
+        </article>
+        <article class="ow-card">
+          {
+            cyberImage && (
+              <img
+                src={cyberImage}
+                alt={t(
+                  "Defensive cybersecurity learning environment",
+                  "Lernumgebung für defensive Cybersicherheit"
+                )}
+                width="1200"
+                height="800"
+                loading="lazy"
+                decoding="async"
+              />
+            )
+          }
+          <div class="ow-card-copy">
+            <h3>{t("Cybersecurity", "Cybersicherheit")}</h3><p>
+              {
+                t(
+                  "Information security, network protection, defensive security operations and ethical professional development.",
+                  "Informationssicherheit, Netzwerkschutz, defensive Sicherheitsarbeit und ethische berufliche Entwicklung."
+                )
+              }
+            </p>
+          </div>
+        </article>
+      </div>
+      <h3 class="ow-subtitle">
+        {
+          t(
+            "Our intended professional progression",
+            "Unser angestrebter beruflicher Entwicklungsweg"
+          )
+        }
+      </h3>
+      <ol class="ow-stages">{stages.map(stage => <li>{stage}</li>)}</ol>
+      <p class="ow-note">
+        {
+          t(
+            "Our future ambition is to establish relationships with 3–5 appropriately accredited institutions, subject to verification and formal agreements. We do not claim existing affiliations, accreditation or guaranteed qualifications or careers.",
+            "Unser künftiges Ziel sind Kooperationen mit drei bis fünf entsprechend akkreditierten Einrichtungen, vorbehaltlich Prüfung und formeller Vereinbarungen. Wir behaupten keine bestehenden Kooperationen, eigene Akkreditierung oder garantierte Abschlüsse oder Berufswege."
+          )
+        }
+      </p>
+      <div class="ow-work-note">
+        <h3>{t("Learning with care", "Lernen mit Fürsorge")}</h3>
+        <p>
+          {
+            t(
+              "For beginners, elders and households, we aim to provide readable explanations, visual demonstrations, opportunities to practise and short optional Yes/No knowledge checks. The goal is confidence and independence, not an intimidating examination. Guidance involving children under 16 is parent- or guardian-mediated.",
+              "Für Einsteiger, ältere Menschen und Haushalte planen wir gut lesbare Erklärungen, anschauliche Demonstrationen, Übungsmöglichkeiten und kurze freiwillige Ja/Nein-Lernkontrollen. Ziel sind Sicherheit und Selbstständigkeit statt Prüfungsdruck. Die Begleitung von Kindern unter 16 erfolgt über Eltern oder Erziehungsberechtigte."
+            )
+          }
+        </p>
+      </div>
+    </section>
+    <section class="ow-section" id="markets">
+      <h2>{t("Our core markets", "Unsere Kernmärkte")}</h2>
+      <p class="ow-intro">
+        {
+          t(
+            "Our initial consumer technology research and guidance focus on the United States, United Kingdom and Germany. We aim to combine global learning with regional relevance, language accessibility and local market context.",
+            "Unsere anfängliche Verbraucherrecherche und Technikorientierung konzentriert sich auf die USA, das Vereinigte Königreich und Deutschland. Wir verbinden globales Lernen mit regionaler Relevanz, sprachlicher Zugänglichkeit und lokalem Marktkontext."
+          )
+        }
+      </p>
+      <div class="ow-markets">
+        <article>
+          <span aria-hidden="true">🇺🇸</span><h3>
+            {t("United States", "Vereinigte Staaten")}
+          </h3><p>{t("English · USD", "Englisch · USD")}</p>
+        </article>
+        <article>
+          <span aria-hidden="true">🇬🇧</span><h3>
+            {t("United Kingdom", "Vereinigtes Königreich")}
+          </h3><p>{t("English · GBP", "Englisch · GBP")}</p>
+        </article>
+        <article>
+          <span aria-hidden="true">🇩🇪</span><h3>
+            {t("Germany", "Deutschland")}
+          </h3><p>{t("German · EUR", "Deutsch · EUR")}</p>
+        </article>
+      </div>
+      <p class="ow-note">
+        {
+          t(
+            "Our wider vision is to extend this approach responsibly as resources and regional coverage develop.",
+            "Unsere weiterführende Vision ist es, diesen Ansatz mit wachsendem Angebot und regionaler Abdeckung verantwortungsvoll auszuweiten."
+          )
+        }
+      </p>
+    </section>
+    <section class="ow-close">
+      <h2>
+        {
+          t(
+            "Caring Guidance for Every Generation",
+            "Fürsorgliche Orientierung für jede Generation"
+          )
+        }
+      </h2>
+      <p>
+        {
+          t(
+            "Protect. Nurture. Empower. Advance.",
+            "Schützen. Fördern. Stärken. Vorankommen."
+          )
+        }
+      </p>
+      <a class="ow-button" href={link("philosophy/")}
+        >{
+          t(
+            "Discover the philosophy behind our work",
+            "Die Philosophie hinter unserer Arbeit entdecken"
+          )
+        } →</a
+      >
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<style is:global>
+  html:has(.ow-page) {
+    --ow-canvas: #fffdf5;
+    --ow-card: #f9f7ec;
+    --ow-ink: #243e33;
+    --ow-title: #184b3a;
+    --ow-accent: #79591c;
+    --ow-line: #d8cdb2;
+    --ow-soft: #e9efe5;
+    --ow-button: #184b3a;
+    --ow-button-text: #fffdf5;
+  }
+  html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"]):has(
+      .ow-page
+    ) {
+    --ow-canvas: #1c302a;
+    --ow-card: #263e35;
+    --ow-ink: #f1f1e5;
+    --ow-title: #f2d28a;
+    --ow-accent: #e5c891;
+    --ow-line: #6b7960;
+    --ow-soft: #30483e;
+    --ow-button: #e7cc91;
+    --ow-button-text: #203a2f;
+  }
+  html:has(.ow-page)
+    :is(
+      body,
+      .onocra-site-shell,
+      .onocra-site-content,
+      .onocra-sidebar,
+      .hubbar.onocra-home-header,
+      .onocra-brand-footer
+    ) {
+    background: var(--ow-canvas) !important;
+  }
+  html:has(.ow-page) .onocra-sidebar {
+    overflow-y: auto !important;
+  }
+  .ow-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding: 22px clamp(12px, 2.8vw, 36px) 40px;
+    color: var(--ow-ink);
+    font-family: var(--font-manrope, Arial, sans-serif);
+    font-size: 1rem;
+    line-height: 1.65;
+    overflow-wrap: break-word;
+  }
+  .ow-page :is(h1, h2, h3, p) {
+    margin: 0;
+  }
+  .ow-page :is(h1, h2, h3) {
+    color: var(--ow-title);
+    line-height: 1.22;
+    font-weight: 700;
+  }
+  .ow-page h1 {
+    font-size: clamp(2rem, 4.2vw, 3.5rem);
+    letter-spacing: -0.04em;
+  }
+  .ow-page h2 {
+    font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+    letter-spacing: -0.025em;
+  }
+  .ow-page h3 {
+    font-size: 1.2rem;
+  }
+  .ow-page a {
+    color: var(--ow-title);
+    text-underline-offset: 0.2em;
+  }
+  .ow-page a:focus-visible,
+  .ow-table-scroll:focus-visible {
+    outline: 3px solid var(--ow-accent);
+    outline-offset: 4px;
+  }
+  .ow-top,
+  .ow-languages,
+  .ow-jump {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .ow-top {
+    justify-content: space-between;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+  }
+  .ow-languages a[aria-current="page"] {
+    font-weight: 800;
+  }
+  .ow-languages a {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .ow-hero,
+  .ow-section,
+  .ow-close {
+    border: 1px solid var(--ow-line);
+    background: var(--ow-card);
+    border-radius: 18px;
+    padding: clamp(18px, 3vw, 34px);
+  }
+  .ow-hero {
+    display: grid;
+    gap: clamp(18px, 2.6vw, 30px);
+    align-items: center;
+    overflow: hidden;
+  }
+  .ow-hero h1 {
+    font-size: clamp(2rem, 3.4vw, 3.15rem);
+    text-wrap: balance;
+    line-height: 1.14;
+  }
+  .ow-hero-copy,
+  .ow-hero-art {
+    min-width: 0;
+  }
+  .ow-hero-summary {
+    display: grid;
+    gap: 8px;
+    margin: 4px 0 6px;
+    padding-left: 1.15em;
+    list-style: disc;
+  }
+  .ow-hero-summary li::marker {
+    color: var(--ow-accent);
+  }
+  .ow-hero-summary strong {
+    color: var(--ow-title);
+    font-weight: 800;
+  }
+  .ow-hero-copy,
+  .ow-card-copy {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  .ow-kicker {
+    color: var(--ow-accent);
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.035em;
+  }
+  .ow-lead {
+    font:
+      italic 500 clamp(1.15rem, 2vw, 1.6rem)/1.45 Georgia,
+      serif;
+    color: var(--ow-accent);
+  }
+  .ow-hero-art {
+    display: grid;
+    align-items: center;
+    min-width: 0;
+  }
+  .ow-hero-image {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    border-radius: 14px;
+  }
+  html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
+    .ow-page
+    .ow-hero-image {
+    background: #fffdf5;
+    padding: 10px;
+  }
+  .ow-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    align-self: start;
+    justify-self: start;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    color: var(--ow-button-text) !important;
+    background: var(--ow-button);
+    text-decoration: none;
+  }
+  .ow-button:hover {
+    opacity: 0.88;
+  }
+  .ow-jump {
+    position: sticky;
+    top: var(--onocra-header-height, 150px);
+    z-index: 10;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding: 10px 4px;
+    margin-block: 8px 16px;
+    background: var(--ow-canvas);
+    border-bottom: 1px solid var(--ow-line);
+    scrollbar-width: thin;
+  }
+  .ow-jump a {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 7px 13px;
+    border: 1px solid var(--ow-line);
+    border-radius: 999px;
+    background: var(--ow-card);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .ow-jump a:hover {
+    background: var(--ow-soft);
+    border-color: var(--ow-accent);
+  }
+  .ow-section,
+  .ow-close {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 20px;
+    margin-bottom: 22px;
+    scroll-margin-top: 80px;
+  }
+  .ow-programmes,
+  .ow-duo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .ow-card {
+    border: 1px solid var(--ow-line);
+    background: var(--ow-canvas);
+    border-radius: 12px;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .ow-card > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  .ow-card-copy {
+    padding: 20px;
+  }
+  .ow-goal,
+  .ow-audience {
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 0.82rem;
+    font-weight: 750;
+  }
+  .ow-goal {
+    color: var(--ow-title);
+    background: var(--ow-soft);
+  }
+  .ow-audience {
+    color: var(--ow-accent);
+    border: 1px solid var(--ow-line);
+  }
+  .ow-topics {
+    border-top: 1px solid var(--ow-line);
+    padding-top: 12px;
+  }
+  .ow-routes {
+    display: grid;
+    gap: 10px;
+  }
+  .ow-route {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) minmax(0, 2.4fr);
+    gap: 14px;
+    padding: 16px;
+    background: var(--ow-soft);
+    border-radius: 9px;
+  }
+  .ow-foundation-domains {
+    display: grid;
+    gap: 12px;
+  }
+  .ow-foundation-domains h3 {
+    font-size: 1.05rem;
+  }
+  .ow-domains {
+    display: grid;
+    list-style: none;
+    gap: 10px;
+    padding: 0;
+    margin: 0;
+  }
+  .ow-domains--core {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ow-domains--core li {
+    display: grid;
+    place-items: center;
+    min-height: 76px;
+    padding: 12px;
+    color: var(--ow-button-text);
+    background: var(--ow-button);
+    border-radius: 10px;
+    text-align: center;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+  .ow-domains--expanded {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ow-domains--expanded li {
+    background: var(--ow-soft);
+    border: 1px solid var(--ow-line);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 0.89rem;
+    font-weight: 700;
+    color: var(--ow-title);
+  }
+  .ow-table-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .ow-table-scroll table {
+    border-collapse: collapse;
+    min-width: 760px;
+    width: 100%;
+    font-size: 0.94rem;
+  }
+  .ow-table-scroll caption {
+    text-align: left;
+    font-weight: 700;
+    color: var(--ow-title);
+    padding: 8px 0;
+  }
+  .ow-table-scroll :is(th, td) {
+    text-align: left;
+    vertical-align: top;
+    padding: 12px;
+    border: 1px solid var(--ow-line);
+  }
+  .ow-table-scroll th {
+    background: var(--ow-soft);
+    color: var(--ow-title);
+  }
+  .ow-table-scroll td {
+    background: var(--ow-canvas);
+  }
+  .ow-work-note {
+    display: grid;
+    gap: 10px;
+    border-left: 3px solid var(--ow-accent);
+    padding: 16px;
+    background: var(--ow-soft);
+    border-radius: 6px;
+  }
+  .ow-stages {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    counter-reset: ow-stage;
+  }
+  .ow-stages li {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    background: var(--ow-soft);
+    border-top: 3px solid var(--ow-accent);
+    border-radius: 8px;
+    padding: 12px;
+    color: var(--ow-title);
+    font-weight: 700;
+    counter-increment: ow-stage;
+  }
+  .ow-stages li::before {
+    content: counter(ow-stage);
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--ow-button);
+    color: var(--ow-button-text);
+    font-size: 0.82rem;
+    font-weight: 800;
+  }
+  .ow-note {
+    font-size: 0.94rem;
+  }
+  .ow-markets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .ow-markets article {
+    display: grid;
+    gap: 7px;
+    text-align: center;
+    background: var(--ow-canvas);
+    border-radius: 10px;
+    padding: 16px 10px;
+    border: 1px solid var(--ow-line);
+  }
+  .ow-markets span {
+    font-size: 2.2rem;
+  }
+  .ow-close {
+    text-align: center;
+    justify-items: center;
+    background: var(--ow-soft);
+  }
+  .ow-close .ow-button {
+    justify-self: center;
+  }
+  @media (min-width: 1024px) {
+    .ow-hero.ow-has-image {
+      grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+    }
+  }
+  @media (max-width: 700px) {
+    .ow-programmes,
+    .ow-duo,
+    .ow-route {
+      grid-template-columns: 1fr;
+    }
+    .ow-domains--core,
+    .ow-stages {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 380px) {
+    .ow-markets,
+    .ow-domains--core,
+    .ow-stages {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
