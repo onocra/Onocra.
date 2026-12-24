@@ -131,17 +131,21 @@ jobs:
           assert.equal(db03c.length,36);
           assert.equal(expectedDB03CCells.size,108);
           const supportG=JSON.parse(fs.readFileSync('src/data/phones/ctsSupplementB6704G.json','utf8'));
-          const supportModels=new Map(supportG.map(e=>[e.modelId,e]));
-          assert.equal(supportModels.size,21);
+          const supportH=JSON.parse(fs.readFileSync('src/data/phones/ctsSupplementB6704H.json','utf8'));
+          assert.equal(supportH.length,17);
+          assert.ok(supportH.every(e=>e.brand==='Xiaomi'));
+          const supportRows=[...supportG,...supportH];
+          const supportModels=new Map(supportRows.map(e=>[e.modelId,e]));
+          assert.equal(supportModels.size,38);
           assert.equal(supportG.filter(e=>e.brand==='Apple').length,14);
           assert.equal(supportG.filter(e=>e.brand==='Samsung').length,7);
-          for(const e of supportG){
+          for(const e of supportRows){
             assert.equal(e.field,'support');
             assert.equal(e.publicationApproved,false);
             assert.equal(e.scoreApproved,false);
             assert.equal(models.get(e.modelId)?.brand,e.brand);
             const host=new URL(e.source).hostname;
-            const domain=e.brand==='Apple'?'apple.com':'samsung.com';
+            const domain=e.brand==='Apple'?'apple.com':e.brand==='Xiaomi'?'mi.com':'samsung.com';
             assert.ok(host===domain||host.endsWith('.'+domain));
             assert.ok(e.limit&&e.checkedAt);
             models.get(e.modelId).observations.push({field:e.field,value:e.value,market:null,raw:e});

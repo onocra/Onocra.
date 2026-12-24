@@ -7,6 +7,7 @@ import supplementB6704D from "../data/phones/ctsSupplementB6704D.json";
 import supplementB6704E from "../data/phones/ctsSupplementB6704E.json";
 import supplementB6704F from "../data/phones/ctsSupplementB6704F.json";
 import supplementB6704G from "../data/phones/ctsSupplementB6704G.json";
+import supplementB6704H from "../data/phones/ctsSupplementB6704H.json";
 import { appleRegionalData } from "../data/appleRegionalData";
 import { samsungReference } from "./samsungEvidenceBridge";
 import otherJson from "../data/phones/otherPhonesB45.json";
@@ -154,6 +155,7 @@ export function getCriticalSpecsCTS(modelId: string, market: CTSMarket) {
     ...supplementB6704E.map(e => ({ ...e, batch: "B67.04E" })),
     ...supplementB6704F.map(e => ({ ...e, batch: "B67.04F" })),
     ...supplementB6704G.map(e => ({ ...e, batch: "B67.04G" })),
+    ...supplementB6704H.map(e => ({ ...e, batch: "B67.04H" })),
   ]
     .filter(
       e =>
