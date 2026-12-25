@@ -26,6 +26,7 @@ import { resolvePhoneId } from "@/data/phoneSelectionV19";
 import { gallerySavedEvidenceDB03 } from "@/lib/gallerySavedEvidenceDB03";
 import { galleryResearchDB03B } from "@/lib/galleryResearchDB03B";
 import { galleryResearchDB03C } from "@/lib/galleryResearchDB03C";
+import performanceDB04 from "@/data/phones/galleryPerformanceDB04.json";
 import {
   galleryArchivedPricingDB04,
   type GalleryArchiveRow,
@@ -920,6 +921,7 @@ function ctsReadingData(d: Device) {
                 references: references.slice(0, 3),
                 additional: Math.max(0, references.length - 3),
                 measurements,
+                performanceDisposition: (performanceDB04.models as Record<string, Record<string, string>>)[d.id]?.[key],
               };
             }),
           };
@@ -9312,7 +9314,7 @@ const pgSideItems: {
         return a;
       };
       const present = f =>
-        !!f.primary || f.references.length > 0 || f.measurements.length > 0;
+        !!f.primary || f.references.length > 0 || f.measurements.length > 0 || !!f.performanceDisposition;
       const hadSections = !!list.querySelector("details[data-cts-section]");
       const previousOpen = new Set(
         Array.from(list.querySelectorAll("details[open]")).map(
@@ -9703,6 +9705,11 @@ const pgSideItems: {
               showEvidence(value, ref, f.key, f[lang]);
             for (const lab of f.measurements)
               showEvidence(value, lab, f.key, f[lang]);
+            if (f.performanceDisposition && !f.primary && !f.references.length && !f.measurements.length) {
+              value.append(make("small", "pg-cts-status", f.performanceDisposition === "unavailable"
+                ? (lang === "de" ? "Keine vergleichbare Messung verfügbar" : "No comparable measurement available")
+                : (lang === "de" ? "Messdaten in Prüfung" : "Benchmark evidence under review")));
+            }
             const context = make("td", "pg-cts-advancement");
             context.dataset.columnLabel = ui.advancement;
             renderBibleAdvancement(context, f.key, lang, make);
