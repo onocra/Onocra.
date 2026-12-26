@@ -26,7 +26,6 @@ import { resolvePhoneId } from "@/data/phoneSelectionV19";
 import { gallerySavedEvidenceDB03 } from "@/lib/gallerySavedEvidenceDB03";
 import { galleryResearchDB03B } from "@/lib/galleryResearchDB03B";
 import { galleryResearchDB03C } from "@/lib/galleryResearchDB03C";
-import performanceDB04 from "@/data/phones/galleryPerformanceDB04.json";
 import {
   galleryArchivedPricingDB04,
   type GalleryArchiveRow,
@@ -921,7 +920,11 @@ function ctsReadingData(d: Device) {
                 references: references.slice(0, 3),
                 additional: Math.max(0, references.length - 3),
                 measurements,
-                performanceDisposition: (performanceDB04.models as Record<string, Record<string, string>>)[d.id]?.[key],
+                performanceDisposition: f.performanceDisposition,
+                performanceResearchReference:
+                  !primary && !references.length && !measurements.length
+                    ? f.performanceResearchReference
+                    : undefined,
               };
             }),
           };
@@ -9705,10 +9708,45 @@ const pgSideItems: {
               showEvidence(value, ref, f.key, f[lang]);
             for (const lab of f.measurements)
               showEvidence(value, lab, f.key, f[lang]);
-            if (f.performanceDisposition && !f.primary && !f.references.length && !f.measurements.length) {
-              value.append(make("small", "pg-cts-status", f.performanceDisposition === "unavailable"
-                ? (lang === "de" ? "Keine vergleichbare Messung verfügbar" : "No comparable measurement available")
-                : (lang === "de" ? "Messdaten in Prüfung" : "Benchmark evidence under review")));
+            if (
+              f.performanceDisposition &&
+              !f.primary &&
+              !f.references.length &&
+              !f.measurements.length
+            ) {
+              const message =
+                f.performanceDisposition === "unavailable"
+                  ? (lang === "de"
+                      ? "Keine vergleichbare Messung erfasst"
+                      : "No comparable measurement recorded")
+                  : f.performanceDisposition === "not-comparable"
+                    ? (lang === "de"
+                        ? "Gemeldete Testdaten unvollständig oder nicht vergleichbar"
+                        : "Reported benchmark incomplete or not comparable")
+                    : (lang === "de"
+                        ? "Gemeldete Messdaten noch nicht verifiziert"
+                        : "Reported benchmark — verification pending");
+              if (f.performanceResearchReference) {
+                value.append(
+                  make(
+                    "small",
+                    "pg-cts-status",
+                    lang === "de"
+                      ? "Gemeldeter Modell-Referenzwert · nicht für diesen Markt verifiziert"
+                      : "Reported model-level reference · regional applicability unverified"
+                  ),
+                  make("div", "pg-cts-limit", f.performanceResearchReference),
+                  make(
+                    "small",
+                    "pg-cts-status",
+                    lang === "de" ? "Nicht für GL-Bewertung verwendet" : "Not used for GL scoring"
+                  )
+                );
+                if (f.performanceDisposition === "not-comparable")
+                  value.append(make("small", "pg-cts-status", message));
+              } else {
+                value.append(make("small", "pg-cts-status", message));
+              }
             }
             const context = make("td", "pg-cts-advancement");
             context.dataset.columnLabel = ui.advancement;

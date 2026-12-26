@@ -1,5 +1,6 @@
 /** CTS V2 candidate evidence resolver. Read-only; never changes Gallery prices or scores. */
 import candidateJson from "../data/phones/ONOCRA_CTS_V2_Candidate.json";
+import performanceDB04 from "../data/phones/galleryPerformanceDB04.json";
 import supplementB6704A from "../data/phones/ctsSupplementB6704A.json";
 import supplementB6704B from "../data/phones/ctsSupplementB6704B.json";
 import supplementB6704C from "../data/phones/ctsSupplementB6704C.json";
@@ -181,6 +182,16 @@ export function getCriticalSpecsCTS(modelId: string, market: CTSMarket) {
     ...g,
     fields: g.fields.map((field: string) => ({
       field,
+      // Editorially authorized model-level reported research, separate from
+      // verified regional measurements and approved scores.
+      performanceDisposition: (performanceDB04.models as Record<
+        string, Record<string, string>
+      >)[modelId]?.[field],
+      performanceResearchReference: performanceDB04.researchDisplayAuthorized
+        ? (performanceDB04.reportedReferences as Record<
+            string, Record<string, string>
+          >)[modelId]?.[field]
+        : undefined,
       existing: existing[field] ?? [],
       candidates: observations
         .filter((e: any) => e.field === field)
