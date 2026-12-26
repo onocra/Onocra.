@@ -188,13 +188,21 @@ def main():
                                 status = "source_market"
                         elif refs or labs:
                             status = "supplementary_only"
+                        elif field.get("performanceResearchReference"):
+                            status = "reported_performance_reference"
+                        elif field.get("performanceDisposition"):
+                            status = "performance_disposition_only"
                         else:
                             status = "missing"
                         key = field["key"]
                         regional = scoped_candidates[(model, market, key)]
                         all_candidates = observations[(model, key)] + supplements[(model, key)]
                         flags = regional_queue[(model, market, key)]
-                        if key in MEASURED:
+                        if status == "reported_performance_reference":
+                            action = "review_reported_performance"
+                        elif status == "performance_disposition_only":
+                            action = "performance_mode_b_candidate"
+                        elif key in MEASURED:
                             action = ("test_observation_present" if labs else
                                       "review_saved_test_candidate" if all_candidates else
                                       "independent_test_gap")
@@ -229,6 +237,8 @@ def main():
                             "reference_values": " | ".join(str(e.get("value", "")) for e in refs),
                             "reference_sources": " | ".join(str(e.get("source", "")) for e in refs),
                             "lab_sources": " | ".join(str(e.get("source", "")) for e in labs),
+                            "reported_performance_reference": field.get("performanceResearchReference") or "",
+                            "performance_disposition": field.get("performanceDisposition") or "",
                             "retained_extra_refs": field.get("additional", 0),
                             "database_candidates_all_scopes": observations[(model, field["key"])],
                             "supplemental_candidates_all_scopes": supplements[(model, field["key"])],
@@ -279,6 +289,8 @@ def main():
             "manufacturer_research_gap": 7,
             "review_saved_test_candidate": 8,
             "independent_test_gap": 9,
+            "review_reported_performance": 10,
+            "performance_mode_b_candidate": 11,
         }
         dedup = [{
             "priority": priorities[action], "brand": brand, "model": model,
