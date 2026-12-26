@@ -1,0 +1,388 @@
+---
+/**
+ * UI-STD-05H — shared navigation control.
+ * Visual reference: PhonesGalleryV2.astro, .pg-theme-nav and .pg-side-inner.
+ * The Gallery remains unchanged; links, dropdown controls and page-specific
+ * labels are supplied by each caller.
+ */
+interface Props {
+  label: string;
+  icon: string;
+  href?: string;
+  controls?: string;
+  current?: boolean;
+  variant?: "header" | "sidebar";
+  attributes?: Record<string, string | boolean | undefined>;
+}
+
+const {
+  label,
+  icon,
+  href,
+  controls,
+  current = false,
+  variant = "sidebar",
+  attributes = {},
+} = Astro.props;
+const isHeader = variant === "header";
+const Tag = controls ? "button" : "a";
+
+const icons: Record<string, string> = {
+  phones:
+    '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 5h4M11 19h2"/>',
+  internet:
+    '<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8 16a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r="1"/>',
+  computers:
+    '<rect x="4" y="3" width="16" height="13" rx="1"/><path d="m4 16-2 4h20l-2-4M9 20h6"/>',
+  safety:
+    '<path d="m12 3 8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6l8-3Z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 0 1 4 0v2"/>',
+  parenting:
+    '<circle cx="9" cy="6" r="3"/><circle cx="17" cy="11" r="2.5"/><path d="M3 21v-6a6 6 0 0 1 12 0v6M13 21v-3a4 4 0 0 1 8 0v3"/>',
+  gallery:
+    '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 4-6 4 5"/>',
+
+  home: '<path d="m3 10 9-7 9 7v10H3V10Zm6 10v-7h6v7"/>',
+  philosophy:
+    '<path d="M12 5c-2-2-6-3-10-2v15c4-1 8 0 10 2 2-2 6-3 10-2V3c-4-1-8 0-10 2Zm0 0v15M5 7c1.5-.3 3 .1 4 1m-4 3c1.5-.3 3 .1 4 1m6-4c1-.9 2.5-1.3 4-1m-4 5c1-.9 2.5-1.3 4-1"/>',
+  "our-work": '<path d="M20 4C11 3 4 8 4 15c3 5 11 5 15-4l1-7ZM3 21l11-11"/>',
+  what: '<path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/>',
+  how: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/>',
+  whom: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M22 21v-2a4 4 0 0 0-3-4 M16 3a4 4 0 0 1 0 8"/>',
+  topics:
+    '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  guides:
+    '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/>',
+  reviews: '<path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/>',
+  comparisons:
+    '<path d="M12 3v17M5 20h14M4 7h16M5 7l-3 6h6L5 7Zm14 0-3 6h6l-3-6Z"/><path d="M2 13c0 2 6 2 6 0m8 0c0 2 6 2 6 0"/>',
+  latest: '<path d="M4 4h16v16H4zM8 8h8M8 12h3M8 16h8M14 12h2"/>',
+  choose:
+    '<path d="M3 4h2l3 12h11l3-9H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>',
+  routes:
+    '<circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h7a4 4 0 0 1 0 8h-4a4 4 0 0 0 0 8h6"/>',
+  advertising:
+    '<path d="m3 10 15-5v14L3 14v-4Zm4 5 2 6h4l-2-5m9-9 2-2m-2 12 2 2"/>',
+  loop: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M3 4v5h5"/>',
+  policy:
+    '<path d="m12 3 8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/>',
+  contact:
+    '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
+  overview:
+    '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>',
+  motion: '<path d="m8 5 12 7-12 7V5Z"/>',
+  heart:
+    '<path d="M12 21s-8-4.6-8-10.3A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 3.7C20 16.4 12 21 12 21Z"/>',
+  globe:
+    '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/>',
+  privacy:
+    '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/>',
+  learning: '<path d="m2 9 10-5 10 5-10 5-10-5Zm4 3v6l6 3 6-3v-6"/>',
+  sitemap:
+    '<rect x="9" y="3" width="6" height="5"/><rect x="3" y="16" width="6" height="5"/><rect x="15" y="16" width="6" height="5"/><path d="M12 8v4M6 16v-4h12v4"/>',
+  pricing: '<path d="M3 3h9l9 9-9 9-9-9z M7 7h.01"/>',
+};
+const svgMarkup = icons[icon] ?? icons.overview;
+
+// Inline presentation is deliberate here: legacy pages contain hundreds of
+// local !important button rules. Only this component owns the control style.
+const important = (declarations: string[]) =>
+  declarations.map(value => `${value} !important`).join("; ");
+const controlStyle = important([
+  "appearance: none",
+  "box-sizing: border-box",
+  "display: flex",
+  "align-items: center",
+  "justify-content: flex-start",
+  "gap: 5px",
+  "width: 100%",
+  "min-width: 0",
+  "max-width: none",
+  isHeader ? "min-height: 34px" : "min-height: 39.1px",
+  isHeader ? "height: 100%" : "height: auto",
+  "max-height: none",
+  isHeader
+    ? "padding: var(--oc-gs-header-padding, 7px 8px)"
+    : "padding: 6px 7px",
+  "margin: 0",
+  "border-radius: 7px",
+  current
+    ? "border: 1px solid #0d5c63"
+    : "border: 1px solid var(--oc-gs-hover-edge, var(--oc-gs-edge, #bdbba9))",
+  current
+    ? "background: var(--oc-gs-active, linear-gradient(180deg, #218a8c 0%, #0d5c63 48%, #063d41 100%))"
+    : isHeader
+      ? "background: var(--oc-gs-rise, linear-gradient(180deg, #fffdf6 0%, #f3eee1 47%, #e8e0cc 100%))"
+      : "background: var(--oc-gs-side-rise, linear-gradient(180deg, #fcfbf4, #e8eee3))",
+  "box-shadow: inset 0 1px 1px #ffffff80, 0 2px 0 #b29c713d, 0 3px 5px #062c2212",
+  current
+    ? "color: var(--oc-gs-active-ink, #fffdf6)"
+    : isHeader
+      ? "color: var(--oc-gs-ink, #15392d)"
+      : "color: var(--oc-gs-side-ink, #15392d)",
+  "font-family: var(--font-manrope, system-ui, sans-serif)",
+  isHeader
+    ? "font-size: var(--oc-gs-header-font, 11.5px)"
+    : "font-size: var(--oc-gs-side-font, 10.35px)",
+  "font-weight: 820",
+  "line-height: 1.2",
+  "letter-spacing: normal",
+  "text-transform: none",
+  "text-decoration: none",
+  "text-shadow: none",
+  "text-align: left",
+  "white-space: normal",
+  "overflow-wrap: anywhere",
+  current ? "cursor: default" : "cursor: pointer",
+  current ? "pointer-events: none" : "pointer-events: auto",
+  "transition: var(--oc-gs-transition, transform 0.16s, filter 0.16s, box-shadow 0.16s)",
+]);
+const labelStyle = important([
+  "display: block",
+  "font: inherit",
+  "color: inherit",
+  "letter-spacing: normal",
+  "flex: 1 1 auto",
+  "min-width: 0",
+  "width: auto",
+  "max-width: none",
+  "white-space: normal",
+  "overflow-wrap: anywhere",
+  "overflow: visible",
+  "text-overflow: clip",
+  "text-align: left",
+]);
+const iconStyle = important([
+  "display: block",
+  isHeader ? "width: var(--oc-gs-header-icon, 17px)" : "width: 17px",
+  isHeader ? "height: var(--oc-gs-header-icon, 17px)" : "height: 17px",
+  isHeader ? "flex: 0 0 var(--oc-gs-header-icon, 17px)" : "flex: 0 0 17px",
+  "fill: none",
+  "stroke: currentColor",
+  "stroke-width: 1.65",
+  "stroke-linecap: round",
+  "stroke-linejoin: round",
+  current ? "color: #f5dfa0" : "color: var(--oc-gs-gold, #a87c2d)",
+]);
+const chevronStyle = important([
+  "display: block",
+  "width: 12px",
+  "height: 12px",
+  "flex: 0 0 12px",
+  "margin-inline-start: auto",
+  "color: var(--oc-gs-gold, #a87c2d)",
+  "fill: none",
+  "stroke: currentColor",
+  "stroke-width: 1.65",
+  "stroke-linecap: round",
+  "stroke-linejoin: round",
+]);
+const arrowStyle = important([
+  "display: block",
+  "font: inherit",
+  "font-size: 16px",
+  "font-style: normal",
+  "line-height: 1",
+  "color: inherit",
+  "margin-inline-start: auto",
+  "flex: none",
+]);
+---
+
+<Tag
+  {...attributes}
+  class="oc-gallery-standard"
+  data-oc-gallery-standard="05H"
+  data-oc-gallery-variant={variant}
+  data-oc-gallery-current={current ? "true" : undefined}
+  href={current || controls ? undefined : href}
+  type={controls ? "button" : undefined}
+  data-hb-toggle={controls ? "" : undefined}
+  aria-controls={controls}
+  aria-expanded={controls ? "false" : undefined}
+  aria-current={current ? "page" : undefined}
+  aria-disabled={current ? "true" : undefined}
+  style={controlStyle}
+>
+  <svg
+    class="oc-gallery-standard-icon"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    style={iconStyle}
+    set:html={svgMarkup}
+  />
+  <span
+    class:list={["oc-gallery-standard-label", { "hb-name": isHeader }]}
+    style={labelStyle}>{label}</span
+  >
+  {
+    !current &&
+      (isHeader ? (
+        <svg
+          class="oc-gallery-standard-chevron"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          style={chevronStyle}
+        >
+          {controls ? (
+            <path d="m6 9 6 6 6-6" />
+          ) : (
+            <path d="M4 12h15m-6-6 6 6-6 6" />
+          )}
+        </svg>
+      ) : (
+        <i
+          class="oc-gallery-standard-arrow"
+          aria-hidden="true"
+          style={arrowStyle}
+        >
+          &#8250;
+        </i>
+      ))
+  }
+</Tag>
+
+<style is:global>
+  .oc-gallery-standard {
+    --oc-gs-ink: #15392d;
+    --oc-gs-side-ink: #15392d;
+    --oc-gs-edge: #bdbba9;
+    --oc-gs-gold: #a87c2d;
+    --oc-gs-rise: linear-gradient(
+      180deg,
+      #fffdf6 0%,
+      #f3eee1 47%,
+      #e8e0cc 100%
+    );
+    --oc-gs-side-rise: linear-gradient(180deg, #fcfbf4, #e8eee3);
+    --oc-gs-active: linear-gradient(
+      180deg,
+      #218a8c 0%,
+      #0d5c63 48%,
+      #063d41 100%
+    );
+    --oc-gs-active-ink: #fffdf6;
+    --oc-gs-header-font: 11.5px;
+    --oc-gs-side-font: 10.35px;
+    --oc-gs-header-padding: 7px 8px;
+    --oc-gs-header-icon: 17px;
+  }
+  html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
+    .oc-gallery-standard {
+    --oc-gs-ink: #f4f3e7;
+    --oc-gs-side-ink: var(--oc-gallery-filter, #e89b45);
+    --oc-gs-edge: #496158;
+    --oc-gs-gold: #e1be76;
+    --oc-gs-rise: linear-gradient(180deg, #374a40, #263b34 50%, #1c302a);
+    --oc-gs-side-rise: var(--oc-gs-rise);
+    --oc-gs-active: linear-gradient(180deg, #197b7e, #0d5c63 50%, #073e43);
+    --oc-gs-active-ink: #f6f4e8;
+  }
+  .oc-gallery-standard:not([aria-current="page"]):is(
+      :hover,
+      :focus-visible,
+      [aria-expanded="true"]
+    ) {
+    --oc-gs-hover-edge: var(--oc-gs-gold);
+    filter: brightness(1.045);
+    transform: translateY(-1px);
+  }
+  .oc-gallery-standard[aria-expanded="true"] {
+    transform: none;
+  }
+  .oc-gallery-standard:focus-visible {
+    outline: 2px solid var(--oc-gs-gold) !important;
+    outline-offset: 2px !important;
+  }
+  .oc-gallery-standard[aria-expanded="true"] .oc-gallery-standard-chevron {
+    transform: rotate(180deg);
+  }
+  @media (max-width: 1100px) {
+    .oc-gallery-standard {
+      --oc-gs-header-font: 10.5px;
+      --oc-gs-side-font: 9.9px;
+      --oc-gs-header-padding: 5px 6px;
+      --oc-gs-header-icon: 15px;
+    }
+  }
+  @media (max-width: 899px) {
+    html:root:has(
+        #main-content#main-content:is(.h48-home, .phones-hub, .computer-hub)
+      )
+      header.hubbar.onocra-home-header
+      .hb-hubs {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    html:root:has(
+        #main-content#main-content:is(.h48-home, .phones-hub, .computer-hub)
+      )
+      header.hubbar.onocra-home-header
+      .hb-hubs
+      > .oc-method-group {
+      grid-column: auto !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .oc-gallery-standard {
+      --oc-gs-transition: none;
+    }
+    .oc-gallery-standard,
+    .oc-gallery-standard-chevron {
+      transform: none !important;
+    }
+  }
+  /* Keep contextual rails in the Gallery palette without touching their
+     existing fixed position, footer clearance or scroll behavior. */
+  html:root:has(
+      #main-content#main-content:is(
+          .h48-home,
+          .philosophy-page,
+          .ow-page,
+          .op-page,
+          .phones-hub,
+          .computer-hub
+        )
+    )
+    body
+    .onocra-site-shell
+    > .onocra-sidebar:has([data-oc-gallery-sidebar]) {
+    background: #f2eee2 !important;
+    border-right-color: #bdbba9 !important;
+  }
+  html:root:is(
+      .dark,
+      [data-theme="dark"],
+      [data-onocra-appearance="darker"]
+    ):has(
+      #main-content#main-content:is(
+          .h48-home,
+          .philosophy-page,
+          .ow-page,
+          .op-page,
+          .phones-hub,
+          .computer-hub
+        )
+    )
+    body
+    .onocra-site-shell
+    > .onocra-sidebar:has([data-oc-gallery-sidebar]) {
+    background: #1c302a !important;
+    border-right-color: #496158 !important;
+  }
+  html:root:has(
+      #main-content#main-content:is(
+          .h48-home,
+          .philosophy-page,
+          .ow-page,
+          .op-page,
+          .phones-hub,
+          .computer-hub
+        )
+    )
+    body
+    .onocra-site-shell
+    > .onocra-sidebar:has([data-oc-gallery-sidebar])
+    :is(.onocra-sidebar-inner, .onocra-sidebar-extra) {
+    background: transparent !important;
+    background-image: none !important;
+  }
+</style>
