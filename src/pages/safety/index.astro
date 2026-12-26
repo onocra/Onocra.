@@ -1,7 +1,8 @@
 ---
+import GalleryHubSidebar from "@/components/GalleryHubSidebar.astro";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
-import SafetyHeader from "@/components/Safety/Header.astro";
+import SafetyHeader from "@/components/HomeHeader.astro";
 import SafetyFooter from "@/components/Footer.astro";
 import config from "@/config";
 
@@ -598,6 +599,9 @@ const routeGroups = [
     : "Practical household guidance for scams, phishing, passwords, accounts, malware, privacy, safer browsing, family security and recovery."}
 >
   <SafetyHeader />
+  <Fragment slot="sidebar">
+    <GalleryHubSidebar hub="safety" lang={locale === "de" ? "de" : "en"} />
+  </Fragment>
 
   <main
     id="main-content"
@@ -21005,14 +21009,7 @@ const routeGroups = [
       height: auto !important;
     }
   }
-  /* Neutralize older shared sidebar rules on this page only. */
-  html:has(
-      #main-content.phones-hub.internet-hub.phones-internet-parity.safety-hub-phones-parity
-    )
-    .onocra-site-shell
-    > .onocra-sidebar {
-    display: none !important;
-  }
+  /* UI-STD-06B: shared Layout owns sidebar visibility. */
 </style>
 
 <style is:global>

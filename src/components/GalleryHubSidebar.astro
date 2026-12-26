@@ -1,0 +1,443 @@
+---
+/** UI-STD-06A: contextual navigation for the four domain hubs.
+ * The shared 05H GalleryNavButton owns every button's appearance.
+ */
+import GalleryNavButton from "@/components/GalleryNavButton.astro";
+import { getLanguageURL } from "@/utils/languageEngine";
+interface Props {
+  hub: "phones" | "internet" | "computers" | "safety";
+  lang: "en" | "de";
+  placement?: "sidebar" | "menu";
+}
+const { hub, lang, placement = "sidebar" } = Astro.props;
+type Entry = [target: string, en: string, de: string, icon: string];
+const t = (en: string, de: string) => (lang === "de" ? de : en);
+const titles = {
+  phones: t("Phones & Tablets", "Smartphones & Tablets"),
+  internet: t("Home Internet & Wi-Fi", "Internet & WLAN"),
+  computers: t("Computers & Laptops", "Computer & Laptops"),
+  safety: t("Digital Security", "Digitale Sicherheit"),
+};
+const common: Entry[] = [
+  ["#guides-heading", "Diagnostics & Guides", "Diagnose & Ratgeber", "guides"],
+  [
+    hub === "computers" ? "#family-heading" : "#parenting-heading",
+    "Digital Parenting",
+    "Digitale Erziehung",
+    "parenting",
+  ],
+  [
+    hub === "computers" ? "#latest-heading" : "#editorial-latest-heading",
+    "Latest from ONOCRA",
+    "Neues von ONOCRA",
+    "latest",
+  ],
+];
+const entries: Entry[] = [
+  [
+    "#device-heading",
+    hub === "internet"
+      ? "Explore Your Connections"
+      : hub === "safety"
+        ? "Find Help for Your Situation"
+        : "Explore Your Devices",
+    hub === "internet"
+      ? "Verbindungen entdecken"
+      : hub === "safety"
+        ? "Passende Hilfe finden"
+        : "Geräte entdecken",
+    hub,
+  ],
+  [
+    hub === "computers" ? "#fix" : "#quick-help",
+    "Quick Help",
+    "Soforthilfe",
+    "guides",
+  ],
+  ...common,
+  [
+    "#choose",
+    hub === "safety" ? "Choose the Right Protection" : "Choose with Confidence",
+    hub === "safety" ? "Passenden Schutz wählen" : "Sicher entscheiden",
+    "choose",
+  ],
+  ["/#routes", "ONOCRA Routes", "ONOCRA-Wege", "routes"],
+  [
+    "#useful-now",
+    "Useful Now · Feedback",
+    "Jetzt nützlich · Feedback",
+    "heart",
+  ],
+  [
+    "#" +
+      (hub === "computers"
+        ? "computers-loop-heading"
+        : hub === "safety"
+          ? "security-loop-heading"
+          : "phones-loop-heading"),
+    "Stay in the Loop",
+    "Auf dem Laufenden bleiben",
+    "loop",
+  ],
+  ["policies/", "Policies & Site Map", "Richtlinien & Sitemap", "policy"],
+];
+const destination = (target: string) => {
+  if (target === "/#routes") return getLanguageURL(lang, "/", "", "#routes");
+  if (target.startsWith("#")) return target;
+  const [route, search] = target.split("?", 2);
+  return getLanguageURL(lang, route) + (search ? `?${search}` : "");
+};
+---
+
+<nav
+  class="oc-domain-gallery-sidebar"
+  aria-label={titles[hub]}
+  data-oc-gallery-sidebar="06A"
+  data-oc-domain-hub={hub}
+  data-oc-domain-placement={placement}
+  style={`display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: ${placement === "sidebar" ? 4 : 7}px !important; padding: 1px 2px 4px !important; width: 100% !important; margin: 0 !important; align-content: start !important;`}
+>
+  <GalleryNavButton label={titles[hub]} icon={hub} current />
+  {
+    [
+      {
+        key: "galleries",
+        label: t("Galleries", "Galerien"),
+        icon: "gallery",
+        links: [
+          ["phones/gallery/", t("Phones", "Smartphones"), "phones"],
+          ["tablets/gallery/", t("Tablets", "Tablets"), "gallery"],
+        ],
+      },
+      {
+        key: "reviews",
+        label: t("Reviews & Comparisons", "Tests & Vergleiche"),
+        icon: "comparisons",
+        links: [
+          [
+            "phones/flagship-reviews/",
+            t("Flagship Reviews", "Flaggschiff-Tests"),
+            "reviews",
+          ],
+          [
+            "phones/reviews/",
+            t("Start Comparison", "Vergleich starten"),
+            "comparisons",
+          ],
+        ],
+      },
+    ].map(group => (
+      <div style="display:grid;gap:7px;min-width:0;">
+        <GalleryNavButton
+          label={group.label}
+          icon={group.icon}
+          controls={`oc-domain-${hub}-${placement}-${group.key}`}
+        />
+        <div
+          id={`oc-domain-${hub}-${placement}-${group.key}`}
+          hidden
+          class="oc-domain-submenu"
+        >
+          {hub === "phones" ? (
+            group.links.map(([target, label, icon]) => (
+              <GalleryNavButton
+                label={label}
+                icon={icon}
+                href={destination(target)}
+              />
+            ))
+          ) : (
+            <span class="oc-domain-coming">
+              {t("Coming soon", "Demnächst verfügbar")}
+            </span>
+          )}
+        </div>
+      </div>
+    ))
+  }
+  {
+    entries.map(([target, en, de, icon]) => (
+      <GalleryNavButton
+        label={t(en, de)}
+        icon={icon}
+        href={destination(target)}
+      />
+    ))
+  }
+</nav>
+<style>
+  .oc-domain-submenu:not([hidden]) {
+    display: grid !important;
+    gap: 7px;
+    padding-inline-start: 8px;
+  }
+  .oc-domain-submenu[hidden] {
+    display: none !important;
+  }
+  .oc-domain-coming {
+    display: block;
+    padding: 8px;
+    font-size: 11.5px;
+    color: inherit;
+  }
+</style>
+<script>
+  document.addEventListener(
+    "click",
+    event => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLButtonElement>(
+        ".oc-domain-gallery-sidebar button[data-hb-toggle]"
+      );
+      if (!button) return;
+      const panel = document.getElementById(
+        button.getAttribute("aria-controls") || ""
+      );
+      if (!panel) return;
+      event.stopPropagation();
+      const open = button.getAttribute("aria-expanded") !== "true";
+      button.setAttribute("aria-expanded", String(open));
+      panel.hidden = !open;
+    },
+    true
+  );
+</script>
+
+<style is:global>
+  /* UI-STD-06C: only pages with the four domain-hub sidebar slots.
+     The approved GalleryNavButton style and all non-hub routes stay unchanged. */
+  html:root:has(#main-content#main-content):has(
+      .onocra-site-shell > .onocra-sidebar [data-oc-domain-hub]
+    )
+    body
+    header.onocra-home-header
+    > :is(svg.hb-leaves, svg.hb-botanical-ribbon) {
+    opacity: 0.25 !important;
+  }
+
+  /* Keep the original language controls as a no-JS fallback. Once the shared
+     floating rail is ready, hide the redundant header EN/DE buttons. */
+  html:root:has(#main-content#main-content):has(
+      .onocra-site-shell > .onocra-sidebar [data-oc-domain-hub]
+    )[data-oc-rail-ready]:has(#oc-site-rail)
+    body
+    header.onocra-home-header
+    .hb-language {
+    display: none !important;
+  }
+
+  /* Footer is already the same shared component and asset as Home.
+     Match the Home signature's unfiltered presentation, including its ivory
+     backing in dark appearance, without recolouring any other footer image. */
+  html:root:has(#main-content#main-content):has(
+      .onocra-site-shell
+        > .onocra-sidebar
+        :is([data-oc-domain-hub="phones"], [data-oc-domain-hub="internet"])
+    )
+    body
+    .onocra-site-content
+    > footer.onocra-brand-footer
+    .footer-signature {
+    filter: none !important;
+    opacity: 1 !important;
+    object-fit: contain !important;
+    box-sizing: border-box !important;
+  }
+  html:root:has(#main-content#main-content):has(
+      .onocra-site-shell
+        > .onocra-sidebar
+        :is([data-oc-domain-hub="phones"], [data-oc-domain-hub="internet"])
+    ):is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
+    body
+    .onocra-site-content
+    > footer.onocra-brand-footer
+    .footer-signature {
+    background: #f2eee2 !important;
+    border-radius: 50% !important;
+    padding: 2px !important;
+  }
+
+  @media (min-width: 900px) {
+    /* HomeHeader's visible rail is 156px, while its original reservation is
+       188px. Match both dimensions to remove the phantom 32px left gap. */
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell > .onocra-sidebar [data-oc-domain-hub]
+      ) {
+      --onocra-sidebar-width: 156px !important;
+      --oc-domain-footer-clearance: 84px;
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell > .onocra-sidebar :is([data-oc-domain-hub="phones"])
+      ) {
+      --oc-domain-footer-clearance: var(--phones-fixed-footer-height, 84px);
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell
+          > .onocra-sidebar
+          :is([data-oc-domain-hub="internet"])
+      ) {
+      --oc-domain-footer-clearance: var(--iw1-footer-height, 90px);
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell
+          > .onocra-sidebar
+          :is([data-oc-domain-hub="computers"])
+      ) {
+      --oc-domain-footer-clearance: var(--computers-fixed-footer-height, 84px);
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell > .onocra-sidebar :is([data-oc-domain-hub="safety"])
+      ) {
+      --oc-domain-footer-clearance: var(--safety-fixed-footer-height, 84px);
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell > .onocra-sidebar [data-oc-domain-hub]
+      )
+      body
+      .onocra-site-shell
+      > .onocra-sidebar {
+      box-sizing: border-box !important;
+      width: var(--onocra-sidebar-width) !important;
+      top: var(--onocra-header-height, 150px) !important;
+      bottom: var(--oc-domain-footer-clearance) !important;
+      height: max(
+        0px,
+        calc(
+          100dvh - var(--onocra-header-height, 150px) -
+            var(--oc-domain-footer-clearance)
+        )
+      ) !important;
+      overflow: hidden !important;
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell > .onocra-sidebar [data-oc-domain-hub]
+      )
+      body
+      .onocra-site-shell
+      > .onocra-site-content {
+      box-sizing: border-box !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      padding-left: var(--onocra-sidebar-width) !important;
+      padding-inline-start: var(--onocra-sidebar-width) !important;
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell > .onocra-sidebar [data-oc-domain-hub]
+      )
+      body
+      .onocra-site-shell
+      > .onocra-site-content
+      > #main-content {
+      box-sizing: border-box !important;
+      margin-inline-start: 0 !important;
+      padding-inline-start: 4px !important;
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell > .onocra-sidebar [data-oc-domain-hub]
+      )
+      body
+      .onocra-site-shell
+      > .onocra-sidebar
+      > .onocra-sidebar-inner {
+      box-sizing: border-box !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      padding: 4px 6px 8px !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      scrollbar-width: thin !important;
+      scrollbar-color: #a5a99b transparent !important;
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell > .onocra-sidebar [data-oc-domain-hub]
+      )
+      body
+      .onocra-site-shell
+      > .onocra-sidebar
+      > .onocra-sidebar-inner::-webkit-scrollbar {
+      display: block !important;
+      width: 4px !important;
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell > .onocra-sidebar [data-oc-domain-hub]
+      )
+      body
+      .onocra-site-shell
+      > .onocra-sidebar
+      > .onocra-sidebar-inner::-webkit-scrollbar-thumb {
+      background: #a5a99b;
+      border-radius: 6px;
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell > .onocra-sidebar [data-oc-domain-hub]
+      )
+      body
+      .onocra-sidebar-extra {
+      min-height: 0 !important;
+      flex: 0 0 auto !important;
+    }
+
+    /* Footer's original 2px fixed right-edge ornament lies under the rail.
+       Keep its position, but soften it in both appearance modes. Wi-Fi's
+       existing subdued/hidden line is deliberately unchanged. */
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell
+          > .onocra-sidebar
+          :is(
+            [data-oc-domain-hub="phones"],
+            [data-oc-domain-hub="computers"],
+            [data-oc-domain-hub="safety"]
+          )
+      ):has(footer.onocra-brand-footer)::after {
+      width: 1px !important;
+      opacity: 0.28 !important;
+      box-shadow: none !important;
+      background: #a7b7a5 !important;
+      pointer-events: none !important;
+    }
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell
+          > .onocra-sidebar
+          :is(
+            [data-oc-domain-hub="phones"],
+            [data-oc-domain-hub="computers"],
+            [data-oc-domain-hub="safety"]
+          )
+      ):is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"]):has(
+        footer.onocra-brand-footer
+      )::after {
+      background: #719784 !important;
+      opacity: 0.25 !important;
+    }
+
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell
+          > .onocra-sidebar
+          :is([data-oc-domain-hub="phones"], [data-oc-domain-hub="internet"])
+      )
+      body
+      .onocra-site-content
+      > footer.onocra-brand-footer
+      .footer-signature {
+      width: 25px !important;
+      height: 25px !important;
+      max-height: 25px !important;
+    }
+  }
+
+  /* Existing short-screen exceptions unpin these three footers. */
+  @media (min-width: 900px) and (max-height: 420px) {
+    html:root:has(#main-content#main-content):has(
+        .onocra-site-shell
+          > .onocra-sidebar
+          :is(
+            [data-oc-domain-hub="phones"],
+            [data-oc-domain-hub="computers"],
+            [data-oc-domain-hub="safety"]
+          )
+      ) {
+      --oc-domain-footer-clearance: 0px;
+    }
+  }
+</style>
