@@ -1,8 +1,9 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
-import PhilosophyHeader from "@/components/philosophy/Header.astro";
-import PhilosophyFooter from "@/components/philosophy/Footer.astro";
+import GalleryNavButton from "@/components/GalleryNavButton.astro";
+import PhilosophyHeader from "@/components/HomeHeader.astro";
+import PhilosophyFooter from "@/components/Footer.astro";
 import config from "@/config";
 
 const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname)
@@ -455,6 +456,42 @@ const promiseCards = [
   )}
 >
   <PhilosophyHeader />
+
+  <Fragment slot="sidebar">
+    <nav
+      class="ow-side-nav oc-context-sidebar"
+      data-oc-gallery-sidebar="05H"
+      aria-label={isDe ? "Philosophie Navigation" : "Philosophy navigation"}
+      style="display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 7px !important; padding: 1px 2px 4px !important; width: 100% !important; margin: 0 !important; align-content: start !important;"
+
+    >
+      <GalleryNavButton
+        label={isDe ? "Über ONOCRA & Philosophie" : "About & Philosophy"}
+        icon="philosophy"
+        current
+      />
+      {
+        [
+          ["main-content", "Overview", "Überblick", "overview"],
+          ["our-platforms", "Our Platforms", "Unsere Plattformen", "topics"],
+          ["philosophy-video", "Our Philosophy Video", "Unser Philosophie-Video", "motion"],
+          ["why-it-matters", "Why This Matters", "Warum das wichtig ist", "guides"],
+          ["what-we-stand-for", "What ONOCRA Stands For", "Wofür ONOCRA steht", "heart"],
+          ["meaning-of-logo", "Meaning of Our Logo", "Die Bedeutung unseres Logos", "our-work"],
+          ["four-ways", "Our Philosophy in Action", "Unsere Philosophie in Aktion", "what"],
+          ["how-we-work", "How We Work", "Wie wir arbeiten", "how"],
+          ["where-we-begin", "Our Core Markets", "Unsere Kernmärkte", "globe"],
+          ["onocra-promise", "The ONOCRA Promise", "Das ONOCRA-Versprechen", "heart"],
+          ["explore-onocra", "Explore ONOCRA", "ONOCRA entdecken", "topics"],
+        ].map(([id, en, de, icon]) => (
+          <GalleryNavButton href={`#${id}`} label={isDe ? de : en} icon={icon} />
+        ))
+      }
+      <GalleryNavButton href={getRelativeLocaleUrl(locale, "our-work/")} label={isDe ? "Unsere Arbeitsbereiche" : "Our Areas of Work"} icon="our-work" />
+      <GalleryNavButton href={getRelativeLocaleUrl(locale, "policies/")} label={isDe ? "Richtlinien & Sitemap" : "Policies & Site Map"} icon="policy" />
+      <GalleryNavButton href={getRelativeLocaleUrl(locale, "contact/")} label={isDe ? "Kontakt" : "Contacts"} icon="contact" />
+    </nav>
+  </Fragment>
 
   <nav
     class="onocra-about-lang"
@@ -1187,6 +1224,16 @@ const promiseCards = [
       class="ph-block ph-working ph-work-bridge"
       aria-labelledby="working-title"
     >
+      <figure class="ph-methodology-image">
+        <a href={getRelativeLocaleUrl(locale, "our-work/")}>
+          <img
+            src="/our-work/guidance-methodology.webp"
+            alt={isDe ? "ONOCRA Arbeitsmethodik" : "ONOCRA Work Methodology"}
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+      </figure>
       <header class="ph-section-head ph-section-head--wide">
         <h2 id="working-title">
           {isDe ? "Unsere Philosophie in Aktion" : "Our Philosophy in Action"}
@@ -1201,8 +1248,8 @@ const promiseCards = [
         <p>
           {
             isDe
-              ? "Vier Themenprogramme und fünf Lernwege verbinden unser Wissen mit den Bedürfnissen jedes Menschen."
-              : "Four thematic programmes and five guidance routes connect our knowledge with the needs of every individual."
+              ? "Fünf Themenprogramme und fünf Lernwege verbinden unser Wissen mit den Bedürfnissen jedes Menschen."
+              : "Five thematic programmes and five guidance routes connect our knowledge with the needs of every individual."
           }
         </p>
         <a
@@ -8140,5 +8187,121 @@ const promiseCards = [
   #main-content.philosophy-page .ph-work-link:focus-visible {
     outline: 3px solid var(--about-green, #184b3a);
     outline-offset: 4px;
+  }
+</style>
+
+<style>
+  /* UI-STD-02A - Philosophy methodology bridge */
+
+  .ph-work-bridge {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .ph-work-bridge .ph-methodology-image {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .ph-methodology-image a {
+    display: block;
+  }
+
+  .ph-methodology-image img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: contain;
+    border-radius: 1rem;
+  }
+
+  .ph-work-bridge .ph-section-head {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    text-align: left;
+  }
+
+  .ph-work-bridge h2 {
+    color: var(--oc-heading) !important;
+  }
+
+  .ph-work-bridge p {
+    color: var(--oc-body-text);
+    line-height: 1.75;
+  }
+
+  .ph-work-bridge p:has(+ p)::after {
+    content: "";
+    display: block;
+    width: 50%;
+    height: 2px;
+    margin: 16px auto 16px 0;
+    border-radius: 2px;
+    background: var(--oc-content-divider);
+  }
+
+  @media (max-width: 767px) {
+    .ph-work-bridge {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<style>
+  /* UI-STD-02A.4 - Separate methodology panels */
+
+  .ph-work-bridge {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(24px, 4vw, 48px) !important;
+    padding: clamp(20px, 3vw, 40px) !important;
+    align-items: center;
+  }
+
+  .ph-work-bridge .ph-methodology-image,
+  .ph-work-bridge .ph-section-head {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    margin: 0 !important;
+    padding: clamp(20px, 3vw, 36px) !important;
+    border: 1px solid color-mix(in srgb, var(--oc-heading) 25%, transparent);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--oc-heading) 4%, transparent);
+  }
+
+  .ph-work-bridge .ph-methodology-image img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: contain;
+    border-radius: 12px;
+  }
+
+  .ph-work-bridge .ph-section-head {
+    text-align: left;
+  }
+
+  .ph-work-bridge .ph-section-head p {
+    margin-top: 16px;
+    line-height: 1.8;
+  }
+
+  .ph-work-bridge .ph-work-link {
+    display: inline-flex;
+    margin-top: 24px;
+  }
+
+  @media (max-width: 767px) {
+    .ph-work-bridge {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px !important;
+      padding: 16px !important;
+    }
   }
 </style>

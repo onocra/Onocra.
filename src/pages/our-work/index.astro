@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
+import GalleryNavButton from "@/components/GalleryNavButton.astro";
 import HomeHeader from "@/components/HomeHeader.astro";
 import OnocraAdSlot from "@/components/OnocraAdSlot.astro";
 import Footer from "@/components/Footer.astro";
@@ -575,28 +576,26 @@ const flowImage = (name: string) => {
   <Fragment slot="sidebar">
     <nav
       class="ow-side-nav"
-      aria-label={t(
-        "Our Areas of Work navigation",
-        "Navigation unserer Arbeitsbereiche"
-      )}
+      data-oc-gallery-sidebar="05H"
+      aria-label={t("Our Areas of Work navigation", "Navigation unserer Arbeitsbereiche")}
+      style="display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 7px !important; padding: 1px 2px 4px !important; width: 100% !important; margin: 0 !important; align-content: start !important;"
+
     >
-      <a href={link("")}>{t("Home", "Startseite")}</a>
-      <a href={link("our-work/")} aria-current="page">{title}</a>
+      <GalleryNavButton label={title} icon="our-work" current />
       {
         [
-          ["main-content", t("Overview", "Überblick")],
-          ["methodology", t("Methodology", "Arbeitsmethodik")],
-          ["knowledge", t("What We Serve", "Was wir anbieten")],
-          ["guidance", t("How We Serve", "Wie wir helfen")],
-          ["programmes", t("Whom We Serve", "Wem wir helfen")],
-          ["markets", t("Core Markets", "Kernmärkte")],
-          ["stay-in-the-loop", t("Stay in the Loop", "In Verbindung bleiben")],
-        ].map(([id, label]) => <a href={`#${id}`}>{label}</a>)
+          ["main-content", t("Overview", "Überblick"), "overview"],
+          ["methodology", t("Methodology", "Arbeitsmethodik"), "how"],
+          ["knowledge", t("What We Serve", "Was wir anbieten"), "what"],
+          ["guidance", t("How We Serve", "Wie wir helfen"), "how"],
+          ["programmes", t("Whom We Serve", "Wem wir helfen"), "whom"],
+          ["markets", t("Core Markets", "Kernmärkte"), "globe"],
+          ["stay-in-the-loop", t("Stay in the Loop", "In Verbindung bleiben"), "loop"],
+        ].map(([id, label, icon]) => (
+          <GalleryNavButton href={`#${id}`} label={label} icon={icon} />
+        ))
       }
-      <a href={link("policies/")}
-        >{t("Policies & Site Map", "Richtlinien & Sitemap")}</a
-      >
-      <a href={link("contact/")}>{t("Contacts", "Kontakt")}</a>
+      <GalleryNavButton href={link("policies/")} label={t("Policies & Site Map", "Richtlinien & Sitemap")} icon="policy" />
     </nav>
   </Fragment>
   <main id="main-content" class="ow-page">
@@ -937,7 +936,15 @@ const flowImage = (name: string) => {
       {
         programmes.map((p, i) => (
           <article
-            id={i === 4 ? "advancement" : undefined}
+            id={
+              [
+                "programme-elders",
+                "programme-parenting",
+                "programme-households",
+                "programme-leap",
+                "advancement",
+              ][i]
+            }
             class:list={["ow-panel", "ow-split", { "ow-reverse": i % 2 === 1 }]}
           >
             {p.image && (
