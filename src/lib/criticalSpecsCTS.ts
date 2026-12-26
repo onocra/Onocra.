@@ -184,13 +184,16 @@ export function getCriticalSpecsCTS(modelId: string, market: CTSMarket) {
       field,
       // Editorially authorized model-level reported research, separate from
       // verified regional measurements and approved scores.
-      performanceDisposition: (performanceDB04.models as Record<
-        string, Record<string, string>
-      >)[modelId]?.[field],
+      performanceDisposition: (
+        performanceDB04.models as Record<string, Record<string, string>>
+      )[modelId]?.[field],
       performanceResearchReference: performanceDB04.researchDisplayAuthorized
-        ? (performanceDB04.reportedReferences as Record<
-            string, Record<string, string>
-          >)[modelId]?.[field]
+        ? (
+            performanceDB04.reportedReferences as Record<
+              string,
+              Record<string, string>
+            >
+          )[modelId]?.[field]
         : undefined,
       existing: existing[field] ?? [],
       candidates: observations
