@@ -59,6 +59,6 @@ async function main() {
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   const result = await collect({ manifest, route, account: process.env.ONOCRA_CF_ACCOUNT_ID, token: process.env.ONOCRA_CF_READ_TOKEN });
   await writeFile(output, JSON.stringify(result, null, 2), { flag: 'wx' });
-  console.log('Evidence collected: HELD');
+  process.stdout.write('Evidence collected: HELD\n');
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main().catch(() => { console.error('Evidence collection failed; verify configuration and inputs.'); process.exitCode = 1; });
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main().catch(() => { process.stderr.write('Evidence collection failed; verify configuration and inputs.\n'); process.exitCode = 1; });

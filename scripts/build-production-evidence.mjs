@@ -1,3 +1,4 @@
+import { format as formatCliOutput } from 'node:util';
 
 import {
   readdir,
@@ -257,14 +258,14 @@ async function main() {
     }
   );
 
-  console.log("Production evidence: GENERATED");
-  console.log("Commit:", manifest.commitSha);
-  console.log("Pages:", manifest.pageCount);
-  console.log("Languages:", manifest.languageCounts);
-  console.log("Clean tree:", manifest.workingTreeClean);
-  console.log("Manifest:", manifest.manifestSha256);
-  console.log("Verification: HELD");
-  console.log("Output:", output);
+  process.stdout.write(formatCliOutput("Production evidence: GENERATED") + "\n");
+  process.stdout.write(formatCliOutput("Commit:", manifest.commitSha) + "\n");
+  process.stdout.write(formatCliOutput("Pages:", manifest.pageCount) + "\n");
+  process.stdout.write(formatCliOutput("Languages:", manifest.languageCounts) + "\n");
+  process.stdout.write(formatCliOutput("Clean tree:", manifest.workingTreeClean) + "\n");
+  process.stdout.write(formatCliOutput("Manifest:", manifest.manifestSha256) + "\n");
+  process.stdout.write(formatCliOutput("Verification: HELD") + "\n");
+  process.stdout.write(formatCliOutput("Output:", output) + "\n");
 }
 
 if (
@@ -273,7 +274,7 @@ if (
     pathToFileURL(resolve(process.argv[1])).href
 ) {
   main().catch(error => {
-    console.error(error.message);
+    process.stderr.write(formatCliOutput(error.message) + "\n");
     process.exitCode = 1;
   });
 }
