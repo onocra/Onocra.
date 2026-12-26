@@ -266,4 +266,3 @@ test("Publication and distribution remain blocked", () => {
   assert.equal(result.distributionAllowed, false);
   assert.equal(result.distributionStatus, "held");
 });
-
