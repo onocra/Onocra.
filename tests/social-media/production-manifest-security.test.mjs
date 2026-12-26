@@ -110,3 +110,50 @@ test("Rejects linked public output directories", async t => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Resolved output directory is public/);
 });
+
+
+test("Filesystem containment rejects sibling directories", async t => {
+  const { within } = await import(
+    "../../scripts/build-production-evidence.mjs"
+  );
+
+  const root = await fixture(t);
+
+  assert.equal(
+    within(join(root, "dist"), join(root, "public")),
+    false
+  );
+
+  assert.equal(
+    within(join(root, "dist"), join(root, "dist", "index.html")),
+    true
+  );
+});
+
+test("Filesystem containment handles different drive roots", async () => {
+  const { within } = await import(
+    "../../scripts/build-production-evidence.mjs"
+  );
+
+  if (process.platform === "win32") {
+    assert.equal(
+      within("D:\\ONOCRA\\dist", "C:\\Temp\\evidence.json"),
+      false
+    );
+
+    assert.equal(
+      within("D:\\ONOCRA\\dist", "D:\\ONOCRA\\dist\\evidence.json"),
+      true
+    );
+  } else {
+    assert.equal(
+      within("/workspace/dist", "/tmp/evidence.json"),
+      false
+    );
+
+    assert.equal(
+      within("/workspace/dist", "/workspace/dist/evidence.json"),
+      true
+    );
+  }
+});

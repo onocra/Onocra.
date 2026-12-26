@@ -7,7 +7,7 @@ import {
   realpath,
 } from "node:fs/promises";
 
-import {
+import { isAbsolute,
   resolve,
   relative,
   dirname,
@@ -37,17 +37,9 @@ function git(args) {
   }).trim();
 }
 
-function within(root, target) {
+export function within(root, target) {
   const path = relative(root, target);
-
-  return (
-    path === "" ||
-    (
-      path !== ".." &&
-      !path.startsWith(`..${sep}`) &&
-      resolve(root, path) === target
-    )
-  );
+  return path === "" || (!isAbsolute(path) && path !== ".." && !path.startsWith(".." + sep));
 }
 
 async function collectHtml(root, directory = root) {
