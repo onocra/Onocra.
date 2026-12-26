@@ -21,10 +21,21 @@ import { commonTranslations } from "@/data/commonTranslations";
 import config from "@/config";
 import { SITE_NAV } from "@/data/siteNav";
 import GoogleHeaderControls from "@/components/GoogleHeaderControls.astro";
+import GalleryNavButton from "@/components/GalleryNavButton.astro";
+import {
+  getHowWeServeEntries,
+  HOW_WE_SERVE_SEPARATOR_INDEX,
+} from "@/data/methodologyHowNav";
+import GalleryHubSidebar from "@/components/GalleryHubSidebar.astro";
 
 const locale = getSiteLanguage(Astro.url.pathname, Astro.currentLocale);
-const localeKey = locale;
 const t = createTranslator(locale, commonTranslations);
+const domainMatch = Astro.url.pathname.match(
+  /^\/(?:de\/|en\/)?(phones|internet|computers|safety)\/?$/
+);
+const domainHub = domainMatch?.[1] as
+  "phones" | "internet" | "computers" | "safety" | undefined;
+const isHomeNav = /^\/(?:en\/?|de\/?)?$/.test(Astro.url.pathname);
 const url = (path: string) => getLanguageURL(locale, path);
 // Resolve the localized route first, then append its exact section ID.
 const hubMenuURL = (path: string) => {
@@ -152,176 +163,78 @@ for (const id of ["philosophy", "policy"] as const) {
 // Real language navigation: keep the same page path while switching locale.
 const englishURL = getLanguageURL("en", Astro.url.pathname, Astro.url.search);
 const germanURL = getLanguageURL("de", Astro.url.pathname, Astro.url.search);
-// Hubs without their own pages yet fall back to a site search for that topic.
-const searchFor = (text: string) =>
-  `${url("search/")}?q=${encodeURIComponent(text)}`;
-const currentPath = Astro.url.pathname;
-
-const HUB_DE: Record<string, { title: string; short: string }> = {
-  phones: { title: "Smartphones & Tablets", short: "Smartphones & Tablets" },
-  internet: { title: "Internet & WLAN", short: "Internet & WLAN" },
-  computers: { title: "Computer & Laptops", short: "Computer" },
-  safety: { title: "Digitale Sicherheit", short: "Digitale Sicherheit" },
-};
-
-const ACTIONS = [
+// UI-STD-02D: bilingual methodology navigation.
+const local = (en: string, de: string) => (locale === "de" ? de : en);
+const entry = (
+  en: string,
+  de: string,
+  path: string,
+  supplementary = false
+) => ({ label: local(en, de), href: hubMenuURL(path), supplementary });
+const latest = navigationItems.find(item =>
+  /latest|neueste|aktuell/i.test(item.id + " " + item.label)
+);
+const groups = [
   {
-    id: "fix",
-    label: "Fix",
-    hint: "Solve a problem step by step",
-    icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.6 17.1a1.8 1.8 0 0 0 2.6 2.6l5.7-5.7a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.2-.5-.5-2.2 2.5-2.5Z"></path>',
-  },
-  {
-    id: "decode",
-    label: "Decode",
-    hint: "Understand the jargon",
-    icon: '<path d="M9 18h6M10 21h4"></path><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"></path>',
-  },
-  {
-    id: "compare",
-    label: "Compare",
-    hint: "Options side by side",
-    icon: '<path d="M12 4v16M7 20h10"></path><path d="M5 7h14"></path><path d="m5 7-3 6a3 3 0 0 0 6 0L5 7Z"></path><path d="m19 7-3 6a3 3 0 0 0 6 0l-3-6Z"></path>',
-  },
-  {
-    id: "choose",
-    label: "Choose",
-    hint: "Pick with confidence",
-    icon: '<circle cx="12" cy="12" r="8.5"></circle><path d="m8.5 12.2 2.4 2.4 4.6-5"></path>',
-  },
-] as const;
-
-type Hub = {
-  id: string;
-  title: string; // full name, shown in the dropdown
-  short: string; // slim pill label
-  home?: string; // hub landing page; omit while the hub has no page (falls back to search)
-  color: string;
-  icon: string;
-  /** per-action page paths; any action left out falls back to a search for that topic */
-  to?: Partial<Record<(typeof ACTIONS)[number]["id"], string>>;
-  /** extra quick links shown under the actions */
-  extras?: { label: string; path: string }[];
-};
-
-// Home paths below are the canonical hub destinations used by "Open hub".
-// Internet actions deliberately target live sections on /internet/ rather than separate route pages.
-const HUBS: Hub[] = [
-  {
-    id: "phones",
-    title: "Phones & Tablets",
-    short: "Phones & Tablets",
-    home: "phones/",
-    color: "#d9540f",
-    icon: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect><path d="M11 18.5h2"></path>',
-    to: {
-      fix: "phones/#quick-help",
-      decode: "phones/#device-heading",
-      compare: "phones/#reviews",
-      choose: "phones/#choose",
-    },
-    extras: [
-      { label: "Diagnostics & Guides", path: "guides/" },
-      { label: "Digital Parenting", path: "phones/#parenting-heading" },
-      { label: "Reviews & Comparisons", path: "phones/#reviews" },
+    id: "what",
+    label: local("What We Serve", "Was wir bieten"),
+    href: hubMenuURL("our-work/#knowledge"),
+    entries: [
+      entry("Phones & Tablets", "Smartphones & Tablets", "phones/"),
+      entry("Home Internet & Wi-Fi", "Internet & WLAN", "internet/"),
+      entry("Computers & Laptops", "Computer & Laptops", "computers/"),
+      entry("Digital Security", "Digitale Sicherheit", "safety/"),
+      entry("ONOCRA Routes", "ONOCRA Wegweiser", "/#routes", true),
+      entry(
+        "Stay in the Loop",
+        "Auf dem Laufenden bleiben",
+        "our-work/#stay-in-the-loop",
+        true
+      ),
+      {
+        label: local("Latest from ONOCRA", "Aktuelles von ONOCRA"),
+        href:
+          latest?.href ??
+          `${url("search/")}?q=${encodeURIComponent("Latest from ONOCRA")}`,
+        supplementary: true,
+      },
     ],
   },
   {
-    id: "internet",
-    title: "Home Internet & Wi-Fi",
-    short: "Home Wi-Fi",
-    home: "internet/",
-    color: "#2f7fb8",
-    icon: '<path d="M2.5 9.5a14 14 0 0 1 19 0"></path><path d="M5.5 13a9.5 9.5 0 0 1 13 0"></path><path d="M8.7 16.4a5 5 0 0 1 6.6 0"></path><circle cx="12" cy="19.6" r="1"></circle>',
-    to: {
-      fix: "internet/#quick-help",
-      decode: "internet/#device-heading",
-      compare: "internet/#reviews",
-      choose: "internet/#choose",
-    },
-    extras: [
-      { label: "Diagnostics & Guides", path: "guides/" },
-      { label: "Digital Parenting", path: "internet/#parenting-heading" },
-      { label: "Reviews & Comparisons", path: "internet/#reviews" },
-    ],
+    id: "how",
+    label: local("How We Serve", "Wie wir helfen"),
+    href: hubMenuURL("our-work/#guidance"),
+    entries: getHowWeServeEntries(locale),
   },
   {
-    id: "computers",
-    title: "Computers & Laptops",
-    short: "Computers",
-    home: "computers/",
-    color: "#5a5fc4",
-    icon: '<rect x="4" y="5" width="16" height="11" rx="1.6"></rect><path d="M2 19.5h20"></path>',
-    to: {
-      fix: "computers/#fix",
-      decode: "computers/#device-heading",
-      compare: "computers/#reviews",
-      choose: "computers/#choose",
-    },
-    extras: [
-      { label: "Diagnostics & Guides", path: "guides/" },
-      { label: "Digital Parenting", path: "computers/#family-heading" },
-      { label: "Reviews & Comparisons", path: "computers/#reviews" },
-    ],
-  },
-  {
-    id: "safety",
-    title: "Digital Security",
-    short: "Digital Security",
-    home: "safety/",
-    color: "#2e8b57",
-    icon: '<path d="M12 3 4.5 6v5.5c0 4.5 3.1 7.6 7.5 9.5 4.4-1.9 7.5-5 7.5-9.5V6L12 3Z"></path><path d="m9 12 2.2 2.2L15.2 10"></path>',
-    to: {
-      fix: "safety/#quick-help",
-      decode: "safety/#device-heading",
-      compare: "safety/#reviews",
-      choose: "safety/#choose",
-    },
-    extras: [
-      { label: "Diagnostics & Guides", path: "guides/" },
-      { label: "Digital Parenting", path: "safety/#parenting-heading" },
-      { label: "Reviews & Comparisons", path: "safety/#reviews" },
+    id: "whom",
+    label: local("Whom We Serve", "Für wen wir da sind"),
+    href: hubMenuURL("our-work/#audiences"),
+    entries: [
+      entry(
+        "Elders for Digital Security Independence",
+        "Digitale Sicherheit und Selbstständigkeit im Alter",
+        "our-work/#programme-elders"
+      ),
+      entry(
+        "Households Digital Empowerment",
+        "Digitale Selbstständigkeit für Haushalte",
+        "our-work/#programme-households"
+      ),
+      entry("Digital Parenting", "Digitale Erziehung", "digital-parenting/"),
+      entry(
+        "Catch the Leap",
+        "Catch the Leap — Anschluss halten",
+        "our-work/#programme-leap"
+      ),
+      entry(
+        "Technology Advancement",
+        "Technologische Weiterentwicklung",
+        "our-work/#advancement"
+      ),
     ],
   },
 ];
-
-const hubs = HUBS.map(h => {
-  const hubTranslation = localeKey === "de" ? HUB_DE[h.id] : undefined;
-  const displayTitle = hubTranslation?.title ?? h.title;
-  const displayShort = hubTranslation?.short ?? h.short;
-  const href = h.home ? url(h.home) : searchFor(displayTitle);
-
-  return {
-    ...h,
-    title: displayTitle,
-    short: displayShort,
-    href,
-    active:
-      !!h.home &&
-      (currentPath.replace(/\/+$/, "") === url(h.home).replace(/\/+$/, "") ||
-        currentPath.startsWith(url(h.home).replace(/\/+$/, "") + "/")),
-    actions: ACTIONS.map(a => {
-      const label = t(a.label);
-      const hint = t(a.hint);
-      return {
-        ...a,
-        label,
-        hint,
-        href: h.to?.[a.id]
-          ? hubMenuURL(h.to[a.id]!)
-          : searchFor(`${displayShort} ${label.toLowerCase()}`),
-      };
-    }),
-    extras: (h.extras ?? []).map(e => ({
-      ...e,
-      label:
-        localeKey === "de" && e.label === "Diagnostics & Guides"
-          ? "Diagnose & Ratgeber"
-          : t(e.label),
-      href: e.path.startsWith("#") ? `${homeURL}${e.path}` : hubMenuURL(e.path),
-    })),
-  };
-});
 ---
 
 <header class="hubbar onocra-home-header" data-hubbar data-onocra-home-header>
@@ -766,109 +679,71 @@ const hubs = HUBS.map(h => {
   </div>
 
   <div class="hb-nav-row">
-    <!-- Raised hub buttons align right, below the upper-right utility buttons. -->
+    <!-- UI-STD-05H: the Gallery control, not the legacy hb-pill design. -->
     <nav
       class="hb-hubs"
-      aria-label={locale === "de" ? "Technikbereiche" : "Technology topics"}
+      aria-label={locale === "de" ? "Arbeitsmethodik" : "Work methodology"}
+      style="gap: 5px !important; align-items: stretch !important;"
     >
+      <div class="hb-hub oc-method-group" style="display: flex; min-width: 0;">
+        <GalleryNavButton
+          variant="header"
+          label={isHomeNav
+            ? local("About & Philosophy", "Über ONOCRA & Philosophie")
+            : local("Home", "Startseite")}
+          icon={isHomeNav ? "philosophy" : "home"}
+          href={isHomeNav ? url("philosophy/") : url("")}
+        />
+      </div>
       {
-        hubs.map(h => (
-          <div class="hb-hub" style={`--hub:${h.color}`}>
-            <button
-              type="button"
-              class:list={["hb-pill", { "is-active": h.active }]}
-              data-hb-toggle
-              data-onocra-prefetch={h.href}
-              aria-expanded="false"
-              aria-haspopup="true"
-              aria-controls={`onocra-home-hb-${h.id}`}
-              aria-label={`${h.title}: ${["Fix", "Decode", "Compare", "Choose"].map(t).join(", ")}`}
+        groups.map(h => (
+          <div
+            class="hb-hub oc-method-group"
+            style="display: flex; min-width: 0;"
+          >
+            <GalleryNavButton
+              variant="header"
+              label={h.label}
+              icon={h.id}
+              controls={`onocra-home-hb-${h.id}`}
+            />
+            <div
+              class="hb-panel hb-drop oc-method-drop"
+              id={`onocra-home-hb-${h.id}`}
+              hidden
             >
-              <span class="hb-ico">
-                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={h.icon} />
-              </span>
-              <span class="hb-name">{h.title}</span>
-              <svg class="hb-chev" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </button>
-
-            <div class="hb-panel hb-drop" id={`onocra-home-hb-${h.id}`} hidden>
-              <p class="hb-drop-title">{h.title}</p>
+              <a class="hb-drop-title oc-method-title" href={h.href}>
+                {h.label}
+              </a>
               <ul class="hb-actions">
-                {h.actions.map(a => (
-                  <li>
-                    <a
-                      href={a.href}
-                      class={`hb-act hb-act-${a.id}`}
-                      data-astro-reload
-                      data-astro-prefetch="false"
-                    >
-                      <span class="hb-act-ico">
-                        <svg
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          set:html={a.icon}
-                        />
-                      </span>
-                      <span class="hb-act-txt">
-                        <strong>{a.label}</strong>
-                        <span>{a.hint}</span>
-                      </span>
-                      <svg class="hb-go" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m9 6 6 6-6 6" />
+                {h.entries.map((item, i) => (
+                  <li
+                    class:list={{
+                      "oc-method-extra": item.supplementary,
+                      "oc-method-separator":
+                        (h.id === "what" && i === 4) ||
+                        (h.id === "how" && i === HOW_WE_SERVE_SEPARATOR_INDEX),
+                    }}
+                  >
+                    <a class="hb-act oc-method-link" href={item.href}>
+                      <svg
+                        class="oc-method-arrow"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 12h15m-6-6 6 6-6 6" />
                       </svg>
+                      <span class="hb-act-txt">
+                        <strong>{item.label}</strong>
+                      </span>
                     </a>
                   </li>
                 ))}
               </ul>
-              {h.extras.length > 0 && (
-                <div class="hb-extras">
-                  <span>
-                    {locale === "de"
-                      ? `Auch in ${h.short}`
-                      : `Also in ${h.short}`}
-                  </span>
-                  {h.extras.map(e => (
-                    <a
-                      href={e.href}
-                      data-astro-reload
-                      data-astro-prefetch="false"
-                    >
-                      {e.label}
-                    </a>
-                  ))}
-                </div>
-              )}
-              <a
-                class="hb-all"
-                href={h.href}
-                data-astro-reload
-                data-astro-prefetch="false"
-                aria-label={
-                  locale === "de" ? `${h.short} öffnen` : `Open ${h.short}`
-                }
-                title={
-                  locale === "de" ? `${h.short} öffnen` : `Open ${h.short}`
-                }
-              >
-                <span class="hb-entry-signature" aria-hidden="true">
-                  TechnoNavigation Made Easy
-                </span>
-                <svg
-                  class="hb-entry-arrow"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path d="M4 12h15m-6-6 6 6-6 6" />
-                </svg>
-              </a>
+              <p class="oc-method-signature">TechnoNavigation Made Easy</p>
             </div>
           </div>
         ))
@@ -884,12 +759,26 @@ const hubs = HUBS.map(h => {
     hidden
   >
     {
-      navigationItems.map(item => (
-        <a href={item.href}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" set:html={item.icon} />
-          <span>{item.label}</span>
-        </a>
-      ))
+      domainHub ? (
+        <GalleryHubSidebar
+          hub={domainHub}
+          lang={locale === "de" ? "de" : "en"}
+          placement="menu"
+        />
+      ) : (
+        navigationItems
+          .filter(item => item.id !== "philosophy")
+          .map(item => (
+            <a href={item.href}>
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                set:html={item.icon}
+              />
+              <span>{item.label}</span>
+            </a>
+          ))
+      )
     }
     <GoogleHeaderControls placement="menu" />
   </nav>
@@ -945,7 +834,7 @@ const hubs = HUBS.map(h => {
   }
   /* Hub buttons set their own controlled type size rather than inheriting the
      page font. The former generic .hubbar button rule overrode .hb-pill. */
-  .hubbar button.hb-pill {
+  .hubbar :is(button.hb-pill, a.oc-method-about) {
     font-family: var(--font-manrope), Arial, sans-serif;
     font-size: clamp(10px, 0.73vw, 11px);
     font-weight: 700;
@@ -1564,7 +1453,7 @@ const hubs = HUBS.map(h => {
     min-width: 0;
     flex: 0 0 auto;
   }
-  .hubbar button.hb-pill {
+  .hubbar :is(button.hb-pill, a.oc-method-about) {
     display: inline-flex;
     width: auto;
     min-width: 0;
@@ -1661,7 +1550,7 @@ const hubs = HUBS.map(h => {
     .hb-hubs {
       gap: 5px;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       font-size: 11px;
       gap: 5px;
       padding: 4px 8px 4px 5px;
@@ -1703,7 +1592,7 @@ const hubs = HUBS.map(h => {
     .hb-hubs {
       gap: 5px;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       height: 43px;
       font-size: 11px;
       gap: 5px;
@@ -1781,7 +1670,7 @@ const hubs = HUBS.map(h => {
     .hb-hub {
       position: static;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       width: 100%;
       height: 36px;
       padding: 3px 8px;
@@ -1837,7 +1726,7 @@ const hubs = HUBS.map(h => {
     .hb-search svg {
       left: 8px;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       font-size: 10px;
       gap: 4px;
       padding: 3px 5px;
@@ -1986,7 +1875,7 @@ const hubs = HUBS.map(h => {
     background: linear-gradient(115deg, #162d2f 0%, #20393b 60%, #172b2f 100%);
     border-bottom: 2px solid #557466;
   }
-  html[data-theme="dark"] .hubbar button.hb-pill {
+  html[data-theme="dark"] .hubbar :is(button.hb-pill, a.oc-method-about) {
     color: #f2f7f3;
     background: linear-gradient(165deg, #344c48, #223937);
     border-color: #60776b;
@@ -1995,8 +1884,10 @@ const hubs = HUBS.map(h => {
       0 3px 9px rgba(0, 0, 0, 0.28),
       inset 0 1px 1px rgba(255, 255, 255, 0.11);
   }
-  html[data-theme="dark"] .hubbar button.hb-pill:hover,
-  html[data-theme="dark"] .hubbar button.hb-pill[aria-expanded="true"] {
+  html[data-theme="dark"] .hubbar :is(button.hb-pill, a.oc-method-about):hover,
+  html[data-theme="dark"]
+    .hubbar
+    :is(button.hb-pill, a.oc-method-about)[aria-expanded="true"] {
     background: linear-gradient(165deg, #41625b, #2b4743);
     border-color: #89a99b;
   }
@@ -2192,7 +2083,7 @@ const hubs = HUBS.map(h => {
     .hubbar .hb-hubs {
       gap: 6px;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       height: 35px;
     }
   }
@@ -2213,7 +2104,7 @@ const hubs = HUBS.map(h => {
     .hubbar .hb-hubs {
       gap: 5px;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       height: 34px;
     }
   }
@@ -2438,7 +2329,7 @@ const hubs = HUBS.map(h => {
 
   /* Keep the homepage's four hub destinations, but render them with the same
    raised ivory/sage button language as Phones HOME/FIX/DECODE/COMPARE/CHOOSE. */
-  .hubbar button.hb-pill {
+  .hubbar :is(button.hb-pill, a.oc-method-about) {
     height: 31px !important;
     min-height: 31px !important;
     padding: 0 10px !important;
@@ -2462,9 +2353,9 @@ const hubs = HUBS.map(h => {
       border-color 0.14s ease,
       color 0.14s ease !important;
   }
-  .hubbar button.hb-pill:hover,
-  .hubbar button.hb-pill[aria-expanded="true"],
-  .hubbar button.hb-pill.is-active {
+  .hubbar :is(button.hb-pill, a.oc-method-about):hover,
+  .hubbar :is(button.hb-pill, a.oc-method-about)[aria-expanded="true"],
+  .hubbar :is(button.hb-pill, a.oc-method-about).is-active {
     transform: translateY(-1px) !important;
     border-color: #7fa78d !important;
     color: #bd581d !important;
@@ -2582,7 +2473,9 @@ const hubs = HUBS.map(h => {
     opacity: 0.4 !important;
     filter: saturate(0.82) brightness(1.08) !important;
   }
-  html:is(.dark, [data-theme="dark"]) .hubbar button.hb-pill {
+  html:is(.dark, [data-theme="dark"])
+    .hubbar
+    :is(button.hb-pill, a.oc-method-about) {
     background: linear-gradient(180deg, #30483f, #263b34) !important;
     border-color: #60766b !important;
     color: #edf4ec !important;
@@ -2627,7 +2520,7 @@ const hubs = HUBS.map(h => {
       right: 18px !important;
       top: 67px !important;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       padding-inline: 8px !important;
       font-size: 9.8px !important;
     }
@@ -2661,7 +2554,7 @@ const hubs = HUBS.map(h => {
       gap: 5px !important;
       justify-content: center !important;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       height: 29px !important;
       min-height: 29px !important;
       padding: 0 7px !important;
@@ -2694,7 +2587,7 @@ const hubs = HUBS.map(h => {
     .hubbar .hb-hubs {
       gap: 4px !important;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       height: 27px !important;
       min-height: 27px !important;
       padding: 0 6px !important;
@@ -2767,7 +2660,7 @@ const hubs = HUBS.map(h => {
       gap: 6px !important;
       align-items: flex-end !important;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       height: 40px !important;
       padding: 3px 10px 3px 5px !important;
       border-radius: 20px !important;
@@ -2930,7 +2823,7 @@ const hubs = HUBS.map(h => {
       bottom: 7px !important;
       top: auto !important;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       height: 39px !important;
     }
 
@@ -3086,7 +2979,7 @@ const hubs = HUBS.map(h => {
     .hubbar .hb-hubs {
       gap: 6px !important;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       height: 38px !important;
     }
 
@@ -3482,7 +3375,7 @@ const hubs = HUBS.map(h => {
 
     /* Hub pills use the Philosophy raised 3D material and rhythm.
      Hub-specific icon colour remains intact. */
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       height: 39px !important;
       padding: 3px 8px 4px 5px !important;
       gap: 5px !important;
@@ -3505,9 +3398,9 @@ const hubs = HUBS.map(h => {
         color 0.14s ease !important;
     }
 
-    .hubbar button.hb-pill:hover,
-    .hubbar button.hb-pill:focus-visible,
-    .hubbar button.hb-pill[aria-expanded="true"] {
+    .hubbar :is(button.hb-pill, a.oc-method-about):hover,
+    .hubbar :is(button.hb-pill, a.oc-method-about):focus-visible,
+    .hubbar :is(button.hb-pill, a.oc-method-about)[aria-expanded="true"] {
       transform: translateY(-1px) !important;
       border-color: #7fa78d !important;
       color: #bd581d !important;
@@ -3605,7 +3498,9 @@ const hubs = HUBS.map(h => {
       background: rgba(216, 180, 91, 0.3) !important;
     }
 
-    html:is(.dark, [data-theme="dark"]) .hubbar button.hb-pill {
+    html:is(.dark, [data-theme="dark"])
+      .hubbar
+      :is(button.hb-pill, a.oc-method-about) {
       color: #edf4ec !important;
       border-color: #60766b !important;
       border-bottom-color: #4b5f54 !important;
@@ -3616,11 +3511,15 @@ const hubs = HUBS.map(h => {
         inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
     }
 
-    html:is(.dark, [data-theme="dark"]) .hubbar button.hb-pill:hover,
-    html:is(.dark, [data-theme="dark"]) .hubbar button.hb-pill:focus-visible,
     html:is(.dark, [data-theme="dark"])
       .hubbar
-      button.hb-pill[aria-expanded="true"] {
+      :is(button.hb-pill, a.oc-method-about):hover,
+    html:is(.dark, [data-theme="dark"])
+      .hubbar
+      :is(button.hb-pill, a.oc-method-about):focus-visible,
+    html:is(.dark, [data-theme="dark"])
+      .hubbar
+      :is(button.hb-pill, a.oc-method-about)[aria-expanded="true"] {
       color: #ffe58b !important;
       border-color: #f08a32 !important;
       background: linear-gradient(180deg, #395149, #2c433b) !important;
@@ -3755,7 +3654,7 @@ const hubs = HUBS.map(h => {
       position: static !important;
       min-width: 0 !important;
     }
-    .hubbar button.hb-pill {
+    .hubbar :is(button.hb-pill, a.oc-method-about) {
       width: 100% !important;
       height: 40px !important;
       min-height: 40px !important;
@@ -3819,7 +3718,9 @@ const hubs = HUBS.map(h => {
       input:focus::placeholder {
       color: #c4d7cc !important;
     }
-    html:is(.dark, [data-theme="dark"]) .hubbar button.hb-pill {
+    html:is(.dark, [data-theme="dark"])
+      .hubbar
+      :is(button.hb-pill, a.oc-method-about) {
       color: #edf4ec !important;
       background: linear-gradient(180deg, #30483f, #263b34) !important;
       border-color: #60766b !important;
@@ -3829,7 +3730,11 @@ const hubs = HUBS.map(h => {
     }
     html:is(.dark, [data-theme="dark"])
       .hubbar
-      button.hb-pill:is(:hover, :focus-visible, [aria-expanded="true"]) {
+      :is(button.hb-pill, a.oc-method-about):is(
+        :hover,
+        :focus-visible,
+        [aria-expanded="true"]
+      ) {
       color: #ffe58b !important;
       border-color: #f08a32 !important;
     }
@@ -3984,5 +3889,203 @@ const hubs = HUBS.map(h => {
     .hb-entry-signature {
     color: #dbc69a !important;
     text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  }
+</style>
+
+<style is:global>
+  /* UI-STD-02D: shared theme tokens, scoped to the new home navigation. */
+  html
+    body
+    .onocra-home-header
+    .oc-method-group
+    :is(button.hb-pill, a.oc-method-about) {
+    color: var(--oc-heading) !important;
+    --hub: var(--oc-heading);
+    text-decoration: none;
+  }
+  html body .onocra-home-header .oc-method-drop .oc-method-title {
+    display: block;
+    color: var(--oc-heading) !important;
+  }
+  html body .onocra-home-header .oc-method-drop .oc-method-link strong {
+    color: var(--oc-subheading) !important;
+    white-space: normal;
+  }
+  html body .onocra-home-header .oc-method-drop .oc-method-extra strong {
+    color: var(--oc-body-text) !important;
+  }
+  html body .onocra-home-header .oc-method-drop .oc-method-arrow {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: var(--oc-content-divider);
+  }
+  html body .onocra-home-header .oc-method-separator {
+    border-top: 2px solid var(--oc-content-divider);
+    padding-top: 8px;
+    margin-top: 8px;
+  }
+  html body .onocra-home-header .oc-method-signature {
+    color: var(--oc-heading) !important;
+    text-align: center;
+    font-style: italic;
+    border-top: 1px solid var(--oc-content-divider);
+    padding: 12px 4px 4px;
+  }
+  .onocra-home-header .oc-method-link:focus-visible,
+  .onocra-home-header .oc-method-about:focus-visible,
+  .onocra-home-header .oc-method-title:focus-visible {
+    outline: 2px solid var(--oc-heading);
+    outline-offset: 2px;
+  }
+</style>
+
+<style is:global>
+  /* UI-STD-02F.4A: Standard methodology navigation */
+
+  html
+    body
+    header.onocra-home-header
+    .hubbar
+    .oc-method-group
+    :is(button.hb-pill, a.oc-method-about)
+    .hb-name {
+    color: var(--oc-heading) !important;
+    font-weight: 700;
+  }
+
+  html body header.onocra-home-header .oc-method-group .hb-chev {
+    color: var(--oc-body-text) !important;
+    stroke: currentColor !important;
+  }
+
+  html body header.onocra-home-header .oc-method-drop .oc-method-link strong {
+    color: var(--oc-body-text) !important;
+    font-weight: 600;
+  }
+
+  html body header.onocra-home-header .oc-method-drop .oc-method-extra strong {
+    color: var(--oc-subheading) !important;
+  }
+
+  html body header.onocra-home-header .oc-method-drop .oc-method-arrow {
+    color: var(--oc-subheading) !important;
+  }
+
+  html
+    body
+    header.onocra-home-header
+    .oc-method-drop
+    .oc-method-link:hover
+    strong {
+    color: var(--oc-heading) !important;
+  }
+
+  html body header.onocra-home-header .oc-method-drop .oc-method-separator {
+    border-top: 2px solid var(--oc-content-divider) !important;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  html body header.onocra-home-header .oc-method-drop .oc-method-signature {
+    color: var(--oc-body-text) !important;
+    border-top: 2px solid var(--oc-content-divider) !important;
+    margin: 12px 0 0;
+    padding: 12px 4px 6px;
+    text-align: center;
+    font-style: italic;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: default;
+  }
+</style>
+
+<style is:global>
+  /* UI-STD-03A — Common raised navigation buttons */
+
+  html
+    body
+    header.onocra-home-header
+    .hubbar
+    .oc-method-group
+    :is(button.hb-pill, a.oc-method-about) {
+    appearance: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    border: 1px solid #a8b7a5 !important;
+    border-bottom-color: #9b8757 !important;
+    border-radius: 10px !important;
+    background: linear-gradient(180deg, #faf8ed, #e7e5d6) !important;
+    box-shadow:
+      0 3px 0 #a99a72,
+      0 7px 12px -8px #534d3d,
+      inset 0 1px 0 #fff !important;
+    color: #174d35 !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    cursor: pointer !important;
+  }
+
+  html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
+    body
+    header.onocra-home-header
+    .hubbar
+    .oc-method-group
+    :is(button.hb-pill, a.oc-method-about) {
+    color: #d4af37 !important;
+    border-color: #60766b !important;
+    border-bottom-color: #4b5f54 !important;
+    background: linear-gradient(180deg, #30483f, #263b34) !important;
+    box-shadow:
+      0 3px 0 #6e6347,
+      0 7px 12px -8px #000,
+      inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+
+  html
+    body
+    header.onocra-home-header
+    .hubbar
+    .oc-method-group
+    :is(button.hb-pill, a.oc-method-about)
+    :is(.hb-name) {
+    color: inherit !important;
+    font-weight: 700 !important;
+  }
+
+  html
+    body
+    header.onocra-home-header
+    .hubbar
+    .oc-method-group
+    :is(button.hb-pill, a.oc-method-about)
+    :is(.hb-chev) {
+    color: var(--oc-body-text) !important;
+  }
+
+  html
+    body
+    header.onocra-home-header
+    .hubbar
+    .oc-method-group
+    :is(button.hb-pill, a.oc-method-about):is(
+      :hover,
+      :focus-visible,
+      [aria-expanded="true"]
+    ) {
+    border-color: #e89b45 !important;
+    filter: brightness(1.08);
+  }
+
+  html
+    body
+    header.onocra-home-header
+    .hubbar
+    .oc-method-group
+    :is(button.hb-pill, a.oc-method-about):active {
+    transform: translateY(2px);
+    box-shadow: none !important;
   }
 </style>

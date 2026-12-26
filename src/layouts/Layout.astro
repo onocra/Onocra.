@@ -713,25 +713,36 @@ const isActive = (id: string) => {
         <div class="onocra-sidebar-inner">
           <!-- Vertical logo removed: the full horizontal ONOCRA mark now lives in the header. -->
 
-          <nav class="onocra-sidebar-nav" aria-label="ONOCRA navigation">
-            {
-              navigationItems.map(item => (
-                <a
-                  href={item.href}
-                  data-astro-reload={item.id === "reviews" ? true : undefined}
-                  class:list={{ active: isActive(item.id) }}
-                  aria-current={isActive(item.id) ? "page" : undefined}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    set:html={item.icon}
-                  />
-                  <span class="onocra-sidebar-nav-label">{item.label}</span>
-                </a>
-              ))
-            }
-          </nav>
+          {
+            !(
+              Astro.slots.has("sidebar") &&
+              /^\/(?:de\/|en\/)?(?:(?:philosophy|our-work|policies|phones|internet|computers|safety)\/?)?$/.test(
+                Astro.url.pathname
+              )
+            ) && (
+              <nav class="onocra-sidebar-nav" aria-label="ONOCRA navigation">
+                {navigationItems.map(item => (
+                  <a
+                    href={item.href}
+                    data-oc-nav-id={item.id}
+                    data-astro-reload={item.id === "reviews" ? true : undefined}
+                    class:list={{ active: isActive(item.id) }}
+                    aria-current={isActive(item.id) ? "page" : undefined}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      set:html={item.icon}
+                    />
+                    <span class="onocra-sidebar-nav-label">{item.label}</span>
+                    <i class="oc-nav-arrow" aria-hidden="true">
+                      &#8250;
+                    </i>
+                  </a>
+                ))}
+              </nav>
+            )
+          }
 
           <!-- Page-specific panel, e.g. the comparison steps. Empty on other pages. -->
           <div class="onocra-sidebar-extra">
@@ -1464,3 +1475,131 @@ const isActive = (id: string) => {
     <GlobalContactDialog locale={locale} />
   </body>
 </html>
+\n
+<style is:global>
+  /* UI-STD-05C - Core page frozen footers */
+
+  html[data-oc-core-footer] {
+    --oc-core-footer-height: 84px;
+    scroll-padding-bottom: calc(var(--oc-core-footer-height) + 12px);
+  }
+
+  html[data-oc-core-footer] body .onocra-site-content {
+    padding-bottom: var(--oc-core-footer-height) !important;
+  }
+
+  html[data-oc-core-footer]
+    body
+    .onocra-site-content
+    > footer.onocra-brand-footer {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    z-index: 140 !important;
+  }
+
+  html[data-oc-core-footer]
+    body
+    .onocra-site-content
+    > footer.onocra-brand-footer::before {
+    left: 0 !important;
+    width: 100% !important;
+  }
+
+  @media (min-width: 900px) {
+    html[data-oc-core-footer]
+      body
+      .onocra-site-shell:has(.hubbar)
+      > .onocra-sidebar {
+      bottom: var(--oc-core-footer-height) !important;
+      height: max(
+        0px,
+        calc(
+          100dvh - var(--onocra-header-height, 130px) -
+            var(--oc-core-footer-height)
+        )
+      ) !important;
+    }
+  }
+
+  html[data-oc-core-footer]:has([data-digital-parenting])
+    body
+    .onocra-site-shell
+    > .onocra-site-content {
+    padding-bottom: var(--oc-core-footer-height) !important;
+  }
+
+  @media (max-height: 420px) {
+    html[data-oc-core-footer]
+      body
+      .onocra-site-content
+      > footer.onocra-brand-footer {
+      position: static !important;
+      inset: auto !important;
+    }
+
+    html[data-oc-core-footer] body .onocra-site-content {
+      padding-bottom: 0 !important;
+    }
+  }
+</style>
+
+<script>
+  let coreFooterObserver: ResizeObserver | undefined;
+
+  function configureCoreFooter() {
+    coreFooterObserver?.disconnect();
+
+    const root = document.documentElement;
+
+    root.removeAttribute("data-oc-core-footer");
+    root.style.removeProperty("--oc-core-footer-height");
+
+    const path = window.location.pathname
+      .replace(/^\/(?:de|en)(?=\/|$)/, "")
+      .replace(/\/+$/, "");
+
+    if (
+      ![
+        "/contact",
+        "/philosophy",
+        "/our-work",
+        "/policies",
+        "/digital-parenting",
+      ].includes(path)
+    ) {
+      return;
+    }
+
+    const footer = document.querySelector<HTMLElement>(
+      ".onocra-site-content > footer.onocra-brand-footer"
+    );
+
+    if (!footer) return;
+
+    root.setAttribute("data-oc-core-footer", "");
+
+    const measure = () => {
+      const height =
+        window.innerHeight <= 420
+          ? 0
+          : Math.ceil(footer.getBoundingClientRect().height);
+
+      root.style.setProperty("--oc-core-footer-height", `${height}px`);
+    };
+
+    coreFooterObserver = new ResizeObserver(measure);
+    coreFooterObserver.observe(footer);
+    measure();
+  }
+
+  document.addEventListener("astro:page-load", configureCoreFooter);
+  window.addEventListener("resize", configureCoreFooter);
+  configureCoreFooter();
+</script>

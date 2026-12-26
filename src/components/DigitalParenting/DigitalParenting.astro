@@ -1,6 +1,12 @@
 ---
 import Layout from "@/layouts/Layout.astro";
-import PhonesFooter from "@/components/Phones/Footer.astro";
+import Footer from "@/components/Footer.astro";
+import GalleryNavButton from "@/components/GalleryNavButton.astro";
+import {
+  getHowWeServeEntries,
+  HOW_WE_SERVE_SEPARATOR_INDEX,
+} from "@/data/methodologyHowNav";
+import { getLanguageURL } from "@/utils/languageEngine";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -99,7 +105,6 @@ const heroVideo = existsSync(
 )
   ? heroVideoPath
   : undefined;
-const footerSignature = publicAsset("/phones/brand/faviconsignature.png");
 const reviewMap = new Map<string, { policies: number; questions: number }>();
 const addReview = (
   date: string | null | undefined,
@@ -219,64 +224,144 @@ const principles = [
 const nav = [
   {
     id: "why-digital-parenting-matters",
+    icon: "heart",
     name: t("Why It Matters", "Warum es wichtig ist"),
     glyph: "▥",
   },
-  { id: "motion-in-action", name: "Motion in Action", glyph: "▷" },
+  {
+    id: "motion-in-action",
+    icon: "motion",
+    name: "Motion in Action",
+    glyph: "▷",
+  },
   {
     id: "knowledge-base",
+    icon: "what",
     name: t("Knowledge Base", "Wissensbasis"),
     glyph: "▣",
   },
   {
     id: "age-wise-guidance",
+    icon: "whom",
     name: t("Age-wise Guidance", "Nach Altersgruppe"),
     glyph: "◎",
   },
   {
     id: "regional-policies",
+    icon: "globe",
     name: t("Regional Knowledge Hub", "Regionale Wissensbasis"),
     glyph: "⚑",
   },
-  { id: "ethical-ai", name: t("Ethical AI", "Ethische KI"), glyph: "◇" },
+  {
+    id: "ethical-ai",
+    icon: "safety",
+    name: t("Ethical AI", "Ethische KI"),
+    glyph: "◇",
+  },
   {
     id: "family-check-in",
+    icon: "parenting",
     name: t("Family Digital Plan", "Familien-Medienplan"),
     glyph: "▤",
   },
   {
     id: "dg-pathways",
+    icon: "learning",
     name: t("Training & Peer Guidance", "Lernen & Austausch"),
     glyph: "✦",
   },
   {
     id: "sources-editorial",
+    icon: "philosophy",
     name: t("Trusted Resources", "Verlässliche Quellen"),
     glyph: "▣",
   },
   {
     id: "event-calendar",
+    icon: "loop",
     name: t("Calendar & Reminders", "Kalender & Erinnerungen"),
     glyph: "▦",
   },
   {
     id: "digital-parenting-products",
+    icon: "choose",
     name: t("Digital Parenting Products", "Produkte zur Medienerziehung"),
     glyph: "▧",
   },
-  { id: "advertising", name: t("Advertising", "Werbung"), glyph: "◇" },
-];
-const mainNav = [
-  { name: t("Home", "Startseite"), path: "", glyph: "⌂" },
-  ...ds.map(d => ({
-    name: knowledge.display.domainLabels[d][lang],
-    path: d === "security" ? "safety" : d,
-    glyph: icon[d],
-  })),
   {
-    name: t("Diagnostics & Guides", "Diagnose & Ratgeber"),
-    path: "guides",
-    glyph: "✧",
+    id: "advertising",
+    icon: "advertising",
+    name: t("Advertising", "Werbung"),
+    glyph: "◇",
+  },
+];
+const hubMenuURL = (path: string) => {
+  const [route, fragment] = path.split("#", 2);
+  return getLanguageURL(lang, route) + (fragment ? `#${fragment}` : "");
+};
+const entry = (
+  en: string,
+  de: string,
+  path: string,
+  supplementary = false
+) => ({ label: t(en, de), href: hubMenuURL(path), supplementary });
+const mainNav = [
+  {
+    id: "what",
+    label: t("What We Serve", "Was wir bieten"),
+    href: hubMenuURL("our-work/#knowledge"),
+    entries: [
+      entry("Phones & Tablets", "Smartphones & Tablets", "phones/"),
+      entry("Home Internet & Wi-Fi", "Internet & WLAN", "internet/"),
+      entry("Computers & Laptops", "Computer & Laptops", "computers/"),
+      entry("Digital Security", "Digitale Sicherheit", "safety/"),
+      entry("ONOCRA Routes", "ONOCRA Wegweiser", "/#routes", true),
+      entry(
+        "Stay in the Loop",
+        "Auf dem Laufenden bleiben",
+        "our-work/#stay-in-the-loop",
+        true
+      ),
+      {
+        label: t("Latest from ONOCRA", "Aktuelles von ONOCRA"),
+        href: hubMenuURL("/#latest-onocra"),
+        supplementary: true,
+      },
+    ],
+  },
+  {
+    id: "how",
+    label: t("How We Serve", "Wie wir helfen"),
+    href: hubMenuURL("our-work/#guidance"),
+    entries: getHowWeServeEntries(lang),
+  },
+  {
+    id: "whom",
+    label: t("Whom We Serve", "Für wen wir da sind"),
+    href: hubMenuURL("our-work/#audiences"),
+    entries: [
+      entry(
+        "Elders for Digital Security Independence",
+        "Digitale Sicherheit und Selbstständigkeit im Alter",
+        "our-work/#programme-elders"
+      ),
+      entry(
+        "Households Digital Empowerment",
+        "Digitale Selbstständigkeit für Haushalte",
+        "our-work/#programme-households"
+      ),
+      entry("Digital Parenting", "Digitale Erziehung", "digital-parenting/"),
+      entry(
+        "Catch the Leap",
+        "Catch the Leap — Anschluss halten",
+        "our-work/#programme-leap"
+      ),
+      entry(
+        "Technology Advancement",
+        "Technologische Weiterentwicklung",
+        "our-work/#advancement"
+      ),
+    ],
   },
 ];
 const heroStats = [
@@ -2639,6 +2724,227 @@ const schema = {
         line-height: 0;
         vertical-align: super;
       }
+
+      /* UI-STD-01F - Digital Parenting visual standard */
+
+      .dp :is(h1, h2) {
+        color: var(--oc-heading, #d4af37) !important;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+
+      .dp :is(h3, h4, h5, h6) {
+        color: var(--oc-subheading, #f5d76e) !important;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+
+      .dp .dp-source-category > h3 {
+        color: var(--oc-subheading, #f5d76e) !important;
+      }
+
+      .dp p:not(.dp-fine, .dp-date, .dp-kicker, .dp-preview-note) {
+        color: var(--oc-body-text);
+      }
+
+      .dp :is(.dp-philosophy, .dp-editorial-copy, .dp-reading-content) > p {
+        line-height: 1.75;
+      }
+
+      .dp .dp-editorial-copy p::after {
+        content: none;
+      }
+
+      .dp :is(.dp-philosophy, .dp-editorial-copy, .dp-reading-content) > p + p {
+        border-top: 0;
+        padding-top: 0;
+      }
+
+      .dp
+        :is(.dp-philosophy, .dp-editorial-copy, .dp-reading-content)
+        > p:has(+ p)::after {
+        content: "";
+        display: block;
+        width: 50%;
+        height: 2px;
+        margin: 16px auto 16px 0;
+        border-radius: 2px;
+        background: var(--oc-content-divider);
+      }
+
+      .dp .dp-dialog-scroll p:has(+ p) {
+        border-bottom: 0;
+      }
+
+      /* UI-STD-06D: compact native Parenting methodology controls.
+         GalleryNavButton still owns buttons; only this grid and dropdown
+         presentation are aligned to the shared HomeHeader. */
+      .dp .dp-top-nav[data-oc-dp-methodology] {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        width: min(100%, 535px) !important;
+        max-width: 100% !important;
+        justify-self: end !important;
+        align-items: stretch !important;
+        gap: 5px !important;
+        overflow: visible !important;
+      }
+      .dp .dp-method-group {
+        min-width: 0;
+        display: flex;
+      }
+      .dp .dp-method-panel {
+        position: absolute;
+        inset: 100% 8px auto auto;
+        z-index: 400;
+        box-sizing: border-box;
+        width: min(285px, calc(100vw - 65px));
+        max-height: calc(100dvh - var(--header-height, 116px) - 14px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        padding: 12px 12px 10px;
+        border-radius: 13px 4px 13px 13px;
+        border: 1px solid #aebfaf !important;
+        border-top: 3px solid var(--oc-heading) !important;
+        background: rgba(255, 252, 244, 0.985) !important;
+        box-shadow:
+          0 18px 34px -16px #18372ec7,
+          0 3px 0 #d5c28f;
+        color: var(--oc-body-text) !important;
+      }
+      html:is(.dark, [data-theme="dark"], [data-onocra-appearance="darker"])
+        .dp
+        .dp-method-panel {
+        background: rgba(31, 50, 44, 0.99) !important;
+        border-color: #61766b !important;
+        border-top-color: var(--oc-heading) !important;
+      }
+      .dp .dp-method-panel[hidden] {
+        display: none !important;
+      }
+      .dp .dp-method-panel .dp-method-title {
+        display: block;
+        font-family: var(--on-display, Georgia, serif);
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--oc-heading) !important;
+        margin: 0 5px 7px;
+      }
+      .dp .dp-method-panel ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 1px;
+      }
+      .dp .dp-method-panel li a {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 42px;
+        padding: 6px 7px;
+        border-radius: 12px;
+        font-family: var(--font-manrope, system-ui, sans-serif);
+        font-size: 12.5px;
+        color: var(--oc-body-text) !important;
+        text-decoration: none !important;
+      }
+      .dp .dp-method-panel .dp-method-arrow {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        color: var(--oc-subheading) !important;
+      }
+      .dp .dp-method-panel li a strong {
+        color: var(--oc-body-text) !important;
+        font-weight: 600;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .dp .dp-method-panel .dp-method-extra a strong {
+        color: var(--oc-subheading) !important;
+      }
+      .dp .dp-method-panel li a:is(:hover, :focus-visible) {
+        background: var(--on-surface-2, #e8eee3);
+      }
+      .dp .dp-method-panel li a:hover strong {
+        color: var(--oc-heading) !important;
+      }
+      .dp .dp-method-panel :is(li a, .dp-method-title):focus-visible {
+        outline: 2px solid var(--oc-heading);
+        outline-offset: 2px;
+      }
+      .dp .dp-method-separator {
+        border-top: 2px solid var(--oc-content-divider) !important;
+        margin-top: 10px;
+        padding-top: 10px;
+      }
+      .dp .dp-method-panel > p {
+        color: var(--oc-body-text) !important;
+        border-top: 2px solid var(--oc-content-divider) !important;
+        margin: 12px 0 0;
+        padding: 12px 4px 6px;
+        text-align: center;
+        font-style: italic;
+        font-size: 0.85rem;
+        font-weight: 500;
+      }
+      html:root:has([data-digital-parenting])
+        .dp
+        .dp-sidebar:has([data-oc-gallery-sidebar]) {
+        background: #f2eee2 !important;
+        border-right-color: #bdbba9 !important;
+      }
+      html:root:is(
+          .dark,
+          [data-theme="dark"],
+          [data-onocra-appearance="darker"]
+        ):has([data-digital-parenting])
+        .dp
+        .dp-sidebar:has([data-oc-gallery-sidebar]) {
+        background: #1c302a !important;
+        border-right-color: #496158 !important;
+      }
+      .dp .dp-sidebar nav[data-oc-gallery-sidebar] {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 7px !important;
+        padding: 1px 2px 4px !important;
+        width: 100% !important;
+        margin: 0 !important;
+        align-content: start !important;
+      }
+      @media (min-width: 741px) {
+        .dp .dp-sidebar:has([data-oc-gallery-sidebar]) {
+          position: sticky;
+          top: var(--header-height, 116px);
+          align-self: start;
+          max-height: max(
+            100px,
+            calc(
+              100dvh - var(--header-height, 116px) -
+                var(--oc-core-footer-height, 84px)
+            )
+          );
+          overflow-y: auto;
+          overflow-x: hidden;
+        }
+      }
+      @media (max-width: 740px) {
+        .dp .dp-top-nav[data-oc-dp-methodology] {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          width: 100% !important;
+          justify-self: stretch !important;
+        }
+        .dp .dp-sidebar nav[data-oc-gallery-sidebar] {
+          display: flex !important;
+          overflow-x: auto;
+        }
+        .dp .dp-sidebar nav[data-oc-gallery-sidebar] > .oc-gallery-standard {
+          flex: 0 0 155px !important;
+        }
+      }
     </style>
     <meta property="og:locale" content={page.ogLocale} />
     {
@@ -2737,21 +3043,121 @@ const schema = {
       </div>
       <nav
         class="dp-top-nav"
-        aria-label={t("Main navigation", "Hauptnavigation")}
+        data-oc-dp-methodology
+        aria-label={t("Work methodology", "Arbeitsmethodik")}
       >
+        <div class="dp-method-group">
+          <GalleryNavButton
+            variant="header"
+            label={t("Home", "Startseite")}
+            icon="home"
+            href={hubMenuURL("")}
+          />
+        </div>
         {
-          mainNav.map(item => (
-            <a
-              class:list={["dp-raised", { "dp-green": item.path === "" }]}
-              href={href(item.path)}
-              data-astro-reload
-            >
-              <span aria-hidden="true">{item.glyph}</span>
-              {item.name}
-            </a>
+          mainNav.map(group => (
+            <div class="dp-method-group">
+              <GalleryNavButton
+                variant="header"
+                label={group.label}
+                icon={group.id}
+                controls={`oc-dp-method-${group.id}`}
+              />
+              <div
+                class="dp-method-panel hb-panel"
+                id={`oc-dp-method-${group.id}`}
+                hidden
+              >
+                <a class="dp-method-title" href={group.href}>
+                  {group.label}
+                </a>
+                <ul>
+                  {group.entries.map((item, i) => (
+                    <li
+                      class:list={{
+                        "dp-method-extra": item.supplementary,
+                        "dp-method-separator":
+                          (group.id === "what" && i === 4) ||
+                          (group.id === "how" &&
+                            i === HOW_WE_SERVE_SEPARATOR_INDEX),
+                      }}
+                    >
+                      <a href={item.href}>
+                        <svg
+                          class="dp-method-arrow"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <path d="M4 12h15m-6-6 6 6-6 6" />
+                        </svg>
+                        <strong>{item.label}</strong>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <p>TechnoNavigation Made Easy</p>
+              </div>
+            </div>
           ))
         }
       </nav>
+      <script is:inline data-astro-rerun>
+        (() => {
+          const nav = document.querySelector("[data-oc-dp-methodology]");
+          if (!nav || nav.dataset.ocReady) return;
+          nav.dataset.ocReady = "yes";
+          const close = () => {
+            const opened = nav.querySelector(
+              '[data-hb-toggle][aria-expanded="true"]'
+            );
+            nav.querySelectorAll("[data-hb-toggle]").forEach(button => {
+              button.setAttribute("aria-expanded", "false");
+              document
+                .getElementById(button.getAttribute("aria-controls"))
+                ?.setAttribute("hidden", "");
+            });
+            return opened;
+          };
+          const click = event => {
+            const button = event.target.closest("[data-hb-toggle]");
+            if (!button || !nav.contains(button)) return;
+            event.stopPropagation();
+            const wasOpen = button.getAttribute("aria-expanded") === "true";
+            close();
+            if (!wasOpen) {
+              button.setAttribute("aria-expanded", "true");
+              document
+                .getElementById(button.getAttribute("aria-controls"))
+                ?.removeAttribute("hidden");
+            }
+          };
+          const outside = event => {
+            if (
+              !nav.contains(event.target) ||
+              event.target.closest(".dp-method-panel a")
+            )
+              close();
+          };
+          const escape = event => {
+            if (event.key === "Escape") close()?.focus();
+          };
+          nav.addEventListener("click", click);
+          document.addEventListener("click", outside);
+          document.addEventListener("keydown", escape);
+          document.addEventListener(
+            "astro:before-swap",
+            () => {
+              close();
+              document.removeEventListener("click", outside);
+              document.removeEventListener("keydown", escape);
+            },
+            { once: true }
+          );
+        })();
+      </script>
     </header>
     <div class="dp-header-spacer" aria-hidden="true"></div>
     <nav
@@ -2777,39 +3183,32 @@ const schema = {
     <div class="dp-layout">
       <aside class="dp-sidebar">
         <nav
+          data-oc-gallery-sidebar="06A"
           aria-label={t(
             "Digital parenting sections",
             "Bereiche der Medienerziehung"
           )}
         >
-          <a class="dp-raised" href={href("philosophy/")} data-astro-reload
-            ><span class="dp-nav-icon" aria-hidden="true">❧</span><span
-              >{t("About & Our Philosophy", "Über uns & Philosophie")}</span
-            ><b aria-hidden="true">›</b></a
-          >
+          <GalleryNavButton
+            label={t("Digital Parenting", "Digitale Erziehung")}
+            icon="parenting"
+            current
+          />
           {
             nav.map(item => (
-              <a class="dp-raised" href={"#" + item.id}>
-                <>
-                  <span aria-hidden="true" class="dp-nav-icon">
-                    {item.glyph}
-                  </span>
-                  <span>{item.name}</span>
-                  <b aria-hidden="true">›</b>
-                </>
-              </a>
+              <GalleryNavButton
+                label={item.name}
+                href={`#${item.id}`}
+                icon={item.icon}
+              />
             ))
           }
-          <a class="dp-raised" href={href("policies/")} data-astro-reload
-            ><span class="dp-nav-icon" aria-hidden="true">▤</span><span
-              >{t("Policies & Site Map", "Richtlinien & Sitemap")}</span
-            ><b aria-hidden="true">›</b></a
-          >
-          <a class="dp-raised" href={href("contact/")} data-astro-reload
-            ><span class="dp-nav-icon" aria-hidden="true">✉</span><span
-              >{t("Contact", "Kontakt")}</span
-            ><b aria-hidden="true">›</b></a
-          >
+          <GalleryNavButton
+            label={t("Policies & Site Map", "Richtlinien & Sitemap")}
+            icon="policy"
+            href={href("policies/")}
+            attributes={{ "data-astro-reload": true }}
+          />
         </nav>
         <aside
           class="dp-ad dp-ad-side"
@@ -4100,76 +4499,7 @@ const schema = {
       </footer>
     </dialog>
   </div>
-  <div
-    class="dp-footer-shell"
-    data-dp-native-footer
-    data-dp-signature-src={footerSignature}
-    data-dp-home={href("")}
-  >
-    <PhonesFooter compactSiteLinks />
-  </div>
-  <script is:inline data-astro-rerun>
-    (() => {
-      const shell = document.querySelector("[data-dp-native-footer]");
-      if (!shell || shell.dataset.dpSignatureReady) return;
-      shell.dataset.dpSignatureReady = "yes";
-      let brand = shell.querySelector(".footer-brand");
-      if (!brand) {
-        brand = document.createElement("a");
-        brand.className = "footer-brand";
-        brand.href = shell.dataset.dpHome || "/";
-        brand.setAttribute("aria-label", "ONOCRA");
-        (
-          shell.querySelector(".footer-identity") ||
-          shell.querySelector(".phones-footer-inner") ||
-          shell
-        ).prepend(brand);
-      }
-      let image =
-        brand.querySelector("img.footer-signature") ||
-        brand.querySelector("img");
-      const fallback = () => {
-        const letter = document.createElement("span");
-        letter.className = "dp-native-footer-letter";
-        letter.textContent = "O.";
-        if (image) image.replaceWith(letter);
-        else brand.append(letter);
-      };
-      const alternative = shell.dataset.dpSignatureSrc;
-      if (!image) {
-        if (!alternative) {
-          fallback();
-          return;
-        }
-        image = document.createElement("img");
-        image.className = "footer-signature";
-        image.alt = "ONOCRA O. signature";
-        image.width = 69;
-        image.height = 69;
-        image.addEventListener("error", fallback, { once: true });
-        image.src = alternative;
-        brand.append(image);
-        return;
-      }
-      let triedAlternative = false;
-      const recover = () => {
-        if (
-          !triedAlternative &&
-          alternative &&
-          image.getAttribute("src") !== alternative
-        ) {
-          triedAlternative = true;
-          image.removeAttribute("srcset");
-          image.src = alternative;
-        } else {
-          image.removeEventListener("error", recover);
-          fallback();
-        }
-      };
-      image.addEventListener("error", recover);
-      if (image.complete && image.naturalWidth === 0) recover();
-    })();
-  </script>
+  <Footer />
   <script is:inline data-astro-rerun src="/digital-parenting/dp07.js?v=4"
   ></script>
 </Layout>

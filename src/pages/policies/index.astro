@@ -1,9 +1,10 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
+import GalleryNavButton from "@/components/GalleryNavButton.astro";
 import PricingPolicy from "@/components/PricingPolicy.astro";
-import Header from "@/components/Header.astro";
-import Footer from "@/components/philosophy/Footer.astro";
+import Header from "@/components/HomeHeader.astro";
+import Footer from "@/components/Footer.astro";
 import config from "@/config";
 
 const locale = /^\/de(?:\/|$)/.test(Astro.url.pathname)
@@ -401,6 +402,58 @@ const siteGroups = [
   )}
 >
   <Header />
+
+  <Fragment slot="sidebar">
+    <nav
+      class="oc-context-sidebar oc-policies-nav"
+      data-oc-gallery-sidebar="05H"
+      aria-label={isDe ? "Richtlinien" : "Policies navigation"}
+      style="display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 7px !important; padding: 1px 2px 4px !important; width: 100% !important; margin: 0 !important; align-content: start !important;"
+    >
+      <GalleryNavButton
+        label={isDe ? "Richtlinien & Sitemap" : "Policies & Site Map"}
+        icon="policy"
+        current
+      />
+      {
+        [
+          ["privacy", "Privacy & Cookies", "Datenschutz & Cookies", "privacy"],
+          ["terms", "Terms of Use", "Nutzungsbedingungen", "reviews"],
+          [
+            "commercial",
+            "Editorial & Commercial Policy",
+            "Redaktion & Werbung",
+            "reviews",
+          ],
+          [
+            "community-participation",
+            "Community Participation",
+            "Community-Teilnahme",
+            "whom",
+          ],
+          [
+            "learning",
+            "Learning & Career Guidance",
+            "Lernen & Berufsberatung",
+            "learning",
+          ],
+          ["sitemap", "Site Map", "Sitemap", "sitemap"],
+          [
+            "phone-pricing-policy",
+            "Phone Pricing Policy",
+            "Smartphone-Preisrichtlinie",
+            "pricing",
+          ],
+        ].map(([id, en, de, icon]) => (
+          <GalleryNavButton
+            href={`#${id}`}
+            label={isDe ? de : en}
+            icon={icon}
+          />
+        ))
+      }
+    </nav>
+  </Fragment>
 
   <nav
     class="onocra-about-lang"

@@ -8,14 +8,14 @@ const root = process.argv[2] || "dist";
 const origin = "https://onocra.com";
 const english = [
   "/", "/computers/", "/contact/", "/digital-parenting/",
-  "/editorial/diagnosticsguides/", "/guides/", "/internet/", "/philosophy/",
+  "/editorial/diagnosticsguides/", "/guides/", "/internet/", "/our-work/", "/philosophy/",
   "/phones/", "/phones/articles/smartphone-holiday-buying-2026/",
   "/phones/gallery/", "/phones/methodology/", "/phones/reviews/",
   "/phones/reviews/generations/samsung-s26/",
   "/phones/reviews/models/samsung-galaxy-s26/",
   "/policies/", "/safety/", "/tablets/gallery/",
 ];
-const bilingual = ["/", "/contact/", "/philosophy/", "/phones/", "/policies/", "/digital-parenting/", "/internet/", "/guides/"];
+const bilingual = ["/", "/contact/", "/our-work/", "/philosophy/", "/phones/", "/policies/", "/digital-parenting/", "/internet/", "/guides/"];
 const excluded = [
   "/phones/apple/",
   "/tablets/reviews/",
@@ -125,7 +125,7 @@ for (const route of bilingual) {
   }
 }
 process.stdout.write("PASS native EN/DE routes override conflicting saved language preferences.\n");
-process.stdout.write("PASS 26 sitemap URLs, 16 bilingual documents, 23 noindex pages and 16 redirect rules; repaired links verified.\n");
+process.stdout.write("PASS 28 sitemap URLs, 18 bilingual documents, 23 noindex pages and 16 redirect rules; repaired links verified.\n");
 
 // C03-B2: native German homepage must render key editorial content
 // without JavaScript and be included in the approved sitemap.
