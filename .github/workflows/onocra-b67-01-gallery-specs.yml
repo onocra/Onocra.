@@ -148,6 +148,10 @@ jobs:
           }
           const variant=new Set(['chipset','ram','storage','sim','network']);
           const measured=new Set(['cpuTest','gpuTest','sustained','cameraTest','videoTest','enduranceTest','fullChargeTest']);
+          const perf=JSON.parse(fs.readFileSync('src/data/phones/galleryPerformanceDB04.json','utf8'));
+          assert.equal(perf.researchDisplayAuthorized,true);
+          assert.equal(perf.publicationApproved,false);
+          assert.equal(perf.scoreApproved,false);
           (async()=>{
             const browser=await chromium.launch({headless:true});
             try{
@@ -189,6 +193,14 @@ jobs:
                       assert.ok(support.references.some(e=>e.source===supportSpec.source&&e.status==='research')||support.primary,'Missing support reference '+card.id+' '+market);
                     }
                     for(const f of fields){
+                      if(['cpuTest','gpuTest','sustained'].includes(f.key)){
+                        const existing=!!f.primary||f.references.length>0||f.measurements.length>0;
+                        assert.equal(f.performanceDisposition,perf.models[card.id][f.key]);
+                        assert.equal(f.performanceResearchReference,existing?undefined:perf.reportedReferences[card.id]?.[f.key]);
+                      }else{
+                        assert.equal(f.performanceDisposition,undefined);
+                        assert.equal(f.performanceResearchReference,undefined);
+                      }
                       const db03Refs=f.references.filter(e=>e.db03Recovered===true);
                       if(db03Refs.length){
                         assert.ok(!measured.has(f.key)&&!f.primary&&!f.measurements.length);
@@ -271,7 +283,7 @@ jobs:
                   const model=await card.getAttribute('data-model');
                   const market=await page.locator('[data-region]').inputValue();
                   const payload=cards.find(c=>c.id===model).markets[market];
-                  const present=f=>!!f.primary||f.references.length>0||f.measurements.length>0;
+                  const present=f=>!!f.primary||f.references.length>0||f.measurements.length>0||!!f.performanceDisposition;
                   const expectedGroups=payload.sections.flatMap(s=>s.groups).filter(g=>g.fields.some(present));
                   const expectedFields=expectedGroups.flatMap(g=>g.fields.filter(present));
                   await panel.locator('[data-b67-field]').first().waitFor({state:'visible'});
@@ -305,6 +317,15 @@ jobs:
                     const field=expectedFields[i];
                     assert.equal(row.field,field.key);
                     assert.equal(row.columns,4);
+                    if(field.performanceDisposition&&!field.primary&&!field.references.length&&!field.measurements.length){
+                      const rendered=panel.locator('[data-b67-field="'+row.field+'"]');
+                      assert.equal(await rendered.getAttribute('data-performance-reference'),field.performanceResearchReference?'reported':'status');
+                      assert.equal(await rendered.isVisible(),true);
+                      if(field.performanceResearchReference){
+                        assert.equal(await rendered.locator('.pg-cts-model .pg-cts-limit').textContent(),field.performanceResearchReference);
+                        assert.ok((await rendered.locator('.pg-cts-model').textContent()).includes(lang==='de'?'Nicht für GL-Bewertung verwendet':'Not used for GL scoring'));
+                      }
+                    }
                     assert.equal(row.evidence,Number(!!field.primary)+field.references.length+field.measurements.length);
                     if(registerIds[row.field]){
                       assert.deepEqual(row.badges,[registerIds[row.field]+' · GL v1.0']);

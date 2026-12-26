@@ -9692,7 +9692,13 @@ const pgSideItems: {
             hasFacts = true;
             const row = make("tr", "pg-cts-field");
             row.dataset.b67Field = f.key;
+            const performanceFallback =
+              !!f.performanceDisposition &&
+              !f.primary &&
+              !f.references.length &&
+              !f.measurements.length;
             if (
+              !performanceFallback &&
               !f.primary &&
               !f.references.some(
                 ref => ref.status === "submitted-ram-reference"
@@ -9708,12 +9714,10 @@ const pgSideItems: {
               showEvidence(value, ref, f.key, f[lang]);
             for (const lab of f.measurements)
               showEvidence(value, lab, f.key, f[lang]);
-            if (
-              f.performanceDisposition &&
-              !f.primary &&
-              !f.references.length &&
-              !f.measurements.length
-            ) {
+            if (performanceFallback) {
+              row.dataset.performanceReference = f.performanceResearchReference
+                ? "reported"
+                : "status";
               const message =
                 f.performanceDisposition === "unavailable"
                   ? (lang === "de"

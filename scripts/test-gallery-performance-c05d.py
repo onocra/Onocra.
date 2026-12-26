@@ -65,8 +65,11 @@ def main():
     if a.workbook:
         pub,ev=imp.build(a.workbook,a.review)
         check(pub==public and ev==evidence,'workbook exact reproducibility')
-    check(patch.patch_gallery(patch.GALLERY.read_text(encoding='utf-8-sig'))==patch.GALLERY.read_text(encoding='utf-8-sig'),'Gallery install')
-    check(patch.patch_cts(patch.CTS.read_text(encoding='utf-8-sig'))==patch.CTS.read_text(encoding='utf-8-sig'),'CTS install')
+    # Check the installed contract independently of Prettier's line wrapping.
+    gallery=''.join(patch.GALLERY.read_text(encoding='utf-8-sig').split())
+    cts=''.join(patch.CTS.read_text(encoding='utf-8-sig').split())
+    check('performanceDisposition:f.performanceDisposition' in gallery and 'performanceResearchReference:' in gallery and '!performanceFallback&&!f.primary' in gallery and 'row.dataset.performanceReference=' in gallery,'Gallery install and visible fallback')
+    check('performanceDisposition:' in cts and 'performanceResearchReference:' in cts and 'performanceDB04.researchDisplayAuthorized' in cts,'CTS install')
     if a.html:
         audit=module('gallery_audit','audit-phone-gallery.py')
         parser=audit.Gallery()
