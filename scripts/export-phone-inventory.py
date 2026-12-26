@@ -156,6 +156,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--html", type=Path, default=Path("dist/phones/gallery/index.html"))
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--specs-only", action="store_true", help="Skip GL advancement register; export Gallery specifications only")
     args = ap.parse_args()
     if args.out.suffix.lower() != ".xlsx":
         raise ValueError("Output must be an .xlsx file")
@@ -169,6 +170,7 @@ def main():
     if len(expected) != len(catalogue) or expected != {k: v["brand"] for k, v in parser.cards.items()}:
         raise ValueError("Gallery inventory differs from source catalogue")
     inventory, regional, technical, prices = [], [], [], []
+    performance = []
     for model, card in sorted(parser.cards.items()):
         inventory.append([model, card["brand"], card["name"], card["condition"]])
         if set(card["cts"]) != set(audit.MARKETS):
@@ -181,6 +183,10 @@ def main():
             for group, fields in groups.items():
                 for f in fields:
                     technical.append([model, market, group, f["key"], f.get("primary"), f.get("references", []), f.get("measurements", [])])
+                    if f.get("performanceDisposition"):
+                        performance.append([model, market, f["key"], f.get("performanceDisposition"),
+                                            f.get("performanceResearchReference") or "",
+                                            "Model-level; regional applicability unverified; not approved for GL"])
             for p in card["prices"][market]:
                 prices.append([model, market, p["storage"], p["midpoint"], p["range"], p["reference_kind"], p["checked_on"]])
     book = Workbook()
@@ -196,7 +202,9 @@ def main():
     sheet(book, "Technical Specifications", ["Model ID", "Market", "Group", "Field", "Primary JSON", "References JSON", "Measurements JSON"], technical)
     sheet(book, "Displayed Prices", ["Model ID", "Market", "Storage GB", "Displayed midpoint", "Range", "Reference kind", "Observed date"], prices)
     raw_evidence(book, catalogue)
-    indicative_and_advancement(book, expected)
+    sheet(book, "Reported Performance References", ["Model ID", "Market", "Field", "Disposition", "Displayed reported reference", "Scope and scoring"], performance)
+    if not args.specs_only:
+        indicative_and_advancement(book, expected)
     administrative_sheets(book, args.html.read_text(encoding="utf-8"), expected)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     book.save(args.out)
