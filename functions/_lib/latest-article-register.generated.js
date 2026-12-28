@@ -9,7 +9,7 @@ export default {
       id: "LFA-001",
       hub: "Phones & Tablets",
       title:
-        "The Smartphone Buying Trap: How to Spot Real Value Before Black Friday 2026",
+        "The Smartphone Buying Trap: How to Find Real Value in 2027",
       sourceFile: "src/pages/phones/index.astro",
       hubOrArticlePath: "/phones/articles/smartphone-holiday-buying-2026/",
       dgArea: "phones",
@@ -20,7 +20,7 @@ export default {
       initialReviewDue: "2026-12-17",
       reviewHistory: [],
       reviewScope:
-        "Seasonal buying dates, price context, source and EN/DE consistency.",
+        "Buying guidance for 2027, price context, model support and EN/DE consistency.",
     },
     {
       id: "LFA-002",
