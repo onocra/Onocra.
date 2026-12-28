@@ -27,11 +27,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Format and check
         run: |
-          pnpm exec prettier --write src/pages/computers/index.astro
-          pnpm exec prettier --check src/pages/computers/index.astro
+          for pass in 1 2 3 4; do
+            pnpm exec prettier --write src/pages/computers/index.astro
+            if pnpm exec prettier --check src/pages/computers/index.astro; then break; fi
+          done
           echo LFA003_PATCH_START
           git --no-pager diff --no-ext-diff --no-color -- src/pages/computers/index.astro
           echo LFA003_PATCH_END
+          pnpm exec prettier --check src/pages/computers/index.astro
           pnpm exec eslint src/pages/computers/index.astro
       - name: Article control tests
         run: node --test scripts/test-latest-article-control.mjs scripts/test-admin-navigation.mjs
