@@ -25,18 +25,18 @@ export default {
     {
       id: "LFA-002",
       hub: "Home Internet & Wi-Fi",
-      title: "The Great Internet Swap: UK and Germany's Copper Transition",
+      title: "Copper to Fibre: What Households Need to Know in 2027",
       sourceFile: "src/pages/internet/index.astro",
       hubOrArticlePath: "/internet/#internet-article-preview",
       dgArea: "home-internet",
-      kind: "editorial-preview",
-      language: "EN/DE preview",
+      kind: "hub-article",
+      language: "EN/DE full hub article",
       originalPublishedDate: null,
       reviewEveryDays: 14,
       initialReviewDue: "2026-12-21",
       reviewHistory: [],
       reviewScope:
-        "Verify UK and Germany timelines and local scope; keep preview status until approved.",
+        "Verify UK digital-landline target, Germany regional migration, provider and telecare guidance, and EN/DE consistency.",
     },
     {
       id: "LFA-003",
