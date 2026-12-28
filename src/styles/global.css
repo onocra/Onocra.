@@ -3853,12 +3853,40 @@ html:is(
   }
 }
 
-/* UI-STD-07D.1 - Preserve FCS-01 compact gallery and comparison rails */
-:root:has([data-phone-gallery], [data-tablet-gallery], [data-tablet-journey]) {
-  --oc-rail-width: 28px !important;
-}
+/* UI-STD-07D.2 - FCS-01 compact rail and non-overlapping mobile content.
+   Important declarations in the existing priority layer outrank unlayered
+   overrides; keep the correction in that layer. */
+@layer onocra-core-mobile-07a {
+  @media (max-width: 899px) {
+    html:root:has(
+      #main-content[data-phone-gallery],
+      #main-content[data-tablet-gallery],
+      [data-tablet-journey]
+    ) {
+      --oc-rail-width: 28px !important;
+      --oc07d-compact-gutter: calc(
+        max(var(--oc-rail-width), var(--oc-top-width)) +
+          max(1px, env(safe-area-inset-right, 0px)) + 4px
+      );
+    }
 
-/* UI-STD-07D.1 - Preserve FCS-01 compact gallery and comparison rails */
-:root:has([data-phone-gallery], [data-tablet-gallery], [data-tablet-journey]) {
-  --oc-rail-width: 28px !important;
+    html body #main-content.pg:is([data-phone-gallery], [data-tablet-gallery]) {
+      padding-inline-end: var(--oc07d-compact-gutter) !important;
+    }
+
+    html body [data-tablet-journey].tablet-journey {
+      padding-inline-end: max(34px, var(--oc07d-compact-gutter)) !important;
+    }
+
+    html:root:has(
+        #main-content[data-phone-gallery],
+        #main-content[data-tablet-gallery],
+        [data-tablet-journey]
+      )
+      body
+      #oc-site-rail
+      :is(a, button) {
+      padding-inline: 1px !important;
+    }
+  }
 }
