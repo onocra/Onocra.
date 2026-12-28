@@ -1,0 +1,156 @@
+---
+import { getLanguageURL, getSiteLanguage } from "@/utils/languageEngine";
+import {
+  getHowWeServeEntries,
+  HOW_WE_SERVE_SEPARATOR_INDEX,
+} from "@/data/methodologyHowNav";
+
+type Language = "en" | "de";
+const locale =
+  getSiteLanguage(Astro.url.pathname, Astro.currentLocale) === "de"
+    ? "de"
+    : "en";
+const link = (lang: Language, route: string) => {
+  const [path, fragment] = route.split("#", 2);
+  return getLanguageURL(lang, path) + (fragment ? "#" + fragment : "");
+};
+const entry = (en: string, de: string, route: string) => ({
+  en,
+  de,
+  hrefEn: link("en", route),
+  hrefDe: link("de", route),
+});
+const howEn = getHowWeServeEntries("en");
+const howDe = getHowWeServeEntries("de");
+const groups = [
+  {
+    id: "what",
+    ...entry("What We Serve", "Was wir bieten", "our-work/#knowledge"),
+    entries: [
+      entry("Phones & Tablets", "Smartphones & Tablets", "phones/"),
+      entry("Home Internet & Wi-Fi", "Internet & WLAN", "internet/"),
+      entry("Computers & Laptops", "Computer & Laptops", "computers/"),
+      entry("Digital Security", "Digitale Sicherheit", "safety/"),
+      entry("ONOCRA Routes", "ONOCRA Wegweiser", "/#routes"),
+      entry(
+        "Stay in the Loop",
+        "Auf dem Laufenden bleiben",
+        "our-work/#stay-in-the-loop"
+      ),
+      entry("Latest from ONOCRA", "Aktuelles von ONOCRA", "/#latest-onocra"),
+    ],
+  },
+  {
+    id: "how",
+    ...entry("How We Serve", "Wie wir helfen", "our-work/#guidance"),
+    entries: howEn.map((item, i) => ({
+      en: item.label,
+      de: howDe[i].label,
+      hrefEn: item.href,
+      hrefDe: howDe[i].href,
+    })),
+  },
+  {
+    id: "whom",
+    ...entry("Whom We Serve", "Für wen wir da sind", "our-work/#audiences"),
+    entries: [
+      entry(
+        "Elders for Digital Security Independence",
+        "Digitale Sicherheit und Selbstständigkeit im Alter",
+        "our-work/#programme-elders"
+      ),
+      entry(
+        "Households Digital Empowerment",
+        "Digitale Selbstständigkeit für Haushalte",
+        "our-work/#programme-households"
+      ),
+      entry("Digital Parenting", "Digitale Erziehung", "digital-parenting/"),
+      entry(
+        "Catch the Leap",
+        "Catch the Leap — Anschluss halten",
+        "our-work/#programme-leap"
+      ),
+      entry(
+        "Technology Advancement",
+        "Technologische Weiterentwicklung",
+        "our-work/#advancement"
+      ),
+    ],
+  },
+];
+const philosophy = entry(
+  "About & Philosophy",
+  "Über ONOCRA & Philosophie",
+  "philosophy/"
+);
+const activeHref = (item: { hrefEn: string; hrefDe: string }) =>
+  locale === "de" ? item.hrefDe : item.hrefEn;
+---
+
+<div
+  class="h516-mobile-hubs oc07-mobile-methodology"
+  data-oc07c-language={locale}
+  data-no-translate
+>
+  <a
+    class="oc07-mobile-primary"
+    href={activeHref(philosophy)}
+    data-pg-href-en={philosophy.hrefEn}
+    data-pg-href-de={philosophy.hrefDe}
+  >
+    <span data-oc07c-label="en" lang="en">{philosophy.en}</span>
+    <span data-oc07c-label="de" lang="de">{philosophy.de}</span>
+  </a>
+  {
+    groups.map(group => (
+      <details class="h516-hub-group oc07-mobile-group">
+        <summary>
+          <span data-oc07c-label="en" lang="en">
+            {group.en}
+          </span>
+          <span data-oc07c-label="de" lang="de">
+            {group.de}
+          </span>
+        </summary>
+        <div class="h516-hub-links oc07-mobile-links">
+          <a
+            class="h516-open-hub"
+            href={activeHref(group)}
+            data-pg-href-en={group.hrefEn}
+            data-pg-href-de={group.hrefDe}
+          >
+            <span data-oc07c-label="en" lang="en">
+              Explore this section
+            </span>
+            <span data-oc07c-label="de" lang="de">
+              Diesen Bereich entdecken
+            </span>
+          </a>
+          {group.entries.map((item, i) => (
+            <a
+              class:list={[
+                "oc07-mobile-link",
+                {
+                  "oc07-mobile-separator":
+                    (group.id === "what" && i === 4) ||
+                    (group.id === "how" && i === HOW_WE_SERVE_SEPARATOR_INDEX),
+                },
+              ]}
+              href={activeHref(item)}
+              data-pg-href-en={item.hrefEn}
+              data-pg-href-de={item.hrefDe}
+            >
+              <span data-oc07c-label="en" lang="en">
+                {item.en}
+              </span>
+              <span data-oc07c-label="de" lang="de">
+                {item.de}
+              </span>
+            </a>
+          ))}
+          <span class="oc07-mobile-tag">TechnoNavigation Made Easy</span>
+        </div>
+      </details>
+    ))
+  }
+</div>

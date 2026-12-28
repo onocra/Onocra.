@@ -1473,6 +1473,9 @@ const isActive = (id: string) => {
     </script>
     <SiteCommunicationRail locale={locale} />
     <GlobalContactDialog locale={locale} />
+    <script>
+      import "@/scripts/mobileStandard07c";
+    </script>
   </body>
 </html>
 \n
@@ -1565,7 +1568,11 @@ const isActive = (id: string) => {
       .replace(/^\/(?:de|en)(?=\/|$)/, "")
       .replace(/\/+$/, "");
 
+    // UI-STD-07D: use one measured mobile footer on every public page
+    // that renders the shared brand footer. Keep the existing desktop scope.
+    const mobile = window.matchMedia("(max-width: 899px)").matches;
     if (
+      !mobile &&
       ![
         "/contact",
         "/philosophy",
@@ -1586,10 +1593,12 @@ const isActive = (id: string) => {
     root.setAttribute("data-oc-core-footer", "");
 
     const measure = () => {
+      // The mobile short-height rule returns the footer to normal flow.
+      // Measure its actual positioning rather than assuming a fixed height.
       const height =
-        window.innerHeight <= 420
-          ? 0
-          : Math.ceil(footer.getBoundingClientRect().height);
+        getComputedStyle(footer).position === "fixed"
+          ? Math.ceil(footer.getBoundingClientRect().height)
+          : 0;
 
       root.style.setProperty("--oc-core-footer-height", `${height}px`);
     };
@@ -1602,4 +1611,130 @@ const isActive = (id: string) => {
   document.addEventListener("astro:page-load", configureCoreFooter);
   window.addEventListener("resize", configureCoreFooter);
   configureCoreFooter();
+</script>
+
+<script>
+  // UI-STD-07B: progressively enhance visible Ask panels on mobile only.
+  // Existing search forms, links, dialogs and video controls stay in place.
+  const oc07bMobile = window.matchMedia("(max-width: 899px)");
+  const oc07bAskPanels = [
+    "#ask-onocra > .h48-ask-inner",
+    "#ow-ask",
+    ".ask-section .ph12-ask-card",
+    ".ask-section:has(> .computer-ask-intro)",
+    ".ask-section:has(> .ask-heading):has(> .ask-tools-row)",
+    ".iw1-assist-grid > .iw1-assist-card",
+  ].join(", ");
+  let oc07bNextId = 0;
+
+  function setOc07bAskState(panel: HTMLElement, expanded: boolean) {
+    const toggle = panel.querySelector<HTMLButtonElement>(
+      ":scope > [data-oc07b-ask-toggle]"
+    );
+    if (!toggle) return;
+    panel.dataset.oc07bAskOpen = String(expanded);
+    toggle.setAttribute("aria-expanded", String(expanded));
+    const hint = toggle.querySelector("[data-oc07b-ask-hint]");
+    const de = document.documentElement.lang.toLowerCase().startsWith("de");
+    if (hint) {
+      hint.textContent = expanded
+        ? de
+          ? "Hilfefragen einklappen"
+          : "Tap to collapse help questions"
+        : de
+          ? "Tippen, um Hilfefragen zu öffnen"
+          : "Tap to expand help questions";
+    }
+  }
+
+  function configureOc07bAsk() {
+    if (!oc07bMobile.matches) {
+      // Restore the original DOM, including on desktop after resizing.
+      document
+        .querySelectorAll<HTMLElement>("[data-oc07b-ask-open]")
+        .forEach(panel => {
+          panel.querySelector(":scope > [data-oc07b-ask-toggle]")?.remove();
+          panel.removeAttribute("data-oc07b-ask-open");
+          panel
+            .querySelectorAll<HTMLElement>(":scope > [data-oc07b-ask-body]")
+            .forEach(child => {
+              child.removeAttribute("data-oc07b-ask-body");
+              if (child.hasAttribute("data-oc07b-ask-generated-id")) {
+                child.removeAttribute("id");
+                child.removeAttribute("data-oc07b-ask-generated-id");
+              }
+            });
+        });
+      return;
+    }
+
+    document.querySelectorAll<HTMLElement>(oc07bAskPanels).forEach(panel => {
+      if (panel.hasAttribute("data-oc07b-ask-open")) return;
+      // Never hide a separate learning video or a dialog used by the Ask rail.
+      const content = Array.from(panel.children).filter(
+        (child): child is HTMLElement =>
+          child instanceof HTMLElement &&
+          !child.matches(
+            "dialog, .video-browser, .ask-video-shell, .h48-video, script, style"
+          )
+      );
+      if (!content.length) return;
+      const controls = content.map(child => {
+        child.setAttribute("data-oc07b-ask-body", "");
+        if (!child.id) {
+          let id: string;
+          do {
+            id = "oc07b-ask-body-" + ++oc07bNextId;
+          } while (document.getElementById(id));
+          child.id = id;
+          child.setAttribute("data-oc07b-ask-generated-id", "");
+        }
+        return child.id;
+      });
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("data-oc07b-ask-toggle", "");
+      button.setAttribute("aria-controls", controls.join(" "));
+      const title = document.createElement("span");
+      title.className = "oc07b-ask-title";
+      title.textContent = document.documentElement.lang
+        .toLowerCase()
+        .startsWith("de")
+        ? "ONOCRA fragen"
+        : "Ask ONOCRA";
+      const hint = document.createElement("span");
+      hint.setAttribute("data-oc07b-ask-hint", "");
+      const chevron = document.createElement("span");
+      chevron.className = "oc07b-ask-chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      button.append(title, hint, chevron);
+      panel.prepend(button);
+      setOc07bAskState(panel, false);
+      button.addEventListener("click", () => {
+        setOc07bAskState(panel, panel.dataset.oc07bAskOpen !== "true");
+      });
+    });
+    openOc07bHashTarget();
+  }
+
+  function openOc07bHashTarget() {
+    if (!oc07bMobile.matches || !location.hash) return;
+    let id: string;
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
+    const target = document.getElementById(id);
+    const panel =
+      target?.closest<HTMLElement>("[data-oc07b-ask-open]") ??
+      target?.querySelector<HTMLElement>("[data-oc07b-ask-open]");
+    if (panel) setOc07bAskState(panel, true);
+  }
+
+  document.addEventListener("astro:page-load", configureOc07bAsk);
+  window.addEventListener("hashchange", openOc07bHashTarget);
+  oc07bMobile.addEventListener("change", configureOc07bAsk);
+  configureOc07bAsk();
 </script>
