@@ -6,16 +6,25 @@ import { onRequest } from "../functions/admin/latest-articles.js";
 
 assert.deepEqual(generatedRegistry, registry, "Article registers are out of sync");
 
-const rows = articleInventory("2026-12-17");
+// Fixed historical fixtures must not depend on subsequent editorial review events.
+const baseline = structuredClone(registry);
+for (const record of baseline.records) record.reviewHistory = [];
+const historicalCounts = date => {
+  const rows = articleInventory(date, baseline);
+  const count = status => rows.filter(row => row.status === status).length;
+  return { total: rows.length, overdue: count("Overdue"), dueToday: count("Due today"), dueSoon: count("Due soon"), actionRequired: count("Action required"), scheduled: count("Scheduled") };
+};
+const rows = articleInventory("2026-12-17", baseline);
 assert.equal(rows.length, 12);
 assert.equal(new Set(rows.map(r=>r.id)).size, 12);
-assert.deepEqual(articleAlertCounts("2026-12-17"), {total:12,overdue:0,dueToday:6,dueSoon:6,actionRequired:0,scheduled:0});
-assert.equal(articleAlertCounts("2026-12-18").overdue, 6);
-assert.equal(articleAlertCounts("2026-12-25").overdue, 12);
+assert.deepEqual(historicalCounts("2026-12-17"), {total:12,overdue:0,dueToday:6,dueSoon:6,actionRequired:0,scheduled:0});
+assert.equal(historicalCounts("2026-12-18").overdue, 6);
+assert.equal(historicalCounts("2026-12-25").overdue, 12);
 assert.equal(rows.filter(r=>r.kind==="published-article").length,1);
-assert.equal(rows.filter(r=>r.kind==="editorial-preview").length,1);
+assert.equal(rows.find(r=>r.id==="LFA-002").kind,"hub-article");
+assert.equal(articleAlertCounts().total, registry.records.length);
 assert.ok(rows.every(r=>r.lastReview===null && r.readingPath.startsWith("/guides/step-3/?zone=read-learn&area=")));
-const example=structuredClone(registry);
+const example=structuredClone(baseline);
 example.records[0].reviewHistory.push({date:"2026-12-17",outcome:"verified-no-change",note:"Fixture only"});
 let reviewed=articleInventory("2026-12-18",example).find(r=>r.id==="LFA-001");
 assert.equal(reviewed.nextDue,"2026-12-24");
