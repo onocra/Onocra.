@@ -41,18 +41,18 @@ export default {
     {
       id: "LFA-003",
       hub: "Computers & Laptops",
-      title: "Do you really need a new computer — or just the right upgrade?",
+      title: "Upgrade or Replace? A Practical Computer Health Check for 2027",
       sourceFile: "src/pages/computers/index.astro",
       hubOrArticlePath: "/computers/#latest-computers",
       dgArea: "computers",
       kind: "hub-article",
-      language: "EN source; DE review unverified",
+      language: "EN/DE full hub article",
       originalPublishedDate: null,
       reviewEveryDays: 30,
       initialReviewDue: "2026-12-24",
       reviewHistory: [],
       reviewScope:
-        "Check support status, upgrade compatibility and buying guidance.",
+        "Verify operating-system support, upgrade compatibility, repair and battery safety, household guidance and EN/DE consistency.",
     },
     {
       id: "LFA-004",
