@@ -8,6 +8,7 @@ assert.deepEqual(generatedRegistry, registry, "Article registers are out of sync
 
 // Fixed historical fixtures must not depend on subsequent editorial review events.
 const baseline = structuredClone(registry);
+baseline.records = baseline.records.filter(record => /^LFA-0(?:0[1-9]|1[0-2])$/.test(record.id));
 for (const record of baseline.records) record.reviewHistory = [];
 const historicalCounts = date => {
   const rows = articleInventory(date, baseline);
@@ -23,6 +24,12 @@ assert.equal(historicalCounts("2026-12-25").overdue, 12);
 assert.equal(rows.filter(r=>r.kind==="published-article").length,1);
 assert.equal(rows.find(r=>r.id==="LFA-002").kind,"hub-article");
 assert.equal(articleAlertCounts().total, registry.records.length);
+const preview = articleInventory("2026-12-29", registry).find(r => r.id === "LFA-013");
+assert.equal(preview.kind, "editorial-preview");
+assert.equal(preview.reviewEveryDays, 7);
+assert.equal(preview.nextDue, "2027-01-05");
+assert.equal(preview.originalPublishedDate, null);
+assert.equal(preview.language, "EN/DE full article");
 assert.ok(rows.every(r=>r.lastReview===null && r.readingPath.startsWith("/guides/step-3/?zone=read-learn&area=")));
 const example=structuredClone(baseline);
 example.records[0].reviewHistory.push({date:"2026-12-17",outcome:"verified-no-change",note:"Fixture only"});

@@ -7,6 +7,7 @@ export const TRANSLATED_DE_ROUTES: readonly string[] = [
   // Final rendered-page and reciprocal hreflang checks are required before merge.
   "/",
   "/phones/",
+  "/phones/articles/beyond-innovation-xcover8/",
   "/contact/",
   "/philosophy/",
   "/our-work/",
