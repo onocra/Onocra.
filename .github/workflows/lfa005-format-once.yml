@@ -1,0 +1,37 @@
+name: LFA-005 one-time formatting
+
+on:
+  pull_request:
+    types: [synchronize, opened, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    if: github.head_ref == 'onocra/lfa-005-household-ram'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "11.3.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Format and report patch
+        run: |
+          for pass in 1 2 3 4; do
+            pnpm exec prettier --write src/components/HouseholdRamArticle.astro
+            if pnpm exec prettier --check src/components/HouseholdRamArticle.astro; then break; fi
+          done
+          echo LFA005_FORMAT_START
+          git --no-pager diff --no-ext-diff --no-color -- src/components/HouseholdRamArticle.astro
+          echo LFA005_FORMAT_END
+          pnpm exec prettier --check src/components/HouseholdRamArticle.astro
