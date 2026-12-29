@@ -194,5 +194,23 @@ export default {
       reviewHistory: [],
       reviewScope: "Check official recovery guidance and urgent safety steps.",
     },
+    {
+      id: "LFA-013",
+      hub: "Phones & Tablets",
+      title:
+        "Beyond Flagships: Could Samsung’s Galaxy XCover8 Change How We Think About Smartphone Value?",
+      sourceFile:
+        "src/pages/phones/articles/beyond-innovation-xcover8/index.astro",
+      hubOrArticlePath: "/phones/articles/beyond-innovation-xcover8/",
+      dgArea: "phones",
+      kind: "editorial-preview",
+      language: "EN/DE full article",
+      originalPublishedDate: null,
+      reviewEveryDays: 7,
+      initialReviewDue: "2027-01-05",
+      reviewHistory: [],
+      reviewScope:
+        "Track official XCover8 announcement, regional specifications, security support, repairability, prices and EN/DE consistency; keep unverified claims labelled.",
+    },
   ],
 };
