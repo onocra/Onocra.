@@ -1,0 +1,37 @@
+name: LFA-013 one-time formatter
+
+on:
+  pull_request:
+    types: [synchronize, opened, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    if: github.head_ref == 'onocra/beyond-innovation-xcover8'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "11.3.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Format article and emit patch
+        run: |
+          for pass in 1 2 3 4; do
+            pnpm exec prettier --write src/pages/phones/articles/beyond-innovation-xcover8/index.astro
+            if pnpm exec prettier --check src/pages/phones/articles/beyond-innovation-xcover8/index.astro; then break; fi
+          done
+          echo LFA013_PATCH_START
+          git --no-pager diff --no-ext-diff --no-color -- src/pages/phones/articles/beyond-innovation-xcover8/index.astro
+          echo LFA013_PATCH_END
+          pnpm exec prettier --check src/pages/phones/articles/beyond-innovation-xcover8/index.astro
