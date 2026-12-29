@@ -11,9 +11,13 @@ const isGerman = /^\/de(?:\/|$)/.test(Astro.url.pathname);
 const locale = isGerman ? "de" : (Astro.currentLocale ?? config.site.lang);
 const t = (text: string) => translatePhonesText(text, isGerman ? "de" : "en");
 const dgStep1Path = getRelativeLocaleUrl(locale, "guides");
-const dgQuickStart = dgStep1Path + "?zone=quick-help";
+const dgQuickStart =
+  getRelativeLocaleUrl(locale, "guides/step-2/") + "?zone=quick-help";
 const dgAreaPath = (zone: string, area: string) =>
-  getRelativeLocaleUrl(locale, "guides/step-3/") +
+  getRelativeLocaleUrl(
+    locale,
+    zone === "quick-help" ? "guides/step-2/" : "guides/step-3/"
+  ) +
   "?" +
   new URLSearchParams({ zone, area }).toString();
 const ph16Suggested = [
@@ -212,7 +216,7 @@ const deviceServiceGroups = [
     title: "Fix",
     summary: "Solve a device problem",
     links: [
-      { title: "Quick Help · Practical Answers", href: dgStep1Path },
+      { title: "Quick Help · Practical Answers", href: dgQuickStart },
       { title: "Diagnostics · Step by Step", href: dgStep1Path },
       { title: "Digital Parenting", href: "#parenting-heading" },
     ],
@@ -1728,10 +1732,13 @@ const chooseGalleryTabletsUrl = getRelativeLocaleUrl(
                             </summary>
                             <div class="quick-answer">
                               <p>{t(item.answer)}</p>
-                              <a href={dgQuickStart} data-astro-reload>
+                              <a
+                                href={dgAreaPath("quick-help", category)}
+                                data-astro-reload
+                              >
                                 {isGerman
-                                  ? "Soforthilfe in Diagnose & Ratgeber · Schritt 1"
-                                  : "Open Quick Help in Diagnostics & Guides · Step 1"}{" "}
+                                  ? "Soforthilfe in Diagnose & Ratgeber · Schritt 2"
+                                  : "Open Quick Help in Diagnostics & Guides · Step 2"}{" "}
                                 ↗
                               </a>
                             </div>
@@ -1751,11 +1758,7 @@ const chooseGalleryTabletsUrl = getRelativeLocaleUrl(
             </div>
           </div>
           <div class="ph13-actions">
-            <a
-              class="ph12-link"
-              href={getRelativeLocaleUrl(locale, "guides/") +
-                "?zone=quick-help"}
-              data-astro-reload
+            <a class="ph12-link" href={dgQuickStart} data-astro-reload
               >{
                 isGerman
                   ? "Soforthilfe in Diagnose & Ratgeber"

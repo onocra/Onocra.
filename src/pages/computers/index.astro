@@ -16,9 +16,16 @@ const searchPath = getRelativeLocaleUrl(locale, "search");
 /**
  * Shared ONOCRA Diagnostics & Guides platform.
  * Computers hub is only an entry point.
- * Visitors begin at Step 1, then choose Computers or Laptops at Step 2.
+ * General platform links begin at Step 1; Quick Help starts at Step 2.
  */
 const dgPlatformPath = getRelativeLocaleUrl(locale, "guides");
+const dgQuickHelpPath = (area?: "computers" | "laptops") => {
+  const query = new URLSearchParams({ zone: "quick-help" });
+  if (area) query.set("area", area);
+  return (
+    getRelativeLocaleUrl(locale, "guides/step-2/") + "?" + query.toString()
+  );
+};
 
 const searchHref = (q: string) => `${searchPath}?q=${encodeURIComponent(q)}`;
 
@@ -121,7 +128,7 @@ const deviceServiceGroups = [
     title: "Fix",
     summary: "Solve a device problem",
     links: [
-      { title: "Quick Help · Start D&G Platform", href: dgPlatformPath },
+      { title: "Quick Help · Start D&G Platform", href: dgQuickHelpPath() },
       { title: "Diagnostics · Step by Step", href: dgPlatformPath },
       { title: "Family & Digital Safety", href: "#family-computing" },
     ],
@@ -577,7 +584,7 @@ const routeGroups = [
             </p>
           </div>
 
-          <a class="hero-guide-card" href={dgPlatformPath}>
+          <a class="hero-guide-card" href={dgQuickHelpPath()}>
             <img src="/guides/pelican-guide.png.onocra-optimized.webp" alt="" />
             <span
               ><strong>Need practical help?</strong><small
@@ -846,7 +853,7 @@ const routeGroups = [
                           </a>
                         ))}
                         {group.title === "Fix" && (
-                          <a href={dgPlatformPath}>
+                          <a href={dgQuickHelpPath("computers")}>
                             Computer Quick Help · D&G Platform <span>↗</span>
                           </a>
                         )}
@@ -920,7 +927,7 @@ const routeGroups = [
                           </a>
                         ))}
                         {group.title === "Fix" && (
-                          <a href={dgPlatformPath}>
+                          <a href={dgQuickHelpPath("laptops")}>
                             Laptop Quick Help · D&G Platform <span>↗</span>
                           </a>
                         )}
@@ -1009,6 +1016,12 @@ const routeGroups = [
                           <a href={searchHref(item.question)}>
                             Explore this topic →
                           </a>
+                          <a href={dgQuickHelpPath(category)} data-astro-reload>
+                            {locale === "de"
+                              ? "Soforthilfe in Diagnose & Ratgeber · Schritt 2"
+                              : "Open Quick Help in Diagnostics & Guides · Step 2"}{" "}
+                            ↗
+                          </a>
                         </div>
                       </details>
                     ))}
@@ -1021,6 +1034,13 @@ const routeGroups = [
             check the manufacturer’s current support guidance before changing
             advanced settings.
           </p>
+          <a class="guides-view-all" href={dgQuickHelpPath()} data-astro-reload>
+            {
+              locale === "de"
+                ? "Soforthilfe in Diagnose & Ratgeber öffnen"
+                : "Open Quick Help in Diagnostics & Guides"
+            } ↗
+          </a>
         </div>
       </div>
     </section>
@@ -1052,7 +1072,7 @@ const routeGroups = [
               <div class="guide-questions">
                 {
                   guideTopics.map(guide => (
-                    <details class="guide-item" data-computer-popup>
+                    <details class="guide-item">
                       <summary>
                         <>
                           <span>{guide.title}</span>
@@ -1085,7 +1105,8 @@ const routeGroups = [
 
             <div class="guides-art-column">
               <img
-                src="/computers/computers-D%26G.png.onocra-optimized.webp"
+                src={"/computers/computers-D&G.png.onocra-optimized.webp"}
+                data-oc07c-art-fallback={"/computers/computers-D&G.png"}
                 alt="ONOCRA pelican guiding computer and laptop diagnostics and step-by-step help"
                 loading="lazy"
                 decoding="async"

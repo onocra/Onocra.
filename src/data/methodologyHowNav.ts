@@ -1,6 +1,6 @@
 /**
  * Shared How We Serve menu for the common and Digital Parenting headers.
- * Guidance links open the existing Step 1 with its purpose preselected.
+ * Guidance links open Step 2 directly with the selected purpose.
  * Menu order is intentional: overview routes, then the five D&G pathways.
  */
 import { getLanguageURL, type SiteLanguage } from "@/utils/languageEngine";
@@ -30,26 +30,38 @@ export function getHowWeServeEntries(lang: SiteLanguage) {
       "phones/reviews/",
       lang === "de" ? "?lang=de" : ""
     ),
-    link("Quick Help", "Soforthilfe", "guides/", "?zone=quick-help", true),
-    link("Read & Learn", "Lesen & Lernen", "guides/", "?zone=read-learn", true),
+    link(
+      "Quick Help",
+      "Soforthilfe",
+      "guides/step-2/",
+      "?zone=quick-help",
+      true
+    ),
+    link(
+      "Read & Learn",
+      "Lesen & Lernen",
+      "guides/step-2/",
+      "?zone=read-learn",
+      true
+    ),
     link(
       "Watch & Learn",
       "Ansehen & Lernen",
-      "guides/",
+      "guides/step-2/",
       "?zone=watch-learn",
       true
     ),
     link(
       "Peer Guidance",
       "Beratung & Austausch",
-      "guides/",
+      "guides/step-2/",
       "?zone=peer-guidance",
       true
     ),
     link(
       "Build Your Skills",
       "Kompetenzen aufbauen",
-      "guides/",
+      "guides/step-2/",
       "?zone=build-skills",
       true
     ),

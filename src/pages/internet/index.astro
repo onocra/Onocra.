@@ -394,10 +394,13 @@ const localizeInternet = (text: string) =>
   translateInternetText(text, isGerman ? "de" : "en");
 const iw = (en: string, de: string) => (isGerman ? de : en);
 const iwPath = (path: string) => (isGerman ? `/de${path}` : path);
-const iwGuide = (zone: string, area?: string) =>
-  iwPath(
-    `/guides/${area ? `step-3/?zone=${zone}&area=${area}` : `?zone=${zone}`}`
-  );
+const iwGuide = (zone: string, area?: string) => {
+  // Quick Help always opens Step 2, preselecting an area when provided.
+  const step = zone === "quick-help" ? "step-2/" : area ? "step-3/" : "";
+  const query = new URLSearchParams({ zone });
+  if (area) query.set("area", area);
+  return iwPath(`/guides/${step}?${query.toString()}`);
+};
 const iwCompare = (category: string) =>
   `/internet/reviews/?category=${category}${isGerman ? "&lang=de" : ""}`;
 const iwTopics = [
