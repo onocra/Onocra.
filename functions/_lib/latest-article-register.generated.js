@@ -9,7 +9,7 @@ export default {
       id: "LFA-001",
       hub: "Phones & Tablets",
       title:
-        "The Smartphone Buying Trap: How to Spot Real Value Before Black Friday 2026",
+        "The Smartphone Buying Trap: How to Find Real Value in 2027",
       sourceFile: "src/pages/phones/index.astro",
       hubOrArticlePath: "/phones/articles/smartphone-holiday-buying-2026/",
       dgArea: "phones",
@@ -20,23 +20,23 @@ export default {
       initialReviewDue: "2026-12-17",
       reviewHistory: [],
       reviewScope:
-        "Seasonal buying dates, price context, source and EN/DE consistency.",
+        "Buying guidance for 2027, price context, model support and EN/DE consistency.",
     },
     {
       id: "LFA-002",
       hub: "Home Internet & Wi-Fi",
-      title: "The Great Internet Swap: UK and Germany's Copper Transition",
+      title: "Copper to Fibre: What Households Need to Know in 2027",
       sourceFile: "src/pages/internet/index.astro",
       hubOrArticlePath: "/internet/#internet-article-preview",
       dgArea: "home-internet",
-      kind: "editorial-preview",
-      language: "EN/DE preview",
+      kind: "hub-article",
+      language: "EN/DE full hub article",
       originalPublishedDate: null,
       reviewEveryDays: 14,
       initialReviewDue: "2026-12-21",
       reviewHistory: [],
       reviewScope:
-        "Verify UK and Germany timelines and local scope; keep preview status until approved.",
+        "Verify UK digital-landline target, Germany regional migration, provider and telecare guidance, and EN/DE consistency.",
     },
     {
       id: "LFA-003",
