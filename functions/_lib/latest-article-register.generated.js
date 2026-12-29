@@ -62,12 +62,13 @@ export default {
       hubOrArticlePath: "/computers/#latest-computers",
       dgArea: "computers",
       kind: "hub-article",
-      language: "EN source; DE review unverified",
+      language: "EN/DE full hub article",
       originalPublishedDate: null,
       reviewEveryDays: 30,
       initialReviewDue: "2026-12-24",
       reviewHistory: [],
-      reviewScope: "Check diagnostics and upgrade advice.",
+      reviewScope:
+        "Verify Windows diagnostics, RAM and SSD compatibility, repair and remaining support, illustrative cost comparison and EN/DE consistency.",
     },
     {
       id: "LFA-005",
