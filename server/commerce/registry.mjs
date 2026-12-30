@@ -17,11 +17,19 @@ const prices = () =>
     ])
   );
 
-function entry(sku, kind, level, title, description, durationMinutes = null) {
+function entry(
+  sku,
+  kind,
+  level,
+  title,
+  description,
+  durationMinutes = null,
+  { version = 1, format = kind === "course" ? "online-course" : "printable-pdf" } = {}
+) {
   const access = level === "foundation" ? "free" : "paid";
   return {
     sku,
-    version: 1,
+    version,
     kind,
     channel: kind === "course" ? "central-dg" : "digital-parenting",
     level,
@@ -33,7 +41,7 @@ function entry(sku, kind, level, title, description, durationMinutes = null) {
     requiresAccount: false,
     markets: Object.keys(MARKET_CURRENCY),
     languages: ["en", "de"],
-    format: kind === "course" ? "online-course" : "printable-pdf",
+    format,
     durationMinutes,
     accessPeriod: null,
     editorialApproval: null,
@@ -109,13 +117,14 @@ export const CATALOGUE = freezeCatalogue([
     "advanced",
     {
       en: "Ethical AI Parenting in Practice",
-      de: "Ethische KI-Erziehung in der Praxis",
+      de: "Ethische KI-Medienerziehung in der Praxis",
     },
     {
       en: "Proposed applied course for parents and carers.",
       de: "Geplanter Praxiskurs für Eltern und Betreuungspersonen.",
     },
-    60
+    90,
+    { version: 2, format: "printable-pdf-course" }
   ),
   entry(
     "EAI-P01",

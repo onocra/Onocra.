@@ -253,7 +253,7 @@ test("provider mapping must match environment, SKU, market, amount and versions"
   for (const override of [
     { environment: "live" },
     { sku: "WRONG-SKU" },
-    { productVersion: 2 },
+    { productVersion: a.record.version + 1 },
     { market: "US" },
     { currency: "EUR" },
     { amountMinor: 124 },
@@ -286,4 +286,29 @@ test("even fully matching synthetic sandbox and live preflight never enable chec
     sandboxPayments: false,
     livePayments: false,
   });
+});
+
+test("T05 registry matches the merged bilingual ninety-minute print review without release", () => {
+  const t05 = CATALOGUE.find(item => item.sku === "EAI-T05");
+  assert.equal(t05.version, 2);
+  assert.equal(t05.durationMinutes, 90);
+  assert.equal(t05.title.en, "Ethical AI Parenting in Practice");
+  assert.equal(t05.title.de, "Ethische KI-Medienerziehung in der Praxis");
+  assert.equal(t05.channel, "central-dg");
+  assert.equal(t05.format, "printable-pdf-course");
+  assert.equal(t05.editorialApproval, null);
+  assert.equal(t05.deliveryVersion, null);
+  assert.equal(t05.accessibilityApproval, null);
+  assert.equal(t05.accessPeriod, null);
+  for (const market of t05.markets) {
+    assert.equal(t05.prices[market].amountMinor, null);
+    for (const language of t05.languages) {
+      const preview = cataloguePreview(t05, language);
+      assert.equal(preview.durationMinutes, 90);
+      assert.equal(preview.status, "editorial-preview");
+      assert.equal(preview.price, null);
+      assert.equal(preview.checkoutAvailable, false);
+      assert.equal(production(request(t05.sku, market, language)).checkoutAllowed, false);
+    }
+  }
 });
