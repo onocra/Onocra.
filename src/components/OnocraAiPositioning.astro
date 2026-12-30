@@ -1,0 +1,146 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+
+interface Props {
+  variant: "home" | "philosophy" | "our-work" | "reviews";
+}
+
+const { variant } = Astro.props;
+const isDe = /^\/de(?:\/|$)/.test(Astro.url.pathname);
+const t = (en: string, de: string) => (isDe ? de : en);
+const philosophyUrl = getRelativeLocaleUrl(isDe ? "de" : "en", "philosophy/");
+const reviewUrl = getRelativeLocaleUrl(
+  isDe ? "de" : "en",
+  "phones/flagship-reviews/"
+);
+
+const copy = {
+  home: {
+    title: t(
+      "When AI is at your fingertips, why ONOCRA?",
+      "Wenn KI jederzeit verfügbar ist – warum ONOCRA?"
+    ),
+    lead: t(
+      "Access to answers is only the beginning. We help people understand the evidence, explore their options and make decisions with confidence.",
+      "Der Zugang zu Antworten ist erst der Anfang. Wir helfen Menschen, Belege zu verstehen, Möglichkeiten zu vergleichen und selbstbestimmt zu entscheiden."
+    ),
+    detail: t(
+      "Our direction is to combine verified knowledge, real community experience and AI-assisted interpretation within a people-first framework. We are developing this approach step by step, beginning with flagship reviews.",
+      "Unser Ziel ist es, geprüftes Wissen, Erfahrungen aus der Gemeinschaft und KI-gestützte Auswertung in einem menschenorientierten Ansatz zu verbinden. Wir entwickeln diesen Ansatz schrittweise, beginnend mit unseren Smartphone-Tests."
+    ),
+    href: philosophyUrl,
+    action: t("How we approach AI", "Unser Umgang mit KI"),
+  },
+  philosophy: {
+    title: t(
+      "AI-enabled by design. People-first by purpose.",
+      "KI bewusst einsetzen. Den Menschen in den Mittelpunkt stellen."
+    ),
+    lead: t(
+      "We embrace AI as a tool for understanding, not as a substitute for human judgment. Our philosophy places verified evidence, community experience, individual circumstances and responsible guidance at the centre.",
+      "Wir nutzen KI als Werkzeug für besseres Verständnis, nicht als Ersatz für menschliches Urteilsvermögen. Geprüfte Belege, Erfahrungen aus der Gemeinschaft, individuelle Umstände und verantwortungsvolle Orientierung stehen im Mittelpunkt."
+    ),
+    detail: t(
+      "As we develop AI-assisted features, we will distinguish documented facts, community reports and AI interpretations, acknowledge missing evidence and retain human editorial accountability.",
+      "Bei der Entwicklung KI-gestützter Funktionen werden wir dokumentierte Fakten, Erfahrungsberichte und KI-Auswertungen unterscheiden, fehlende Belege offenlegen und die redaktionelle Verantwortung beim Menschen belassen."
+    ),
+    href: reviewUrl,
+    action: t(
+      "Explore our flagship review approach",
+      "Unseren Ansatz für Smartphone-Tests entdecken"
+    ),
+  },
+  "our-work": {
+    title: t(
+      "Making AI work for digital empowerment",
+      "KI für digitale Selbstständigkeit nutzen"
+    ),
+    lead: t(
+      "From technology choices to digital safety and learning, our programmes aim to turn knowledge and community experience into practical guidance.",
+      "Von der Technikauswahl bis zur digitalen Sicherheit und zum Lernen sollen unsere Programme Wissen und Erfahrungen aus der Gemeinschaft in praktische Orientierung übersetzen."
+    ),
+    detail: t(
+      "We are developing structured AI assistance across these journeys, prioritising understandable guidance, individual needs, privacy and human oversight.",
+      "Wir entwickeln strukturierte KI-Unterstützung für diese Wege. Verständliche Orientierung, individuelle Bedürfnisse, Datenschutz und menschliche Aufsicht haben Vorrang."
+    ),
+    href: philosophyUrl,
+    action: t("Explore our philosophy", "Unsere Philosophie entdecken"),
+  },
+  reviews: {
+    title: t(
+      "Beyond the conventional review",
+      "Mehr als ein herkömmlicher Test"
+    ),
+    lead: t(
+      "We bring together technical evidence, a defined review methodology and an invitation for owners to share their real experiences.",
+      "Wir verbinden technische Belege, eine festgelegte Testmethodik und die Einladung an Nutzerinnen und Nutzer, ihre tatsächlichen Erfahrungen zu teilen."
+    ),
+    detail: t(
+      "Our next step is to develop AI-assisted interpretation of eligible community feedback. It will distinguish individual experiences, recurring themes, conflicting reports and evidence gaps, with editorial oversight. Community feedback will not automatically change approved assessment scores.",
+      "Als Nächstes entwickeln wir eine KI-gestützte Auswertung geeigneter Erfahrungsberichte. Sie soll Einzelerfahrungen, wiederkehrende Themen, widersprüchliche Berichte und Beleglücken unterscheiden – unter redaktioneller Aufsicht. Rückmeldungen ändern freigegebene Bewertungen nicht automatisch."
+    ),
+    href: philosophyUrl,
+    action: t("Why we take this approach", "Warum wir diesen Ansatz verfolgen"),
+  },
+}[variant];
+---
+
+<section class="onocra-ai-positioning" aria-labelledby="onocra-ai-title">
+  <h2 id="onocra-ai-title">{copy.title}</h2>
+  <p class="ai-lead">{copy.lead}</p>
+  <p>{copy.detail}</p>
+  <a href={copy.href}>{copy.action}</a>
+</section>
+
+<style>
+  .onocra-ai-positioning {
+    box-sizing: border-box;
+    min-width: 0;
+    margin-block: 1rem;
+    padding: clamp(1rem, 3vw, 2rem);
+    border: 1px solid var(--border, #b9c8bf);
+    border-inline-start: 4px solid #796027;
+    border-radius: 0.75rem;
+    background: var(--background, #fff);
+    color: var(--foreground, #172e27);
+    font-family: inherit;
+    overflow-wrap: anywhere;
+  }
+
+  .onocra-ai-positioning h2 {
+    margin: 0 0 0.75rem;
+    color: #285044;
+    font-size: clamp(1.2rem, 2.4vw, 1.65rem);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .onocra-ai-positioning p {
+    margin: 0.55rem 0;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .onocra-ai-positioning .ai-lead {
+    font-weight: 600;
+  }
+
+  .onocra-ai-positioning a {
+    display: inline-block;
+    margin-top: 0.45rem;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  :global(html[data-theme="dark"]) .onocra-ai-positioning,
+  :global(html.dark) .onocra-ai-positioning {
+    border-inline-start-color: #e0bd62;
+  }
+
+  :global(html[data-theme="dark"]) .onocra-ai-positioning h2,
+  :global(html.dark) .onocra-ai-positioning h2 {
+    color: #e0bd62;
+  }
+</style>
