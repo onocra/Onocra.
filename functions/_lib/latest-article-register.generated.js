@@ -100,13 +100,19 @@ export default {
       hubOrArticlePath: "/computers/#latest-computers",
       dgArea: "computers",
       kind: "hub-article",
-      language: "EN source; DE review unverified",
+      language: "EN/DE full hub article",
       originalPublishedDate: null,
       reviewEveryDays: 30,
       initialReviewDue: "2026-12-24",
-      reviewHistory: [],
+      reviewHistory: [
+        {
+          date: "2026-12-30",
+          outcome: "updated",
+          note: "Expanded into a bilingual household platform guide; verified Apple and Microsoft primary sources. Production publication date remains unconfirmed.",
+        },
+      ],
       reviewScope:
-        "Review software compatibility, support and accessible family use.",
+        "Verify software and peripheral compatibility, accessibility, operating-system support, ownership costs and EN/DE consistency.",
     },
     {
       id: "LFA-007",
