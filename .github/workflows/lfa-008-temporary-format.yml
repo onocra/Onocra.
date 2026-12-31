@@ -1,0 +1,30 @@
+name: LFA-008 temporary format and article checks
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - onocra/lfa-008-pause-before-click
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "11.3.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Show formatting-only patch
+        run: |
+          pnpm exec prettier --write src/components/SafetyPauseBeforeClickArticle.astro src/pages/safety/index.astro
+          git diff --no-ext-diff -- src/components/SafetyPauseBeforeClickArticle.astro src/pages/safety/index.astro
+      - name: Validate article control
+        run: node --test scripts/test-latest-article-control.mjs
