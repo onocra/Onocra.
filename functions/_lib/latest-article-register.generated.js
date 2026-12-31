@@ -209,14 +209,20 @@ export default {
       sourceFile: "src/pages/safety/index.astro",
       hubOrArticlePath: "/safety/#editorial-latest-heading",
       dgArea: "digital-security",
-      kind: "topic-summary",
-      language: "EN source; DE review unverified",
+      kind: "hub-article",
+      language: "EN/DE full hub article",
       originalPublishedDate: null,
       reviewEveryDays: 7,
       initialReviewDue: "2026-12-17",
-      reviewHistory: [],
+      reviewHistory: [
+        {
+          date: "2026-12-31",
+          outcome: "updated",
+          note: "Expanded into a full bilingual guide to sensitive app permissions, background activity, Android and iPhone reviews, limited access, responsible installation and data deletion, with an original editorial illustration and verified sources. Production publication date remains unconfirmed.",
+        },
+      ],
       reviewScope:
-        "Check platform permissions, privacy and version-specific instructions.",
+        "Verify platform permission controls and version-specific instructions, privacy indicators, reduced-access choices, background activity, data handling, source destinations and EN/DE consistency.",
     },
     {
       id: "LFA-012",
