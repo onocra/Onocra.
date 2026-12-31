@@ -1,0 +1,29 @@
+name: LFA011 format preflight
+on:
+  push:
+    branches:
+      - onocra/lfa-011-app-permissions
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Format article and report exact changes
+        run: |
+          pnpm exec prettier --write src/components/SafetyAppPermissionsArticle.astro src/pages/safety/index.astro
+          git diff -- src/components/SafetyAppPermissionsArticle.astro src/pages/safety/index.astro
+          git hash-object src/components/SafetyAppPermissionsArticle.astro src/pages/safety/index.astro
+          pnpm exec prettier --check src/components/SafetyAppPermissionsArticle.astro src/pages/safety/index.astro
+          node --test scripts/test-latest-article-control.mjs
