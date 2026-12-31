@@ -165,13 +165,20 @@ export default {
       sourceFile: "src/pages/safety/index.astro",
       hubOrArticlePath: "/safety/#editorial-latest-heading",
       dgArea: "digital-security",
-      kind: "topic-summary",
-      language: "EN source; DE review unverified",
+      kind: "hub-article",
+      language: "EN/DE full hub article",
       originalPublishedDate: null,
       reviewEveryDays: 7,
       initialReviewDue: "2026-12-17",
-      reviewHistory: [],
-      reviewScope: "Review phishing guidance and link destinations.",
+      reviewHistory: [
+        {
+          date: "2026-12-31",
+          outcome: "updated",
+          note: "Expanded into a full bilingual five-check guide with three everyday examples, an original editorial illustration and verified phishing, platform security, reporting and recovery sources. Production publication date remains unconfirmed.",
+        },
+      ],
+      reviewScope:
+        "Verify context, sender and request guidance, link/QR/attachment safety, independent verification, examples, reporting and recovery guidance, source destinations and EN/DE consistency.",
     },
     {
       id: "LFA-010",
