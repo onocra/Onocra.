@@ -1,0 +1,28 @@
+name: LFA-007 temporary formatting diagnostic
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - onocra/lfa-007-laptop-specifications
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "11.3.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Show formatting-only patch for the two changed files
+        run: |
+          pnpm exec prettier --write src/components/LaptopSpecificationsArticle.astro src/pages/computers/index.astro
+          git diff --no-ext-diff -- src/components/LaptopSpecificationsArticle.astro src/pages/computers/index.astro
