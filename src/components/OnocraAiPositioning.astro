@@ -8,6 +8,9 @@ interface Props {
 const { variant } = Astro.props;
 const isDe = /^\/de(?:\/|$)/.test(Astro.url.pathname);
 const t = (en: string, de: string) => (isDe ? de : en);
+const homeVideoPath = isDe
+  ? "/homepage/onocra-AI-de.mp4"
+  : "/homepage/onocra-ai-en.mp4";
 const philosophyUrl = getRelativeLocaleUrl(isDe ? "de" : "en", "philosophy/");
 const reviewUrl = getRelativeLocaleUrl(
   isDe ? "de" : "en",
@@ -85,11 +88,40 @@ const copy = {
 }[variant];
 ---
 
-<section class="onocra-ai-positioning" aria-labelledby="onocra-ai-title">
-  <h2 id="onocra-ai-title">{copy.title}</h2>
-  <p class="ai-lead">{copy.lead}</p>
-  <p>{copy.detail}</p>
-  <a href={copy.href}>{copy.action}</a>
+<section
+  class:list={[
+    "onocra-ai-positioning",
+    variant === "home" && "ai-home h48-panel",
+  ]}
+  aria-labelledby="onocra-ai-title"
+>
+  <div class="ai-copy">
+    <h2 id="onocra-ai-title">{copy.title}</h2>
+    <p class="ai-lead">{copy.lead}</p>
+    <p>{copy.detail}</p>
+    <a href={copy.href}>{copy.action}</a>
+  </div>
+  {
+    variant === "home" && (
+      <div class="ai-media">
+        <video
+          controls
+          playsinline
+          preload="metadata"
+          aria-label={t(
+            "Why ONOCRA in the age of AI? (English)",
+            "Warum ONOCRA im Zeitalter der KI? (Deutsch)"
+          )}
+        >
+          <source src={homeVideoPath} type="video/mp4" />
+          {t(
+            "Your browser does not support HTML video.",
+            "Ihr Browser unterstützt keine HTML-Videos."
+          )}
+        </video>
+      </div>
+    )
+  }
 </section>
 
 <style>
@@ -142,5 +174,59 @@ const copy = {
   :global(html[data-theme="dark"]) .onocra-ai-positioning h2,
   :global(html.dark) .onocra-ai-positioning h2 {
     color: #e0bd62;
+  }
+
+  /* The homepage alone uses the existing H48 panel palette and editorial type. */
+  :global(#main-content.h48-home) .onocra-ai-positioning.ai-home {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: clamp(12px, 1.6cqw, 20px);
+    padding: clamp(12px, 1.6cqw, 20px) !important;
+  }
+
+  .ai-home .ai-copy,
+  .ai-home .ai-media {
+    min-width: 0;
+  }
+
+  :global(#main-content.h48-home) .ai-home h2 {
+    color: var(--h49-heading, var(--h48-ink)) !important;
+    font-size: clamp(19px, 2.5cqw, 28px) !important;
+    margin-bottom: 0.6rem !important;
+  }
+
+  :global(#main-content.h48-home) .ai-home p {
+    color: var(--h48-ink) !important;
+    font-size: clamp(14px, 1.25cqw, 17px) !important;
+    line-height: 1.55 !important;
+    margin: 0.55rem 0 !important;
+  }
+
+  .ai-home .ai-copy a {
+    color: var(--h48-ink);
+    font-size: clamp(14px, 1.25cqw, 17px);
+  }
+
+  .ai-home .ai-media {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--h48-edge);
+    border-radius: 8px;
+    background: #10241d;
+  }
+
+  .ai-home video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16/9;
+    object-fit: contain;
+  }
+
+  @container (max-width: 760px) {
+    :global(#main-content.h48-home) .onocra-ai-positioning.ai-home {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>
